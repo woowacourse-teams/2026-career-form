@@ -1,5 +1,6 @@
 package com.careerform.monitoring.tracing;
 
+import jakarta.annotation.PreDestroy;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -18,20 +19,19 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import jakarta.annotation.PreDestroy;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.slf4j.MDC;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-
 import com.langchain.smith.client.LangsmithClient;
 import com.langchain.smith.client.LangsmithClientImpl;
 import com.langchain.smith.client.okhttp.OkHttpClient;
 import com.langchain.smith.core.ClientOptions;
 import com.langchain.smith.core.JsonValue;
 import com.langchain.smith.core.http.HttpClient;
+import com.langchain.smith.errors.LangChainServiceException;
 import com.langchain.smith.models.runs.RunIngest;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 
 /**
  * Best-effort completed-run transport. Callers must project provider data before admission;
@@ -114,8 +114,13 @@ public final class LangSmithTraceRecorder implements AutoCloseable {
         }
     }
 
-    public void complete(Trace trace, Map<String, Object> outputs, Map<String, Number> usage,
-                         String failure, Integer httpStatus) {
+    public void complete(
+        Trace trace,
+        Map<String, Object> outputs,
+        Map<String, Number> usage,
+        String failure,
+        Integer httpStatus
+    ) {
         if (trace == null || !active.remove(trace.id(), trace)) {
             return;
         }
@@ -151,7 +156,7 @@ public final class LangSmithTraceRecorder implements AutoCloseable {
                     client.runs().create(run);
                 } catch (RuntimeException exception) {
                     // SDK errors can contain response bodies or credentials; only finite diagnostics leave here.
-                    Integer status = exception instanceof com.langchain.smith.errors.LangChainServiceException service
+                    Integer status = exception instanceof LangChainServiceException service
                         ? service.statusCode() : null;
                     log.warn("LANGSMITH_DROPPED reason=transport type={} status={}",
                         exception.getClass().getSimpleName(), status);
@@ -219,7 +224,15 @@ public final class LangSmithTraceRecorder implements AutoCloseable {
         }
     }
 
-    public record Trace(String id, String provider, String stage, String model, String requestId,
-                        Instant startedAt, long startedNanos, Map<String, Object> inputs) {
+    public record Trace(
+        String id,
+        String provider,
+        String stage,
+        String model,
+        String requestId,
+        Instant startedAt,
+        long startedNanos,
+        Map<String, Object> inputs
+    ) {
     }
 }

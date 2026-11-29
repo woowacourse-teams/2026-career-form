@@ -38,8 +38,15 @@ final class ProfileImportService {
     private final LangSmithTraceRecorder traces;
     private final boolean traceValues;
 
-    ProfileImportService(ResumeExtractionModel model, ProfileDraftSchema schema, int maxChars, String modelName,
-                         ExternalCallMetrics metrics, LangSmithTraceRecorder traces, boolean traceValues) {
+    ProfileImportService(
+        ResumeExtractionModel model,
+        ProfileDraftSchema schema,
+        int maxChars,
+        String modelName,
+        ExternalCallMetrics metrics,
+        LangSmithTraceRecorder traces,
+        boolean traceValues
+    ) {
         if (maxChars < 1) throw new IllegalStateException("Invalid profile import length limit");
         this.model = model;
         this.schema = schema;
@@ -134,9 +141,17 @@ final class ProfileImportService {
             return new Outcome(Result.OK, draft.profile());
         }
 
-        private void complete(Result result, Map<String, Integer> counts, int droppedKeys, int droppedValues,
-                              String error, Integer status, Map<String, Number> usage, String failure,
-                              Map<String, Object> profile) {
+        private void complete(
+            Result result,
+            Map<String, Integer> counts,
+            int droppedKeys,
+            int droppedValues,
+            String error,
+            Integer status,
+            Map<String, Number> usage,
+            String failure,
+            Map<String, Object> profile
+        ) {
             logLine(result, inputChars, counts, droppedKeys, droppedValues, started,
                 failure == null ? "NONE" : failure, failure == null ? null : status);
             if (traces == null || trace == null) return;
@@ -153,8 +168,16 @@ final class ProfileImportService {
         }
     }
 
-    private void logLine(Result result, int inputChars, Map<String, Integer> counts, int droppedKeys,
-                         int droppedValues, long started, String failure, Integer llmStatus) {
+    private void logLine(
+        Result result,
+        int inputChars,
+        Map<String, Integer> counts,
+        int droppedKeys,
+        int droppedValues,
+        long started,
+        String failure,
+        Integer llmStatus
+    ) {
         var groups = new StringBuilder();
         for (var category : ProfileDraftSchema.categoryIds()) {
             groups.append(category).append('=').append(counts.getOrDefault(category, 0)).append(' ');

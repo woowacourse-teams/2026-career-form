@@ -14,8 +14,11 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 class MongoMonitoringConfiguration {
 
     @Bean
-    MongoClientSettingsBuilderCustomizer observeMongoDriver(MeterRegistry registry,
-        MongoConnectionDetails details, @Value("${management.metrics.tags.env:local}") String environment) {
+    MongoClientSettingsBuilderCustomizer observeMongoDriver(
+        MeterRegistry registry,
+        MongoConnectionDetails details,
+        @Value("${management.metrics.tags.env:local}") String environment
+    ) {
         var metrics = new MongoMetrics(registry);
         var commands = new MongoCommandMetrics(metrics, environment, details.getConnectionString().getDatabase());
         var pools = new MongoPoolMetrics(metrics);
@@ -24,8 +27,10 @@ class MongoMonitoringConfiguration {
     }
 
     @Bean
-    static BeanPostProcessor observeMongoOperations(ObjectProvider<MeterRegistry> registries,
-        @Value("${management.metrics.tags.env:local}") String environment) {
+    static BeanPostProcessor observeMongoOperations(
+        ObjectProvider<MeterRegistry> registries,
+        @Value("${management.metrics.tags.env:local}") String environment
+    ) {
         return new BeanPostProcessor() {
             @Override
             public Object postProcessAfterInitialization(Object bean, String beanName) {

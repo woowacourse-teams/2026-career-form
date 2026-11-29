@@ -1,14 +1,13 @@
 package com.careerform.monitoring;
 
-import java.io.IOException;
-import java.util.Set;
-import java.util.UUID;
-import java.util.concurrent.TimeUnit;
-
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,8 +29,11 @@ public class RequestObservationFilter extends OncePerRequestFilter {
     }
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
-                                    FilterChain chain) throws ServletException, IOException {
+    protected void doFilterInternal(
+        HttpServletRequest request,
+        HttpServletResponse response,
+        FilterChain chain
+    ) throws ServletException, IOException {
         var requestId = UUID.randomUUID().toString();
         var previous = MDC.get("requestId");
         var started = System.nanoTime();
@@ -52,8 +54,13 @@ public class RequestObservationFilter extends OncePerRequestFilter {
         }
     }
 
-    private void record(HttpServletRequest request, int status, long started,
-                        String requestId, String failure) {
+    private void record(
+        HttpServletRequest request,
+        int status,
+        long started,
+        String requestId,
+        String failure
+    ) {
         var matched = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
         var route = matched == null || "/**".equals(matched.toString()) ? "UNKNOWN" : matched.toString();
         var method = METHODS.contains(request.getMethod()) ? request.getMethod() : "OTHER";

@@ -1,18 +1,19 @@
 package com.careerform.profileimport;
 
+import java.net.URI;
 import java.util.LinkedHashMap;
 import java.util.Map;
-
-import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiChoiceModel;
-import com.careerform.monitoring.ExternalCallMetrics;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
+import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiChoiceModel;
+import com.careerform.monitoring.ExternalCallMetrics;
+
 /**
  * 이력서 글자를 OpenAI Chat Completions(json_object)로 보내 프로필 초안 JSON을 받는다. 전송은 기존
- * {@link OpenAiChoiceModel#http(java.net.URI, String, int)}를 그대로 쓰고, 공급자 저장을 끈다(store=false).
+ * {@link OpenAiChoiceModel#http(URI, String, int)}를 그대로 쓰고, 공급자 저장을 끈다(store=false).
  * 요청과 응답 본문은 기록하지 않고 닫힌 실패 분류와 상태 코드만 밖으로 낸다.
  */
 final class ResumeExtractionModel {
@@ -69,8 +70,13 @@ final class ResumeExtractionModel {
     private final int maxOutputTokens;
     private final String systemPrompt;
 
-    ResumeExtractionModel(OpenAiChoiceModel.Transport transport, String model, String reasoningEffort,
-                          int maxOutputTokens, ProfileDraftSchema schema) {
+    ResumeExtractionModel(
+        OpenAiChoiceModel.Transport transport,
+        String model,
+        String reasoningEffort,
+        int maxOutputTokens,
+        ProfileDraftSchema schema
+    ) {
         if (transport == null || model == null || model.isBlank() || maxOutputTokens < 1) {
             throw new IllegalStateException("Invalid profile import model configuration");
         }

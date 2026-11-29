@@ -1,5 +1,6 @@
 package com.careerform.address;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
 
 import org.springframework.http.CacheControl;
@@ -10,8 +11,6 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
-
-import jakarta.servlet.http.HttpServletRequest;
 
 /** 확장용 API. 검색어는 개인정보이므로 URL에 실리지 않게 POST 본문으로만 받는다. */
 @RestController

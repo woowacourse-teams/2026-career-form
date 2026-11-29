@@ -67,7 +67,8 @@ public final class MongoCommandMetrics implements CommandListener {
         var previous = pending.remove(key(event));
         var context = previous == null ? new Context("none", command(event), event.getOperationId(), "none") : previous;
         metrics.record("command", "command", context.command(), outcome, nanos);
-        log.info("DB_COMMAND env={} db={} command={} outcome={} durationMs={} failure={} requestId={} mongoRequestId={} mongoOperationId={} operation={} mongoServerConnectionId={}",
+        log.info("DB_COMMAND env={} db={} command={} outcome={} durationMs={} failure={} requestId={} mongoRequestId={} "
+                + "mongoOperationId={} operation={} mongoServerConnectionId={}",
             environment, database != null && database.equals(event.getDatabaseName()) ? environment : "shared",
             context.command(), outcome, TimeUnit.NANOSECONDS.toMillis(nanos), failure,
             context.requestId(), event.getRequestId(), context.operationId(), context.operation(),

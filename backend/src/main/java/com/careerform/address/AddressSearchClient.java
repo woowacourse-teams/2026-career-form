@@ -17,12 +17,11 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-
-import com.careerform.monitoring.ExternalCallMetrics;
-
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+
+import com.careerform.monitoring.ExternalCallMetrics;
 
 /**
  * 행정안전부 도로명주소 검색 API 호출. 승인키와 검색어는 URL이 아닌 폼 본문으로만 보내고,
@@ -157,10 +156,14 @@ final class AddressSearchClient {
     }
 
     static final class NotConfigured extends RuntimeException {
-        NotConfigured() { super("Address search is not configured"); }
+        NotConfigured() {
+            super("Address search is not configured");
+        }
     }
 
     static final class Unavailable extends RuntimeException {
-        Unavailable() { super("Address search is unavailable"); }
+        Unavailable() {
+            super("Address search is unavailable");
+        }
     }
 }

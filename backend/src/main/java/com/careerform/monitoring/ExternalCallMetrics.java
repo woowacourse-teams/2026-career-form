@@ -2,20 +2,25 @@ package com.careerform.monitoring;
 
 import java.net.SocketTimeoutException;
 import java.net.http.HttpTimeoutException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Duration;
 import java.util.Collections;
+import java.util.HexFormat;
 import java.util.IdentityHashMap;
-import java.util.Set;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
-import org.springframework.stereotype.Component;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
 
 @Component
 public class ExternalCallMetrics {
@@ -28,7 +33,7 @@ public class ExternalCallMetrics {
         this(registry, Optional.empty());
     }
 
-    @org.springframework.beans.factory.annotation.Autowired
+    @Autowired
     public ExternalCallMetrics(MeterRegistry registry, Optional<ExternalCallObserver> observer) {
         this.registry = registry;
         this.observer = observer;
@@ -41,7 +46,14 @@ public class ExternalCallMetrics {
         record(provider, operation, durationNanos, failed, timeout, new ExternalCallObserver.Context(true, "UNKNOWN"));
     }
 
-    public void record(String provider, String operation, long durationNanos, boolean failed, boolean timeout, ExternalCallObserver.Context context) {
+    public void record(
+        String provider,
+        String operation,
+        long durationNanos,
+        boolean failed,
+        boolean timeout,
+        ExternalCallObserver.Context context
+    ) {
         var outcome = timeout ? "timeout" : failed ? "failure" : "success";
         Timer.builder("career.form.external.call")
             .tags("provider", provider, "operation", operation, "outcome", outcome)
@@ -65,11 +77,13 @@ public class ExternalCallMetrics {
     }
 
     public static String modelVersion(String model) {
-        if (model == null || !model.matches("(?:gpt-[a-zA-Z0-9._-]{1,100}|o[1-9](?:-[a-zA-Z0-9._-]{1,100})?|jev-[a-zA-Z0-9._-]{1,100})")) { return "UNKNOWN"; }
+        if (model == null || !model.matches("(?:gpt-[a-zA-Z0-9._-]{1,100}|o[1-9](?:-[a-zA-Z0-9._-]{1,100})?|jev-[a-zA-Z0-9._-]{1,100})")) {
+            return "UNKNOWN";
+        }
         try {
-            return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
-                .digest(model.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
-        } catch (java.security.NoSuchAlgorithmException exception) { return "UNKNOWN"; }
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
+                .digest(model.getBytes(StandardCharsets.UTF_8)));
+        } catch (NoSuchAlgorithmException exception) { return "UNKNOWN"; }
     }
 
     public static boolean isTimeout(Throwable failure) {

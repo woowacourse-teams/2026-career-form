@@ -15,7 +15,8 @@ public final class MongoOperationObservation {
     private static final Logger log = LoggerFactory.getLogger(MongoOperationObservation.class);
     private static final Set<String> OPERATIONS = Set.of("find", "findOne", "findAll", "findById", "save", "insert",
         "insertAll", "remove", "updateFirst", "updateMulti", "upsert", "findAndModify", "findAndRemove",
-        "findAllAndRemove", "findAndReplace", "aggregate", "aggregateStream", "count", "exactCount", "estimatedCount", "exists", "findDistinct");
+        "findAllAndRemove", "findAndReplace", "aggregate", "aggregateStream", "count", "exactCount", "estimatedCount", "exists",
+        "findDistinct");
     private final MongoMetrics metrics;
     private final String environment;
     private final ThreadLocal<Boolean> observing = new ThreadLocal<>();
