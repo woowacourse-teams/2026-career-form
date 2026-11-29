@@ -13,6 +13,7 @@ import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Av
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.LookupResult;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Unavailable;
 import com.careerform.formanalysis.application.port.HplacePolicyProvider;
+import com.careerform.formanalysis.dto.ExecutionPolicy;
 
 @Component
 public final class MongoHplacePolicyProvider implements HplacePolicyProvider {
@@ -41,7 +42,7 @@ public final class MongoHplacePolicyProvider implements HplacePolicyProvider {
         return v1ResumeForm;
     }
 
-    public com.careerform.formanalysis.dto.ExecutionPolicy executionPolicy() {
+    public ExecutionPolicy executionPolicy() {
         var result = find();
         if (result instanceof Available available) {
             return available.policy().executionPolicy();

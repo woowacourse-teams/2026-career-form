@@ -2,10 +2,14 @@ package com.careerform.formanalysis.infrastructure.adapter;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+
+import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
+import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
 
 /** Converts arbitrary page text to a finite provider-safe semantic vocabulary. */
 public final class ProviderSemanticSanitizer {
@@ -318,12 +322,12 @@ public final class ProviderSemanticSanitizer {
     public static boolean isSanitized(String value) {
         if (value == null || value.length() > 512) return false;
         String[] terms = value.split("; ", -1);
-        return terms.length <= MAX_TERMS && java.util.Arrays.stream(terms).allMatch(term ->
+        return terms.length <= MAX_TERMS && Arrays.stream(terms).allMatch(term ->
             PASSTHROUGH_TERMS.contains(term) || TERMS.stream().anyMatch(entry -> entry.canonical().equals(term)));
     }
 
     public static List<SafeLabel> sanitizeFields(
-        List<com.careerform.formanalysis.dto.FieldsAnalysisRequest.SemanticLabel> labels
+        List<FieldsAnalysisRequest.SemanticLabel> labels
     ) {
         if (labels == null) {
             return null;
@@ -339,7 +343,7 @@ public final class ProviderSemanticSanitizer {
     }
 
     public static List<SafeLabel> sanitizeActions(
-        List<com.careerform.formanalysis.dto.PreparationAnalysisRequest.SemanticLabel> labels
+        List<PreparationAnalysisRequest.SemanticLabel> labels
     ) {
         if (labels == null) {
             return null;

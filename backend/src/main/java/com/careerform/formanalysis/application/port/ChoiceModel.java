@@ -2,11 +2,14 @@ package com.careerform.formanalysis.application.port;
 
 import java.util.Map;
 
+import com.careerform.formanalysis.exception.ResolverException;
+import com.careerform.formanalysis.exception.TokenLimitExceeded;
+
 /**
  * 범용 매칭이 모델에 묻는 유일한 공급자 포트. 질문마다 선택지(criteria, ABSTAIN 포함) 중 하나를 고르게 한다.
  * 질문과 선택지 구성은 공급자와 무관한 범용 로직이 만들고, 공급자는 전송과 응답 검증만 맡는다.
- * 실패는 {@link com.careerform.formanalysis.exception.ResolverException}, 입력 한도 초과는
- * {@link com.careerform.formanalysis.exception.TokenLimitExceeded}로 알린다.
+ * 실패는 {@link ResolverException}, 입력 한도 초과는
+ * {@link TokenLimitExceeded}로 알린다.
  */
 public interface ChoiceModel {
 

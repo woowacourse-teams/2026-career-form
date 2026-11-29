@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import com.careerform.formanalysis.application.policy.CompanyFormPolicy.FieldRule;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
@@ -23,7 +24,7 @@ public final class GreetingFieldMappingResolver implements FieldMappingResolver 
         "languagesCertificationsAndOtherActivity.certificatesLicenses", "certificationscertificate",
         "workHistory.projects", "projectsproject");
     private static final Pattern REPEATED_NAME = Pattern.compile(
-        "^(" + REPEATED_GROUPS.keySet().stream().map(Pattern::quote).collect(java.util.stream.Collectors.joining("|"))
+        "^(" + REPEATED_GROUPS.keySet().stream().map(Pattern::quote).collect(Collectors.joining("|"))
             + ")\\.(0|[1-9][0-9]{0,2})\\.(.+)$");
     private final List<FieldRule> rules;
 
@@ -91,6 +92,7 @@ public final class GreetingFieldMappingResolver implements FieldMappingResolver 
         var rule = matches.getFirst();
         return new Match(candidate.candidateId(), rule.valueBinding(), rule.allowReadonlyWrite());
     }
+
     private boolean validRow(FieldCandidate candidate, String itemGroupId, String group, int index, boolean singleton) {
         var repeat = candidate.semanticContext() == null ? null : candidate.semanticContext().repeat();
         return group.equals(itemGroupId) && repeat != null && group.equals(repeat.groupId())

@@ -1,7 +1,7 @@
 package com.careerform.formanalysis.infrastructure.persistence.mongo;
 
-import java.util.List;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 import com.careerform.formanalysis.application.policy.CompanyFormPolicy.FieldRule;
@@ -13,6 +13,7 @@ import com.careerform.formanalysis.application.port.FieldMappingResolver.Derived
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DirectBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.LookupBinding;
+import com.careerform.formanalysis.dto.ExecutionPolicy;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FormControl;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FormElement;
 
@@ -37,7 +38,7 @@ final class GreetingCompanyFormPolicyFactory {
             )),
             List.of(),
             fieldRules(),
-            com.careerform.formanalysis.dto.ExecutionPolicy.greeting()
+            ExecutionPolicy.greeting()
         );
     }
 
@@ -114,13 +115,16 @@ final class GreetingCompanyFormPolicyFactory {
         String skill = activities + "foreignLanguageProficiencies.*.";
         add(rules, skill + "foreignLanguage", FormControl.BUTTON, "languages.languageSkill.language", "languageslanguageskill");
         lookup(rules, skill + "conversationalProficiency", "languages.languageSkill.conversationalLevel", Map.of(
-            "기초수준", "기초수준", "일상 대화", "일상 대화 가능", "일상 대화 가능", "일상 대화 가능", "비즈니스 가능", "비즈니스 가능", "원어민 수준", "원어민 수준"), "languageslanguageskill");
+            "기초수준", "기초수준", "일상 대화", "일상 대화 가능", "일상 대화 가능", "일상 대화 가능", "비즈니스 가능", "비즈니스 가능",
+            "원어민 수준", "원어민 수준"), "languageslanguageskill");
         String certificate = activities + "certificatesLicenses.*.";
         add(rules, certificate + "credentials", FormControl.TEXT, "certifications.certificate.name", "certificationscertificate");
         add(rules, certificate + "issuingAgency", FormControl.TEXT, "certifications.certificate.issuer", "certificationscertificate");
-        add(rules, certificate + "acquisitionDate", FormControl.BUTTON, "certifications.certificate.acquisitionDate", "certificationscertificate");
+        add(rules, certificate + "acquisitionDate", FormControl.BUTTON, "certifications.certificate.acquisitionDate",
+            "certificationscertificate");
         add(rules, certificate + "rating", FormControl.TEXT, "certifications.certificate.grade", "certificationscertificate");
-        add(rules, certificate + "registrationNumber", FormControl.TEXT, "certifications.certificate.registrationNo", "certificationscertificate");
+        add(rules, certificate + "registrationNumber", FormControl.TEXT, "certifications.certificate.registrationNo",
+            "certificationscertificate");
     }
 
     private static void conditionalDetails(List<FieldRule> rules) {
@@ -240,10 +244,12 @@ final class GreetingCompanyFormPolicyFactory {
             for (int slot : List.of(1, 2)) {
                 String major = name + "majors." + slot;
                 rules.add(new FieldRule(major, FormElement.INPUT, FormControl.TEXT,
-                    new DerivedBinding(slot == 1 ? DerivedRecipe.UNIVERSITY_ADDITIONAL_MAJOR_1_NAME : DerivedRecipe.UNIVERSITY_ADDITIONAL_MAJOR_2_NAME),
+                    new DerivedBinding(slot == 1 ? DerivedRecipe.UNIVERSITY_ADDITIONAL_MAJOR_1_NAME
+                        : DerivedRecipe.UNIVERSITY_ADDITIONAL_MAJOR_2_NAME),
                     false, major, groupId));
                 rules.add(new FieldRule(major + ".majorClassification", FormElement.INPUT, FormControl.BUTTON,
-                    new DerivedBinding(slot == 1 ? DerivedRecipe.UNIVERSITY_ADDITIONAL_MAJOR_1_CLASSIFICATION : DerivedRecipe.UNIVERSITY_ADDITIONAL_MAJOR_2_CLASSIFICATION),
+                    new DerivedBinding(slot == 1 ? DerivedRecipe.UNIVERSITY_ADDITIONAL_MAJOR_1_CLASSIFICATION
+                        : DerivedRecipe.UNIVERSITY_ADDITIONAL_MAJOR_2_CLASSIFICATION),
                     false, major + ".majorClassification", groupId));
             }
             rules.add(new FieldRule(name + "admissionType", FormElement.INPUT, FormControl.RADIO,

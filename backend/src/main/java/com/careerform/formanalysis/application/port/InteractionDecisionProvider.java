@@ -4,6 +4,7 @@ import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
+import com.careerform.formanalysis.dto.InteractionDecisionRequest;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest.Control;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest.Element;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest.RelationToTarget;
@@ -51,19 +52,37 @@ public interface InteractionDecisionProvider {
         RelationToTarget relationToTarget,
         List<SemanticLabel> labels,
         boolean required,
-        com.careerform.formanalysis.dto.InteractionDecisionRequest.ResultStructure structure,
-        com.careerform.formanalysis.dto.InteractionDecisionRequest.CalendarStructure calendarStructure
+        InteractionDecisionRequest.ResultStructure structure,
+        InteractionDecisionRequest.CalendarStructure calendarStructure
     ) {
-        public Candidate(String candidateId, Element element, Control control, Visibility visibility,
-            boolean disabled, boolean readonly, boolean inert, RelationToTarget relationToTarget,
-            List<SemanticLabel> labels, boolean required) {
+        public Candidate(
+            String candidateId,
+            Element element,
+            Control control,
+            Visibility visibility,
+            boolean disabled,
+            boolean readonly,
+            boolean inert,
+            RelationToTarget relationToTarget,
+            List<SemanticLabel> labels,
+            boolean required
+        ) {
             this(candidateId, element, control, visibility, disabled, readonly, inert,
                 relationToTarget, labels, required, null, null);
         }
-        public Candidate(String candidateId, Element element, Control control, Visibility visibility,
-            boolean disabled, boolean readonly, boolean inert, RelationToTarget relationToTarget,
-            List<SemanticLabel> labels, boolean required,
-            com.careerform.formanalysis.dto.InteractionDecisionRequest.ResultStructure structure) {
+        public Candidate(
+            String candidateId,
+            Element element,
+            Control control,
+            Visibility visibility,
+            boolean disabled,
+            boolean readonly,
+            boolean inert,
+            RelationToTarget relationToTarget,
+            List<SemanticLabel> labels,
+            boolean required,
+            InteractionDecisionRequest.ResultStructure structure
+        ) {
             this(candidateId, element, control, visibility, disabled, readonly, inert,
                 relationToTarget, labels, required, structure, null);
         }

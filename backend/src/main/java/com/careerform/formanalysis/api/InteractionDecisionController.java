@@ -1,5 +1,7 @@
 package com.careerform.formanalysis.api;
 
+import jakarta.validation.Valid;
+
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
@@ -7,8 +9,6 @@ import org.springframework.web.bind.annotation.RestController;
 import com.careerform.formanalysis.application.InteractionDecisionService;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest;
 import com.careerform.formanalysis.dto.InteractionDecisionResponse;
-
-import jakarta.validation.Valid;
 
 @RestController
 public final class InteractionDecisionController {

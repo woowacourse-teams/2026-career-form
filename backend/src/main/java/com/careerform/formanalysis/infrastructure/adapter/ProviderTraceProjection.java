@@ -1,13 +1,16 @@
 package com.careerform.formanalysis.infrastructure.adapter;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+
+import tools.jackson.databind.JsonNode;
+
 import com.careerform.formanalysis.application.SupportedProfileFields;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest;
-import tools.jackson.databind.JsonNode;
 
 /** Closed trace vocabulary. No original identifier or arbitrary text is returned. */
 public final class ProviderTraceProjection {
@@ -21,12 +24,16 @@ public final class ProviderTraceProjection {
         "search", "input", "select", "confirm", "submit");
     private static final Map<String, Set<String>> ENUMS = Map.ofEntries(
         Map.entry("element", Set.of("input", "select", "textarea", "button", "custom", "link")),
-        Map.entry("control", Set.of("text", "select", "radio", "checkbox", "textarea", "button", "custom", "search", "submit", "container", "item")),
+        Map.entry("control", Set.of("text", "select", "radio", "checkbox", "textarea", "button", "custom", "search", "submit", "container",
+            "item")),
         Map.entry("visibility", Set.of("visible", "hidden")),
-        Map.entry("source", Set.of("label", "aria-label", "aria-labelledby", "placeholder", "legend", "section-heading", "description", "title")),
+        Map.entry("source", Set.of("label", "aria-label", "aria-labelledby", "placeholder", "legend", "section-heading", "description",
+            "title")),
         Map.entry("inputType", Set.of("text", "email", "tel", "number", "date", "month", "url", "search")),
         Map.entry("inputMode", Set.of("none", "text", "decimal", "numeric", "tel", "search", "email", "url")),
-        Map.entry("autocomplete", Set.of("name", "given-name", "family-name", "additional-name", "email", "tel", "postal-code", "street-address", "address-line1", "address-line2", "country", "country-name", "bday", "bday-day", "bday-month", "bday-year", "organization", "organization-title", "off")),
+        Map.entry("autocomplete", Set.of("name", "given-name", "family-name", "additional-name", "email", "tel", "postal-code",
+            "street-address", "address-line1", "address-line2", "country", "country-name", "bday", "bday-day", "bday-month", "bday-year",
+            "organization", "organization-title", "off")),
         Map.entry("relationToTarget", Set.of("TARGET_CONTROL", "SAME_FIELD_GROUP", "SAME_REPEAT_ROW", "SAME_CONTAINER", "DIALOG_CONTROL")),
         Map.entry("type", Set.of("DIRECT", "DERIVED")),
         Map.entry("recipe", Set.of("KOREAN_FULL_NAME", "ENGLISH_FULL_NAME_GIVEN_FIRST", "ENGLISH_FULL_NAME_FAMILY_FIRST")),
@@ -84,7 +91,10 @@ public final class ProviderTraceProjection {
         if (!node.isObject() || depth > 12 || remaining-- <= 0) return Map.of("projection", "STRUCTURE_LIMIT");
         Map<String, Object> result = new LinkedHashMap<>();
         for (var property : node.properties()) {
-            if (remaining <= 0) { result.put("projection", "STRUCTURE_LIMIT"); break; }
+            if (remaining <= 0) {
+                result.put("projection", "STRUCTURE_LIMIT");
+                break;
+            }
             String key = property.getKey();
             JsonNode value = property.getValue();
             if (value.isNull()) continue;
@@ -117,7 +127,7 @@ public final class ProviderTraceProjection {
         if (value == null || value.length() > 512) return "UNRECOGNIZED_TEXT";
         if (ProviderSemanticSanitizer.isSanitized(value)) return value;
         String[] terms = value.split("; ", -1);
-        return terms.length <= 6 && java.util.Arrays.stream(terms).allMatch(INTERACTION_TERMS::contains)
+        return terms.length <= 6 && Arrays.stream(terms).allMatch(INTERACTION_TERMS::contains)
             ? value : "UNRECOGNIZED_TEXT";
     }
 

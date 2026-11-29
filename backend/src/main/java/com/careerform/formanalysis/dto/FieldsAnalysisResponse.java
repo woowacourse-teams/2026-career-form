@@ -2,9 +2,10 @@ package com.careerform.formanalysis.dto;
 
 import java.util.List;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DirectBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.ValueBinding;
-import com.fasterxml.jackson.annotation.JsonInclude;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record FieldsAnalysisResponse(
@@ -17,10 +18,17 @@ public record FieldsAnalysisResponse(
     ExecutionPolicy executionPolicy
 ) {
 
-    public FieldsAnalysisResponse(String snapshotId, Mode mode, AnalysisStatus analysisStatus,
-        List<FieldAnalysis> fields, List<WarningCode> warningCodes, BlockCode blockCode) {
+    public FieldsAnalysisResponse(
+        String snapshotId,
+        Mode mode,
+        AnalysisStatus analysisStatus,
+        List<FieldAnalysis> fields,
+        List<WarningCode> warningCodes,
+        BlockCode blockCode
+    ) {
         this(snapshotId, mode, analysisStatus, fields, warningCodes, blockCode, null);
     }
+
     public FieldsAnalysisResponse withExecutionPolicy(ExecutionPolicy policy) {
         return new FieldsAnalysisResponse(snapshotId, mode, analysisStatus, fields, warningCodes, blockCode, policy);
     }

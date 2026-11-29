@@ -1,5 +1,6 @@
 package com.careerform.formanalysis.infrastructure.persistence.mongo;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
 
@@ -19,7 +20,7 @@ public final class StartupPolicySeed {
         try (var source = getClass().getResourceAsStream(RESOURCE)) {
             if (source == null) throw new IllegalStateException("Startup policy seed missing");
             document = Document.parse(new String(source.readAllBytes(), StandardCharsets.UTF_8));
-        } catch (java.io.IOException unreadable) {
+        } catch (IOException unreadable) {
             throw new IllegalStateException("Startup policy seed unreadable", unreadable);
         }
     }

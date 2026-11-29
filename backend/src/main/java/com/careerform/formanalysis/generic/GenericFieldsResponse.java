@@ -54,22 +54,43 @@ public record GenericFieldsResponse(
         @JsonInclude(JsonInclude.Include.NON_NULL) Inference inference
     ) {
 
-        public Field(String candidateId, String profileFieldKey, double confidence, boolean categoryConfirmed,
-            Reason reason, AutofillPolicy autofillPolicy, InteractionStatus interactionStatus, WritePlan writePlan,
-            Binding binding) {
+        public Field(
+            String candidateId,
+            String profileFieldKey,
+            double confidence,
+            boolean categoryConfirmed,
+            Reason reason,
+            AutofillPolicy autofillPolicy,
+            InteractionStatus interactionStatus,
+            WritePlan writePlan,
+            Binding binding
+        ) {
             this(candidateId, profileFieldKey, confidence, categoryConfirmed, reason, autofillPolicy,
                 interactionStatus, writePlan, binding, null);
         }
 
         /** 입력 판정 없이 만든 칸. 쓰기 근거가 없으므로 UNVERIFIED로 두고 autofillPolicy와 writePlan을 비운다. */
-        public Field(String candidateId, String profileFieldKey, double confidence, boolean categoryConfirmed,
-            Reason reason) {
+        public Field(
+            String candidateId,
+            String profileFieldKey,
+            double confidence,
+            boolean categoryConfirmed,
+            Reason reason
+        ) {
             this(candidateId, profileFieldKey, confidence, categoryConfirmed, reason, null,
                 InteractionStatus.UNVERIFIED, null, null);
         }
 
-        public Field(String candidateId, String profileFieldKey, double confidence, boolean categoryConfirmed,
-            Reason reason, AutofillPolicy autofillPolicy, InteractionStatus interactionStatus, WritePlan writePlan) {
+        public Field(
+            String candidateId,
+            String profileFieldKey,
+            double confidence,
+            boolean categoryConfirmed,
+            Reason reason,
+            AutofillPolicy autofillPolicy,
+            InteractionStatus interactionStatus,
+            WritePlan writePlan
+        ) {
             this(candidateId, profileFieldKey, confidence, categoryConfirmed, reason, autofillPolicy,
                 interactionStatus, writePlan, null);
         }

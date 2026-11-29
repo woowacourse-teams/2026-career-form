@@ -10,6 +10,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutionException;
@@ -19,6 +20,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,6 +33,7 @@ import org.springframework.stereotype.Component;
 import com.careerform.formanalysis.application.PromptSource;
 import com.careerform.formanalysis.application.RawLabelMask;
 import com.careerform.formanalysis.application.SupportedProfileFields;
+import com.careerform.formanalysis.application.port.ChoiceModel;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe;
 import com.careerform.formanalysis.exception.ResolverException;
 import com.careerform.formanalysis.exception.TokenLimitExceeded;
@@ -38,13 +41,12 @@ import com.careerform.formanalysis.generic.GenericFieldsRequest.FieldCandidate;
 import com.careerform.formanalysis.generic.GenericFieldsRequest.Item;
 import com.careerform.formanalysis.generic.GenericFieldsRequest.Section;
 import com.careerform.formanalysis.generic.GenericFieldsRequest.SemanticSource;
-import com.careerform.formanalysis.generic.GenericFieldsResponse.Reason;
 import com.careerform.formanalysis.generic.GenericFieldsResponse.Binding;
 import com.careerform.formanalysis.generic.GenericFieldsResponse.DatePart;
 import com.careerform.formanalysis.generic.GenericFieldsResponse.DatePartBinding;
 import com.careerform.formanalysis.generic.GenericFieldsResponse.NameBinding;
+import com.careerform.formanalysis.generic.GenericFieldsResponse.Reason;
 import com.careerform.formanalysis.infrastructure.InteractionProviderConditions;
-import com.careerform.formanalysis.application.port.ChoiceModel;
 
 /**
  * 섹션 범주 키로 선택지를 좁혀 칸을 선택 모델 포트의 answer()로 매칭한다(공급자 중립).
@@ -172,8 +174,13 @@ public final class ChoiceFieldResolver implements PromptSource {
             permitTimeoutMs);
     }
 
-    public record Mapping(String profileFieldKey, double confidence, boolean categoryConfirmed, Reason reason,
-        Binding binding) {
+    public record Mapping(
+        String profileFieldKey,
+        double confidence,
+        boolean categoryConfirmed,
+        Reason reason,
+        Binding binding
+    ) {
 
         public Mapping(String profileFieldKey, double confidence, boolean categoryConfirmed, Reason reason) {
             this(profileFieldKey, confidence, categoryConfirmed, reason, null);
@@ -282,8 +289,12 @@ public final class ChoiceFieldResolver implements PromptSource {
     }
 
     /** 토큰 한도를 넘으면 배치를 반으로 나누고, 질문 1개도 넘으면 축소 state로 1회만 다시 묻는다. */
-    private void ask(SectionWork work, List<Question> batch, Map<String, ChoiceModel.Judgement> answers,
-        AtomicInteger modelCalls) {
+    private void ask(
+        SectionWork work,
+        List<Question> batch,
+        Map<String, ChoiceModel.Judgement> answers,
+        AtomicInteger modelCalls
+    ) {
         try {
             answers.putAll(call(work, batch, state(work, work.questions(), false), modelCalls));
         }
@@ -306,8 +317,12 @@ public final class ChoiceFieldResolver implements PromptSource {
         }
     }
 
-    private Map<String, ChoiceModel.Judgement> call(SectionWork work, List<Question> batch, Map<String, Object> state,
-        AtomicInteger modelCalls) {
+    private Map<String, ChoiceModel.Judgement> call(
+        SectionWork work,
+        List<Question> batch,
+        Map<String, Object> state,
+        AtomicInteger modelCalls
+    ) {
         Map<String, ChoiceModel.Question> questions = new LinkedHashMap<>();
         batch.forEach(question -> questions.put(question.id(),
             new ChoiceModel.Question(instructions(question.id()), work.criteria())));
@@ -349,7 +364,7 @@ public final class ChoiceFieldResolver implements PromptSource {
 
     /** 평가와 호출 추적이 실제 질문에 쓰는 고정 문구를 함께 읽는다. */
     public static Map<String, String> promptParts(SupportedProfileFields fields) {
-        Map<String, String> parts = new java.util.TreeMap<>();
+        Map<String, String> parts = new TreeMap<>();
         parts.put("instructions", instructions(QUESTION_ID_PLACEHOLDER));
         parts.put("confusionBoundaries", fields.promptGuidance());
         parts.put("englishNameGuidance", ENGLISH_NAME_GUIDANCE);
@@ -640,10 +655,10 @@ public final class ChoiceFieldResolver implements PromptSource {
         return evidence.size() > 1 ? "CONFLICT" : evidence.stream().findFirst().orElse(null);
     }
 
-    private static final java.util.regex.Pattern HONG_FAMILY_FIRST =
-        java.util.regex.Pattern.compile("(?<![a-z])hong\\s*,?\\s*gil[\\s-]?dong(?![a-z])");
-    private static final java.util.regex.Pattern HONG_GIVEN_FIRST =
-        java.util.regex.Pattern.compile("(?<![a-z])gil[\\s-]?dong\\s*,?\\s*hong(?![a-z])");
+    private static final Pattern HONG_FAMILY_FIRST =
+        Pattern.compile("(?<![a-z])hong\\s*,?\\s*gil[\\s-]?dong(?![a-z])");
+    private static final Pattern HONG_GIVEN_FIRST =
+        Pattern.compile("(?<![a-z])gil[\\s-]?dong\\s*,?\\s*hong(?![a-z])");
 
     private static void put(Map<String, Object> target, String key, String safe) {
         if (safe != null) {

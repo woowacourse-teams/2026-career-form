@@ -4,14 +4,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 
 import com.careerform.formanalysis.application.PromptSource;
-import com.careerform.formanalysis.infrastructure.InteractionProviderConditions;
 import com.careerform.formanalysis.application.port.ChoiceModel;
+import com.careerform.formanalysis.infrastructure.InteractionProviderConditions;
 
 /** 섹션마다 선택 모델 포트의 answer() 질문 하나를 만든다(공급자 중립). 질문 분할과 토큰 초과 재시도는 하지 않는다. */
 @Component
@@ -53,7 +54,7 @@ public final class ChoiceSectionClassifier implements SectionClassifier, PromptS
 
     /** 평가와 호출 추적이 실제 질문에 쓰는 고정 문구를 함께 읽는다. */
     public static Map<String, String> promptParts(SectionCategories categories) {
-        Map<String, String> parts = new java.util.TreeMap<>();
+        Map<String, String> parts = new TreeMap<>();
         parts.put("instructions", instructions(QUESTION_ID_PLACEHOLDER));
         categories.names().forEach(category -> parts.put("criterion." + category, criterion(category, categories)));
         return parts;

@@ -5,12 +5,12 @@ import java.util.List;
 import java.util.Set;
 
 import org.springframework.context.annotation.Conditional;
-import com.careerform.formanalysis.infrastructure.InteractionProviderConditions;
 import org.springframework.stereotype.Component;
 
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest.Role;
 import com.careerform.formanalysis.exception.ResolverException;
+import com.careerform.formanalysis.infrastructure.InteractionProviderConditions;
 
 @Component
 @Conditional(InteractionProviderConditions.OpenAiOnly.class)

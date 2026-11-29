@@ -1,12 +1,11 @@
 package com.careerform.formanalysis.generic;
 
-import java.util.List;
-
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.util.List;
 
 /** 범용 섹션 구조만 담는다. 프로필 값, 현재 입력값, 항목 개수 필드는 두지 않는다. */
 public record SectionClassificationRequest(

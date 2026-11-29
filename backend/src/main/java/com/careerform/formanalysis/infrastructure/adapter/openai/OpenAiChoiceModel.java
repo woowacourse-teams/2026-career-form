@@ -17,6 +17,10 @@ import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 import com.careerform.formanalysis.application.PromptSource;
 import com.careerform.formanalysis.application.port.ChoiceModel;
@@ -24,11 +28,6 @@ import com.careerform.formanalysis.exception.ResolverException;
 import com.careerform.formanalysis.exception.TokenLimitExceeded;
 import com.careerform.monitoring.ExternalCallMetrics;
 import com.careerform.monitoring.ModelCallRecording;
-
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
-import tools.jackson.databind.node.ArrayNode;
-import tools.jackson.databind.node.ObjectNode;
 
 /**
  * OpenAI Chat Completions(또는 같은 형식의 호환 서버)로 선택 모델 포트를 구현한다. 질문마다 선택지 키 중 하나와
@@ -104,13 +103,25 @@ public final class OpenAiChoiceModel implements ChoiceModel, PromptSource {
     private final Sleeper sleeper;
 
     /** OpenAI 자체: 엄격 스키마와 추론 강도를 보낸다. */
-    public OpenAiChoiceModel(Transport transport, String model, String reasoningEffort, double minConfidence,
-        int rateLimitRetries, Sleeper sleeper) {
+    public OpenAiChoiceModel(
+        Transport transport,
+        String model,
+        String reasoningEffort,
+        double minConfidence,
+        int rateLimitRetries,
+        Sleeper sleeper
+    ) {
         this(transport, openAi(reasoningEffort), model, minConfidence, rateLimitRetries, sleeper);
     }
 
-    public OpenAiChoiceModel(Transport transport, Protocol protocol, String model, double minConfidence,
-        int rateLimitRetries, Sleeper sleeper) {
+    public OpenAiChoiceModel(
+        Transport transport,
+        Protocol protocol,
+        String model,
+        double minConfidence,
+        int rateLimitRetries,
+        Sleeper sleeper
+    ) {
         if (protocol == null || model == null || model.isBlank()
             || minConfidence < 0 || minConfidence > 1 || rateLimitRetries < 0 || rateLimitRetries > 5) {
             throw new IllegalStateException("Invalid OpenAI choice model configuration");
@@ -264,8 +275,12 @@ public final class OpenAiChoiceModel implements ChoiceModel, PromptSource {
         }
     }
 
-    private Map<String, Judgement> parse(String operation, String body, long duration,
-        Map<String, Question> questions) {
+    private Map<String, Judgement> parse(
+        String operation,
+        String body,
+        long duration,
+        Map<String, Question> questions
+    ) {
         Long input = null;
         Long output = null;
         String observedModel = null;

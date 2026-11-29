@@ -9,18 +9,21 @@ import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
-import com.careerform.formanalysis.application.port.FieldMappingResolver.DirectBinding;
-import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedBinding;
-import com.careerform.formanalysis.application.port.FieldMappingResolver.LookupBinding;
+import com.fasterxml.jackson.databind.JsonNode;
+
 import com.careerform.formanalysis.application.port.FieldMappingResolver.ButtonOptionBinding;
+import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedBinding;
+import com.careerform.formanalysis.application.port.FieldMappingResolver.DirectBinding;
+import com.careerform.formanalysis.application.port.FieldMappingResolver.LookupBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.ValueBinding;
+import com.careerform.formanalysis.dto.ExecutionPolicy;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
 
 public final class CompanyFormPolicy {
 
     private final List<SectionContract> sectionContracts;
-    private final com.careerform.formanalysis.dto.ExecutionPolicy executionPolicy;
+    private final ExecutionPolicy executionPolicy;
     private final String companyKey;
     private final long version;
     private final PreparationFingerprint preparationFingerprint;
@@ -28,7 +31,7 @@ public final class CompanyFormPolicy {
     private final List<ActionRule> actionRules;
     private final List<FieldRule> fieldRules;
     // 불변 executionPolicy에서 파생되는 staged address 노드의 지연 캐시(요청마다 재직렬화 방지)
-    private volatile com.fasterxml.jackson.databind.JsonNode stagedAddress;
+    private volatile JsonNode stagedAddress;
 
     private CompanyFormPolicy(
         String companyKey,
@@ -38,7 +41,7 @@ public final class CompanyFormPolicy {
         List<ActionRule> actionRules,
         List<FieldRule> fieldRules,
         List<SectionContract> sectionContracts,
-        com.careerform.formanalysis.dto.ExecutionPolicy executionPolicy
+        ExecutionPolicy executionPolicy
     ) {
         this.sectionContracts = List.copyOf(sectionContracts);
         this.executionPolicy = executionPolicy;
@@ -63,10 +66,17 @@ public final class CompanyFormPolicy {
             List.of(), null, isSupportedProfileKey);
     }
 
-    public static CompanyFormPolicy create(String companyKey, long version, PreparationFingerprint preparationFingerprint,
-        FieldsFingerprint fieldsFingerprint, List<ActionRule> actionRules, List<FieldRule> fieldRules,
-        List<SectionContract> sectionContracts, com.careerform.formanalysis.dto.ExecutionPolicy executionPolicy,
-        Predicate<String> isSupportedProfileKey) {
+    public static CompanyFormPolicy create(
+        String companyKey,
+        long version,
+        PreparationFingerprint preparationFingerprint,
+        FieldsFingerprint fieldsFingerprint,
+        List<ActionRule> actionRules,
+        List<FieldRule> fieldRules,
+        List<SectionContract> sectionContracts,
+        ExecutionPolicy executionPolicy,
+        Predicate<String> isSupportedProfileKey
+    ) {
         if (sectionContracts == null || sectionContracts.size() > 16
             || sectionContracts.stream().map(SectionContract::sectionId).distinct().count() != sectionContracts.size()) invalidPolicy();
         requireText(companyKey);
@@ -120,8 +130,10 @@ public final class CompanyFormPolicy {
     }
 
     public List<SectionContract> sectionContracts() { return sectionContracts; }
-    public com.careerform.formanalysis.dto.ExecutionPolicy executionPolicy() { return executionPolicy; }
-    public com.fasterxml.jackson.databind.JsonNode stagedAddress() {
+
+    public ExecutionPolicy executionPolicy() { return executionPolicy; }
+
+    public JsonNode stagedAddress() {
         var address = stagedAddress;
         if (address == null) stagedAddress = address = StagedAddressContract.address(executionPolicy);
         return address;
@@ -419,34 +431,54 @@ public final class CompanyFormPolicy {
         }
 
         public ActionRule(
-            String structuralName, ActionKind kind, String targetSectionId,
-            String profileFieldKey, String optionDisplayName, List<String> expectedFieldNames
+            String structuralName,
+            ActionKind kind,
+            String targetSectionId,
+            String profileFieldKey,
+            String optionDisplayName,
+            List<String> expectedFieldNames
         ) {
             this(List.of(structuralName), kind, targetSectionId, profileFieldKey, optionDisplayName, expectedFieldNames, null, null);
         }
 
         public ActionRule(
-            String structuralName, ActionKind kind, String targetSectionId,
-            String profileFieldKey, String optionDisplayName, List<String> expectedFieldNames,
+            String structuralName,
+            ActionKind kind,
+            String targetSectionId,
+            String profileFieldKey,
+            String optionDisplayName,
+            List<String> expectedFieldNames,
             List<String> selectableProfileValues
         ) {
-            this(List.of(structuralName), kind, targetSectionId, profileFieldKey, optionDisplayName, expectedFieldNames, selectableProfileValues, null);
+            this(List.of(structuralName), kind, targetSectionId, profileFieldKey, optionDisplayName, expectedFieldNames,
+                selectableProfileValues, null);
         }
 
         public ActionRule(
-            String structuralName, ActionKind kind, String targetSectionId,
-            String profileFieldKey, String optionDisplayName, List<String> expectedFieldNames,
-            List<String> selectableProfileValues, Map<String, String> revealedFieldBindings
+            String structuralName,
+            ActionKind kind,
+            String targetSectionId,
+            String profileFieldKey,
+            String optionDisplayName,
+            List<String> expectedFieldNames,
+            List<String> selectableProfileValues,
+            Map<String, String> revealedFieldBindings
         ) {
-            this(List.of(structuralName), kind, targetSectionId, profileFieldKey, optionDisplayName, expectedFieldNames, selectableProfileValues, revealedFieldBindings);
+            this(List.of(structuralName), kind, targetSectionId, profileFieldKey, optionDisplayName, expectedFieldNames,
+                selectableProfileValues, revealedFieldBindings);
         }
 
         public ActionRule(
-            List<String> structuralNames, ActionKind kind, String targetSectionId,
-            String profileFieldKey, String optionDisplayName, List<String> expectedFieldNames,
+            List<String> structuralNames,
+            ActionKind kind,
+            String targetSectionId,
+            String profileFieldKey,
+            String optionDisplayName,
+            List<String> expectedFieldNames,
             List<String> selectableProfileValues
         ) {
-            this(structuralNames, kind, targetSectionId, profileFieldKey, optionDisplayName, expectedFieldNames, selectableProfileValues, null);
+            this(structuralNames, kind, targetSectionId, profileFieldKey, optionDisplayName, expectedFieldNames,
+                selectableProfileValues, null);
         }
 
         public ActionRule(List<String> structuralNames, ActionKind kind, String targetSectionId) {
@@ -466,7 +498,10 @@ public final class CompanyFormPolicy {
         }
 
         public ActionRule(
-            String structuralName, ActionKind kind, String targetSectionId, String profileFieldKey,
+            String structuralName,
+            ActionKind kind,
+            String targetSectionId,
+            String profileFieldKey,
             String optionDisplayName
         ) {
             this(structuralName, kind, targetSectionId, profileFieldKey, optionDisplayName, null);
@@ -483,9 +518,15 @@ public final class CompanyFormPolicy {
         @JsonInclude(JsonInclude.Include.NON_NULL) String requiredItemGroupId,
         @JsonInclude(JsonInclude.Include.NON_NULL) Boolean enabledOnly
     ) {
-        public FieldRule(String structuralName, FieldsAnalysisRequest.FormElement element,
-            FieldsAnalysisRequest.FormControl control, ValueBinding valueBinding,
-            boolean allowReadonlyWrite, String requiredDomName, String requiredItemGroupId) {
+        public FieldRule(
+            String structuralName,
+            FieldsAnalysisRequest.FormElement element,
+            FieldsAnalysisRequest.FormControl control,
+            ValueBinding valueBinding,
+            boolean allowReadonlyWrite,
+            String requiredDomName,
+            String requiredItemGroupId
+        ) {
             this(structuralName, element, control, valueBinding, allowReadonlyWrite,
                 requiredDomName, requiredItemGroupId, null);
         }

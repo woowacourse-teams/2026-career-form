@@ -2,11 +2,12 @@ package com.careerform.formanalysis.application.policy;
 
 import java.util.Set;
 import java.util.regex.Pattern;
+
 import com.careerform.formanalysis.application.port.ActionResolver;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest.ActionCandidate;
-import com.careerform.formanalysis.dto.PreparationAnalysisRequest.FormElement;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest.FormControl;
+import com.careerform.formanalysis.dto.PreparationAnalysisRequest.FormElement;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest.Visibility;
 
 /** Only FE-verified repeated-section add buttons participate in Greeting preparation. */

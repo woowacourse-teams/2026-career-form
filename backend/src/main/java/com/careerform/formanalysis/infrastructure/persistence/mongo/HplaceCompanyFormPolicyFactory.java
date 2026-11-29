@@ -1,20 +1,30 @@
 package com.careerform.formanalysis.infrastructure.persistence.mongo;
 
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import com.careerform.formanalysis.application.policy.CompanyFormPolicy;
 import com.careerform.formanalysis.application.policy.CompanyFormPolicy.FieldRule;
 import com.careerform.formanalysis.application.policy.CompanyFormPolicy.FieldStructure;
 import com.careerform.formanalysis.application.policy.CompanyFormPolicy.FieldsFingerprint;
 import com.careerform.formanalysis.application.policy.CompanyFormPolicy.PreparationFingerprint;
 import com.careerform.formanalysis.application.policy.HplaceFormFingerprint;
+import com.careerform.formanalysis.application.policy.SectionContract;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DirectBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.LookupBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.ValueBinding;
+import com.careerform.formanalysis.dto.ExecutionPolicy;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FormControl;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FormElement;
 
@@ -41,18 +51,18 @@ final class HplaceCompanyFormPolicyFactory {
 
     static FormAnalysisPolicyDocument createNative() {
         try (var stream = HplaceCompanyFormPolicyFactory.class.getResourceAsStream("/policies/hplace-mrs2-v4.json")) {
-            var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+            var mapper = new ObjectMapper();
             var resource = mapper.readTree(stream);
             var legacy = create();
             var fields = new ArrayList<>(legacy.fieldRules());
             fields.addAll(mapper.convertValue(resource.get("fieldRules"),
-                new com.fasterxml.jackson.core.type.TypeReference<List<FieldRule>>() {}));
+                new TypeReference<List<FieldRule>>() {}));
             return new FormAnalysisPolicyDocument("hplace-policy-v4", "hplace", 4,
                 legacy.preparationFingerprint(), legacy.fieldsFingerprint(),
-                mapper.convertValue(resource.get("actionRules"), new com.fasterxml.jackson.core.type.TypeReference<List<com.careerform.formanalysis.application.policy.CompanyFormPolicy.ActionRule>>() {}),
-                fields, mapper.treeToValue(resource.get("executionPolicy"), com.careerform.formanalysis.dto.ExecutionPolicy.class),
-                mapper.convertValue(resource.get("sectionContracts"), new com.fasterxml.jackson.core.type.TypeReference<List<com.careerform.formanalysis.application.policy.SectionContract>>() {}));
-        } catch (java.io.IOException error) { throw new IllegalStateException("Cannot load Hplace native policy", error); }
+                mapper.convertValue(resource.get("actionRules"), new TypeReference<List<CompanyFormPolicy.ActionRule>>() {}),
+                fields, mapper.treeToValue(resource.get("executionPolicy"), ExecutionPolicy.class),
+                mapper.convertValue(resource.get("sectionContracts"), new TypeReference<List<SectionContract>>() {}));
+        } catch (IOException error) { throw new IllegalStateException("Cannot load Hplace native policy", error); }
     }
 
     private static List<FieldRule> rules() {
@@ -86,7 +96,7 @@ final class HplaceCompanyFormPolicyFactory {
         rules.add(detail("disabilityGrade", FormControl.SELECT, new LookupBinding("disability.disability.disabilityGrade", Map.of(
             "중증", "심한 장애인", "경증", "심하지 않은 장애인", "중증(심한장애)", "심한 장애인",
             "경증(심하지 않은 장애)", "심하지 않은 장애인", "심한 장애인", "심한 장애인", "심하지 않은 장애인", "심하지 않은 장애인"))));
-        var disabilityTypes = new java.util.HashMap<>(identity("간장애", "뇌전증장애(간질장애)", "뇌병변장애", "시각장애", "신장장애",
+        var disabilityTypes = new HashMap<>(identity("간장애", "뇌전증장애(간질장애)", "뇌병변장애", "시각장애", "신장장애",
             "심장장애", "안면변형장애", "장루/요루장애", "정신장애", "청각장애", "호흡기장애", "지체장애", "언어장애",
             "지적장애(정신박약/정신지체)", "자폐성장애(발달장애)", "췌장장애", "기타장애"));
         disabilityTypes.putAll(Map.of("안면장애", "안면변형장애", "장루・요루장애", "장루/요루장애", "기타", "기타장애"));
@@ -107,6 +117,6 @@ final class HplaceCompanyFormPolicyFactory {
     }
 
     static Map<String, String> identity(String... values) {
-        return java.util.Arrays.stream(values).collect(java.util.stream.Collectors.toUnmodifiableMap(value -> value, value -> value));
+        return Arrays.stream(values).collect(Collectors.toUnmodifiableMap(value -> value, value -> value));
     }
 }

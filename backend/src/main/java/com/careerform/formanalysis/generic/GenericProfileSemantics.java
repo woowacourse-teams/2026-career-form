@@ -6,7 +6,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 import com.careerform.formanalysis.application.RawLabelMask;
 import com.careerform.formanalysis.generic.GenericFieldsRequest.FieldCandidate;
@@ -368,14 +370,14 @@ final class GenericProfileSemantics {
                     || label.source() == SemanticSource.PLACEHOLDER)
                 .forEach(label -> labels.add(label.text()));
         }
-        boolean acquiredDate = labels.stream().filter(java.util.Objects::nonNull)
+        boolean acquiredDate = labels.stream().filter(Objects::nonNull)
             .map(label -> Normalizer.normalize(label, Normalizer.Form.NFKC).replaceAll("[\\s/·]+", ""))
             .anyMatch(label -> label.matches(".*취득(?:일자?|응시일).*"));
         return acquiredDate ? "certifications.certificate.acquisitionDate" : null;
     }
 
-    private static final java.util.regex.Pattern CERTIFICATE_NUMBER =
-        java.util.regex.Pattern.compile("(?:자격증?|인증|등록|발급|면허)+번호");
+    private static final Pattern CERTIFICATE_NUMBER =
+        Pattern.compile("(?:자격증?|인증|등록|발급|면허)+번호");
 
     /**
      * 자격증 기록 안에서 라벨이 자격·인증·등록·발급·면허와 '번호'로만 된 입력칸은 등록번호다.

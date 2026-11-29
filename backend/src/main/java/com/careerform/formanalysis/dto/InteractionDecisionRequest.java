@@ -1,9 +1,5 @@
 package com.careerform.formanalysis.dto;
 
-import java.util.List;
-
-import com.fasterxml.jackson.annotation.JsonProperty;
-
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Max;
@@ -12,6 +8,9 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.util.List;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 public record InteractionDecisionRequest(
     @Min(2) @Max(2) int schemaVersion,
@@ -66,15 +65,32 @@ public record InteractionDecisionRequest(
         @Valid ResultStructure structure,
         @Valid CalendarStructure calendarStructure
     ) {
-        public Candidate(String candidateId, Element element, Control control, Visibility visibility,
-            Boolean disabled, Boolean readonly, Boolean inert, RelationToTarget relationToTarget,
-            SemanticContext semanticContext) {
+        public Candidate(
+            String candidateId,
+            Element element,
+            Control control,
+            Visibility visibility,
+            Boolean disabled,
+            Boolean readonly,
+            Boolean inert,
+            RelationToTarget relationToTarget,
+            SemanticContext semanticContext
+        ) {
             this(candidateId, element, control, visibility, disabled, readonly, inert,
                 relationToTarget, semanticContext, null, null);
         }
-        public Candidate(String candidateId, Element element, Control control, Visibility visibility,
-            Boolean disabled, Boolean readonly, Boolean inert, RelationToTarget relationToTarget,
-            SemanticContext semanticContext, ResultStructure structure) {
+        public Candidate(
+            String candidateId,
+            Element element,
+            Control control,
+            Visibility visibility,
+            Boolean disabled,
+            Boolean readonly,
+            Boolean inert,
+            RelationToTarget relationToTarget,
+            SemanticContext semanticContext,
+            ResultStructure structure
+        ) {
             this(candidateId, element, control, visibility, disabled, readonly, inert,
                 relationToTarget, semanticContext, structure, null);
         }

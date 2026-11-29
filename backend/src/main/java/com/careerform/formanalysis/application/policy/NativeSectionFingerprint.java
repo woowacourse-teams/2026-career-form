@@ -4,11 +4,13 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
 
 final class NativeSectionFingerprint {
     private NativeSectionFingerprint() { }
+
     static boolean fields(SectionContract contract, FieldsAnalysisRequest.Section section, Set<String> candidateIds, Set<String> itemIds) {
         if (!Objects.equals(contract.parentSectionId(), section.parentSectionId())) return false;
         if (contract.itemGroupId() == null) {
@@ -25,11 +27,19 @@ final class NativeSectionFingerprint {
         }
         return true;
     }
-    private static boolean fieldSet(SectionContract c, List<FieldsAnalysisRequest.FieldCandidate> fields,
-        Set<String> ids, String group, int index, int count) {
+
+    private static boolean fieldSet(
+        SectionContract c,
+        List<FieldsAnalysisRequest.FieldCandidate> fields,
+        Set<String> ids,
+        String group,
+        int index,
+        int count
+    ) {
         if (fields.isEmpty() || fields.size() > c.maxFields()) return false;
         boolean excluded = c.excludedRow() != null && fields.size() == 1 && Boolean.TRUE.equals(fields.getFirst().inert())
-            && c.excludedRow().name().equals(fields.getFirst().domName()) && c.excludedRow().reason().equals(fields.getFirst().displayName());
+            && c.excludedRow().name().equals(fields.getFirst().domName())
+            && c.excludedRow().reason().equals(fields.getFirst().displayName());
         Set<String> names = new HashSet<>();
         for (var f : fields) {
             var rule = c.fields().stream().filter(r -> r.structuralName().equals(f.domName())).findFirst().orElse(null);
@@ -43,6 +53,7 @@ final class NativeSectionFingerprint {
         }
         return names.containsAll(c.anchors());
     }
+
     static boolean preparation(SectionContract c, PreparationAnalysisRequest.Section s, Set<String> ids) {
         if (!Objects.equals(c.parentSectionId(), s.parentSectionId()) || s.actionCandidates().size()>1
             || !c.enabled() && (!s.actionCandidates().isEmpty() || s.items()!=null && !s.items().isEmpty())) return false;
@@ -58,6 +69,7 @@ final class NativeSectionFingerprint {
         }
         return true;
     }
+
     private static boolean action(SectionContract c, PreparationAnalysisRequest.ActionCandidate a,Set<String> ids,int index) {
         return c.actions().size()>index && ids.add(a.candidateId()) && a.visibility()==PreparationAnalysisRequest.Visibility.VISIBLE
             && !Boolean.TRUE.equals(a.disabled()) && !Boolean.TRUE.equals(a.inert()) && !Boolean.TRUE.equals(a.readonly())

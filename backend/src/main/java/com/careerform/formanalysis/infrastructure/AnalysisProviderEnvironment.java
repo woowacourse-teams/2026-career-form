@@ -1,16 +1,20 @@
 package com.careerform.formanalysis.infrastructure;
+
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
+
 import org.springframework.boot.EnvironmentPostProcessor;
-import org.springframework.boot.convert.DurationStyle;
 import org.springframework.boot.SpringApplication;
+import org.springframework.boot.convert.DurationStyle;
 import org.springframework.core.Ordered;
 import org.springframework.core.env.ConfigurableEnvironment;
 import org.springframework.core.env.MapPropertySource;
+
 public final class AnalysisProviderEnvironment implements EnvironmentPostProcessor, Ordered {
     @Override
     public int getOrder() { return Ordered.LOWEST_PRECEDENCE; }
+
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
         var selected = AnalysisProviderSelection.from(environment);

@@ -6,37 +6,44 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+
+import com.fasterxml.jackson.annotation.JsonProperty;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 import tools.jackson.core.StreamReadFeature;
 import tools.jackson.core.json.JsonFactory;
-import tools.jackson.databind.MapperFeature;
 import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.MapperFeature;
 import tools.jackson.databind.json.JsonMapper;
-import com.fasterxml.jackson.annotation.JsonProperty;
-import com.careerform.formanalysis.infrastructure.InteractionProviderConditions;
+
 import com.careerform.formanalysis.exception.ResolverException;
 import com.careerform.formanalysis.exception.TokenLimitExceeded;
+import com.careerform.formanalysis.infrastructure.InteractionProviderConditions;
+import com.careerform.formanalysis.infrastructure.LocalLlmDiagnostics;
 import com.careerform.monitoring.ExternalCallMetrics;
+import com.careerform.monitoring.ExternalCallObserver;
 import com.careerform.monitoring.ModelCallRecording;
 import com.careerform.monitoring.tracing.LangSmithTraceRecorder;
 
 @Component
 @Conditional(InteractionProviderConditions.JevClient.class)
 public final class JevClient {
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.careerform.formanalysis.infrastructure.LocalLlmDiagnostics localDiagnostics;
+    @Autowired(required = false)
+    private LocalLlmDiagnostics localDiagnostics;
 
     public static final String ABSTAIN = "ABSTAIN";
     private static final int DEFAULT_RATE_LIMIT_RETRIES = 2;
@@ -272,7 +279,7 @@ public final class JevClient {
         }
     }
 
-    private Sent sendWithRateLimitRetries(HttpRequest request, java.util.function.Consumer<Integer> observeStatus) {
+    private Sent sendWithRateLimitRetries(HttpRequest request, Consumer<Integer> observeStatus) {
         for (int attempt = 0; ; attempt++) {
             observeStatus.accept(null);
             Sent sent = send(request, "answer");
@@ -355,9 +362,14 @@ public final class JevClient {
         return model;
     }
 
-    private void completeAnswerTrace(LangSmithTraceRecorder.Trace trace, JevAnswerTraceProjection projection,
-                                     Response output, Map<String, Judgement> judgements, Integer httpStatus,
-                                     RuntimeException failure) {
+    private void completeAnswerTrace(
+        LangSmithTraceRecorder.Trace trace,
+        JevAnswerTraceProjection projection,
+        Response output,
+        Map<String, Judgement> judgements,
+        Integer httpStatus,
+        RuntimeException failure
+    ) {
         if (trace == null) return;
         try {
             Map<String, Number> usage = new LinkedHashMap<>();
@@ -374,9 +386,9 @@ public final class JevClient {
                     : httpStatus != 200 ? "HTTP_ERROR" : "INVALID_RESPONSE_DATA";
                 traces.complete(trace, Map.of("outcome", "UNAVAILABLE"), usage, diagnostic, httpStatus);
             } else {
-                var answers = new java.util.ArrayList<Map<String, Object>>();
+                var answers = new ArrayList<Map<String, Object>>();
                 judgements.forEach((id, judgement) -> answers.add(projection.answer(id, judgement)));
-                traces.complete(trace, Map.of("answers", java.util.List.copyOf(answers),
+                traces.complete(trace, Map.of("answers", List.copyOf(answers),
                     "model", model.equals(output.model()) ? traceModel() : "UNRECOGNIZED_MODEL"),
                     usage, null, httpStatus);
             }
@@ -385,9 +397,14 @@ public final class JevClient {
         }
     }
 
-    private void completeTrace(LangSmithTraceRecorder.Trace trace, JevTraceProjection projection,
-                               Response output, Map<String, String> selected, Integer httpStatus,
-                               RuntimeException failure) {
+    private void completeTrace(
+        LangSmithTraceRecorder.Trace trace,
+        JevTraceProjection projection,
+        Response output,
+        Map<String, String> selected,
+        Integer httpStatus,
+        RuntimeException failure
+    ) {
         if (trace == null) return;
         try {
             if (output == null) {
@@ -397,11 +414,11 @@ public final class JevClient {
                 traces.complete(trace, Map.of("outcome", "UNAVAILABLE"), Map.of(), diagnostic, httpStatus);
                 return;
             }
-            var answers = new java.util.ArrayList<Map<String, Object>>();
+            var answers = new ArrayList<Map<String, Object>>();
             output.answers().forEach((id, answer) -> answers.add(projection.answer(id, answer.choice(),
                 answer.confidence(), answer.probabilities(), selected.get(id),
                 projection.conflicts(id, selected.get(id)), minConfidence)));
-            traces.complete(trace, Map.of("answers", java.util.List.copyOf(answers),
+            traces.complete(trace, Map.of("answers", List.copyOf(answers),
                     "model", model.equals(output.model()) ? traceModel() : "UNRECOGNIZED_MODEL"),
                 Map.of("input_tokens", output.usage().inputTokens(), "output_tokens", output.usage().outputTokens()),
                 null, httpStatus);
@@ -416,32 +433,40 @@ public final class JevClient {
         if (metrics != null) {
             metrics.record("jev", "analysis", System.nanoTime() - startedAt,
                 failure != null, ExternalCallMetrics.isTimeout(failure),
-                new com.careerform.monitoring.ExternalCallObserver.Context(called, ExternalCallMetrics.modelVersion(observedModel)));
+                new ExternalCallObserver.Context(called, ExternalCallMetrics.modelVersion(observedModel)));
         }
     }
 
     private static boolean validProbability(double value) {
         return Double.isFinite(value) && value >= 0 && value <= 1;
     }
+
     private static ResolverException unavailable() {
         return new ResolverException("Jev 분석 응답을 사용할 수 없습니다");
     }
+
     public record Judgement(String choice, double confidence, Map<String, Double> probabilities) {
         public Judgement {
             probabilities = Map.copyOf(probabilities);
         }
     }
+
     @FunctionalInterface
     interface Sleeper {
         void sleep(Duration delay) throws InterruptedException;
     }
+
     public record Choice(String type, String instructions, Map<String, String> criteria) {
         public Choice(String instructions, Map<String, String> criteria) {
             this("choice", instructions, Map.copyOf(criteria));
         }
     }
+
     private record Request(Object state, String model, Map<String, Choice> questions) {}
+
     private record Response(String model, Map<String, Answer> answers, Usage usage) {}
+
     private record Answer(String type, String choice, Double confidence, Map<String, Double> probabilities) {}
+
     private record Usage(@JsonProperty("input_tokens") Long inputTokens, @JsonProperty("output_tokens") Long outputTokens) {}
 }

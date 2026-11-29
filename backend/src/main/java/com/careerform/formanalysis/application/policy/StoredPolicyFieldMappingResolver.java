@@ -51,7 +51,8 @@ public final class StoredPolicyFieldMappingResolver implements FieldMappingResol
             if (section.items() == null) continue;
             for (FieldsAnalysisRequest.Item item : section.items()) {
                 item.fields().forEach(candidate ->
-                    results.add(contract != null && !contract.enabled() ? new NoMatch(candidate.candidateId()) : resolve(candidate, item.itemGroupId(), true, contract != null)));
+                    results.add(contract != null && !contract.enabled()
+                        ? new NoMatch(candidate.candidateId()) : resolve(candidate, item.itemGroupId(), true, contract != null)));
             }
         }
         return new Resolution(
@@ -64,7 +65,8 @@ public final class StoredPolicyFieldMappingResolver implements FieldMappingResol
     private Result resolve(
         FieldCandidate candidate,
         String itemGroupId,
-        boolean insideRepeatableItem, boolean nativeSection
+        boolean insideRepeatableItem,
+        boolean nativeSection
     ) {
         if (nativeSection && Boolean.TRUE.equals(candidate.inert())) return new NoMatch(candidate.candidateId());
         if (exactTopLevelDomName && !nativeSection) {

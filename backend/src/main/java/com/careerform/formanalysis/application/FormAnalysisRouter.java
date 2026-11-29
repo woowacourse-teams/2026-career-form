@@ -1,29 +1,33 @@
 package com.careerform.formanalysis.application;
 
-import org.springframework.stereotype.Component;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import java.util.Locale;
 import java.util.Optional;
 
-import com.careerform.formanalysis.application.port.ActionResolver;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
 import com.careerform.formanalysis.application.policy.CompanyFormPolicy;
+import com.careerform.formanalysis.application.policy.GreetingActionResolver;
+import com.careerform.formanalysis.application.policy.GreetingFieldMappingResolver;
+import com.careerform.formanalysis.application.policy.GreetingFormFingerprint;
+import com.careerform.formanalysis.application.policy.HplaceApplicantSite;
+import com.careerform.formanalysis.application.policy.HplaceFormFingerprint;
 import com.careerform.formanalysis.application.policy.StoredPolicyActionResolver;
 import com.careerform.formanalysis.application.policy.StoredPolicyFieldMappingResolver;
 import com.careerform.formanalysis.application.policy.StoredPolicyFingerprint;
-import com.careerform.formanalysis.application.policy.GreetingFormFingerprint;
-import com.careerform.formanalysis.application.policy.HplaceFormFingerprint;
-import com.careerform.formanalysis.application.port.HplacePolicyProvider;
-import com.careerform.formanalysis.application.policy.GreetingFieldMappingResolver;
-import com.careerform.formanalysis.application.policy.GreetingActionResolver;
+import com.careerform.formanalysis.application.port.ActionResolver;
+import com.careerform.formanalysis.application.port.AnalysisRouteObserver;
+import com.careerform.formanalysis.application.port.AnalysisRouteObserver.Operation;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Available;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.NotRegistered;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
 import com.careerform.formanalysis.application.port.GreetingDomainEvidence;
 import com.careerform.formanalysis.application.port.GreetingPolicyProvider;
-import com.careerform.formanalysis.application.port.AnalysisRouteObserver;
-import com.careerform.formanalysis.application.port.AnalysisRouteObserver.Operation;
+import com.careerform.formanalysis.application.port.HplacePolicyProvider;
+import com.careerform.formanalysis.dto.ExecutionPolicy;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
 
@@ -45,29 +49,42 @@ public final class FormAnalysisRouter {
             CompanyFormPolicyProvider.Unavailable::new);
     }
 
-    public FormAnalysisRouter(CompanyFormPolicyProvider policyProvider,
-        GreetingDomainEvidence greetingDomainEvidence, GreetingPolicyProvider greetingPolicyProvider) {
+    public FormAnalysisRouter(
+        CompanyFormPolicyProvider policyProvider,
+        GreetingDomainEvidence greetingDomainEvidence,
+        GreetingPolicyProvider greetingPolicyProvider
+    ) {
         this(policyProvider, greetingDomainEvidence, greetingPolicyProvider,
             CompanyFormPolicyProvider.Unavailable::new, Optional.empty());
     }
 
-    public FormAnalysisRouter(CompanyFormPolicyProvider policyProvider,
-        GreetingDomainEvidence greetingDomainEvidence, GreetingPolicyProvider greetingPolicyProvider,
-        HplacePolicyProvider hplacePolicyProvider) {
+    public FormAnalysisRouter(
+        CompanyFormPolicyProvider policyProvider,
+        GreetingDomainEvidence greetingDomainEvidence,
+        GreetingPolicyProvider greetingPolicyProvider,
+        HplacePolicyProvider hplacePolicyProvider
+    ) {
         this(policyProvider, greetingDomainEvidence, greetingPolicyProvider, hplacePolicyProvider, Optional.empty());
     }
 
-    public FormAnalysisRouter(CompanyFormPolicyProvider policyProvider,
-        GreetingDomainEvidence greetingDomainEvidence, GreetingPolicyProvider greetingPolicyProvider,
-        Optional<AnalysisRouteObserver> observer) {
+    public FormAnalysisRouter(
+        CompanyFormPolicyProvider policyProvider,
+        GreetingDomainEvidence greetingDomainEvidence,
+        GreetingPolicyProvider greetingPolicyProvider,
+        Optional<AnalysisRouteObserver> observer
+    ) {
         this(policyProvider, greetingDomainEvidence, greetingPolicyProvider,
             CompanyFormPolicyProvider.Unavailable::new, observer);
     }
 
     @Autowired
-    public FormAnalysisRouter(CompanyFormPolicyProvider policyProvider,
-        GreetingDomainEvidence greetingDomainEvidence, GreetingPolicyProvider greetingPolicyProvider,
-        HplacePolicyProvider hplacePolicyProvider, Optional<AnalysisRouteObserver> observer) {
+    public FormAnalysisRouter(
+        CompanyFormPolicyProvider policyProvider,
+        GreetingDomainEvidence greetingDomainEvidence,
+        GreetingPolicyProvider greetingPolicyProvider,
+        HplacePolicyProvider hplacePolicyProvider,
+        Optional<AnalysisRouteObserver> observer
+    ) {
         this.hplacePolicyProvider = hplacePolicyProvider;
         this.policyProvider = policyProvider;
         this.greetingDomainEvidence = greetingDomainEvidence;
@@ -76,9 +93,9 @@ public final class FormAnalysisRouter {
     }
 
     private static RouteKind registeredMismatchKind(CompanyFormPolicyProvider.RegisteredPathMismatch mismatch, String host) {
-        String normalized=host==null?"":host.toLowerCase(java.util.Locale.ROOT).replaceFirst("\\.$", "");
+        String normalized=host==null?"":host.toLowerCase(Locale.ROOT).replaceFirst("\\.$", "");
         return !normalized.isBlank() && normalized.equals(mismatch.registeredHost())
-            && !com.careerform.formanalysis.application.policy.HplaceApplicantSite.supplierHost(host)
+            && !HplaceApplicantSite.supplierHost(host)
             ? RouteKind.GENERIC : RouteKind.POLICY_UNAVAILABLE;
     }
 
@@ -144,8 +161,9 @@ public final class FormAnalysisRouter {
         return observed(new FieldRoute(
             RouteKind.ADAPTER,
             greeting ? new GreetingFieldMappingResolver(policy)
-                : new StoredPolicyFieldMappingResolver(policy, hplace), greeting, hplace && com.careerform.formanalysis.application.policy.HplaceApplicantSite.DETAIL_PATH.equals(request.site().pathPattern())
-                    ? policy.executionPolicy() : null
+                : new StoredPolicyFieldMappingResolver(policy, hplace), greeting,
+            hplace && HplaceApplicantSite.DETAIL_PATH.equals(request.site().pathPattern())
+                ? policy.executionPolicy() : null
         ), policy, greeting);
     }
 
@@ -179,7 +197,7 @@ public final class FormAnalysisRouter {
 
     private CompanyFormPolicyProvider.LookupResult sharedLookup(String host, String pathPattern) {
         if (isHplaceApplicant(host, pathPattern)) {
-            if (com.careerform.formanalysis.application.policy.HplaceApplicantSite.V1_RESUME_FORM_PATH.equals(pathPattern)) {
+            if (HplaceApplicantSite.V1_RESUME_FORM_PATH.equals(pathPattern)) {
                 var lookup = hplacePolicyProvider.findV1ResumeForm();
                 return lookup instanceof Available ? lookup : new CompanyFormPolicyProvider.Unavailable();
             }
@@ -194,7 +212,7 @@ public final class FormAnalysisRouter {
     }
 
     private static boolean isHplaceApplicant(String host, String pathPattern) {
-        return com.careerform.formanalysis.application.policy.HplaceApplicantSite.matches(host, pathPattern);
+        return HplaceApplicantSite.matches(host, pathPattern);
     }
 
     private ActionRoute observed(ActionRoute route, CompanyFormPolicy policy) {
@@ -249,8 +267,12 @@ public final class FormAnalysisRouter {
         }
     }
 
-    public record FieldRoute(RouteKind kind, FieldMappingResolver resolver, boolean greeting,
-        com.careerform.formanalysis.dto.ExecutionPolicy executionPolicy) {
+    public record FieldRoute(
+        RouteKind kind,
+        FieldMappingResolver resolver,
+        boolean greeting,
+        ExecutionPolicy executionPolicy
+    ) {
         public FieldRoute(RouteKind kind, FieldMappingResolver resolver, boolean greeting) {
             this(kind, resolver, greeting, null);
         }

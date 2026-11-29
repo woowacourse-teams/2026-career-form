@@ -1,15 +1,14 @@
 package com.careerform.formanalysis.infrastructure.dns;
 
+import java.util.HashSet;
 import java.util.Hashtable;
 import java.util.Locale;
-import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
 import java.util.regex.Pattern;
-
-import javax.naming.NamingException;
 import javax.naming.Context;
+import javax.naming.NamingException;
 import javax.naming.directory.Attribute;
 import javax.naming.directory.Attributes;
 import javax.naming.directory.DirContext;

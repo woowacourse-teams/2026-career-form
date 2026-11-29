@@ -4,12 +4,14 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
 import com.careerform.formanalysis.infrastructure.adapter.ProviderSemanticSanitizer;
 
 final class JevObservations {
     private JevObservations() {}
+
     static Map<String, Object> field(String section, int row, FieldsAnalysisRequest.FieldCandidate field) {
         Map<String, Object> result = new LinkedHashMap<>();
         text(result, "section", section);
@@ -41,6 +43,7 @@ final class JevObservations {
         }
         return result;
     }
+
     static Map<String, Object> action(String section, int row, PreparationAnalysisRequest.ActionCandidate action) {
         Map<String, Object> result = new LinkedHashMap<>();
         text(result, "section", section);
@@ -58,6 +61,7 @@ final class JevObservations {
         }
         return result;
     }
+
     static boolean conflicts(String key, Map<String, Object> observation) {
         String text = observation.toString();
         return ("contact.contact.addressLine1".equals(key) && text.contains("address line 2"))
@@ -66,6 +70,7 @@ final class JevObservations {
                 || text.contains("unsupported extracurricular activity") || text.contains("unsupported award history")
                 || text.contains("unsupported overseas experience")));
     }
+
     private static void text(Map<String, Object> target, String key, String raw) {
         String safe = ProviderSemanticSanitizer.sanitize(raw);
         if (safe != null) target.put(key, safe);

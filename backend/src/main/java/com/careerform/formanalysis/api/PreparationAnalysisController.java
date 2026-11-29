@@ -1,5 +1,6 @@
 package com.careerform.formanalysis.api;
 
+import jakarta.validation.Valid;
 import java.util.Arrays;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -12,8 +13,6 @@ import org.springframework.web.bind.annotation.RestController;
 import com.careerform.formanalysis.application.PreparationAnalysisService;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
 import com.careerform.formanalysis.dto.PreparationAnalysisResponse;
-
-import jakarta.validation.Valid;
 
 @RestController
 public final class PreparationAnalysisController {

@@ -70,7 +70,8 @@ final class HplaceV1CompanyFormPolicyFactory {
         var structures = rules.stream().map(rule -> new FieldStructure(rule.structuralName(), rule.element(), rule.control())).toList();
         // Step 1 accepts no action and step 2 accepts any subset of the add actions, including none: the Hplace
         // fingerprint enforces both. The structures below only feed the action resolver lookup.
-        var preparation = new PreparationFingerprint(Set.of(HplaceFormFingerprint.V1_HISTORY_SECTION, HplaceFormFingerprint.V1_EXTRA_SECTION),
+        var preparation = new PreparationFingerprint(
+            Set.of(HplaceFormFingerprint.V1_HISTORY_SECTION, HplaceFormFingerprint.V1_EXTRA_SECTION),
             List.of(button(HplaceFormFingerprint.V1_HISTORY_CARD_ADDS), button(HplaceFormFingerprint.V1_ATTACHMENT_ADDS),
                 button(HplaceFormFingerprint.V1_EXTRA_ADDS)),
             List.of(button(HplaceFormFingerprint.V1_HISTORY_MAJOR_ADDS)));

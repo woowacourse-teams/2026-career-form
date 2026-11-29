@@ -1,12 +1,15 @@
 package com.careerform.formanalysis.infrastructure;
+
 import org.springframework.beans.factory.SmartInitializingSingleton;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.context.ApplicationContext;
 import org.springframework.core.env.Environment;
+
 import com.careerform.formanalysis.application.port.ActionResolver;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
+
 @Configuration(proxyBeanMethods = false)
 public class AnalysisProviderConfiguration {
     @Bean

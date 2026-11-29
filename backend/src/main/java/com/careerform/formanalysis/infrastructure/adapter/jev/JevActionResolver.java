@@ -4,8 +4,10 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
+
 import com.careerform.formanalysis.application.port.ActionResolver;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
 import com.careerform.formanalysis.infrastructure.SelectedJev;
@@ -16,11 +18,17 @@ import com.careerform.formanalysis.infrastructure.adapter.ProviderSemanticSaniti
 public final class JevActionResolver implements ActionResolver {
     static final String ABSTAIN_CRITERION = "No safe preparation action; search/save/submit/reset/auth/file/selection are not preparation.";
     static final String ADD_CRITERION = "Explicit add-one-repeatable-entry button with a clear repeat-group relationship.";
+
     static String instructions(String id) {
         return "Classify only actions." + id + ". Use ABSTAIN when evidence or section relationship is ambiguous. Never execute anything.";
     }
+
     private final JevClient client;
-    public JevActionResolver(JevClient client) { this.client = client; }
+
+    public JevActionResolver(JevClient client) {
+        this.client = client;
+    }
+
     @Override
     public Resolution resolve(PreparationAnalysisRequest request) {
         Map<String, PreparationAnalysisRequest.ActionCandidate> candidates = new LinkedHashMap<>();
@@ -69,8 +77,15 @@ public final class JevActionResolver implements ActionResolver {
         });
         return new Resolution(request.schemaVersion(), request.snapshotId(), List.copyOf(results));
     }
-    private static void add(Map<String, PreparationAnalysisRequest.ActionCandidate> candidates,
-        Map<String, Object> observations, PreparationAnalysisRequest.ActionCandidate action, String section, String sectionId, int row) {
+
+    private static void add(
+        Map<String, PreparationAnalysisRequest.ActionCandidate> candidates,
+        Map<String, Object> observations,
+        PreparationAnalysisRequest.ActionCandidate action,
+        String section,
+        String sectionId,
+        int row
+    ) {
         String id = "action_" + candidates.size();
         candidates.put(id, action);
         Map<String, Object> observation = JevObservations.action(section, row, action);

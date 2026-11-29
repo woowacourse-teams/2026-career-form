@@ -14,16 +14,20 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-
-import javax.net.ssl.SSLException;
 import java.util.function.UnaryOperator;
+import javax.net.ssl.SSLException;
 
+import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.annotation.Nulls;
+import com.openai.errors.OpenAIInvalidDataException;
+import com.openai.errors.OpenAIIoException;
+import com.openai.errors.OpenAIServiceException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
-import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.metadata.EmptyUsage;
 import org.springframework.ai.chat.metadata.Usage;
+import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.converter.BeanOutputConverter;
 import org.springframework.ai.converter.StructuredOutputConverter;
 import org.springframework.ai.openai.OpenAiChatModel.ResponseFormat;
@@ -35,18 +39,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Conditional;
-import com.careerform.formanalysis.infrastructure.InteractionProviderConditions;
 import org.springframework.stereotype.Component;
-
-import com.openai.errors.OpenAIIoException;
-import com.openai.errors.OpenAIInvalidDataException;
-import com.fasterxml.jackson.annotation.JsonSetter;
-import com.fasterxml.jackson.annotation.Nulls;
-
-import com.careerform.formanalysis.exception.ResolverException;
-import com.careerform.monitoring.ExternalCallMetrics;
-import com.careerform.monitoring.tracing.LangSmithTraceRecorder;
-
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.MapperFeature;
@@ -56,12 +49,18 @@ import tools.jackson.databind.cfg.CoercionInputShape;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.type.LogicalType;
 
+import com.careerform.formanalysis.exception.ResolverException;
+import com.careerform.formanalysis.infrastructure.InteractionProviderConditions;
+import com.careerform.formanalysis.infrastructure.LocalLlmDiagnostics;
+import com.careerform.monitoring.ExternalCallMetrics;
+import com.careerform.monitoring.ExternalCallObserver;
+import com.careerform.monitoring.tracing.LangSmithTraceRecorder;
+
 @Component
 @Conditional(InteractionProviderConditions.OpenAiClient.class)
 public final class OpenAiClient {
-    @org.springframework.beans.factory.annotation.Autowired(required = false)
-    private com.careerform.formanalysis.infrastructure.LocalLlmDiagnostics localDiagnostics;
-
+    @Autowired(required = false)
+    private LocalLlmDiagnostics localDiagnostics;
 
     private static final String INVALID_RESPONSE_MESSAGE =
         "LLM 분석 응답 계약을 확인할 수 없습니다";
@@ -226,8 +225,12 @@ public final class OpenAiClient {
         }
     }
 
-    private void completeTrace(LangSmithTraceRecorder.Trace trace, OpenAiTraceProjection projection,
-                               ChatResponse response, RuntimeException failure) {
+    private void completeTrace(
+        LangSmithTraceRecorder.Trace trace,
+        OpenAiTraceProjection projection,
+        ChatResponse response,
+        RuntimeException failure
+    ) {
         if (trace == null || traces == null) return;
         Map<String, Object> outputs = Map.of();
         Map<String, Number> usage = Map.of();
@@ -239,7 +242,7 @@ public final class OpenAiClient {
         } catch (RuntimeException ignored) {
             outputs = Map.of("projection", "OUTPUT_UNAVAILABLE");
         }
-        Integer status = failure instanceof com.openai.errors.OpenAIServiceException service
+        Integer status = failure instanceof OpenAIServiceException service
             ? service.statusCode() : null;
         traces.complete(trace, outputs, usage, failure == null ? null : classifyFailure(failure).name(), status);
     }
@@ -250,7 +253,7 @@ public final class OpenAiClient {
             var model = response == null || response.getMetadata() == null ? null : response.getMetadata().getModel();
             metrics.record("openai", interaction ? "interaction" : "analysis", System.nanoTime() - startedAt,
                 failure != null, ExternalCallMetrics.isTimeout(failure),
-                new com.careerform.monitoring.ExternalCallObserver.Context(called, ExternalCallMetrics.modelVersion(model)));
+                new ExternalCallObserver.Context(called, ExternalCallMetrics.modelVersion(model)));
         }
     }
 

@@ -1,6 +1,29 @@
 package com.careerform.formanalysis.infrastructure.persistence.mongo;
 
-import static com.careerform.formanalysis.infrastructure.persistence.mongo.LocalCompanyFormPolicySeeder.*;
+import static com.careerform.formanalysis.infrastructure.persistence.mongo.LocalCompanyFormPolicySeeder.actionStructure;
+import static com.careerform.formanalysis.infrastructure.persistence.mongo.LocalCompanyFormPolicySeeder.addRule;
+import static com.careerform.formanalysis.infrastructure.persistence.mongo.LocalCompanyFormPolicySeeder.attendanceCodes;
+import static com.careerform.formanalysis.infrastructure.persistence.mongo.LocalCompanyFormPolicySeeder.attendanceOptions;
+import static com.careerform.formanalysis.infrastructure.persistence.mongo.LocalCompanyFormPolicySeeder.buttonOptionRule;
+import static com.careerform.formanalysis.infrastructure.persistence.mongo.LocalCompanyFormPolicySeeder.cityCodes;
+import static com.careerform.formanalysis.infrastructure.persistence.mongo.LocalCompanyFormPolicySeeder.cityOptions;
+import static com.careerform.formanalysis.infrastructure.persistence.mongo.LocalCompanyFormPolicySeeder.constrainedDerivedTextRule;
+import static com.careerform.formanalysis.infrastructure.persistence.mongo.LocalCompanyFormPolicySeeder.constrainedLookupTextRule;
+import static com.careerform.formanalysis.infrastructure.persistence.mongo.LocalCompanyFormPolicySeeder.constrainedTextRule;
+import static com.careerform.formanalysis.infrastructure.persistence.mongo.LocalCompanyFormPolicySeeder.contextualButtonOptionRule;
+import static com.careerform.formanalysis.infrastructure.persistence.mongo.LocalCompanyFormPolicySeeder.contextualCompletionStatusRule;
+import static com.careerform.formanalysis.infrastructure.persistence.mongo.LocalCompanyFormPolicySeeder.contextualDerivedTextRule;
+import static com.careerform.formanalysis.infrastructure.persistence.mongo.LocalCompanyFormPolicySeeder.contextualTextButtonOptionRule;
+import static com.careerform.formanalysis.infrastructure.persistence.mongo.LocalCompanyFormPolicySeeder.contextualTextRule;
+import static com.careerform.formanalysis.infrastructure.persistence.mongo.LocalCompanyFormPolicySeeder.derivedTextRule;
+import static com.careerform.formanalysis.infrastructure.persistence.mongo.LocalCompanyFormPolicySeeder.domesticNationCodes;
+import static com.careerform.formanalysis.infrastructure.persistence.mongo.LocalCompanyFormPolicySeeder.domesticNationOptions;
+import static com.careerform.formanalysis.infrastructure.persistence.mongo.LocalCompanyFormPolicySeeder.readonlyTextRule;
+import static com.careerform.formanalysis.infrastructure.persistence.mongo.LocalCompanyFormPolicySeeder.textRule;
+import static com.careerform.formanalysis.infrastructure.persistence.mongo.LocalCompanyFormPolicySeeder.textStructure;
+import static com.careerform.formanalysis.infrastructure.persistence.mongo.LocalCompanyFormPolicySeeder.textareaRule;
+import static com.careerform.formanalysis.infrastructure.persistence.mongo.LocalCompanyFormPolicySeeder.verifiedButtonOptionRule;
+
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -17,11 +40,11 @@ import com.careerform.formanalysis.application.policy.CompanyFormPolicy.FieldRul
 import com.careerform.formanalysis.application.policy.CompanyFormPolicy.FieldStructure;
 import com.careerform.formanalysis.application.policy.CompanyFormPolicy.FieldsFingerprint;
 import com.careerform.formanalysis.application.policy.CompanyFormPolicy.PreparationFingerprint;
-import com.careerform.formanalysis.application.port.FieldMappingResolver.DirectBinding;
+import com.careerform.formanalysis.application.port.FieldMappingResolver.ButtonOptionBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe;
+import com.careerform.formanalysis.application.port.FieldMappingResolver.DirectBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.LookupBinding;
-import com.careerform.formanalysis.application.port.FieldMappingResolver.ButtonOptionBinding;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
 
@@ -321,7 +344,8 @@ final class HyundaiCompanyFormPolicyFactory {
                     "acqDt",
                     "languages.languageTest.acquisitionDate"
                 ),
-                new FieldRule("point", FieldsAnalysisRequest.FormElement.INPUT, FieldsAnalysisRequest.FormControl.TEXT, new DirectBinding("languages.languageTest.grade"), false, null, null, true),
+                new FieldRule("point", FieldsAnalysisRequest.FormElement.INPUT, FieldsAnalysisRequest.FormControl.TEXT,
+                    new DirectBinding("languages.languageTest.grade"), false, null, null, true),
                 textRule("acqNm", "languages.languageTest.registrationNo"),
                 verifiedButtonOptionRule(
                     "foreLangAbility",

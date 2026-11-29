@@ -8,14 +8,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-import org.springframework.ai.util.JacksonUtils;
-import org.springframework.context.annotation.Conditional;
-import com.careerform.formanalysis.infrastructure.SelectedOpenAi;
-import org.springframework.stereotype.Component;
-
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
+import org.springframework.ai.util.JacksonUtils;
+import org.springframework.context.annotation.Conditional;
+import org.springframework.stereotype.Component;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
 
 import com.careerform.formanalysis.application.SupportedProfileFields;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
@@ -25,9 +25,7 @@ import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Item;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Option;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Section;
 import com.careerform.formanalysis.exception.ResolverException;
-
-import tools.jackson.databind.node.ObjectNode;
-import tools.jackson.databind.node.ArrayNode;
+import com.careerform.formanalysis.infrastructure.SelectedOpenAi;
 
 @Component
 @Conditional(SelectedOpenAi.class)

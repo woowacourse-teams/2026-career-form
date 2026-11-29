@@ -10,10 +10,10 @@ import com.careerform.formanalysis.dto.FieldsAnalysisResponse;
 import com.careerform.formanalysis.generic.GenericFieldsRequest.FieldCandidate;
 import com.careerform.formanalysis.generic.GenericFieldsRequest.WriteCommand;
 import com.careerform.formanalysis.generic.GenericFieldsResponse.AutofillPolicy;
-import com.careerform.formanalysis.generic.GenericFieldsResponse.InteractionStatus;
-import com.careerform.formanalysis.generic.GenericFieldsResponse.WritePlan;
 import com.careerform.formanalysis.generic.GenericFieldsResponse.Binding;
+import com.careerform.formanalysis.generic.GenericFieldsResponse.InteractionStatus;
 import com.careerform.formanalysis.generic.GenericFieldsResponse.NameBinding;
+import com.careerform.formanalysis.generic.GenericFieldsResponse.WritePlan;
 
 /**
  * 범용 칸을 공유 범용 경로와 같은 규칙으로 판정한다. 범용 요청을 공유 칸 후보로 상수 이름 기준 변환해
@@ -32,8 +32,12 @@ final class GenericFieldPolicy {
     record Assessment(AutofillPolicy autofillPolicy, InteractionStatus interactionStatus, WritePlan writePlan) {
     }
 
-    Assessment assess(FieldCandidate candidate, String profileFieldKey, Binding binding,
-        List<WriteCommand> supportedWriteCommands) {
+    Assessment assess(
+        FieldCandidate candidate,
+        String profileFieldKey,
+        Binding binding,
+        List<WriteCommand> supportedWriteCommands
+    ) {
         FieldMappingResolver.Result mapping = binding instanceof NameBinding name
             ? new FieldMappingResolver.Match(candidate.candidateId(), new FieldMappingResolver.DerivedBinding(name.recipe()))
             : profileFieldKey == null

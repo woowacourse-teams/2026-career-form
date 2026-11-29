@@ -4,8 +4,10 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
+
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest.Role;
 import com.careerform.formanalysis.exception.ResolverException;
@@ -54,6 +56,7 @@ public final class SearchRoutedInteractionDecisionProvider implements Interactio
                 CALENDAR_APPLY, REPEAT_ADD, SECTION_REVEAL, ROW_KIND_OPTION -> selection.calendarProvider();
         };
     }
+
     private static ResolverException invalid() {
         return new ResolverException("Invalid routed interaction response");
     }

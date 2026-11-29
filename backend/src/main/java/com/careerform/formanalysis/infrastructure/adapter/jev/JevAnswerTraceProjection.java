@@ -5,14 +5,15 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
 import com.careerform.formanalysis.application.PromptSource;
 import com.careerform.formanalysis.application.SupportedProfileFields;
 import com.careerform.formanalysis.generic.ChoiceFieldResolver;
 import com.careerform.formanalysis.generic.ChoiceSectionClassifier;
 import com.careerform.formanalysis.generic.SectionCategories;
 import com.careerform.formanalysis.infrastructure.adapter.ProviderTraceProjection;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 /** answer()의 두 범용 단계만 투영한다. choose()의 단계와 임계값 판단은 사용하지 않는다. */
 final class JevAnswerTraceProjection {
@@ -138,6 +139,7 @@ final class JevAnswerTraceProjection {
     }
 
     String stage() { return stage; }
+
     Map<String, Object> inputs() { return inputs; }
 
     Map<String, Object> answer(String id, JevClient.Judgement judgement) {

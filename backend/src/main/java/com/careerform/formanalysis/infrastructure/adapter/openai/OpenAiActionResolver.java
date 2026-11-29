@@ -5,11 +5,9 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-import org.springframework.context.annotation.Conditional;
-import com.careerform.formanalysis.infrastructure.SelectedOpenAi;
-import org.springframework.stereotype.Component;
-
 import com.fasterxml.jackson.annotation.JsonInclude;
+import org.springframework.context.annotation.Conditional;
+import org.springframework.stereotype.Component;
 
 import com.careerform.formanalysis.application.port.ActionResolver;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
@@ -17,6 +15,7 @@ import com.careerform.formanalysis.dto.PreparationAnalysisRequest.ActionCandidat
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest.Item;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest.Section;
 import com.careerform.formanalysis.exception.ResolverException;
+import com.careerform.formanalysis.infrastructure.SelectedOpenAi;
 
 @Component
 @Conditional(SelectedOpenAi.class)

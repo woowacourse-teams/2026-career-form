@@ -4,6 +4,7 @@ import java.util.concurrent.TimeUnit;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -13,6 +14,7 @@ import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Av
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.LookupResult;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Unavailable;
 import com.careerform.formanalysis.application.port.GreetingPolicyProvider;
+import com.careerform.formanalysis.dto.ExecutionPolicy;
 
 @Component
 public final class MongoGreetingPolicyProvider implements GreetingPolicyProvider {
@@ -25,7 +27,7 @@ public final class MongoGreetingPolicyProvider implements GreetingPolicyProvider
     private final long fallbackVersion;
     private final FormAnalysisCompanyMongoRepository companies;
 
-    @org.springframework.beans.factory.annotation.Autowired
+    @Autowired
     public MongoGreetingPolicyProvider(
         FormAnalysisCompanyMongoRepository companies,
         FormAnalysisPolicyMongoRepository policies,
@@ -39,7 +41,11 @@ public final class MongoGreetingPolicyProvider implements GreetingPolicyProvider
     }
 
     // Retain the explicit-version constructor for isolated repository consumers.
-    MongoGreetingPolicyProvider(FormAnalysisPolicyMongoRepository policies, SupportedProfileFields supportedProfileFields, long activeVersion) {
+    MongoGreetingPolicyProvider(
+        FormAnalysisPolicyMongoRepository policies,
+        SupportedProfileFields supportedProfileFields,
+        long activeVersion
+    ) {
         this(null, policies, supportedProfileFields, activeVersion);
     }
 
@@ -48,7 +54,7 @@ public final class MongoGreetingPolicyProvider implements GreetingPolicyProvider
             .map(FormAnalysisCompanyDocument::activePolicyVersion).orElse(fallbackVersion);
     }
 
-    public com.careerform.formanalysis.dto.ExecutionPolicy executionPolicy() {
+    public ExecutionPolicy executionPolicy() {
         return policies.findByCompanyKeyAndVersion(POLICY_KEY, activeVersion())
             .map(FormAnalysisPolicyDocument::executionPolicy)
             .orElseThrow(() -> new IllegalStateException("Component execution policy unavailable"));

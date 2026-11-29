@@ -4,27 +4,34 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
+
 import com.careerform.formanalysis.application.SupportedProfileFields;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
 import com.careerform.formanalysis.infrastructure.SelectedJev;
+import com.careerform.formanalysis.infrastructure.adapter.ProviderSemanticSanitizer;
 
 @Component
 @Conditional(SelectedJev.class)
 public final class JevFieldMappingResolver implements FieldMappingResolver {
     static final String ABSTAIN_CRITERION = "No supported unambiguous mapping, or insufficient de-identified meaning.";
+
     static String instructions(String id) {
         return "Map only fields." + id + " using canonicalMeanings and confusionBoundaries. " +
             "Choose ABSTAIN for absent or ambiguous evidence. Do not split full names or invent values.";
     }
+
     private final JevClient client;
     private final SupportedProfileFields fields;
+
     public JevFieldMappingResolver(JevClient client, SupportedProfileFields fields) {
         this.client = client;
         this.fields = fields;
     }
+
     @Override
     public Resolution resolve(FieldsAnalysisRequest request) {
         Map<String, Object> state = new LinkedHashMap<>();
@@ -36,7 +43,7 @@ public final class JevFieldMappingResolver implements FieldMappingResolver {
         for (var section : request.sections()) {
             String alias = aliases.get(section.sectionId());
             Map<String, Object> context = new LinkedHashMap<>();
-            String label = com.careerform.formanalysis.infrastructure.adapter.ProviderSemanticSanitizer.sanitize(section.displayName());
+            String label = ProviderSemanticSanitizer.sanitize(section.displayName());
             if (label != null) context.put("label", label);
             String parent = aliases.get(section.parentSectionId());
             if (parent != null) context.put("parentSectionId", parent);
@@ -71,9 +78,15 @@ public final class JevFieldMappingResolver implements FieldMappingResolver {
         });
         return new Resolution(request.schemaVersion(), request.snapshotId(), List.copyOf(results));
     }
-    private static void add(Map<String, FieldsAnalysisRequest.FieldCandidate> candidates,
-        Map<String, Map<String, Object>> observations, FieldsAnalysisRequest.FieldCandidate field,
-        String section, String sectionId, int row) {
+
+    private static void add(
+        Map<String, FieldsAnalysisRequest.FieldCandidate> candidates,
+        Map<String, Map<String, Object>> observations,
+        FieldsAnalysisRequest.FieldCandidate field,
+        String section,
+        String sectionId,
+        int row
+    ) {
         String id = "field_" + candidates.size();
         candidates.put(id, field);
         Map<String, Object> observation = JevObservations.field(section, row, field);

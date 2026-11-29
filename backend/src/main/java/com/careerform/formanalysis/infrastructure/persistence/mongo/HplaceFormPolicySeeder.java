@@ -1,8 +1,11 @@
 package com.careerform.formanalysis.infrastructure.persistence.mongo;
 
+import java.util.List;
+
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Component;
 
 /**
@@ -25,11 +28,11 @@ final class HplaceFormPolicySeeder implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments arguments) {
-        for (var document : java.util.List.of(HplaceCompanyFormPolicyFactory.create(), HplaceCompanyFormPolicyFactory.createNative())) {
+        for (var document : List.of(HplaceCompanyFormPolicyFactory.create(), HplaceCompanyFormPolicyFactory.createNative())) {
             if (policies.findByCompanyKeyAndVersion(document.companyKey(), document.version()).isEmpty()) {
                 try {
                     policies.insert(document);
-                } catch (org.springframework.dao.DuplicateKeyException concurrentInsert) {
+                } catch (DuplicateKeyException concurrentInsert) {
                     if (policies.findByCompanyKeyAndVersion(document.companyKey(), document.version()).isEmpty()) {
                         throw concurrentInsert;
                     }

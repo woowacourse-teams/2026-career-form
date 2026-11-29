@@ -1,11 +1,13 @@
 package com.careerform.formanalysis.infrastructure.persistence.mongo;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.dao.DuplicateKeyException;
 
 import com.careerform.formanalysis.application.policy.CompanyFormPolicy.ActionKind;
 import com.careerform.formanalysis.application.policy.CompanyFormPolicy.ActionRule;
@@ -14,11 +16,12 @@ import com.careerform.formanalysis.application.policy.CompanyFormPolicy.FieldRul
 import com.careerform.formanalysis.application.policy.CompanyFormPolicy.FieldStructure;
 import com.careerform.formanalysis.application.policy.CompanyFormPolicy.FieldsFingerprint;
 import com.careerform.formanalysis.application.policy.CompanyFormPolicy.PreparationFingerprint;
-import com.careerform.formanalysis.application.port.FieldMappingResolver.DirectBinding;
+import com.careerform.formanalysis.application.port.FieldMappingResolver.ButtonOptionBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe;
+import com.careerform.formanalysis.application.port.FieldMappingResolver.DirectBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.LookupBinding;
-import com.careerform.formanalysis.application.port.FieldMappingResolver.ButtonOptionBinding;
+import com.careerform.formanalysis.dto.ExecutionPolicy;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
 
@@ -42,7 +45,7 @@ final class LocalCompanyFormPolicySeeder implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments arguments) {
-        insertPolicyIfMissing(skPolicy().withExecutionPolicy(com.careerform.formanalysis.dto.ExecutionPolicy.sk()));
+        insertPolicyIfMissing(skPolicy().withExecutionPolicy(ExecutionPolicy.sk()));
         insertCompanyIfMissing(new FormAnalysisCompanyDocument(
             COMPANY_KEY,
             COMPANY_KEY,
@@ -50,7 +53,7 @@ final class LocalCompanyFormPolicySeeder implements ApplicationRunner {
             List.of("/Application/Index/"),
             VERSION
         ));
-        insertPolicyIfMissing(HyundaiCompanyFormPolicyFactory.create().withExecutionPolicy(com.careerform.formanalysis.dto.ExecutionPolicy.hyundai()));
+        insertPolicyIfMissing(HyundaiCompanyFormPolicyFactory.create().withExecutionPolicy(ExecutionPolicy.hyundai()));
         insertCompanyIfMissing(new FormAnalysisCompanyDocument(
             "hyundai",
             "hyundai",
@@ -60,14 +63,15 @@ final class LocalCompanyFormPolicySeeder implements ApplicationRunner {
         ));
     }
 
-
     private void insertPolicyIfMissing(FormAnalysisPolicyDocument policy) {
-        if (policies.existsById(policy.id()) || policies.findByCompanyKeyAndVersion(policy.companyKey(), policy.version()).isPresent()) return;
-        try { policies.insert(policy); } catch (org.springframework.dao.DuplicateKeyException ignored) { /* another initializer won */ }
+        if (policies.existsById(policy.id())
+            || policies.findByCompanyKeyAndVersion(policy.companyKey(), policy.version()).isPresent()) return;
+        try { policies.insert(policy); } catch (DuplicateKeyException ignored) { /* another initializer won */ }
     }
+
     private void insertCompanyIfMissing(FormAnalysisCompanyDocument company) {
         if (companies.existsById(company.id()) || companies.findByHost(company.host()).isPresent()) return;
-        try { companies.insert(company); } catch (org.springframework.dao.DuplicateKeyException ignored) { /* preserve existing */ }
+        try { companies.insert(company); } catch (DuplicateKeyException ignored) { /* preserve existing */ }
     }
 
     static FormAnalysisPolicyDocument skPolicy() {
@@ -122,8 +126,10 @@ final class LocalCompanyFormPolicySeeder implements ApplicationRunner {
                     "section-1", "military.military.militaryStatus", null, null,
                     List.of("군필", "미필", "면제", "복무중")
                 ),
-                new ActionRule("prsVeteranBenefitYN", ActionKind.CHOOSE_RADIO, "section-1", "veteran.veteran.veteranStatus", "대상", List.of("prsVeteranBenefitNumber", "prsVeteranBenefitRelation")),
-                new ActionRule("prsDisabledYN", ActionKind.CHOOSE_RADIO, "section-1", "disability.disability.disabilityStatus", "대상", List.of("prsDisabledType", "prsDisabledTypeDtl"), List.of("장애", "예", "대상", "해당", "있음")),
+                new ActionRule("prsVeteranBenefitYN", ActionKind.CHOOSE_RADIO, "section-1", "veteran.veteran.veteranStatus", "대상",
+                    List.of("prsVeteranBenefitNumber", "prsVeteranBenefitRelation")),
+                new ActionRule("prsDisabledYN", ActionKind.CHOOSE_RADIO, "section-1", "disability.disability.disabilityStatus", "대상",
+                    List.of("prsDisabledType", "prsDisabledTypeDtl"), List.of("장애", "예", "대상", "해당", "있음")),
                 addRule("대학 학력 정보 추가", "eduEducationName"),
                 addRule(List.of("btnAddEducationHigh", "고등학교 학력 정보 추가"), "eduhgEducationName"),
                 addRule(List.of("btnAddEducationGrad", "대학원 학력 정보 추가"), "edugdEducationName"),
@@ -592,7 +598,6 @@ final class LocalCompanyFormPolicySeeder implements ApplicationRunner {
         );
     }
 
-
     static FieldRule contextualButtonOptionRule(
         String name,
         String requiredItemGroupId,
@@ -750,7 +755,7 @@ final class LocalCompanyFormPolicySeeder implements ApplicationRunner {
         Map<String, String> optionCodeMap,
         Map<String, String> aliases
     ) {
-        Map<String, String> optionMap = new java.util.LinkedHashMap<>();
+        Map<String, String> optionMap = new LinkedHashMap<>();
         optionCodeMap.keySet().forEach(option -> optionMap.put(option, option));
         optionMap.putAll(aliases);
         return buttonOptionRule(

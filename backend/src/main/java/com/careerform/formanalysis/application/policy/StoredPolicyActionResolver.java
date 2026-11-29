@@ -3,6 +3,7 @@ package com.careerform.formanalysis.application.policy;
 import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import com.careerform.formanalysis.application.policy.CompanyFormPolicy.ActionKind;
 import com.careerform.formanalysis.application.policy.CompanyFormPolicy.ActionRule;
@@ -23,7 +24,8 @@ public final class StoredPolicyActionResolver implements ActionResolver {
         rules = policy.actionRules().stream()
             .flatMap(rule -> rule.structuralNames().stream().map(name -> Map.entry(name, rule)))
             .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
-        structures = java.util.stream.Stream.concat(java.util.stream.Stream.concat(policy.preparationFingerprint().actionStructures().stream(), StagedAddressContract.actions(policy).stream()),
+        structures = Stream.concat(Stream.concat(policy.preparationFingerprint().actionStructures().stream(),
+                StagedAddressContract.actions(policy).stream()),
             policy.sectionContracts().stream().filter(SectionContract::enabled).flatMap(c -> c.actions().stream()))
             .flatMap(structure -> structure.structuralNames().stream().map(name -> Map.entry(name, structure)))
             .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));

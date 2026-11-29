@@ -1,5 +1,6 @@
 package com.careerform.formanalysis.generic;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -10,6 +11,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -19,12 +21,13 @@ import com.careerform.formanalysis.application.FieldInteractionPolicy;
 import com.careerform.formanalysis.application.FormAnalysisRouter;
 import com.careerform.formanalysis.application.FormAnalysisRouter.GenericRouteKind;
 import com.careerform.formanalysis.application.SupportedProfileFields;
+import com.careerform.formanalysis.application.port.FieldMappingResolver;
+import com.careerform.formanalysis.generic.ChoiceFieldResolver.Mapping;
 import com.careerform.formanalysis.generic.GenericFieldsRequest.FieldCandidate;
 import com.careerform.formanalysis.generic.GenericFieldsRequest.Section;
 import com.careerform.formanalysis.generic.GenericFieldsResponse.Diagnostics;
 import com.careerform.formanalysis.generic.GenericFieldsResponse.Field;
 import com.careerform.formanalysis.generic.GenericFieldsResponse.Reason;
-import com.careerform.formanalysis.generic.ChoiceFieldResolver.Mapping;
 
 @Service
 public final class GenericFieldsService {
@@ -34,8 +37,12 @@ public final class GenericFieldsService {
     private final GenericFieldPolicy fieldPolicy;
     private final SupportedProfileFields supportedProfileFields;
 
-    public GenericFieldsService(Optional<ChoiceFieldResolver> resolver, FormAnalysisRouter router,
-        FieldInteractionPolicy interactionPolicy, SupportedProfileFields supportedProfileFields) {
+    public GenericFieldsService(
+        Optional<ChoiceFieldResolver> resolver,
+        FormAnalysisRouter router,
+        FieldInteractionPolicy interactionPolicy,
+        SupportedProfileFields supportedProfileFields
+    ) {
         this.resolver = resolver;
         this.router = router;
         this.fieldPolicy = new GenericFieldPolicy(interactionPolicy, supportedProfileFields);
@@ -188,8 +195,11 @@ public final class GenericFieldsService {
     }
 
     /** 이름 한 칸·생년월일 선택칸·보훈장애 상세칸을 칸 자신의 라벨과 구조로 정한다. 모델이 정한 다른 범주 키는 덮어쓰지 않는다. */
-    private void applyPersonalAndSensitiveRules(Section section, List<FieldCandidate> candidates,
-        Map<String, Mapping> mappings) {
+    private void applyPersonalAndSensitiveRules(
+        Section section,
+        List<FieldCandidate> candidates,
+        Map<String, Mapping> mappings
+    ) {
         if ("PERSONAL".equals(section.category())) {
             List<FieldCandidate> names = candidates.stream()
                 .filter(GenericProfileSemantics::isSingleKoreanNameLabel).toList();
@@ -204,7 +214,7 @@ public final class GenericFieldsService {
                 mappings.put(names.getFirst().candidateId(), new Mapping(null, 1.0,
                     current == null || current.categoryConfirmed(), null,
                     new GenericFieldsResponse.NameBinding(
-                        com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe.KOREAN_FULL_NAME)));
+                        FieldMappingResolver.DerivedRecipe.KOREAN_FULL_NAME)));
             }
             Map<GenericFieldsResponse.DatePart, FieldCandidate> parts = new LinkedHashMap<>();
             boolean ambiguous = false;
@@ -258,8 +268,13 @@ public final class GenericFieldsService {
      * 같은 섹션에 보훈·장애 상세 키가 신뢰도 1.0으로 정해졌고 상태 키는 없을 때, 기권한 긍정·부정 두 의미 선택칸이
      * 정확히 하나면 그 칸을 상태 칸으로 본다. 다른 항목을 가리키는 라벨과 동의·증빙 질문은 제외한다.
      */
-    private void applyStructuralStatus(List<FieldCandidate> candidates, Map<String, Mapping> mappings,
-        String family, String statusKey, String otherTopic) {
+    private void applyStructuralStatus(
+        List<FieldCandidate> candidates,
+        Map<String, Mapping> mappings,
+        String family,
+        String statusKey,
+        String otherTopic
+    ) {
         if (!supportedProfileFields.contains(statusKey)) {
             return;
         }
@@ -292,17 +307,20 @@ public final class GenericFieldsService {
     private static final String BIRTH_DATE = "personal.personal.birthDate";
 
     private static final String LANGUAGE_RESULT = "languages.languageTest.grade";
-    private static final java.util.regex.Pattern SCORE_LABEL =
-        java.util.regex.Pattern.compile("(?:시험|취득)?점수|score", java.util.regex.Pattern.CASE_INSENSITIVE);
-    private static final java.util.regex.Pattern GRADE_LABEL =
-        java.util.regex.Pattern.compile("등급|급수|레벨|grade|level", java.util.regex.Pattern.CASE_INSENSITIVE);
+    private static final Pattern SCORE_LABEL =
+        Pattern.compile("(?:시험|취득)?점수|score", Pattern.CASE_INSENSITIVE);
+    private static final Pattern GRADE_LABEL =
+        Pattern.compile("등급|급수|레벨|grade|level", Pattern.CASE_INSENSITIVE);
 
     /**
      * 한 어학 기록 안에 기권한 점수 입력칸과 등급 선택칸이 하나씩 있으면 둘 다 후보로 표시한다.
      * 어느 칸이 맞는지는 값 모양에 달려 있어 서버는 고르지 않는다(LANGUAGE_RESULT_CRITERION).
      */
-    private void markLanguageResultTargets(List<FieldCandidate> fields, Map<String, Mapping> mappings,
-        Map<String, GenericFieldsResponse.Inference> targets) {
+    private void markLanguageResultTargets(
+        List<FieldCandidate> fields,
+        Map<String, Mapping> mappings,
+        Map<String, GenericFieldsResponse.Inference> targets
+    ) {
         boolean languageRecord = false;
         List<String> resultMapped = new ArrayList<>();
         for (FieldCandidate field : fields) {
@@ -342,12 +360,16 @@ public final class GenericFieldsService {
         targets.put(grade.candidateId(), GenericFieldsResponse.Inference.LANGUAGE_GRADE);
     }
 
-    private static List<FieldCandidate> resultCandidates(List<FieldCandidate> fields, Map<String, Mapping> mappings,
-        GenericFieldsRequest.FormElement element, java.util.regex.Pattern label) {
+    private static List<FieldCandidate> resultCandidates(
+        List<FieldCandidate> fields,
+        Map<String, Mapping> mappings,
+        GenericFieldsRequest.FormElement element,
+        Pattern label
+    ) {
         return fields.stream().filter(field -> {
             Mapping mapping = mappings.get(field.candidateId());
-            String name = field.displayName() == null ? "" : java.text.Normalizer.normalize(field.displayName(),
-                java.text.Normalizer.Form.NFKC).replaceAll("[\\s()\\[\\]*:]+", "");
+            String name = field.displayName() == null ? "" : Normalizer.normalize(field.displayName(),
+                Normalizer.Form.NFKC).replaceAll("[\\s()\\[\\]*:]+", "");
             boolean open = mapping == null || mapping.binding() == null && mapping.reason() == null
                 && (mapping.profileFieldKey() == null || LANGUAGE_RESULT.equals(mapping.profileFieldKey()));
             return field.visibility() == GenericFieldsRequest.Visibility.VISIBLE && field.element() == element
@@ -402,9 +424,9 @@ public final class GenericFieldsService {
         "personal.personal.koreanGivenName", "personal.personal.englishFamilyName",
         "personal.personal.englishGivenName");
 
-    private static final java.util.regex.Pattern DATE_EVIDENCE = java.util.regex.Pattern.compile(
+    private static final Pattern DATE_EVIDENCE = Pattern.compile(
         "(년\\s*월|연\\s*월|년월일|일자|날짜|기간|\\bdate\\b|y{2,4}[-./ ]?mm|\\bmm\\b|\\bdd\\b)",
-        java.util.regex.Pattern.CASE_INSENSITIVE);
+        Pattern.CASE_INSENSITIVE);
 
     /** 칸 자신의 입력 형식이나 라벨이 날짜를 가리킬 때만 날짜 쌍으로 본다. */
     private static boolean hasDateEvidence(FieldCandidate field) {
@@ -424,8 +446,11 @@ public final class GenericFieldsService {
     }
 
     /** 입학·편입 두 선택지만 가진 입학구분 칸은 같은 항목(없으면 같은 섹션)의 학력 기록으로 편입유무·입학유형 키를 정한다. */
-    private void applyAdmissionKindRule(Section section, List<FieldCandidate> candidates,
-        Map<String, Mapping> mappings) {
+    private void applyAdmissionKindRule(
+        Section section,
+        List<FieldCandidate> candidates,
+        Map<String, Mapping> mappings
+    ) {
         if (!"EDUCATION".equals(section.category())) {
             return;
         }
@@ -459,8 +484,11 @@ public final class GenericFieldsService {
     }
 
     /** 형제 칸의 키가 대학교 기록만 가리키면 편입유무, 대학원 기록만 가리키면 입학유형이다. 둘 다이거나 없으면 null이다. */
-    private static String admissionKey(FieldCandidate candidate, List<FieldCandidate> siblings,
-        Map<String, Mapping> mappings) {
+    private static String admissionKey(
+        FieldCandidate candidate,
+        List<FieldCandidate> siblings,
+        Map<String, Mapping> mappings
+    ) {
         boolean university = false;
         boolean graduate = false;
         for (FieldCandidate sibling : siblings) {
@@ -490,7 +518,7 @@ public final class GenericFieldsService {
             return false;
         }
         boolean sameAnswer = mapping.binding() instanceof GenericFieldsResponse.NameBinding name
-            && name.recipe() == com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe.KOREAN_FULL_NAME;
+            && name.recipe() == FieldMappingResolver.DerivedRecipe.KOREAN_FULL_NAME;
         return sameAnswer || mapping.confidence() < MODEL_SURE_CONFIDENCE;
     }
 
@@ -500,8 +528,12 @@ public final class GenericFieldsService {
     }
 
     /** 두 날짜가 모두 기권하면 같은 행의 다른 매핑이 한 항목 묶음으로만 모일 때 그 묶음의 기간으로 본다. */
-    private void inferRowDates(List<FieldCandidate> fields, List<FieldCandidate> pair,
-        Map<String, Mapping> mappings, Set<String> inferred) {
+    private void inferRowDates(
+        List<FieldCandidate> fields,
+        List<FieldCandidate> pair,
+        Map<String, Mapping> mappings,
+        Set<String> inferred
+    ) {
         FieldCandidate start = pair.getFirst();
         Set<String> prefixes = new HashSet<>();
         int siblings = 0;

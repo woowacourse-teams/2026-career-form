@@ -2,12 +2,14 @@ package com.careerform.formanalysis.infrastructure.adapter.openai;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
-import com.careerform.formanalysis.application.SupportedProfileFields;
-import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
-import com.careerform.formanalysis.infrastructure.adapter.ProviderTraceProjection;
+
 import com.openai.models.completions.CompletionUsage;
 import org.springframework.ai.chat.model.ChatResponse;
 import tools.jackson.databind.json.JsonMapper;
+
+import com.careerform.formanalysis.application.SupportedProfileFields;
+import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
+import com.careerform.formanalysis.infrastructure.adapter.ProviderTraceProjection;
 
 final class OpenAiTraceProjection {
     private static final JsonMapper MAPPER = JsonMapper.builder().build();
@@ -44,7 +46,8 @@ final class OpenAiTraceProjection {
         output.put("result", values.object(MAPPER.readTree(json)));
         if (response.getMetadata() != null) {
             String model = response.getMetadata().getModel();
-            if (model != null && !model.isBlank()) output.put("model", requestedModel.equals(model) ? requestedModel : "UNRECOGNIZED_MODEL");
+            if (model != null && !model.isBlank()) output.put("model",
+                requestedModel.equals(model) ? requestedModel : "UNRECOGNIZED_MODEL");
         }
         return Map.copyOf(output);
     }
