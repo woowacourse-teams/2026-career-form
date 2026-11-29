@@ -6,15 +6,15 @@ import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import org.bson.Document;
-import org.springframework.data.mongodb.core.MongoTemplate;
-
-import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiChoiceModel;
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Indexes;
 import com.mongodb.client.model.ReplaceOptions;
 import com.mongodb.client.model.Sorts;
+import org.bson.Document;
+import org.springframework.data.mongodb.core.MongoTemplate;
+
+import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiChoiceModel;
 
 /** Mongo 평가 공급자 등록 저장소. 등록은 이름을 _id로, 변경 기록은 덧붙이기만 한다. 키 원문은 저장하지 않는다. */
 public final class MongoProviderRegistrationStore implements ProviderRegistrationStore {

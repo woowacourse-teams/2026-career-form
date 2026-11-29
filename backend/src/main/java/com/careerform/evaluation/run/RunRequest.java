@@ -27,13 +27,27 @@ public record RunRequest(
         targets = targets == null ? null : List.copyOf(targets);
     }
 
-    public RunRequest(String datasetId, int datasetVersion, String split, int repetitions, String promptVersion,
-        Map<String, Integer> overrides, String provider, String model) {
+    public RunRequest(
+        String datasetId,
+        int datasetVersion,
+        String split,
+        int repetitions,
+        String promptVersion,
+        Map<String, Integer> overrides,
+        String provider,
+        String model
+    ) {
         this(datasetId, datasetVersion, split, repetitions, promptVersion, overrides, provider, model, null);
     }
 
-    public RunRequest(String datasetId, int datasetVersion, String split, int repetitions, String promptVersion,
-        Map<String, Integer> overrides) {
+    public RunRequest(
+        String datasetId,
+        int datasetVersion,
+        String split,
+        int repetitions,
+        String promptVersion,
+        Map<String, Integer> overrides
+    ) {
         this(datasetId, datasetVersion, split, repetitions, promptVersion, overrides, null, null, null);
     }
 

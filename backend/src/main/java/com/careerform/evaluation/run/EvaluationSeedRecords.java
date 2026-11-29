@@ -9,14 +9,15 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
+
+import com.mongodb.ErrorCategory;
+import com.mongodb.MongoWriteException;
 import org.bson.Document;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.data.mongodb.core.MongoTemplate;
-import com.mongodb.ErrorCategory;
-import com.mongodb.MongoWriteException;
 
 /**
  * 저장소에 담아 둔 평가 기록을 서버가 뜰 때 없는 것만 넣는다. 평가를 켠 서버가 처음부터 기준 기록을 갖고 시작하게 하려는 것으로,

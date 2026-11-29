@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Supplier;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -37,8 +38,14 @@ public final class EvaluationAutoRun {
     private final String codeVersion;
     private final Supplier<Map<String, String>> inputs;
 
-    public EvaluationAutoRun(RunService runs, RunStore store, EvaluationProviders providers, Settings settings,
-        String codeVersion, Supplier<Map<String, String>> inputs) {
+    public EvaluationAutoRun(
+        RunService runs,
+        RunStore store,
+        EvaluationProviders providers,
+        Settings settings,
+        String codeVersion,
+        Supplier<Map<String, String>> inputs
+    ) {
         this.runs = runs;
         this.store = store;
         this.providers = providers;

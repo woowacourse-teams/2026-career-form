@@ -1,6 +1,7 @@
 package com.careerform.evaluation.scoring;
 
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * 칸 매핑 답을 사용자 화면에서 일어나는 일로 나눈 결과. 확장프로그램처럼 확신도 0.8 이상만 자동기입으로 본다.
@@ -8,8 +9,14 @@ import java.util.Map;
  * 정답이 없으면 맞게 비움, 있으면 놓침으로 나눈다. 확신도를 기록하지 않은 답은 확인 불가다.
  * 공급자를 쓸 수 없어 답하지 못한 칸도 사용자에게는 빈 칸이므로 같이 나눈다. 빼면 실패가 많은 모델의 점수가 오른다.
  */
-public record AutofillOutcome(int filledCorrect, int filledWrongKey, int filledUnneeded, int blankCorrect, int missed,
-    int unobserved) {
+public record AutofillOutcome(
+    int filledCorrect,
+    int filledWrongKey,
+    int filledUnneeded,
+    int blankCorrect,
+    int missed,
+    int unobserved
+) {
 
     /**
      * F0.5. 점수식 분모에서 잘못 넣은 칸 1개가 놓친 칸 4개(1/β²)와 같은 무게다. 제품이 확신도 0.8 이상만 자동으로 넣는 것과 같은
@@ -42,7 +49,7 @@ public record AutofillOutcome(int filledCorrect, int filledWrongKey, int filledU
      * 보아 정답과 같은 4가지(맞게 넣음·맞게 비움·놓침·잘못 넣음)로 센다. 그래서 단계마다 같은 점수식을 쓸 수 있다.
      */
     public static Kind classifyAnswer(String want, ObservedItem item) {
-        if (java.util.Objects.equals(want, item.value())) {
+        if (Objects.equals(want, item.value())) {
             return want == null ? Kind.BLANK_CORRECT : Kind.FILLED_CORRECT;
         }
         if (item.value() == null) {

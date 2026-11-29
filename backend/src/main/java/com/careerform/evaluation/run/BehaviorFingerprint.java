@@ -1,5 +1,6 @@
 package com.careerform.evaluation.run;
 
+import jakarta.validation.Validator;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -10,13 +11,14 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
-import jakarta.validation.Validator;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
 import com.careerform.evaluation.dataset.CaseCall;
 import com.careerform.evaluation.dataset.EvaluationCase;
 import com.careerform.evaluation.dataset.LoadedDataset;
 import com.careerform.formanalysis.application.port.ChoiceModel;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 평가 결과에 영향을 주는 제품 동작의 지문. 데이터셋 요청을 실제 제품 코드에 넣되 모델 자리에 가짜 모델을 끼워, 모델에 간

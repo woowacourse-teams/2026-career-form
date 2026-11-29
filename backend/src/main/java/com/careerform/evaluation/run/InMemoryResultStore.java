@@ -1,6 +1,7 @@
 package com.careerform.evaluation.run;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 
 /** 테스트와 로컬 확인용 결과 저장소. */
@@ -24,7 +25,7 @@ public final class InMemoryResultStore implements ResultStore {
     }
 
     @Override
-    public synchronized long delete(java.util.Collection<String> runIds) {
+    public synchronized long delete(Collection<String> runIds) {
         int before = records.size();
         records.removeIf(record -> runIds.contains(record.runId()));
         return before - records.size();

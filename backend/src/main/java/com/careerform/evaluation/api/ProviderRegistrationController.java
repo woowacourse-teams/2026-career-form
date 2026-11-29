@@ -53,14 +53,18 @@ public final class ProviderRegistrationController {
     }
 
     @PostMapping
-    public ResponseEntity<ProviderRegistration> save(@RequestBody ProviderRegistry.Input input,
-        @RequestHeader(value = "X-Evaluation-Requester", required = false) String requester) {
+    public ResponseEntity<ProviderRegistration> save(
+        @RequestBody ProviderRegistry.Input input,
+        @RequestHeader(value = "X-Evaluation-Requester", required = false) String requester
+    ) {
         return ResponseEntity.status(HttpStatus.CREATED).body(registry.save(input, requester(requester)));
     }
 
     @PostMapping("/{name}/disable")
-    public ProviderRegistration disable(@PathVariable String name,
-        @RequestHeader(value = "X-Evaluation-Requester", required = false) String requester) {
+    public ProviderRegistration disable(
+        @PathVariable String name,
+        @RequestHeader(value = "X-Evaluation-Requester", required = false) String requester
+    ) {
         return registry.disable(name, requester(requester));
     }
 

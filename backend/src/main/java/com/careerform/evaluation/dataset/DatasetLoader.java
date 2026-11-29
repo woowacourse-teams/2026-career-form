@@ -7,6 +7,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -14,11 +15,13 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
 import com.careerform.evaluation.dataset.DatasetRejected.Code;
 import com.careerform.evaluation.run.DatasetCatalog;
 import com.careerform.evaluation.scoring.CallKind;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 저장소에 보관한 평가 데이터셋을 읽고 등록 검사를 한다. 파일 해시, 사람 검토, 입력 동일성, 형식, 분할을
@@ -107,8 +110,12 @@ public final class DatasetLoader implements DatasetCatalog {
     private record Inspected(LoadedDataset dataset) {
     }
 
-    private Inspected read(String datasetId, int version, boolean enforceReview,
-        Map<String, Map<String, String>> reviews) {
+    private Inspected read(
+        String datasetId,
+        int version,
+        boolean enforceReview,
+        Map<String, Map<String, String>> reviews
+    ) {
         if (datasetId == null || !DATASET_ID.matcher(datasetId).matches() || version < 1) {
             throw new DatasetRejected(Code.SCHEMA_INVALID, "datasetId/version");
         }
@@ -120,7 +127,7 @@ public final class DatasetLoader implements DatasetCatalog {
             || manifest.path("version").asInt() != version) {
             throw new DatasetRejected(Code.SCHEMA_INVALID, "manifest.json");
         }
-        Set<String> profiles = new java.util.HashSet<>();
+        Set<String> profiles = new HashSet<>();
         for (JsonNode profile : manifest.path("profiles")) {
             verified(profile.path("file").asString(), profile.path("sha256").asString());
             profiles.add(profile.path("profileId").asString());
@@ -139,8 +146,12 @@ public final class DatasetLoader implements DatasetCatalog {
         return new Inspected(new LoadedDataset(datasetId, version, sha256(manifestBytes), cases));
     }
 
-    private EvaluationCase loadCase(JsonNode entry, Set<String> profiles, Map<String, String> fixtureSplits,
-        boolean enforceReview) {
+    private EvaluationCase loadCase(
+        JsonNode entry,
+        Set<String> profiles,
+        Map<String, String> fixtureSplits,
+        boolean enforceReview
+    ) {
         String caseId = text(entry, "caseId");
         String split = text(entry, "split");
         if (!SPLITS.contains(split) || !profiles.contains(text(entry, "profileId"))) {

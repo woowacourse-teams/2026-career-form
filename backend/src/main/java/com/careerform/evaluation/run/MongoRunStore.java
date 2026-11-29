@@ -1,15 +1,16 @@
 package com.careerform.evaluation.run;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
 import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 import java.util.TreeMap;
-import org.bson.Document;
-import org.bson.conversions.Bson;
-import org.springframework.data.mongodb.core.MongoTemplate;
-import com.careerform.evaluation.prompt.PromptSnapshot;
+import java.util.concurrent.atomic.AtomicBoolean;
+
 import com.mongodb.ErrorCategory;
 import com.mongodb.MongoWriteException;
 import com.mongodb.client.MongoCollection;
@@ -18,6 +19,11 @@ import com.mongodb.client.model.IndexOptions;
 import com.mongodb.client.model.Indexes;
 import com.mongodb.client.model.Sorts;
 import com.mongodb.client.model.Updates;
+import org.bson.Document;
+import org.bson.conversions.Bson;
+import org.springframework.data.mongodb.core.MongoTemplate;
+
+import com.careerform.evaluation.prompt.PromptSnapshot;
 
 /**
  * Mongo 실행 저장소. 진행 중 실행만 {@code activeSlot} 필드를 가지며 그 필드의 부분 고유 색인으로
@@ -35,7 +41,7 @@ public final class MongoRunStore implements RunStore {
         this.mongo = mongo;
     }
 
-    private final java.util.concurrent.atomic.AtomicBoolean indexed = new java.util.concurrent.atomic.AtomicBoolean();
+    private final AtomicBoolean indexed = new AtomicBoolean();
 
     /** 색인을 만든다. 저장소를 처음 쓸 때 한 번 자동으로 부르며, 실패하면 그 연산도 실패한다. */
     public void ensureIndexes() {
@@ -123,8 +129,8 @@ public final class MongoRunStore implements RunStore {
     }
 
     @Override
-    public int deleteFinished(java.util.Collection<String> runIds) {
-        List<String> finished = java.util.Arrays.stream(RunStatus.values()).filter(status -> !status.pending())
+    public int deleteFinished(Collection<String> runIds) {
+        List<String> finished = Arrays.stream(RunStatus.values()).filter(status -> !status.pending())
             .map(Enum::name).toList();
         return (int) runs().deleteMany(Filters.and(Filters.in("_id", runIds), Filters.in("status", finished)))
             .getDeletedCount();
@@ -175,13 +181,13 @@ public final class MongoRunStore implements RunStore {
     @Override
     public List<EvaluationRun> recent(int limit) {
         List<EvaluationRun> recent = new ArrayList<>();
-        runs().find().sort(com.mongodb.client.model.Sorts.descending("requestedAt")).limit(Math.max(0, limit))
+        runs().find().sort(Sorts.descending("requestedAt")).limit(Math.max(0, limit))
             .forEach(document -> recent.add(fromDocument(document)));
         return recent;
     }
 
     @Override
-    public Optional<EvaluationRun> claim(String owner, Instant now, java.time.Duration lease) {
+    public Optional<EvaluationRun> claim(String owner, Instant now, Duration lease) {
         Bson claimable = Filters.and(Filters.exists("activeSlot"), Filters.or(
             Filters.eq("status", RunStatus.QUEUED.name()),
             Filters.and(Filters.eq("status", RunStatus.RUNNING.name()),

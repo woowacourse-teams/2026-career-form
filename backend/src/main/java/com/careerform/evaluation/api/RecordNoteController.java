@@ -4,6 +4,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+
 import com.careerform.evaluation.run.RecordNoteStore;
 import com.careerform.evaluation.run.RunStore;
 
@@ -47,8 +49,11 @@ public final class RecordNoteController {
 
     /** 메모를 적는다. 비우면 지운다. 화면이 기록을 묶음 단위로 보이므로 키는 비교 ID, 단독 실행이면 실행 ID다. */
     @PutMapping("/records/{recordKey}/note")
-    public ResponseEntity<Map<String, String>> save(@PathVariable String recordKey, @RequestBody NoteInput input,
-        @RequestHeader(value = "X-Evaluation-Requester", required = false) String requester) {
+    public ResponseEntity<Map<String, String>> save(
+        @PathVariable String recordKey,
+        @RequestBody NoteInput input,
+        @RequestHeader(value = "X-Evaluation-Requester", required = false) String requester
+    ) {
         boolean known = !runs.comparison(recordKey).isEmpty()
             || runs.find(recordKey).filter(run -> run.comparisonId() == null).isPresent();
         if (!known) {

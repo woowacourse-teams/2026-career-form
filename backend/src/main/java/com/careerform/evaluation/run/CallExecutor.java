@@ -5,8 +5,11 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import tools.jackson.databind.JsonNode;
+
 import com.careerform.evaluation.dataset.CaseCall;
 import com.careerform.evaluation.scoring.AutofillCounts;
 import com.careerform.evaluation.scoring.CallKind;
@@ -17,7 +20,6 @@ import com.careerform.evaluation.scoring.ObservedItem;
 import com.careerform.monitoring.ModelCallRecording;
 import com.careerform.monitoring.ModelCallRecording.Attempt;
 import com.careerform.monitoring.ModelCallRecording.Outcome;
-import tools.jackson.databind.JsonNode;
 
 /**
  * 저장한 호출 하나를 제품 서비스로 실행하고 모델 시도를 기록한 뒤 정답과 비교한다.

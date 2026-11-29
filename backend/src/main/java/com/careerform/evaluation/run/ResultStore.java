@@ -1,5 +1,6 @@
 package com.careerform.evaluation.run;
 
+import java.util.Collection;
 import java.util.List;
 
 /** 호출 결과 저장소. 이미 있는 키는 덮어쓰지 않으며, 기록 삭제 때만 실행 단위로 지운다. */
@@ -12,5 +13,5 @@ public interface ResultStore {
     List<CallResultRecord> list(String runId);
 
     /** 고른 실행의 결과를 지운다. 지운 수. */
-    long delete(java.util.Collection<String> runIds);
+    long delete(Collection<String> runIds);
 }

@@ -1,11 +1,21 @@
 package com.careerform.evaluation.api;
 
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Base64;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
+
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -18,24 +28,27 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
 import com.careerform.evaluation.dataset.DatasetInspection;
 import com.careerform.evaluation.dataset.DatasetLoader;
+import com.careerform.evaluation.dataset.DatasetNames;
 import com.careerform.evaluation.dataset.DatasetRejected;
 import com.careerform.evaluation.dataset.EvaluationCase;
 import com.careerform.evaluation.dataset.LoadedDataset;
 import com.careerform.evaluation.prompt.PromptSnapshot;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 import com.careerform.evaluation.run.CallResultRecord;
+import com.careerform.evaluation.run.EvaluationProviders;
 import com.careerform.evaluation.run.EvaluationRun;
+import com.careerform.evaluation.run.EvaluationSeedRecords;
 import com.careerform.evaluation.run.ItemReport;
 import com.careerform.evaluation.run.RescoringService;
-import com.careerform.evaluation.run.RunDeletionService;
 import com.careerform.evaluation.run.ResultStore;
+import com.careerform.evaluation.run.RunDeletionService;
+import com.careerform.evaluation.run.RunRejected;
 import com.careerform.evaluation.run.RunReport;
 import com.careerform.evaluation.run.RunReporter;
-import com.careerform.evaluation.run.EvaluationProviders;
-import com.careerform.evaluation.run.RunRejected;
 import com.careerform.evaluation.run.RunRequest;
 import com.careerform.evaluation.run.RunService;
 import com.careerform.evaluation.run.RunStore;
@@ -63,13 +76,20 @@ public final class EvaluationRunController {
     private final RunDeletionService deletions;
     private final boolean recordDeleteEnabled;
     private final RunReporter reporter = new RunReporter();
-    private final Map<String, java.util.Optional<LoadedDataset>> loaded = new ConcurrentHashMap<>();
+    private final Map<String, Optional<LoadedDataset>> loaded = new ConcurrentHashMap<>();
     private final JsonMapper json = JsonMapper.builder().build();
 
-    public EvaluationRunController(RunService runs, RunStore store, ResultStore results, RescoringService scorings,
-        DatasetLoader datasets, DatasetLoader.ResourceSource resources, EvaluationProviders providers,
+    public EvaluationRunController(
+        RunService runs,
+        RunStore store,
+        ResultStore results,
+        RescoringService scorings,
+        DatasetLoader datasets,
+        DatasetLoader.ResourceSource resources,
+        EvaluationProviders providers,
         RunDeletionService deletions,
-        @org.springframework.beans.factory.annotation.Value("${career-form.evaluation.record-delete-enabled:false}") boolean recordDeleteEnabled) {
+        @Value("${career-form.evaluation.record-delete-enabled:false}") boolean recordDeleteEnabled
+    ) {
         this.deletions = deletions;
         this.recordDeleteEnabled = recordDeleteEnabled;
         this.runs = runs;
@@ -95,8 +115,10 @@ public final class EvaluationRunController {
     }
 
     @PostMapping("/runs")
-    public ResponseEntity<Map<String, Object>> register(@RequestBody RunRequest request,
-        @RequestHeader(value = "X-Evaluation-Requester", required = false) String requester) {
+    public ResponseEntity<Map<String, Object>> register(
+        @RequestBody RunRequest request,
+        @RequestHeader(value = "X-Evaluation-Requester", required = false) String requester
+    ) {
         RunService.Registered registered = runs.registerAll(request, requester(requester));
         EvaluationRun first = registered.runs().getFirst();
         Map<String, Object> body = new LinkedHashMap<>();
@@ -143,7 +165,7 @@ public final class EvaluationRunController {
     @GetMapping("/capabilities")
     public Map<String, Object> capabilities() {
         return Map.of("recordDelete", true, "recordDeletePassword", !recordDeleteEnabled,
-            "baselineOrder", com.careerform.evaluation.run.EvaluationSeedRecords.names());
+            "baselineOrder", EvaluationSeedRecords.names());
     }
 
     /**
@@ -152,10 +174,12 @@ public final class EvaluationRunController {
      * 로그인 비밀번호는 필터가 이미 확인했으므로 같은지만 본다.
      */
     @DeleteMapping("/records/{recordKey}")
-    public ResponseEntity<?> deleteRecord(@PathVariable String recordKey,
+    public ResponseEntity<?> deleteRecord(
+        @PathVariable String recordKey,
         @RequestHeader(value = "X-Evaluation-Requester", required = false) String requester,
         @RequestHeader(value = "Authorization", required = false) String authorization,
-        @RequestHeader(value = "X-Evaluation-Delete-Password", required = false) String confirmation) {
+        @RequestHeader(value = "X-Evaluation-Delete-Password", required = false) String confirmation
+    ) {
         if (!recordDeleteEnabled) {
             if (confirmation == null || confirmation.isBlank()) {
                 return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("code", "PASSWORD_REQUIRED"));
@@ -172,11 +196,11 @@ public final class EvaluationRunController {
             return false;
         }
         try {
-            java.util.Base64.Decoder decoder = java.util.Base64.getDecoder();
-            String login = new String(decoder.decode(authorization.substring(6)), java.nio.charset.StandardCharsets.UTF_8);
+            Base64.Decoder decoder = Base64.getDecoder();
+            String login = new String(decoder.decode(authorization.substring(6)), StandardCharsets.UTF_8);
             byte[] entered = decoder.decode(confirmation);
-            return login.startsWith("quality:") && java.security.MessageDigest.isEqual(
-                login.substring(8).getBytes(java.nio.charset.StandardCharsets.UTF_8), entered);
+            return login.startsWith("quality:") && MessageDigest.isEqual(
+                login.substring(8).getBytes(StandardCharsets.UTF_8), entered);
         }
         catch (IllegalArgumentException exception) {
             return false;
@@ -189,8 +213,10 @@ public final class EvaluationRunController {
     }
 
     @PostMapping("/runs/{runId}/scorings")
-    public ResponseEntity<Scoring> rescore(@PathVariable String runId,
-        @RequestHeader(value = "X-Evaluation-Requester", required = false) String requester) {
+    public ResponseEntity<Scoring> rescore(
+        @PathVariable String runId,
+        @RequestHeader(value = "X-Evaluation-Requester", required = false) String requester
+    ) {
         return ResponseEntity.status(HttpStatus.CREATED).body(scorings.rescore(runId, requester(requester)));
     }
 
@@ -202,7 +228,7 @@ public final class EvaluationRunController {
 
     /** 현재 버전과 공고·화면 이름. 평가 화면은 이 값으로 그리므로 공고를 더할 때 화면 코드를 고치지 않는다. */
     @GetMapping("/datasets/{datasetId}/catalog")
-    public ResponseEntity<com.careerform.evaluation.dataset.DatasetNames> datasetCatalog(@PathVariable String datasetId) {
+    public ResponseEntity<DatasetNames> datasetCatalog(@PathVariable String datasetId) {
         return datasets.names(datasetId).map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
     }
 
@@ -224,8 +250,13 @@ public final class EvaluationRunController {
     }
 
     /** 실행이 쓴 프롬프트 버전 하나. {@code names}는 그 버전으로 등록한 실행 이름(프롬프트 이름), 처음 쓴 순서다. */
-    public record PromptHistoryEntry(String digest, String provider, java.time.Instant firstUsedAt, List<String> names,
-        int runs) {
+    public record PromptHistoryEntry(
+        String digest,
+        String provider,
+        Instant firstUsedAt,
+        List<String> names,
+        int runs
+    ) {
     }
 
     /** 프롬프트 버전 이력. 최근 실행 500건에서 지문마다 처음 쓴 순서로 모은다. 같은 지문이면 같은 프롬프트다. */
@@ -233,13 +264,13 @@ public final class EvaluationRunController {
     public List<PromptHistoryEntry> promptHistory() {
         Map<String, List<EvaluationRun>> byDigest = new LinkedHashMap<>();
         store.recent(500).stream()
-            .sorted(java.util.Comparator.comparing(EvaluationRun::requestedAt))
-            .forEach(run -> byDigest.computeIfAbsent(run.versions().promptDigest(), key -> new java.util.ArrayList<>()).add(run));
+            .sorted(Comparator.comparing(EvaluationRun::requestedAt))
+            .forEach(run -> byDigest.computeIfAbsent(run.versions().promptDigest(), key -> new ArrayList<>()).add(run));
         return byDigest.entrySet().stream().map(entry -> {
             List<EvaluationRun> runs = entry.getValue();
             EvaluationRun first = runs.getFirst();
             List<String> names = runs.stream().map(run -> run.versions().promptVersion())
-                .filter(java.util.Objects::nonNull).distinct().toList();
+                .filter(Objects::nonNull).distinct().toList();
             return new PromptHistoryEntry(entry.getKey(), first.versions().provider(), first.requestedAt(), names,
                 runs.size());
         }).toList();
@@ -284,17 +315,17 @@ public final class EvaluationRunController {
     }
 
     /** 실행 때의 데이터셋. 읽을 수 없거나 해시가 다르면 비어 있다. 같은 버전·해시는 한 번만 읽는다. */
-    private java.util.Optional<LoadedDataset> dataset(EvaluationRun run) {
+    private Optional<LoadedDataset> dataset(EvaluationRun run) {
         String key = run.versions().datasetId() + "/v" + run.versions().datasetVersion() + "/"
             + run.versions().datasetDigest();
         return loaded.computeIfAbsent(key, ignored -> {
             try {
                 LoadedDataset dataset = datasets.load(run.versions().datasetId(), run.versions().datasetVersion());
-                return dataset.digest().equals(run.versions().datasetDigest()) ? java.util.Optional.of(dataset)
-                    : java.util.Optional.empty();
+                return dataset.digest().equals(run.versions().datasetDigest()) ? Optional.of(dataset)
+                    : Optional.empty();
             }
             catch (RuntimeException exception) {
-                return java.util.Optional.empty();
+                return Optional.empty();
             }
         });
     }

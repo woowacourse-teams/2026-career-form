@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+
 import com.careerform.evaluation.dataset.CaseCall;
 import com.careerform.evaluation.dataset.EvaluationCase;
 import com.careerform.evaluation.dataset.LoadedDataset;
@@ -31,8 +32,13 @@ public final class RescoringService {
     private final CallScorer scorer = new CallScorer();
     private final RunAggregator aggregator = new RunAggregator();
 
-    public RescoringService(RunStore runs, ResultStore results, ScoringStore scorings, DatasetSource datasets,
-        Clock clock) {
+    public RescoringService(
+        RunStore runs,
+        ResultStore results,
+        ScoringStore scorings,
+        DatasetSource datasets,
+        Clock clock
+    ) {
         this.runs = runs;
         this.results = results;
         this.scorings = scorings;

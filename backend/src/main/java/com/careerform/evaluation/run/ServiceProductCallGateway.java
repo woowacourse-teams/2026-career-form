@@ -1,11 +1,17 @@
 package com.careerform.evaluation.run;
 
+import jakarta.validation.ConstraintViolation;
+import jakarta.validation.Validator;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import jakarta.validation.ConstraintViolation;
-import jakarta.validation.Validator;
+
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
+import tools.jackson.databind.node.ObjectNode;
+
 import com.careerform.evaluation.scoring.CallKind;
 import com.careerform.formanalysis.application.FieldInteractionPolicy;
 import com.careerform.formanalysis.application.FormAnalysisRouter;
@@ -22,10 +28,6 @@ import com.careerform.formanalysis.generic.GenericFieldsService;
 import com.careerform.formanalysis.generic.SectionCategories;
 import com.careerform.formanalysis.generic.SectionClassificationRequest;
 import com.careerform.formanalysis.generic.SectionClassificationService;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.node.ArrayNode;
-import tools.jackson.databind.node.ObjectNode;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 저장한 요청을 제품 컨트롤러와 같은 방식으로 읽고(엄격 JSON 매퍼, Bean Validation) 제품 서비스에 넣는다.
@@ -41,13 +43,21 @@ public final class ServiceProductCallGateway implements ProductCallGateway {
     }
 
     /** 제품 서비스를 조립하는 데 쓰는 공급자 무관 부품. */
-    public record ProductParts(FormAnalysisRouter router, SectionCategories categories,
-        InteractionObservationProjector projector, FieldInteractionPolicy interactionPolicy,
-        SupportedProfileFields fields, FieldResolverFactory resolvers) {
+    public record ProductParts(
+        FormAnalysisRouter router,
+        SectionCategories categories,
+        InteractionObservationProjector projector,
+        FieldInteractionPolicy interactionPolicy,
+        SupportedProfileFields fields,
+        FieldResolverFactory resolvers
+    ) {
     }
 
-    private record Services(SectionClassificationService classification, InteractionDecisionService interactions,
-        GenericFieldsService fields) {
+    private record Services(
+        SectionClassificationService classification,
+        InteractionDecisionService interactions,
+        GenericFieldsService fields
+    ) {
     }
 
     /** 실행 조건: 범주 좁히기 전 호출 구조로 잰다. 제품 코드는 그대로이고 요청만 바꿔 넣는다. */
@@ -59,8 +69,12 @@ public final class ServiceProductCallGateway implements ProductCallGateway {
     private final ProductParts parts;
     private final Map<String, Services> services = new ConcurrentHashMap<>();
 
-    public ServiceProductCallGateway(JsonMapper mapper, Validator validator, EvaluationProviders providers,
-        ProductParts parts) {
+    public ServiceProductCallGateway(
+        JsonMapper mapper,
+        Validator validator,
+        EvaluationProviders providers,
+        ProductParts parts
+    ) {
         this.mapper = mapper;
         this.validator = validator;
         this.providers = providers;

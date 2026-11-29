@@ -1,8 +1,10 @@
 package com.careerform.evaluation.run;
 
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
 import com.careerform.evaluation.scoring.AutofillOutcome;
 import com.careerform.evaluation.scoring.ItemCounts;
 import com.careerform.evaluation.scoring.RunAggregate;
@@ -37,8 +39,8 @@ public record RunReport(
 
     public RunReport {
         repetitions = List.copyOf(repetitions);
-        scores = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(scores));
-        itemsByCall = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(itemsByCall));
+        scores = Collections.unmodifiableMap(new LinkedHashMap<>(scores));
+        itemsByCall = Collections.unmodifiableMap(new LinkedHashMap<>(itemsByCall));
         confidence = List.copyOf(confidence);
     }
 
@@ -50,7 +52,7 @@ public record RunReport(
     public record RepetitionQuality(int repetition, Double accuracy, Map<String, Double> scores) {
 
         public RepetitionQuality {
-            scores = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(scores));
+            scores = Collections.unmodifiableMap(new LinkedHashMap<>(scores));
         }
     }
 
@@ -88,8 +90,13 @@ public record RunReport(
     }
 
     /** 자동기입 1번 단위 묶음({@link RunReporter} 참고). 토큰은 자동기입 1번에 쓴 관측 토큰의 평균이다. */
-    public record Flows(int count, Double failureRate, Distribution time, Double inputTokensMean,
-        Double outputTokensMean) {
+    public record Flows(
+        int count,
+        Double failureRate,
+        Distribution time,
+        Double inputTokensMean,
+        Double outputTokensMean
+    ) {
     }
 
     public record Timing(

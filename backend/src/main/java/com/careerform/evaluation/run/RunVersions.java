@@ -27,9 +27,19 @@ public record RunVersions(
     }
 
     /** 자동 평가 입력 지문이 없는 실행(수동 실행, 이전 기록). */
-    public RunVersions(String datasetId, int datasetVersion, String datasetDigest, String split, String promptDigest,
-        String promptVersion, String codeVersion, String provider, String model, String scoringVersion,
-        SortedMap<String, String> settings) {
+    public RunVersions(
+        String datasetId,
+        int datasetVersion,
+        String datasetDigest,
+        String split,
+        String promptDigest,
+        String promptVersion,
+        String codeVersion,
+        String provider,
+        String model,
+        String scoringVersion,
+        SortedMap<String, String> settings
+    ) {
         this(datasetId, datasetVersion, datasetDigest, split, promptDigest, promptVersion, codeVersion, provider, model,
             scoringVersion, settings, Map.of());
     }

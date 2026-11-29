@@ -5,10 +5,11 @@ import java.util.Collection;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.Map;
-import org.bson.Document;
-import org.springframework.data.mongodb.core.MongoTemplate;
+
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.ReplaceOptions;
+import org.bson.Document;
+import org.springframework.data.mongodb.core.MongoTemplate;
 
 /** Mongo 기록 메모 저장소. 문서 하나가 기록 하나의 메모이고 {@code _id}가 기록 키다. */
 public final class MongoRecordNoteStore implements RecordNoteStore {

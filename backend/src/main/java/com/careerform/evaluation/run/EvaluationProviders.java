@@ -27,8 +27,13 @@ public final class EvaluationProviders {
      * @param promptSources 공급자 연결부가 따로 보내는 고정 문구(예: 시스템 문구). 공통 질문 문구는 넣지 않는다.
      * @param model 모델 이름으로 선택 모델을 만든다.
      */
-    public record Provider(String name, List<String> models, Map<String, String> settings,
-        List<? extends PromptSource> promptSources, Function<String, ChoiceModel> model) {
+    public record Provider(
+        String name,
+        List<String> models,
+        Map<String, String> settings,
+        List<? extends PromptSource> promptSources,
+        Function<String, ChoiceModel> model
+    ) {
 
         public Provider {
             if (name == null || name.isBlank() || models == null || models.isEmpty()) {

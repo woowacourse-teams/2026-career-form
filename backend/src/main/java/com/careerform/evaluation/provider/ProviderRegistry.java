@@ -8,6 +8,8 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.SortedMap;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 
 import com.careerform.evaluation.run.EvaluationProviders;
@@ -30,8 +32,16 @@ public final class ProviderRegistry {
         OpenAiChoiceModel.Transport create(URI endpoint, String key, int timeoutMs);
     }
 
-    public record Input(String name, String baseUrl, String keyName, List<String> models,
-        OpenAiChoiceModel.ResponseFormat format, String reasoningEffort, int timeoutMs, double minConfidence) {
+    public record Input(
+        String name,
+        String baseUrl,
+        String keyName,
+        List<String> models,
+        OpenAiChoiceModel.ResponseFormat format,
+        String reasoningEffort,
+        int timeoutMs,
+        double minConfidence
+    ) {
     }
 
     private final ProviderRegistrationStore store;
@@ -40,8 +50,13 @@ public final class ProviderRegistry {
     private final Clock clock;
     private final TransportFactory transports;
 
-    public ProviderRegistry(ProviderRegistrationStore store, EndpointPolicy policy, ProviderKeys keys, Clock clock,
-        TransportFactory transports) {
+    public ProviderRegistry(
+        ProviderRegistrationStore store,
+        EndpointPolicy policy,
+        ProviderKeys keys,
+        Clock clock,
+        TransportFactory transports
+    ) {
         this.store = store;
         this.policy = policy;
         this.keys = keys;
@@ -51,7 +66,7 @@ public final class ProviderRegistry {
 
     /** 키 묶음의 이름과 그 키를 보낼 수 있는 호스트. 화면에서 고를 수 있는 키다. 키 원문은 없다. */
     public Map<String, Set<String>> keyHosts() {
-        Map<String, Set<String>> hosts = new java.util.TreeMap<>();
+        Map<String, Set<String>> hosts = new TreeMap<>();
         keys.names().forEach(name -> hosts.put(name, keys.hosts(name)));
         return hosts;
     }
@@ -109,8 +124,11 @@ public final class ProviderRegistry {
         return model(registration, model, transports.create(endpoint, key, registration.timeoutMs()));
     }
 
-    private static OpenAiChoiceModel model(ProviderRegistration registration, String model,
-        OpenAiChoiceModel.Transport transport) {
+    private static OpenAiChoiceModel model(
+        ProviderRegistration registration,
+        String model,
+        OpenAiChoiceModel.Transport transport
+    ) {
         return new OpenAiChoiceModel(transport, new OpenAiChoiceModel.Protocol(registration.name(),
             registration.format(), registration.reasoningEffort()), model, registration.minConfidence(),
             RATE_LIMIT_RETRIES, delay -> Thread.sleep(delay));
@@ -144,7 +162,7 @@ public final class ProviderRegistry {
     }
 
     private static String summary(Map<String, String> before, Map<String, String> after) {
-        return new java.util.TreeSet<>(after.keySet()).stream()
+        return new TreeSet<>(after.keySet()).stream()
             .filter(key -> !Objects.equals(before.get(key), after.get(key)))
             .map(key -> before.containsKey(key) ? key + "=" + before.get(key) + "→" + after.get(key)
                 : key + "=" + after.get(key))

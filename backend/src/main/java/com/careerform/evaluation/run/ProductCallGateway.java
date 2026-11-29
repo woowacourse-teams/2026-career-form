@@ -1,7 +1,8 @@
 package com.careerform.evaluation.run;
 
-import com.careerform.evaluation.scoring.CallKind;
 import tools.jackson.databind.JsonNode;
+
+import com.careerform.evaluation.scoring.CallKind;
 
 /**
  * 저장한 제품 요청을 실제 제품 서비스에 넣고 제품 응답을 돌려준다. HTTP 계층은 거치지 않지만

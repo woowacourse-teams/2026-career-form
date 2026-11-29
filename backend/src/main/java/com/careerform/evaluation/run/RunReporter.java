@@ -6,10 +6,15 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.function.Predicate;
+
+import com.careerform.evaluation.scoring.AutofillCounts;
 import com.careerform.evaluation.scoring.AutofillOutcome;
 import com.careerform.evaluation.scoring.CallKind;
+import com.careerform.evaluation.scoring.ItemCounts;
 import com.careerform.evaluation.scoring.RunAggregator;
 import com.careerform.monitoring.ModelCallRecording.Attempt;
 import com.careerform.monitoring.ModelCallRecording.Outcome;
@@ -31,16 +36,23 @@ public final class RunReporter {
      * {@code expected}는 기록 하나의 정답표를 돌려주고, 모르면 null이다. 칸 매핑 답은 이 정답과 다시 비교해
      * 자동기입 결과를 낸다.
      */
-    public RunReport report(EvaluationRun run, List<CallResultRecord> records,
-        Function<CallResultRecord, Map<String, String>> expected) {
+    public RunReport report(
+        EvaluationRun run,
+        List<CallResultRecord> records,
+        Function<CallResultRecord, Map<String, String>> expected
+    ) {
         return report(run, records, expected, caseId -> null);
     }
 
     /**
      * {@code siteOf}는 사례 ID의 사이트를 돌려주고, 모르면 null이다. 자동기입 1번은 같은 사이트 안에서만 묶는다.
      */
-    public RunReport report(EvaluationRun run, List<CallResultRecord> records,
-        Function<CallResultRecord, Map<String, String>> expected, Function<String, String> siteOf) {
+    public RunReport report(
+        EvaluationRun run,
+        List<CallResultRecord> records,
+        Function<CallResultRecord, Map<String, String>> expected,
+        Function<String, String> siteOf
+    ) {
         Double elapsedSeconds = run.startedAt() == null || run.finishedAt() == null ? null
             : Duration.between(run.startedAt(), run.finishedAt()).toMillis() / 1000.0;
         Map<String, Predicate<CallResultRecord>> stages = new LinkedHashMap<>();
@@ -60,16 +72,23 @@ public final class RunReporter {
             stageScores(records, expected), itemsByCall(records), confidence(records, expected));
     }
 
-    /** 질문 종류별 점수(TOTAL·MAPPING은 칸 매핑, PREPARATION은 준비 단계, SECTION은 매핑 단계 섹션 분류). 정답을 모르는 기록은 빼고, 결과가 없는 단계는 넣지 않는다. 실패한 호출의 칸은 답이 없는 칸으로 센다. */
-    private static Map<String, RunReport.Autofill> stageScores(List<CallResultRecord> records,
-        Function<CallResultRecord, Map<String, String>> expected) {
+    /**
+     * 질문 종류별 점수(TOTAL·MAPPING은 칸 매핑, PREPARATION은 준비 단계, SECTION은 매핑 단계 섹션 분류).
+     * 정답을 모르는 기록은 빼고, 결과가 없는 단계는 넣지 않는다. 실패한 호출의 칸은 답이 없는 칸으로 센다.
+     */
+    private static Map<String, RunReport.Autofill> stageScores(
+        List<CallResultRecord> records,
+        Function<CallResultRecord, Map<String, String>> expected
+    ) {
         Map<String, RunReport.Autofill> scores = new LinkedHashMap<>();
         stageOutcomes(records, expected).forEach((stage, outcome) -> scores.put(stage, RunReport.Autofill.of(outcome)));
         return scores;
     }
 
-    private static Map<String, AutofillOutcome> stageOutcomes(List<CallResultRecord> records,
-        Function<CallResultRecord, Map<String, String>> expected) {
+    private static Map<String, AutofillOutcome> stageOutcomes(
+        List<CallResultRecord> records,
+        Function<CallResultRecord, Map<String, String>> expected
+    ) {
         Map<String, AutofillOutcome> outcomes = new LinkedHashMap<>();
         // 질문 종류를 섞지 않는다. 값을 넣는 것은 칸 매핑뿐이라 자동기입 점수(TOTAL)는 칸 매핑이고, 준비(섹션 고르기·버튼·선택
         // 결정)와 매핑 단계의 섹션 분류는 따로 낸다. 섞으면 섹션 분류 오답이 "잘못 넣은 칸"처럼 정밀도를 깎는다.
@@ -88,11 +107,11 @@ public final class RunReporter {
     }
 
     /** 채점한 호출의 항목 판정을 "단계/호출 종류"별로 더한다. 처음 나온 순서를 지킨다. */
-    private Map<String, com.careerform.evaluation.scoring.ItemCounts> itemsByCall(List<CallResultRecord> records) {
+    private Map<String, ItemCounts> itemsByCall(List<CallResultRecord> records) {
         Map<String, List<CallResultRecord>> groups = new LinkedHashMap<>();
         records.stream().filter(record -> record.score() != null).forEach(record ->
             groups.computeIfAbsent(record.stage() + "/" + record.kind(), key -> new ArrayList<>()).add(record));
-        Map<String, com.careerform.evaluation.scoring.ItemCounts> items = new LinkedHashMap<>();
+        Map<String, ItemCounts> items = new LinkedHashMap<>();
         groups.forEach((key, group) -> items.put(key,
             aggregator.aggregate(group.stream().map(CallResultRecord::toCallResult).toList()).items()));
         return items;
@@ -108,14 +127,18 @@ public final class RunReporter {
         return scores;
     }
 
-    private static java.util.Optional<AutofillOutcome> autofill(List<CallResultRecord> records,
-        Function<CallResultRecord, Map<String, String>> expected) {
-        return autofill(records, expected, com.careerform.evaluation.scoring.AutofillCounts.AUTO_MIN);
+    private static Optional<AutofillOutcome> autofill(
+        List<CallResultRecord> records,
+        Function<CallResultRecord, Map<String, String>> expected
+    ) {
+        return autofill(records, expected, AutofillCounts.AUTO_MIN);
     }
 
     /** 확신도 기준별 칸 매핑 결과. 확신도를 기록하지 않은 답이 있으면 나눌 수 없어 비어 있다. */
-    private static List<RunReport.ConfidencePoint> confidence(List<CallResultRecord> records,
-        Function<CallResultRecord, Map<String, String>> expected) {
+    private static List<RunReport.ConfidencePoint> confidence(
+        List<CallResultRecord> records,
+        Function<CallResultRecord, Map<String, String>> expected
+    ) {
         List<RunReport.ConfidencePoint> points = new ArrayList<>();
         for (double threshold : CONFIDENCE_THRESHOLDS) {
             AutofillOutcome outcome = autofill(records, expected, threshold).orElse(null);
@@ -127,8 +150,11 @@ public final class RunReporter {
         return points;
     }
 
-    private static java.util.Optional<AutofillOutcome> autofill(List<CallResultRecord> records,
-        Function<CallResultRecord, Map<String, String>> expected, double minConfidence) {
+    private static Optional<AutofillOutcome> autofill(
+        List<CallResultRecord> records,
+        Function<CallResultRecord, Map<String, String>> expected,
+        double minConfidence
+    ) {
         return records.stream().filter(record -> record.kind() == CallKind.GENERIC_FIELDS)
             .map(record -> {
                 Map<String, String> truth = expected.apply(record);
@@ -137,9 +163,11 @@ public final class RunReporter {
             .filter(Objects::nonNull).reduce(AutofillOutcome::plus);
     }
 
-    private List<RunReport.RepetitionQuality> repetitions(List<CallResultRecord> records,
-        Function<CallResultRecord, Map<String, String>> expected) {
-        Map<Integer, List<CallResultRecord>> byRepetition = new java.util.TreeMap<>();
+    private List<RunReport.RepetitionQuality> repetitions(
+        List<CallResultRecord> records,
+        Function<CallResultRecord, Map<String, String>> expected
+    ) {
+        Map<Integer, List<CallResultRecord>> byRepetition = new TreeMap<>();
         records.forEach(record -> byRepetition.computeIfAbsent(record.repetition(), key -> new ArrayList<>()).add(record));
         List<RunReport.RepetitionQuality> qualities = new ArrayList<>();
         byRepetition.forEach((repetition, group) -> qualities.add(new RunReport.RepetitionQuality(repetition,
@@ -195,7 +223,7 @@ public final class RunReporter {
      * 시간은 호출 시간의 합, 토큰은 관측한 시도의 합이고, 어느 호출이든 실패하면 실패한 자동기입이다.
      */
     private static RunReport.Flows flows(List<CallResultRecord> records, Function<String, String> siteOf) {
-        Map<String, Map<String, List<CallResultRecord>>> bySite = new java.util.TreeMap<>();
+        Map<String, Map<String, List<CallResultRecord>>> bySite = new TreeMap<>();
         records.forEach(record -> bySite.computeIfAbsent(record.repetition() + "/"
                 + Objects.requireNonNullElse(siteOf.apply(record.caseId()), ""), key -> new LinkedHashMap<>())
             .computeIfAbsent(record.caseId(), key -> new ArrayList<>()).add(record));

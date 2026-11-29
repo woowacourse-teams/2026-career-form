@@ -4,11 +4,13 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+
+import tools.jackson.databind.JsonNode;
+
 import com.careerform.evaluation.dataset.CaseCall;
 import com.careerform.evaluation.dataset.DatasetInspection;
 import com.careerform.evaluation.dataset.EvaluationCase;
 import com.careerform.evaluation.scoring.CallKind;
-import tools.jackson.databind.JsonNode;
 
 /**
  * 평가 화면의 데이터셋 대화상자용 요약. 화면 칸 목록은 사례의 필드 매핑 요청(제품이 만든 요청)에서 꺼낸
@@ -24,8 +26,17 @@ public record DatasetView(
     Map<String, JsonNode> profiles
 ) {
 
-    public record CaseView(String caseId, String split, String siteId, String state, String profileId,
-        Map<String, String> review, List<CallView> calls, List<SectionView> sections, List<String> actions) {
+    public record CaseView(
+        String caseId,
+        String split,
+        String siteId,
+        String state,
+        String profileId,
+        Map<String, String> review,
+        List<CallView> calls,
+        List<SectionView> sections,
+        List<String> actions
+    ) {
     }
 
     public record CallView(int order, CallKind.Stage stage, CallKind kind, int items, int estimatedModelCalls) {

@@ -1,10 +1,15 @@
 package com.careerform.evaluation.run;
 
+import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+
 import com.careerform.evaluation.prompt.PromptSnapshot;
 
 /** 테스트와 로컬 확인용 저장소. 모든 연산을 하나의 잠금으로 직렬화한다. */
@@ -89,7 +94,7 @@ public final class InMemoryRunStore implements RunStore {
     }
 
     @Override
-    public synchronized int deleteFinished(java.util.Collection<String> runIds) {
+    public synchronized int deleteFinished(Collection<String> runIds) {
         int deleted = 0;
         for (String id : runIds) {
             EvaluationRun run = runs.get(id);
@@ -108,13 +113,13 @@ public final class InMemoryRunStore implements RunStore {
 
     @Override
     public synchronized List<EvaluationRun> recent(int limit) {
-        List<EvaluationRun> all = new java.util.ArrayList<>(runs.values());
-        java.util.Collections.reverse(all);
+        List<EvaluationRun> all = new ArrayList<>(runs.values());
+        Collections.reverse(all);
         return all.stream().limit(Math.max(0, limit)).toList();
     }
 
     @Override
-    public synchronized Optional<EvaluationRun> claim(String owner, Instant now, java.time.Duration lease) {
+    public synchronized Optional<EvaluationRun> claim(String owner, Instant now, Duration lease) {
         Optional<EvaluationRun> claimable = runs.values().stream()
             .filter(run -> run.status() == RunStatus.QUEUED
                 || run.status() == RunStatus.RUNNING && run.leaseExpired(now))

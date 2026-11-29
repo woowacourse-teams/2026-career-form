@@ -6,8 +6,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+
 import com.careerform.evaluation.dataset.CaseCall;
 import com.careerform.evaluation.dataset.DatasetLoader;
 import com.careerform.evaluation.dataset.DatasetRejected;
@@ -36,9 +38,19 @@ public final class EvaluationWorker {
     private final String owner;
     private final Duration lease;
 
-    public EvaluationWorker(RunStore runs, ResultStore results, DatasetLoader datasets, CallExecutor executor,
-        PromptCatalog prompts, List<? extends PromptSource> promptSources, EvaluationProviders providers,
-        int maxModelCallsPerRun, Clock clock, String owner, Duration lease) {
+    public EvaluationWorker(
+        RunStore runs,
+        ResultStore results,
+        DatasetLoader datasets,
+        CallExecutor executor,
+        PromptCatalog prompts,
+        List<? extends PromptSource> promptSources,
+        EvaluationProviders providers,
+        int maxModelCallsPerRun,
+        Clock clock,
+        String owner,
+        Duration lease
+    ) {
         this.runs = runs;
         this.results = results;
         this.datasets = datasets;

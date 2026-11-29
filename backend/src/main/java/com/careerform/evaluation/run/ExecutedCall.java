@@ -4,8 +4,9 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import com.careerform.evaluation.scoring.CallResult;
+
 import com.careerform.evaluation.scoring.AutofillCounts;
+import com.careerform.evaluation.scoring.CallResult;
 import com.careerform.evaluation.scoring.ObservedItem;
 import com.careerform.monitoring.ModelCallRecording.Attempt;
 
@@ -28,8 +29,12 @@ public record ExecutedCall(
     }
 
     /** 자동기입 결과가 없는 호출(필드 매핑이 아니거나 실패). */
-    public ExecutedCall(CallResult result, Map<String, ObservedItem> observed, long productCallNanos,
-        List<Attempt> attempts) {
+    public ExecutedCall(
+        CallResult result,
+        Map<String, ObservedItem> observed,
+        long productCallNanos,
+        List<Attempt> attempts
+    ) {
         this(result, observed, productCallNanos, attempts, null);
     }
 }

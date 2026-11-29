@@ -26,8 +26,16 @@ public record EvaluationRun(
     String comparisonId
 ) {
 
-    public static EvaluationRun queued(String id, String fingerprint, RunVersions versions, int repetitions,
-        int plannedCalls, int estimatedModelCalls, String requestedBy, Instant requestedAt) {
+    public static EvaluationRun queued(
+        String id,
+        String fingerprint,
+        RunVersions versions,
+        int repetitions,
+        int plannedCalls,
+        int estimatedModelCalls,
+        String requestedBy,
+        Instant requestedAt
+    ) {
         return new EvaluationRun(id, fingerprint, versions, repetitions, plannedCalls, estimatedModelCalls,
             requestedBy, requestedAt, RunStatus.QUEUED, null, null, 0, false, null, null, null);
     }

@@ -1,19 +1,13 @@
 package com.careerform.evaluation.run;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import org.bson.Document;
-import org.springframework.data.mongodb.core.MongoTemplate;
-import com.careerform.evaluation.scoring.CallKind;
-import com.careerform.evaluation.scoring.AutofillCounts;
-import com.careerform.evaluation.scoring.CallScore;
-import com.careerform.evaluation.scoring.FailureKind;
-import com.careerform.evaluation.scoring.ObservedItem;
-import com.careerform.monitoring.ModelCallRecording.Attempt;
-import com.careerform.monitoring.ModelCallRecording.Outcome;
+import java.util.concurrent.atomic.AtomicBoolean;
+
 import com.mongodb.ErrorCategory;
 import com.mongodb.MongoWriteException;
 import com.mongodb.client.MongoCollection;
@@ -21,6 +15,16 @@ import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.IndexOptions;
 import com.mongodb.client.model.Indexes;
 import com.mongodb.client.model.Sorts;
+import org.bson.Document;
+import org.springframework.data.mongodb.core.MongoTemplate;
+
+import com.careerform.evaluation.scoring.AutofillCounts;
+import com.careerform.evaluation.scoring.CallKind;
+import com.careerform.evaluation.scoring.CallScore;
+import com.careerform.evaluation.scoring.FailureKind;
+import com.careerform.evaluation.scoring.ObservedItem;
+import com.careerform.monitoring.ModelCallRecording.Attempt;
+import com.careerform.monitoring.ModelCallRecording.Outcome;
 
 /** Mongo 결과 저장소. (실행, 반복, 사례, 순서) 고유 색인으로 같은 호출을 두 번 저장하지 않는다. */
 public final class MongoResultStore implements ResultStore {
@@ -32,7 +36,7 @@ public final class MongoResultStore implements ResultStore {
         this.mongo = mongo;
     }
 
-    private final java.util.concurrent.atomic.AtomicBoolean indexed = new java.util.concurrent.atomic.AtomicBoolean();
+    private final AtomicBoolean indexed = new AtomicBoolean();
 
     /** 색인을 만든다. 저장소를 처음 쓸 때 한 번 자동으로 부르며, 실패하면 그 연산도 실패한다. */
     public void ensureIndexes() {
@@ -58,7 +62,7 @@ public final class MongoResultStore implements ResultStore {
     }
 
     @Override
-    public long delete(java.util.Collection<String> runIds) {
+    public long delete(Collection<String> runIds) {
         return results().deleteMany(Filters.in("runId", runIds)).getDeletedCount();
     }
 

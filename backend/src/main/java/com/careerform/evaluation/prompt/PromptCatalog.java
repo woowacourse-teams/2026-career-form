@@ -3,11 +3,14 @@ package com.careerform.evaluation.prompt;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
+
 import com.careerform.formanalysis.application.PromptSource;
 
 /**
@@ -21,7 +24,7 @@ public final class PromptCatalog {
             throw new IllegalStateException("프롬프트 출처가 없습니다");
         }
         SortedMap<String, String> parts = new TreeMap<>();
-        java.util.Set<String> ids = new java.util.HashSet<>();
+        Set<String> ids = new HashSet<>();
         for (PromptSource source : sources) {
             if (!ids.add(source.promptSourceId())) {
                 throw new IllegalStateException("프롬프트 출처 이름이 중복됩니다: " + source.promptSourceId());

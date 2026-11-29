@@ -1,6 +1,7 @@
 package com.careerform.evaluation.scoring;
 
 import java.util.Objects;
+
 import com.careerform.evaluation.scoring.CallKind.Stage;
 
 /**

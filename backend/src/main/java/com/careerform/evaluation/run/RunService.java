@@ -5,6 +5,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
@@ -14,6 +15,7 @@ import java.util.SortedMap;
 import java.util.TreeMap;
 import java.util.UUID;
 import java.util.regex.Pattern;
+
 import com.careerform.evaluation.prompt.PromptCatalog;
 import com.careerform.evaluation.prompt.PromptSnapshot;
 import com.careerform.formanalysis.application.PromptSource;
@@ -42,9 +44,15 @@ public final class RunService {
     private final Clock clock;
 
     /** {@code promptSources}는 공급자와 무관한 공통 질문 문구다. 공급자 문구는 {@code providers}에 있다. */
-    public RunService(RunStore store, DatasetCatalog datasets, PromptCatalog prompts,
-        List<? extends PromptSource> promptSources, EvaluationProviders providers, EvaluationSettings settings,
-        Clock clock) {
+    public RunService(
+        RunStore store,
+        DatasetCatalog datasets,
+        PromptCatalog prompts,
+        List<? extends PromptSource> promptSources,
+        EvaluationProviders providers,
+        EvaluationSettings settings,
+        Clock clock
+    ) {
         this.store = store;
         this.datasets = datasets;
         this.prompts = prompts;
@@ -56,7 +64,7 @@ public final class RunService {
 
     /** 공통 질문 문구와 그 공급자의 문구를 합친 프롬프트 출처. 등록과 작업자 검사가 같은 목록을 쓴다. */
     static List<PromptSource> promptSources(List<? extends PromptSource> common, EvaluationProviders.Provider provider) {
-        List<PromptSource> sources = new java.util.ArrayList<>(common);
+        List<PromptSource> sources = new ArrayList<>(common);
         sources.addAll(provider.promptSources());
         return List.copyOf(sources);
     }
@@ -195,11 +203,13 @@ public final class RunService {
     }
 
     private List<EvaluationProviders.Provider> providersByName() {
-        return providers.all().stream().sorted(java.util.Comparator.comparing(EvaluationProviders.Provider::name)).toList();
+        return providers.all().stream().sorted(Comparator.comparing(EvaluationProviders.Provider::name)).toList();
     }
 
-    private SortedMap<String, String> effectiveSettings(EvaluationProviders.Provider provider,
-        Map<String, Integer> overrides) {
+    private SortedMap<String, String> effectiveSettings(
+        EvaluationProviders.Provider provider,
+        Map<String, Integer> overrides
+    ) {
         SortedMap<String, String> effective = new TreeMap<>();
         settings.baseSettings().forEach((key, value) -> effective.put(key, String.valueOf(value)));
         effective.putAll(provider.settings());

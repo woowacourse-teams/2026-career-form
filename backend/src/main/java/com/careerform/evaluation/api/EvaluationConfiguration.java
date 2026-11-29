@@ -1,8 +1,11 @@
 package com.careerform.evaluation.api;
 
+import jakarta.validation.Validator;
+import java.io.IOException;
 import java.net.InetAddress;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -10,49 +13,57 @@ import java.util.UUID;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
-import jakarta.validation.Validator;
+
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.event.EventListener;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
+import tools.jackson.databind.json.JsonMapper;
+
 import com.careerform.evaluation.dataset.DatasetLoader;
+import com.careerform.evaluation.dataset.DatasetNames;
 import com.careerform.evaluation.dataset.LoadedDataset;
 import com.careerform.evaluation.prompt.PromptCatalog;
+import com.careerform.evaluation.provider.EndpointPolicy;
+import com.careerform.evaluation.provider.MongoProviderRegistrationStore;
+import com.careerform.evaluation.provider.ProviderKeys;
+import com.careerform.evaluation.provider.ProviderRegistry;
+import com.careerform.evaluation.run.BehaviorFingerprint;
 import com.careerform.evaluation.run.CallExecutor;
+import com.careerform.evaluation.run.EvaluationAutoRun;
 import com.careerform.evaluation.run.EvaluationProviders;
+import com.careerform.evaluation.run.EvaluationSeedRecords;
 import com.careerform.evaluation.run.EvaluationSettings;
 import com.careerform.evaluation.run.EvaluationWorker;
+import com.careerform.evaluation.run.MongoRecordNoteStore;
 import com.careerform.evaluation.run.MongoResultStore;
 import com.careerform.evaluation.run.MongoRunStore;
 import com.careerform.evaluation.run.MongoScoringStore;
-import com.careerform.evaluation.run.EvaluationAutoRun;
+import com.careerform.evaluation.run.RecordNoteStore;
 import com.careerform.evaluation.run.RescoringService;
-import com.careerform.evaluation.run.RunDeletionService;
 import com.careerform.evaluation.run.ResultStore;
+import com.careerform.evaluation.run.RunDeletionService;
 import com.careerform.evaluation.run.RunService;
 import com.careerform.evaluation.run.RunStore;
 import com.careerform.evaluation.run.ScoringStore;
-import com.careerform.evaluation.run.BehaviorFingerprint;
 import com.careerform.evaluation.run.ServiceProductCallGateway;
 import com.careerform.formanalysis.application.FieldInteractionPolicy;
 import com.careerform.formanalysis.application.FormAnalysisRouter;
 import com.careerform.formanalysis.application.InteractionObservationProjector;
 import com.careerform.formanalysis.application.PromptSource;
 import com.careerform.formanalysis.application.SupportedProfileFields;
-import com.careerform.formanalysis.generic.ChoiceFieldResolver;
 import com.careerform.formanalysis.application.port.ChoiceModel;
+import com.careerform.formanalysis.generic.ChoiceFieldResolver;
 import com.careerform.formanalysis.generic.ChoiceInteractionDecisions;
 import com.careerform.formanalysis.generic.ChoiceSectionClassifier;
 import com.careerform.formanalysis.generic.SectionCategories;
 import com.careerform.formanalysis.infrastructure.adapter.jev.JevChoiceModel;
 import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiChoiceModel;
-import com.careerform.evaluation.provider.EndpointPolicy;
-import com.careerform.evaluation.provider.MongoProviderRegistrationStore;
-import com.careerform.evaluation.provider.ProviderKeys;
-import com.careerform.evaluation.provider.ProviderRegistry;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * 모델 평가 조립. career-form.evaluation.enabled=true일 때만 뜬다. 사용자 요청과 동시 호출 상한을 나눠 쓰므로
@@ -83,7 +94,8 @@ public class EvaluationConfiguration {
         @Value("${career-form.evaluation.code-version:${career-form.quality.version:UNKNOWN}}") String codeVersion,
         @Value("${career-form.analysis.jev.field-batch-size:5}") int batch,
         @Value("${career-form.analysis.jev.section-concurrency:3}") int concurrency,
-        @Value("${career-form.analysis.jev.max-concurrent:10}") int maxConcurrent) {
+        @Value("${career-form.analysis.jev.max-concurrent:10}") int maxConcurrent
+    ) {
         return new EvaluationSettings(maxModelCalls, maxRepetitions, EvaluationSettings.codeVersion(commit, codeVersion),
             Map.of("field-batch-size", batch, "section-concurrency", concurrency, "max-concurrent", maxConcurrent));
     }
@@ -94,7 +106,9 @@ public class EvaluationConfiguration {
      * 평가 화면에서 등록한다(등록 공급자는 서버 설정 공급자 뒤에 붙는다).
      */
     @Bean
-    EvaluationProviders evaluationProviders(Optional<JevChoiceModel> jev, ProviderRegistry registry,
+    EvaluationProviders evaluationProviders(
+        Optional<JevChoiceModel> jev,
+        ProviderRegistry registry,
         @Value("${career-form.analysis.jev.timeout-ms:8000}") int jevTimeoutMs,
         @Value("${career-form.analysis.jev.rate-limit-retries:2}") int jevRetries,
         @Value("${career-form.evaluation.openai.enabled:false}") boolean openAiEnabled,
@@ -103,8 +117,9 @@ public class EvaluationConfiguration {
         @Value("${career-form.evaluation.openai.reasoning-effort:none}") String reasoningEffort,
         @Value("${career-form.evaluation.openai.timeout-ms:30000}") int openAiTimeoutMs,
         @Value("${career-form.evaluation.openai.min-confidence:${career-form.analysis.jev.min-confidence:0.8}}") double openAiMinConfidence,
-        @Value("${career-form.evaluation.openai.rate-limit-retries:2}") int openAiRetries) {
-        List<EvaluationProviders.Provider> providers = new java.util.ArrayList<>();
+        @Value("${career-form.evaluation.openai.rate-limit-retries:2}") int openAiRetries
+    ) {
+        List<EvaluationProviders.Provider> providers = new ArrayList<>();
         jev.ifPresent(model -> providers.add(new EvaluationProviders.Provider("jev", List.of(model.model()),
             Map.of("timeout-ms", String.valueOf(jevTimeoutMs), "rate-limit-retries", String.valueOf(jevRetries)),
             List.of(), ignored -> model)));
@@ -123,8 +138,11 @@ public class EvaluationConfiguration {
 
     /** 공급자와 무관한 공통 질문 문구. 제품 bean과 같은 클래스의 문구다. */
     @Bean
-    EvaluationPromptSources evaluationPromptSources(SupportedProfileFields fields, SectionCategories categories,
-        @Value("${career-form.analysis.jev.max-concurrent:10}") int maxConcurrent) {
+    EvaluationPromptSources evaluationPromptSources(
+        SupportedProfileFields fields,
+        SectionCategories categories,
+        @Value("${career-form.analysis.jev.max-concurrent:10}") int maxConcurrent
+    ) {
         return new EvaluationPromptSources(List.of(new ChoiceSectionClassifier(PROMPT_ONLY, categories),
             new ChoiceFieldResolver(PROMPT_ONLY, fields, categories, 1, 1, maxConcurrent, 0),
             new ChoiceInteractionDecisions(PROMPT_ONLY)));
@@ -154,9 +172,11 @@ public class EvaluationConfiguration {
      * 키 없는 공급자에만 허용한다.
      */
     @Bean
-    ProviderRegistry evaluationProviderRegistry(MongoTemplate mongo,
+    ProviderRegistry evaluationProviderRegistry(
+        MongoTemplate mongo,
         @Value("${career-form.evaluation.provider-keys:}") String providerKeys,
-        @Value("${career-form.evaluation.providers.allow-local:false}") boolean allowLocal) {
+        @Value("${career-form.evaluation.providers.allow-local:false}") boolean allowLocal
+    ) {
         ProviderKeys keys = ProviderKeys.parse(providerKeys);
         return new ProviderRegistry(new MongoProviderRegistrationStore(mongo),
             new EndpointPolicy(keys, allowLocal, EndpointPolicy.systemResolver()), keys, Clock.systemUTC(),
@@ -179,8 +199,14 @@ public class EvaluationConfiguration {
     }
 
     @Bean
-    RunService evaluationRunService(RunStore runs, DatasetLoader datasets, PromptCatalog prompts,
-        EvaluationPromptSources promptSources, EvaluationProviders providers, EvaluationSettings settings) {
+    RunService evaluationRunService(
+        RunStore runs,
+        DatasetLoader datasets,
+        PromptCatalog prompts,
+        EvaluationPromptSources promptSources,
+        EvaluationProviders providers,
+        EvaluationSettings settings
+    ) {
         return new RunService(runs, datasets, prompts, promptSources.sources(), providers, settings,
             Clock.systemUTC());
     }
@@ -191,17 +217,24 @@ public class EvaluationConfiguration {
      * 공급자 연결 코드는 가짜 모델로 지나가지 않으므로 빌드 때 넣은 소스 지문(CAREER_FORM_ADAPTER_DIGEST)으로 본다.
      */
     @Bean
-    EvaluationAutoRun evaluationAutoRun(RunService runs, RunStore store, EvaluationProviders providers,
-        EvaluationSettings settings, DatasetLoader datasets, JsonMapper mapper, Validator validator,
+    EvaluationAutoRun evaluationAutoRun(
+        RunService runs,
+        RunStore store,
+        EvaluationProviders providers,
+        EvaluationSettings settings,
+        DatasetLoader datasets,
+        JsonMapper mapper,
+        Validator validator,
         ServiceProductCallGateway.ProductParts parts,
         @Value("${career-form.evaluation.adapter-digest:}") String adapterDigest,
         @Value("${career-form.evaluation.auto-run.enabled:false}") boolean enabled,
         @Value("${career-form.evaluation.auto-run.dataset-id:generic-matching}") String datasetId,
         @Value("${career-form.evaluation.auto-run.dataset-version:0}") int configuredVersion,
-        @Value("${career-form.evaluation.auto-run.repetitions:3}") int repetitions) {
+        @Value("${career-form.evaluation.auto-run.repetitions:3}") int repetitions
+    ) {
         BehaviorFingerprint behavior = new BehaviorFingerprint(mapper, validator, parts);
         int datasetVersion = configuredVersion > 0 ? configuredVersion
-            : datasets.names(datasetId).map(com.careerform.evaluation.dataset.DatasetNames::currentVersion).orElse(0);
+            : datasets.names(datasetId).map(DatasetNames::currentVersion).orElse(0);
         return new EvaluationAutoRun(runs, store, providers,
             new EvaluationAutoRun.Settings(enabled, datasetId, datasetVersion, repetitions), settings.codeVersion(), () -> {
                 LoadedDataset dataset = datasets.load(datasetId, datasetVersion);
@@ -216,57 +249,74 @@ public class EvaluationConfiguration {
     }
 
     /** 저장소에 담은 기준 기록을 넣고, 서버가 다 뜬 뒤 한 번 확인한다. 실패해도 서버 기동은 막지 않는다. */
-    @org.springframework.context.event.EventListener(org.springframework.boot.context.event.ApplicationReadyEvent.class)
-    void runEvaluationAfterDeploy(org.springframework.boot.context.event.ApplicationReadyEvent event) {
+    @EventListener(ApplicationReadyEvent.class)
+    void runEvaluationAfterDeploy(ApplicationReadyEvent event) {
         try {
             if (event.getApplicationContext().getEnvironment()
                 .getProperty("career-form.evaluation.seed-records.enabled", Boolean.class, true)) {
-                new com.careerform.evaluation.run.EvaluationSeedRecords(event.getApplicationContext().getBean(MongoTemplate.class),
-                    com.careerform.evaluation.run.EvaluationSeedRecords.bundled()).insertMissing();
+                new EvaluationSeedRecords(event.getApplicationContext().getBean(MongoTemplate.class),
+                    EvaluationSeedRecords.bundled()).insertMissing();
             }
         }
         catch (RuntimeException exception) {
-            org.slf4j.LoggerFactory.getLogger(com.careerform.evaluation.run.EvaluationSeedRecords.class)
+            LoggerFactory.getLogger(EvaluationSeedRecords.class)
                 .warn("EVALUATION_SEED_RECORDS_FAILED reason={}", exception.getClass().getSimpleName());
         }
         try {
             event.getApplicationContext().getBean(EvaluationAutoRun.class).runIfChanged();
         }
         catch (RuntimeException exception) {
-            org.slf4j.LoggerFactory.getLogger(EvaluationAutoRun.class)
+            LoggerFactory.getLogger(EvaluationAutoRun.class)
                 .warn("EVALUATION_AUTO_RUN_FAILED reason={}", exception.getClass().getSimpleName());
         }
     }
 
     @Bean
-    RescoringService evaluationRescoringService(RunStore runs, ResultStore results, ScoringStore scorings,
-        DatasetLoader datasets) {
+    RescoringService evaluationRescoringService(
+        RunStore runs,
+        ResultStore results,
+        ScoringStore scorings,
+        DatasetLoader datasets
+    ) {
         return new RescoringService(runs, results, scorings, datasets::load, Clock.systemUTC());
     }
 
     @Bean
-    RunDeletionService evaluationRunDeletionService(RunStore runs, ResultStore results, ScoringStore scorings,
-        com.careerform.evaluation.run.RecordNoteStore notes) {
+    RunDeletionService evaluationRunDeletionService(
+        RunStore runs,
+        ResultStore results,
+        ScoringStore scorings,
+        RecordNoteStore notes
+    ) {
         return new RunDeletionService(runs, results, scorings, notes);
     }
 
     @Bean
-    com.careerform.evaluation.run.RecordNoteStore evaluationRecordNoteStore(MongoTemplate mongo) {
-        return new com.careerform.evaluation.run.MongoRecordNoteStore(mongo, java.time.Clock.systemUTC());
+    RecordNoteStore evaluationRecordNoteStore(MongoTemplate mongo) {
+        return new MongoRecordNoteStore(mongo, Clock.systemUTC());
     }
 
     @Bean
-    CallExecutor evaluationCallExecutor(JsonMapper mapper, Validator validator, EvaluationProviders providers,
-        ServiceProductCallGateway.ProductParts parts) {
+    CallExecutor evaluationCallExecutor(
+        JsonMapper mapper,
+        Validator validator,
+        EvaluationProviders providers,
+        ServiceProductCallGateway.ProductParts parts
+    ) {
         return new CallExecutor(new ServiceProductCallGateway(mapper, validator, providers, parts));
     }
 
     @Bean
-    ServiceProductCallGateway.ProductParts evaluationProductParts(FormAnalysisRouter router,
-        SectionCategories categories, InteractionObservationProjector projector,
-        FieldInteractionPolicy interactionPolicy, SupportedProfileFields fields, Optional<ChoiceFieldResolver> resolver,
+    ServiceProductCallGateway.ProductParts evaluationProductParts(
+        FormAnalysisRouter router,
+        SectionCategories categories,
+        InteractionObservationProjector projector,
+        FieldInteractionPolicy interactionPolicy,
+        SupportedProfileFields fields,
+        Optional<ChoiceFieldResolver> resolver,
         @Value("${career-form.analysis.jev.max-concurrent:10}") int maxConcurrent,
-        @Value("${career-form.analysis.jev.timeout-ms:8000}") long permitTimeoutMs) {
+        @Value("${career-form.analysis.jev.timeout-ms:8000}") long permitTimeoutMs
+    ) {
         return new ServiceProductCallGateway.ProductParts(router, categories, projector, interactionPolicy, fields,
             (model, concurrency, batch) -> resolver
                 .map(product -> product.withModel(model, concurrency, batch))
@@ -275,10 +325,17 @@ public class EvaluationConfiguration {
     }
 
     @Bean
-    EvaluationWorker evaluationWorker(RunStore runs, ResultStore results, DatasetLoader datasets,
-        CallExecutor executor, PromptCatalog prompts, EvaluationPromptSources promptSources,
-        EvaluationProviders providers, EvaluationSettings settings,
-        @Value("${career-form.evaluation.lease:5m}") Duration lease) {
+    EvaluationWorker evaluationWorker(
+        RunStore runs,
+        ResultStore results,
+        DatasetLoader datasets,
+        CallExecutor executor,
+        PromptCatalog prompts,
+        EvaluationPromptSources promptSources,
+        EvaluationProviders providers,
+        EvaluationSettings settings,
+        @Value("${career-form.evaluation.lease:5m}") Duration lease
+    ) {
         return new EvaluationWorker(runs, results, datasets, executor, prompts, promptSources.sources(), providers,
             settings.maxModelCallsPerRun(), Clock.systemUTC(), workerId(), lease);
     }
@@ -292,7 +349,7 @@ public class EvaluationConfiguration {
         try {
             return InetAddress.getLocalHost().getHostName() + "-" + UUID.randomUUID();
         }
-        catch (java.io.IOException exception) {
+        catch (IOException exception) {
             return "worker-" + UUID.randomUUID();
         }
     }

@@ -1,16 +1,20 @@
 package com.careerform.evaluation.run;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Date;
 import java.util.List;
-import org.bson.Document;
-import org.springframework.data.mongodb.core.MongoTemplate;
-import com.careerform.evaluation.scoring.RunAggregate;
+import java.util.concurrent.atomic.AtomicBoolean;
+
 import com.mongodb.client.MongoCollection;
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Indexes;
 import com.mongodb.client.model.Sorts;
+import org.bson.Document;
+import org.springframework.data.mongodb.core.MongoTemplate;
 import tools.jackson.databind.json.JsonMapper;
+
+import com.careerform.evaluation.scoring.RunAggregate;
 
 /** Mongo 재채점 이력 저장소. 집계는 JSON 그대로 둔다. */
 public final class MongoScoringStore implements ScoringStore {
@@ -23,7 +27,7 @@ public final class MongoScoringStore implements ScoringStore {
         this.mongo = mongo;
     }
 
-    private final java.util.concurrent.atomic.AtomicBoolean indexed = new java.util.concurrent.atomic.AtomicBoolean();
+    private final AtomicBoolean indexed = new AtomicBoolean();
 
     /** 색인을 만든다. 저장소를 처음 쓸 때 한 번 자동으로 부르며, 실패하면 그 연산도 실패한다. */
     public void ensureIndexes() {
@@ -40,7 +44,7 @@ public final class MongoScoringStore implements ScoringStore {
     }
 
     @Override
-    public long delete(java.util.Collection<String> runIds) {
+    public long delete(Collection<String> runIds) {
         return scorings().deleteMany(Filters.in("runId", runIds)).getDeletedCount();
     }
 

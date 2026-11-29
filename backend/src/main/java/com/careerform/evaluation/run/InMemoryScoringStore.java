@@ -1,6 +1,7 @@
 package com.careerform.evaluation.run;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 
 /** 테스트와 로컬 확인용 재채점 이력 저장소. */
@@ -19,7 +20,7 @@ public final class InMemoryScoringStore implements ScoringStore {
     }
 
     @Override
-    public synchronized long delete(java.util.Collection<String> runIds) {
+    public synchronized long delete(Collection<String> runIds) {
         int before = scorings.size();
         scorings.removeIf(scoring -> runIds.contains(scoring.runId()));
         return before - scorings.size();

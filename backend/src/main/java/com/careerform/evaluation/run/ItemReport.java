@@ -5,6 +5,10 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+
+import tools.jackson.databind.JsonNode;
+
 import com.careerform.evaluation.dataset.CaseCall;
 import com.careerform.evaluation.dataset.EvaluationCase;
 import com.careerform.evaluation.dataset.LoadedDataset;
@@ -12,7 +16,6 @@ import com.careerform.evaluation.scoring.AutofillOutcome;
 import com.careerform.evaluation.scoring.CallKind;
 import com.careerform.evaluation.scoring.CallScorer;
 import com.careerform.evaluation.scoring.ObservedItem;
-import tools.jackson.databind.JsonNode;
 
 /**
  * 실행 하나의 답을 채점 항목마다 모은다. 화면에서 항목×모델 비교와 이전 실행 대비 개선·악화를 보는 데 쓴다.
@@ -26,8 +29,18 @@ public final class ItemReport {
     }
 
     /** {@code group}은 칸의 섹션 제목 또는 선택 결정의 역할이다. 선택 결정의 정답·답은 선택지 글자다. */
-    public record Item(String caseId, String state, CallKind.Stage stage, CallKind kind, String group, String itemId,
-        String label, String control, String expected, List<Answer> answers) {
+    public record Item(
+        String caseId,
+        String state,
+        CallKind.Stage stage,
+        CallKind kind,
+        String group,
+        String itemId,
+        String label,
+        String control,
+        String expected,
+        List<Answer> answers
+    ) {
 
         public Item {
             answers = List.copyOf(answers);
@@ -89,7 +102,7 @@ public final class ItemReport {
                 Map<String, String> texts = new HashMap<>();
                 decision.path("candidates").forEach(candidate -> texts.put(candidate.path("candidateId").asString(null),
                     candidate.path("semanticContext").path("labels").path(0).path("text").asString(null)));
-                texts.values().removeIf(java.util.Objects::isNull);
+                texts.values().removeIf(Objects::isNull);
                 names.put(decision.path("decisionId").asString(null), new Naming(decision.path("role").asString(null),
                     decision.path("targetKind").asString(null), null, texts));
             });
