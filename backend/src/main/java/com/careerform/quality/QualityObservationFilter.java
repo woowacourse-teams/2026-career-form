@@ -1,5 +1,9 @@
 package com.careerform.quality;
 
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.util.Set;
 
@@ -10,26 +14,30 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import jakarta.servlet.FilterChain;
-import jakarta.servlet.ServletException;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
-
 @Component
 @Order(-100)
 @ConditionalOnProperty(prefix = "career-form.quality", name = "enabled", havingValue = "true")
 public final class QualityObservationFilter extends OncePerRequestFilter {
     private static final Logger log = LoggerFactory.getLogger(QualityObservationFilter.class);
-    private static final Set<String> PATHS = Set.of("/api/v1/fields/analyze", "/api/v1/preparation/analyze", "/api/v1/generic/interaction-decisions", "/api/v1/generic/sections/classify", "/api/v1/generic/fields/analyze");
+    private static final Set<String> PATHS = Set.of("/api/v1/fields/analyze", "/api/v1/preparation/analyze",
+        "/api/v1/generic/interaction-decisions", "/api/v1/generic/sections/classify", "/api/v1/generic/fields/analyze");
     private final QualityAsyncService observations;
 
-    public QualityObservationFilter(QualityAsyncService observations) { this.observations = observations; }
+    public QualityObservationFilter(QualityAsyncService observations) {
+        this.observations = observations;
+    }
 
     @Override
-    protected boolean shouldNotFilter(HttpServletRequest request) { return !PATHS.contains(request.getRequestURI()) || !request.getMethod().equals("POST"); }
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        return !PATHS.contains(request.getRequestURI()) || !request.getMethod().equals("POST");
+    }
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws IOException, ServletException {
+    protected void doFilterInternal(
+        HttpServletRequest request,
+        HttpServletResponse response,
+        FilterChain chain
+    ) throws IOException, ServletException {
         try (var scope = QualityScope.open()) {
             var failed = false;
             try {
@@ -44,9 +52,10 @@ public final class QualityObservationFilter extends OncePerRequestFilter {
                         var status = failed ? 500 : response.getStatus();
                         var duration = scope.durationMs();
                         observations.observeCaptured(budget -> {
-                            var event = new QualityCollectionService.RequestEvent(operation, status, duration, null, budget.calls(scope.calls()));
-                            return new QualityObservationCapture(new QualityAsyncService.Observation(null, "UNKNOWN", null, false, "UNKNOWN",
-                                null, null, null, event, null), null);
+                            var event = new QualityCollectionService.RequestEvent(operation, status, duration, null,
+                                budget.calls(scope.calls()));
+                            return new QualityObservationCapture(new QualityAsyncService.Observation(null, "UNKNOWN", null, false,
+                                "UNKNOWN", null, null, null, event, null), null);
                         });
                     } catch (RuntimeException exception) {
                         log.warn("QUALITY_REQUEST_OBSERVATION_UNAVAILABLE");

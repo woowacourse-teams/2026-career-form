@@ -24,7 +24,8 @@ public record QualityHistogram(List<Long> bins) {
     }
 
     public QualityHistogram plus(QualityHistogram other) {
-        return new QualityHistogram(IntStream.range(0, bins.size()).mapToObj(index -> Math.addExact(bins.get(index), other.bins.get(index))).toList());
+        return new QualityHistogram(IntStream.range(0, bins.size())
+            .mapToObj(index -> Math.addExact(bins.get(index), other.bins.get(index))).toList());
     }
 
     public long samples() { return bins.stream().reduce(0L, Math::addExact); }

@@ -126,6 +126,7 @@ public record QualityExecution(
 
     public QualityMetrics.Counts reportedCounts() {
         return new QualityExecution(startedAt, lastObservedAt, fields.entrySet().stream()
-            .filter(entry -> entry.getValue().observed()).collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue)), events, terminal).counts();
+            .filter(entry -> entry.getValue().observed())
+            .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue)), events, terminal).counts();
     }
 }

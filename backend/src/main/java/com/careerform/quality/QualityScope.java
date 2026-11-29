@@ -1,9 +1,9 @@
 package com.careerform.quality;
 
-import java.util.Optional;
 import java.util.List;
-import java.util.stream.Stream;
+import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Stream;
 
 import com.careerform.formanalysis.application.port.AnalysisRouteObserver.Decision;
 

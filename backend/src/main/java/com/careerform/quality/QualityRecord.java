@@ -39,7 +39,15 @@ public record QualityRecord(
         REQUEST, EXECUTION, AGGREGATE, CANDIDATE, POSTING, CONFIRMATION, BATCH
     }
 
-    public record Group(String environment, String site, String structure, String route, String version, String host, QualitySite.Status identity) {
+    public record Group(
+        String environment,
+        String site,
+        String structure,
+        String route,
+        String version,
+        String host,
+        QualitySite.Status identity
+    ) {
         public Group(String environment, String site, String structure, String route, String version) {
             this(environment, site, structure, route, version, site, QualitySite.Status.UNVERIFIED);
         }

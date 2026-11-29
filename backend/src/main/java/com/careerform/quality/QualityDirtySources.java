@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
@@ -65,7 +66,7 @@ public final class QualityDirtySources {
             .map(since -> (double) Math.max(0, Duration.between(since, clock.instant()).getSeconds())).orElse(0.0);
     }
 
-    private synchronized java.util.List<Map.Entry<String, Entry>> candidates(int limit) {
+    private synchronized List<Map.Entry<String, Entry>> candidates(int limit) {
         expire();
         return sources.entrySet().stream().limit(limit).map(entry -> Map.entry(entry.getKey(), entry.getValue())).toList();
     }
@@ -85,7 +86,10 @@ public final class QualityDirtySources {
     private void expire() {
         var expired = sources.entrySet().stream().filter(entry -> !clock.instant().isBefore(entry.getValue().since().plus(lifetime)))
             .map(Map.Entry::getKey).toList();
-        for (var id : expired) { sources.remove(id); outcome("expired"); }
+        for (var id : expired) {
+            sources.remove(id);
+            outcome("expired");
+        }
     }
 
     private void outcome(String result) { meters.counter("quality.aggregate", "outcome", result).increment(); }

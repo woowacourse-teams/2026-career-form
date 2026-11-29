@@ -4,18 +4,33 @@ import java.util.List;
 import java.util.function.Predicate;
 import java.util.function.ToLongFunction;
 
-public record QualityObservedStats(Metric mapping, Metric binding, Metric inputSuccess, Metric retention,
-                                   Metric collectedRetention, long fieldUnobserved, long deduplicationUnknown) {
+public record QualityObservedStats(
+    Metric mapping,
+    Metric binding,
+    Metric inputSuccess,
+    Metric retention,
+    Metric collectedRetention,
+    long fieldUnobserved,
+    long deduplicationUnknown
+) {
     public record Sample(String id, QualityDailyAggregate.Contribution value) { }
 
-    public record Metric(long numerator, long denominator, Double rate, long sampleCount,
-                         long excludedSamples, long excludedFields, String unavailableReason) { }
+    public record Metric(
+        long numerator,
+        long denominator,
+        Double rate,
+        long sampleCount,
+        long excludedSamples,
+        long excludedFields,
+        String unavailableReason
+    ) { }
 
     public static QualityObservedStats from(List<Sample> sources) {
         var requests = sources.stream().filter(source -> source.value().requests() > 0).toList();
         var executions = sources.stream().filter(source -> source.value().executions() > 0).toList();
         return new QualityObservedStats(
-            metric(requests, value -> true, value -> value.analysisCounts().mapped(), value -> value.analysisCounts().discovered(), value -> 0),
+            metric(requests, value -> true, value -> value.analysisCounts().mapped(), value -> value.analysisCounts().discovered(),
+                value -> 0),
             metric(executions, value -> !value.deduplicationUnknown() && value.observedFields() > 0,
                 value -> value.reportedCounts().bound(), value -> value.reportedCounts().mapped(),
                 value -> Math.max(0, value.executionCounts().mapped() - value.reportedCounts().mapped())),
@@ -37,10 +52,13 @@ public record QualityObservedStats(Metric mapping, Metric binding, Metric inputS
             && value.inputUnobserved() == 0 && value.retentionUnobserved() == 0;
     }
 
-    private static Metric metric(List<Sample> sources, Predicate<QualityDailyAggregate.Contribution> eligible,
-                                 ToLongFunction<QualityDailyAggregate.Contribution> numerator,
-                                 ToLongFunction<QualityDailyAggregate.Contribution> denominator,
-                                 ToLongFunction<QualityDailyAggregate.Contribution> excludedFields) {
+    private static Metric metric(
+        List<Sample> sources,
+        Predicate<QualityDailyAggregate.Contribution> eligible,
+        ToLongFunction<QualityDailyAggregate.Contribution> numerator,
+        ToLongFunction<QualityDailyAggregate.Contribution> denominator,
+        ToLongFunction<QualityDailyAggregate.Contribution> excludedFields
+    ) {
         var included = sources.stream().filter(source -> eligible.test(source.value())).toList();
         var excluded = sources.stream().filter(source -> !eligible.test(source.value())).toList();
         var top = sum(included, numerator);

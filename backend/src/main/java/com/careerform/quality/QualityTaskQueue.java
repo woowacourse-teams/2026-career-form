@@ -9,6 +9,8 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ScheduledThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
@@ -68,11 +70,11 @@ public final class QualityTaskQueue implements AutoCloseable {
 
     public record Prepared(long bytes, Callable<Boolean> action) { }
 
-    public boolean submitCaptured(java.util.function.Supplier<Prepared> capture) {
+    public boolean submitCaptured(Supplier<Prepared> capture) {
         return submitCaptured(limit -> capture.get());
     }
 
-    public boolean submitCaptured(java.util.function.Function<Long, Prepared> capture) {
+    public boolean submitCaptured(Function<Long, Prepared> capture) {
         var reservation = eventCapacity > byteCapacity / CAPTURE_RESERVATION_MULTIPLIER
             ? byteCapacity : eventCapacity * CAPTURE_RESERVATION_MULTIPLIER;
         Job job;
@@ -102,10 +104,16 @@ public final class QualityTaskQueue implements AutoCloseable {
                 return admitted.contains(job);
             }
         } catch (RuntimeException exception) {
-            synchronized (this) { job.preparing = false; finish(job, "rejected"); }
+            synchronized (this) {
+                job.preparing = false;
+                finish(job, "rejected");
+            }
             return false;
         } catch (Error error) {
-            synchronized (this) { job.preparing = false; finish(job, "failed"); }
+            synchronized (this) {
+                job.preparing = false;
+                finish(job, "failed");
+            }
             throw error;
         }
     }
@@ -144,7 +152,10 @@ public final class QualityTaskQueue implements AutoCloseable {
         var result = "completed";
         try { completed = job.action.call(); }
         catch (QualityAdmissionException exception) { result = "rejected"; }
-        catch (InterruptedException exception) { Thread.currentThread().interrupt(); result = "interrupted"; }
+        catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+            result = "interrupted";
+        }
         catch (Exception exception) { result = "failed"; }
         finally {
             sample.stop(meters.timer("quality.tasks.execution"));

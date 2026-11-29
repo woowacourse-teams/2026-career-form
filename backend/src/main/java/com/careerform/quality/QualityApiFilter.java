@@ -1,15 +1,5 @@
 package com.careerform.quality;
 
-import java.io.ByteArrayInputStream;
-import java.io.IOException;
-import java.net.URI;
-import java.nio.charset.StandardCharsets;
-import java.util.Base64;
-
-import org.springframework.core.annotation.Order;
-import org.springframework.stereotype.Component;
-import org.springframework.web.filter.OncePerRequestFilter;
-
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ReadListener;
 import jakarta.servlet.ServletException;
@@ -17,6 +7,17 @@ import jakarta.servlet.ServletInputStream;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletRequestWrapper;
 import jakarta.servlet.http.HttpServletResponse;
+import java.io.ByteArrayInputStream;
+import java.io.IOException;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.annotation.Order;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
 
 @Component
 @Order(-90)
@@ -26,31 +27,47 @@ public final class QualityApiFilter extends OncePerRequestFilter {
     private static final String EVALUATION_PREFIX = "/api/v1/evaluations";
     private final QualityAccess access;
 
-    public QualityApiFilter(QualityAccess access) { this.access = access; }
+    public QualityApiFilter(QualityAccess access) {
+        this.access = access;
+    }
 
-    @org.springframework.beans.factory.annotation.Autowired
-    public QualityApiFilter(org.springframework.beans.factory.ObjectProvider<QualityAccess> access) { this.access = access.getIfAvailable(); }
+    @Autowired
+    public QualityApiFilter(ObjectProvider<QualityAccess> access) {
+        this.access = access.getIfAvailable();
+    }
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         var path = request.getRequestURI();
-        return !path.startsWith(PREFIX + "/") && !path.startsWith(NOTIFICATION_ADMIN_PREFIX + "/") && !path.equals(NOTIFICATION_ADMIN_PREFIX)
+        return !path.startsWith(PREFIX + "/") && !path.startsWith(NOTIFICATION_ADMIN_PREFIX + "/")
+            && !path.equals(NOTIFICATION_ADMIN_PREFIX)
             && !path.startsWith(EVALUATION_PREFIX + "/") && !path.equals(EVALUATION_PREFIX) && !managementPage(path);
     }
 
     /** 품질 확인 목록, 공고 알림 관리 화면, AI 평가 화면은 같은 공용 비밀번호 로그인 틀을 쓴다. */
     private static boolean managementPage(String path) {
-        return path.equals("/quality") || path.startsWith("/quality/") || path.equals("/notifications") || path.startsWith("/notifications/")
+        return path.equals("/quality") || path.startsWith("/quality/") || path.equals("/notifications")
+            || path.startsWith("/notifications/")
             || path.equals("/evaluations") || path.startsWith("/evaluations/");
     }
 
     @Override
-    protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain) throws ServletException, IOException {
+    protected void doFilterInternal(
+        HttpServletRequest request,
+        HttpServletResponse response,
+        FilterChain chain
+    ) throws ServletException, IOException {
         secureHeaders(response);
-        if (access == null) { reject(response, 404); return; }
+        if (access == null) {
+            reject(response, 404);
+            return;
+        }
         var path = request.getRequestURI();
         if (managementPage(path)) {
-            if (!access.configured()) { reject(response, 503); return; }
+            if (!access.configured()) {
+                reject(response, 503);
+                return;
+            }
             chain.doFilter(request, response);
             return;
         }
@@ -58,7 +75,10 @@ public final class QualityApiFilter extends OncePerRequestFilter {
         var reporting = path.matches(PREFIX + "/executions/[A-Za-z0-9_-]+/report") && request.getMethod().equals("POST");
         var registering = path.equals(PREFIX + "/executions") && request.getMethod().equals("POST");
         var login = path.equals(PREFIX + "/login") && request.getMethod().equals("POST");
-        if (!reporting && !registering && !sameOrigin(request)) { reject(response, 403); return; }
+        if (!reporting && !registering && !sameOrigin(request)) {
+            reject(response, 403);
+            return;
+        }
         if (!reporting && !registering && !login) {
             var query = (path.equals(PREFIX + "/stats") || path.equals(PREFIX + "/stats/sites"))
                 && request.getMethod().equals("GET") && access.canQuery(bearer(request));
@@ -74,7 +94,10 @@ public final class QualityApiFilter extends OncePerRequestFilter {
         if (writing) {
             var cap = login || registering ? 4096 : 128 * 1024;
             var body = request.getInputStream().readNBytes(cap + 1);
-            if (body.length > cap) { reject(response, 413); return; }
+            if (body.length > cap) {
+                reject(response, 413);
+                return;
+            }
             chain.doFilter(new BufferedRequest(request, body), response);
         } else {
             chain.doFilter(request, response);
@@ -115,7 +138,8 @@ public final class QualityApiFilter extends OncePerRequestFilter {
         response.setHeader("Referrer-Policy", "no-referrer");
         response.setHeader("X-Content-Type-Options", "nosniff");
         response.setHeader("X-Frame-Options", "DENY");
-        response.setHeader("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
+        response.setHeader("Content-Security-Policy", "default-src 'self'; script-src 'self'; style-src 'self'; "
+            + "object-src 'none'; base-uri 'none'; frame-ancestors 'none'");
     }
 
     private void reject(HttpServletResponse response, int status) throws IOException {
@@ -126,7 +150,10 @@ public final class QualityApiFilter extends OncePerRequestFilter {
 
     private static final class BufferedRequest extends HttpServletRequestWrapper {
         private final byte[] body;
-        private BufferedRequest(HttpServletRequest request, byte[] body) { super(request); this.body = body; }
+        private BufferedRequest(HttpServletRequest request, byte[] body) {
+            super(request);
+            this.body = body;
+        }
         @Override public int getContentLength() { return body.length; }
         @Override public long getContentLengthLong() { return body.length; }
         @Override public ServletInputStream getInputStream() {

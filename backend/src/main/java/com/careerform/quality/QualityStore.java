@@ -13,10 +13,29 @@ public interface QualityStore {
 
     List<QualityRecord> list(Query query, Instant now);
 
-    record Query(QualityRecord.Kind kind, String environment, String site, String route, String version,
-                 Instant from, Instant to, long offset, int limit, Boolean completed) {
-        public Query(QualityRecord.Kind kind, String environment, String site, String route, String version,
-                     Instant from, Instant to, long offset, int limit) {
+    record Query(
+        QualityRecord.Kind kind,
+        String environment,
+        String site,
+        String route,
+        String version,
+        Instant from,
+        Instant to,
+        long offset,
+        int limit,
+        Boolean completed
+    ) {
+        public Query(
+            QualityRecord.Kind kind,
+            String environment,
+            String site,
+            String route,
+            String version,
+            Instant from,
+            Instant to,
+            long offset,
+            int limit
+        ) {
             this(kind, environment, site, route, version, from, to, offset, limit, null);
         }
 

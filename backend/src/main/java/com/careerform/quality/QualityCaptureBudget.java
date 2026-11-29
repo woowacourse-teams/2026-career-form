@@ -1,10 +1,14 @@
 package com.careerform.quality;
 
+import java.util.List;
+
 public final class QualityCaptureBudget {
     private final long limit;
     private long bytes = 4096;
 
-    public QualityCaptureBudget(long limit) { this.limit = limit; }
+    public QualityCaptureBudget(long limit) {
+        this.limit = limit;
+    }
 
     public void retain(long amount) {
         if (amount < 0 || amount > limit - bytes) { throw new QualityAdmissionException(413); }
@@ -18,7 +22,7 @@ public final class QualityCaptureBudget {
         return value;
     }
 
-    public java.util.List<QualityCollectionService.AiCall> calls(java.util.List<QualityCollectionService.AiCall> calls) {
+    public List<QualityCollectionService.AiCall> calls(List<QualityCollectionService.AiCall> calls) {
         if (calls.size() > 200) { throw new QualityAdmissionException(413); }
         return calls.stream().map(call -> {
             retain(256);

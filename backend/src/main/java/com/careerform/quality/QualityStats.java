@@ -8,6 +8,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.ToLongFunction;
 import java.util.stream.Collectors;
 
@@ -27,7 +28,15 @@ public final class QualityStats {
     private record Source(String id, QualityDailyAggregate.Contribution value) {
     }
 
-    public QualityStatsResponse query(Instant from, Instant to, String site, String structure, String route, String version, String groupBy) {
+    public QualityStatsResponse query(
+        Instant from,
+        Instant to,
+        String site,
+        String structure,
+        String route,
+        String version,
+        String groupBy
+    ) {
         var now = clock.instant();
         var start = from == null ? now.atZone(ZONE).toLocalDate().minusDays(6).atStartOfDay(ZONE).toInstant() : from;
         var end = to == null ? now.atZone(ZONE).toLocalDate().plusDays(1).atStartOfDay(ZONE).toInstant() : to;
@@ -39,11 +48,13 @@ public final class QualityStats {
             clean(site), clean(route), clean(version), firstDay, lastDay, 0, 10001), now);
         if (records.size() > 10000) { throw narrow(); }
         var groups = records.stream().filter(record -> clean(structure) == null || record.group().structure().equals(structure))
-            .filter(record -> ((QualityDailyAggregate) record.payload()).requests() > 0 || ((QualityDailyAggregate) record.payload()).executions() > 0)
+            .filter(record -> ((QualityDailyAggregate) record.payload()).requests() > 0
+                || ((QualityDailyAggregate) record.payload()).executions() > 0)
             .collect(Collectors.groupingBy(record -> dimension(record, groupBy)));
         if (groups.size() > 500) { throw narrow(); }
         var dimensions = dimensions(groups, groupBy, firstDay, lastDay);
-        var rows = dimensions.stream().sorted(Comparator.comparing(QualityStatsResponse.Dimension::dateKst).thenComparing(Object::toString))
+        var rows = dimensions.stream()
+            .sorted(Comparator.comparing(QualityStatsResponse.Dimension::dateKst).thenComparing(Object::toString))
             .map(dimension -> row(dimension, groups.getOrDefault(dimension, List.of()), now)).toList();
         var failures = rows.stream().flatMap(row -> row.reasons().entrySet().stream().map(entry -> {
             var parts = entry.getKey().split("\\|", 4);
@@ -58,8 +69,12 @@ public final class QualityStats {
             .sorted(Comparator.comparing(QualityStatsResponse.SiteOption::text)).toList();
     }
 
-    private List<QualityStatsResponse.Dimension> dimensions(Map<QualityStatsResponse.Dimension, List<QualityRecord>> groups,
-                                                           String groupBy, Instant from, Instant to) {
+    private List<QualityStatsResponse.Dimension> dimensions(
+        Map<QualityStatsResponse.Dimension, List<QualityRecord>> groups,
+        String groupBy,
+        Instant from,
+        Instant to
+    ) {
         if (!groupBy.equals("VERSION_TREND") && !groupBy.equals("SITE_VERSION_TREND")) { return List.copyOf(groups.keySet()); }
         var templates = groups.keySet().stream().map(dimension -> dated(dimension, "ALL")).distinct().toList();
         var days = from.atZone(ZONE).toLocalDate().datesUntil(to.atZone(ZONE).toLocalDate()).toList();
@@ -92,12 +107,18 @@ public final class QualityStats {
     private QualityStatsResponse.Dimension dimension(QualityRecord record, String groupBy) {
         var group = record.group();
         return switch (groupBy) {
-            case "FULL" -> new QualityStatsResponse.Dimension(environment, group.site(), group.host(), group.identity().name(), group.structure(), group.route(), group.version(), "ALL");
-            case "ROUTE" -> new QualityStatsResponse.Dimension(environment, "ALL", "ALL", "COMPOSITION_VARIES", "ALL", group.route(), "ALL", "ALL");
-            case "VERSION_TREND" -> new QualityStatsResponse.Dimension(environment, "ALL", "ALL", "COMPOSITION_VARIES", "ALL", group.route(), group.version(), record.createdAt().atZone(ZONE).toLocalDate().toString());
-            case "SITE_ROUTE_VERSION" -> new QualityStatsResponse.Dimension(environment, group.site(), group.host(), group.identity().name(), "ALL", group.route(), group.version(), "ALL");
-            case "SITE_VERSION_TREND" -> new QualityStatsResponse.Dimension(environment, group.site(), group.host(), group.identity().name(), "ALL", group.route(), group.version(), record.createdAt().atZone(ZONE).toLocalDate().toString());
-            case "SITE" -> new QualityStatsResponse.Dimension(environment, group.site(), group.host(), group.identity().name(), "ALL", "ALL", "ALL", "ALL");
+            case "FULL" -> new QualityStatsResponse.Dimension(environment, group.site(), group.host(), group.identity().name(),
+                group.structure(), group.route(), group.version(), "ALL");
+            case "ROUTE" -> new QualityStatsResponse.Dimension(environment, "ALL", "ALL", "COMPOSITION_VARIES", "ALL", group.route(),
+                "ALL", "ALL");
+            case "VERSION_TREND" -> new QualityStatsResponse.Dimension(environment, "ALL", "ALL", "COMPOSITION_VARIES", "ALL",
+                group.route(), group.version(), record.createdAt().atZone(ZONE).toLocalDate().toString());
+            case "SITE_ROUTE_VERSION" -> new QualityStatsResponse.Dimension(environment, group.site(), group.host(),
+                group.identity().name(), "ALL", group.route(), group.version(), "ALL");
+            case "SITE_VERSION_TREND" -> new QualityStatsResponse.Dimension(environment, group.site(), group.host(),
+                group.identity().name(), "ALL", group.route(), group.version(), record.createdAt().atZone(ZONE).toLocalDate().toString());
+            case "SITE" -> new QualityStatsResponse.Dimension(environment, group.site(), group.host(), group.identity().name(), "ALL",
+                "ALL", "ALL", "ALL");
             default -> throw new IllegalArgumentException("Invalid grouping");
         };
     }
@@ -116,7 +137,8 @@ public final class QualityStats {
         var inputCoverageMissing = references.stream().anyMatch(source -> source.value().missingInputCoverage());
         var retentionCoverageMissing = references.stream().anyMatch(source -> source.value().missingRetentionCoverage());
         var ratios = reported.ratios();
-        var analysisTime = sources.stream().map(source -> source.value().analysisTime()).reduce(QualityHistogram.empty(), QualityHistogram::plus);
+        var analysisTime = sources.stream().map(source -> source.value().analysisTime())
+            .reduce(QualityHistogram.empty(), QualityHistogram::plus);
         var aiTime = sources.stream().map(source -> source.value().aiTime()).reduce(QualityHistogram.empty(), QualityHistogram::plus);
         var executions = distinct(sources, value -> value.executions() > 0);
         var observed = distinct(sources, value -> value.executions() > 0 && (value.observedFields() > 0
@@ -132,23 +154,37 @@ public final class QualityStats {
         var correspondenceMissing = distinct(sources, QualityDailyAggregate.Contribution::deduplicationUnknown);
         var fieldsMissing = sources.stream().anyMatch(source -> source.value().executions() > 0
             && source.value().observedFields() < source.value().executionCounts().discovered());
-        return new QualityStatsResponse.Row(dimension, sum(sources, QualityDailyAggregate.Contribution::requests), executions, observed, ratio(observed, executions),
+        return new QualityStatsResponse.Row(dimension, sum(sources, QualityDailyAggregate.Contribution::requests), executions, observed,
+            ratio(observed, executions),
             distinct(sources, value -> value.pending(now)), distinct(sources, value -> value.missing(now)),
-            distinct(sources, value -> value.status() == QualityExecution.Status.CANCELLED), correspondenceMissing, analysis.discovered(), analysis.mapped(), analysis.ratios().mapping(),
-            unique.discovered(), unique.mapped(), reported.discovered(), reported.mapped(), reported.bound(), reported.attempted(), reported.written(), reported.retained(),
-            inputObserved, sum(sources, QualityDailyAggregate.Contribution::inputUnobserved), retentionObserved, sum(sources, QualityDailyAggregate.Contribution::retentionUnobserved),
-            correspondenceMissing == 0 && !fieldsMissing ? ratios.binding() : null, correspondenceMissing == 0 && !fieldsMissing && reported.attempted() == inputObserved ? ratios.inputSuccess() : null,
+            distinct(sources, value -> value.status() == QualityExecution.Status.CANCELLED), correspondenceMissing, analysis.discovered(),
+            analysis.mapped(), analysis.ratios().mapping(),
+            unique.discovered(), unique.mapped(), reported.discovered(), reported.mapped(), reported.bound(), reported.attempted(),
+            reported.written(), reported.retained(),
+            inputObserved, sum(sources, QualityDailyAggregate.Contribution::inputUnobserved), retentionObserved,
+            sum(sources, QualityDailyAggregate.Contribution::retentionUnobserved),
+            correspondenceMissing == 0 && !fieldsMissing ? ratios.binding() : null,
+            correspondenceMissing == 0 && !fieldsMissing && reported.attempted() == inputObserved ? ratios.inputSuccess() : null,
             correspondenceMissing == 0 && !fieldsMissing && reported.written() == retentionObserved ? ratios.retention() : null,
-            correspondenceMissing == 0 && !fieldsMissing && reported.attempted() == inputObserved && reported.written() == retentionObserved ? ratios.collectedRetention() : null,
-            ratio(reported.written(), inputObserved), ratio(reported.retained(), retentionObserved), denominator, distinct(references, value -> true),
+            correspondenceMissing == 0 && !fieldsMissing && reported.attempted() == inputObserved && reported.written() == retentionObserved
+                ? ratios.collectedRetention()
+                : null,
+            ratio(reported.written(), inputObserved), ratio(reported.retained(), retentionObserved), denominator,
+            distinct(references, value -> true),
             distinct(sources, value -> value.executions() > 0 && value.reference() == null),
-            distinct(sources, value -> value.executions() > 0 && value.referenceStatus() == QualityMetrics.CoverageStatus.SCOPE_MISMATCH),
-            human.discovered(), human.mapped(), inputCoverageMissing ? null : human.written(), retentionCoverageMissing ? null : human.retained(),
+            distinct(sources, value -> value.executions() > 0
+                && value.referenceStatus() == QualityMetrics.CoverageStatus.SCOPE_MISMATCH),
+            human.discovered(), human.mapped(), inputCoverageMissing ? null : human.written(),
+            retentionCoverageMissing ? null : human.retained(),
             "사람 확인 분모, 정확도 미검증", "클라이언트 보고, 입력 후 1초 확인",
-            calls, failures, timeouts, ratio(failures, calls), ratio(timeouts, calls), analysisTime.p95(), analysisTime.samples(), analysisTime.overflow(),
+            calls, failures, timeouts, ratio(failures, calls), ratio(timeouts, calls), analysisTime.p95(), analysisTime.samples(),
+            analysisTime.overflow(),
             aiTime.p95(), aiTime.samples(), aiTime.overflow(), reasons,
-            QualityObservedStats.from(sources.stream().map(source -> new QualityObservedStats.Sample(source.id(), source.value())).toList()),
-            dimension.dateKst().equals("ALL") ? null : LocalDate.parse(dimension.dateKst()).atStartOfDay(ZONE).toInstant().toString(),
+            QualityObservedStats.from(sources.stream()
+                .map(source -> new QualityObservedStats.Sample(source.id(), source.value())).toList()),
+            dimension.dateKst().equals("ALL")
+                ? null
+                : LocalDate.parse(dimension.dateKst()).atStartOfDay(ZONE).toInstant().toString(),
             series(dimension), siteName(dimension),
             new QualityStatsResponse.HumanSample(denominator, distinct(references, value -> true),
                 human.discovered() == null ? null : humanCounts.discovered(), human.mapped() == null ? null : humanCounts.mapped(),
@@ -164,7 +200,7 @@ public final class QualityStats {
         return sources.stream().mapToLong(source -> choose.applyAsLong(source.value())).reduce(0, Math::addExact);
     }
 
-    private long distinct(List<Source> sources, java.util.function.Predicate<QualityDailyAggregate.Contribution> choose) {
+    private long distinct(List<Source> sources, Predicate<QualityDailyAggregate.Contribution> choose) {
         return sources.stream().filter(source -> choose.test(source.value())).map(Source::id).distinct().count();
     }
 

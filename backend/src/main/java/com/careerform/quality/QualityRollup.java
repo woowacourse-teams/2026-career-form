@@ -22,27 +22,35 @@ public final class QualityRollup {
     public void observe(QualityRecord record) {
         if (record.kind() == QualityRecord.Kind.REQUEST) {
             var request = (QualityCollectionService.RequestEvent) record.payload();
-            var reasons = !request.routeState().equals("ADAPTER") && !request.routeState().equals("GENERIC") && !request.routeState().equals("UNKNOWN")
+            var reasons = !request.routeState().equals("ADAPTER") && !request.routeState().equals("GENERIC")
+                && !request.routeState().equals("UNKNOWN")
                 ? Map.of("ANALYSIS|" + request.routeState() + "|ALL", 1L) : Map.<String, Long>of();
             var resultReason = request.resultState().equals("COMPLETE") || request.resultState().equals("UNKNOWN")
                 ? Map.<String, Long>of() : Map.of("ANALYSIS|" + request.resultState() + "|ALL", 1L);
             var combined = Stream.of(reasons, resultReason, request.reasons()).flatMap(value -> value.entrySet().stream())
                 .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue, Math::addExact));
-            var contribution = new QualityDailyAggregate.Contribution(record.revision(), 1, 0, request.counts() == null ? ZERO : request.counts(),
+            var contribution = new QualityDailyAggregate.Contribution(record.revision(), 1, 0,
+                request.counts() == null ? ZERO : request.counts(),
                 ZERO, 0, null, null, combined, QualityHistogram.sample(request.durationMs()),
-                request.calls().stream().map(call -> QualityHistogram.sample(call.durationMs())).reduce(QualityHistogram.empty(), QualityHistogram::plus),
+                request.calls().stream().map(call -> QualityHistogram.sample(call.durationMs()))
+                    .reduce(QualityHistogram.empty(), QualityHistogram::plus),
                 request.calls().size(), request.calls().stream().filter(call -> !call.outcome().equals("success")).count(),
                 request.calls().stream().filter(call -> call.outcome().equals("timeout")).count(), null, false);
             save(record, record.group(), contribution);
         } else if (record.kind() == QualityRecord.Kind.EXECUTION) {
             var run = (QualityCollectionService.Run) record.payload();
-            var groups = Stream.concat(Stream.of(record.group()), run.snapshots().values().stream().map(QualityCollectionService.SnapshotLink::group))
+            var groups = Stream.concat(Stream.of(record.group()),
+                run.snapshots().values().stream().map(QualityCollectionService.SnapshotLink::group))
                 .collect(Collectors.toUnmodifiableSet());
             for (var group : groups) { save(record, group, execution(record, run, group)); }
         }
     }
 
-    private QualityDailyAggregate.Contribution execution(QualityRecord record, QualityCollectionService.Run run, QualityRecord.Group group) {
+    private QualityDailyAggregate.Contribution execution(
+        QualityRecord record,
+        QualityCollectionService.Run run,
+        QualityRecord.Group group
+    ) {
         var matching = run.snapshots().values().stream().filter(link -> link.group().equals(group)).toList();
         var deduplicated = matching.size() <= 1 || matching.stream().allMatch(QualityCollectionService.SnapshotLink::identityVerified);
         var keys = matching.stream().flatMap(link -> link.aliases().values().stream()).collect(Collectors.toUnmodifiableSet());
@@ -52,16 +60,20 @@ public final class QualityRollup {
             run.execution().events(), run.execution().terminal());
         var controls = matching.stream().flatMap(link -> link.controls().entrySet().stream())
             .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue, (first, second) -> first));
-        var reasons = !deduplicated ? Map.of("OBSERVATION|DEDUPLICATION_UNOBSERVED|ALL", 1L) : fields.entrySet().stream().filter(entry -> entry.getValue().observed() && entry.getValue().progress().reason() != null)
-            .collect(Collectors.toUnmodifiableMap(entry -> stage(entry.getValue().progress().reason()) + "|" + entry.getValue().progress().reason()
+        var reasons = !deduplicated ? Map.of("OBSERVATION|DEDUPLICATION_UNOBSERVED|ALL", 1L) : fields.entrySet().stream()
+            .filter(entry -> entry.getValue().observed() && entry.getValue().progress().reason() != null)
+            .collect(Collectors.toUnmodifiableMap(entry -> stage(entry.getValue().progress().reason()) + "|"
+                + entry.getValue().progress().reason()
                 + "|" + controls.getOrDefault(entry.getKey(), "UNKNOWN"), entry -> 1L, Long::sum));
         var reference = registry.executionReference(group, record.createdAt(), matching);
         var belongs = !matching.isEmpty() || run.snapshots().isEmpty();
         return new QualityDailyAggregate.Contribution(record.revision(), 0, belongs ? 1 : 0, ZERO, deduplicated ? sliced.counts() : ZERO,
-            deduplicated ? fields.values().stream().filter(QualityExecution.Field::observed).count() : 0, run.execution().lastObservedAt().plusSeconds(1800),
+            deduplicated ? fields.values().stream().filter(QualityExecution.Field::observed).count() : 0,
+            run.execution().lastObservedAt().plusSeconds(1800),
             belongs ? run.execution().terminal() == null ? QualityExecution.Status.RUNNING : run.execution().terminal() : null,
             reasons, QualityHistogram.empty(), QualityHistogram.empty(), 0, 0, 0,
-            reference.count(), deduplicated && !run.scopeMismatch() && reference.compatible() && group.identity() != QualitySite.Status.UNVERIFIED,
+            reference.count(),
+            deduplicated && !run.scopeMismatch() && reference.compatible() && group.identity() != QualitySite.Status.UNVERIFIED,
             deduplicated ? sliced.reportedCounts() : ZERO);
     }
 

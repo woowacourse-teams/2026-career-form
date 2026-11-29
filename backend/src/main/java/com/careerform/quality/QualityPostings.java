@@ -3,6 +3,7 @@ package com.careerform.quality;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Stream;
 
@@ -20,7 +21,10 @@ public final class QualityPostings {
     static List<String> urls(QualityRecord record) {
         var candidate = (QualityRegistry.Candidate) record.payload();
         return Stream.concat(candidate.links().stream().map(QualityPublicLinks.Link::url), Stream.of(candidate.publicLink()))
-            .map(url -> QualityPublicLinks.validate(record.group().host(), url)).filter(java.util.Objects::nonNull).distinct().toList();
+            .map(url -> QualityPublicLinks.validate(record.group().host(), url))
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList();
     }
 
     static String id(QualityRecord record, String url) {
@@ -41,15 +45,20 @@ public final class QualityPostings {
                 var candidate = new QualityRegistry.Candidate(id, "https://" + group.host() + "/", url, at, at,
                     QualityRegistry.Status.WAITING, false, !((QualityRegistry.Candidate) source.payload()).history().isEmpty(),
                     null, null, null, null, null, List.of(), List.of(new QualityPublicLinks.Link(url, at, at)), false);
-                var scope = new QualityRecord.Group(environment, group.site(), "POSTING", group.route(), group.version(), group.host(), group.identity());
-                if (store.insert(new QualityRecord(id, QualityRecord.Kind.POSTING, scope, 0, clock.instant(), null, candidate))) { return; }
+                var scope = new QualityRecord.Group(environment, group.site(), "POSTING", group.route(), group.version(), group.host(),
+                    group.identity());
+                if (store.insert(new QualityRecord(id, QualityRecord.Kind.POSTING, scope, 0, clock.instant(), null, candidate))) {
+                    return;
+                }
             } else {
                 var record = previous.orElseThrow();
                 var candidate = (QualityRegistry.Candidate) record.payload();
                 var links = QualityPublicLinks.observe(candidate.links(), false, group.host(), url, at);
                 var next = new QualityRegistry.Candidate(id, candidate.homepage(), url,
-                    candidate.firstSeen().isBefore(at) ? candidate.firstSeen() : at, candidate.lastSeen().isAfter(at) ? candidate.lastSeen() : at,
-                    candidate.status(), candidate.requested(), candidate.recheck(), candidate.claimOwner(), candidate.claimant(), candidate.claimExpiresAt(),
+                    candidate.firstSeen().isBefore(at) ? candidate.firstSeen() : at,
+                    candidate.lastSeen().isAfter(at) ? candidate.lastSeen() : at,
+                    candidate.status(), candidate.requested(), candidate.recheck(), candidate.claimOwner(), candidate.claimant(),
+                    candidate.claimExpiresAt(),
                     candidate.deferReason(), candidate.deferredUntil(), candidate.history(), links.links(), false);
                 if (store.replace(record, record.withPayload(next))) { return; }
             }
@@ -68,12 +77,14 @@ public final class QualityPostings {
         if (candidate.linksOverflow() || urls.size() != 1) { return Optional.empty(); }
         return store.find(id(source, urls.getFirst()), clock.instant())
             .filter(record -> ((QualityRegistry.Candidate) record.payload()).status() == QualityRegistry.Status.COMPLETED)
-            .filter(record -> ((QualityRegistry.Candidate) record.payload()).history().stream().anyMatch(value -> !value.confirmedAt().isAfter(at)));
+            .filter(record -> ((QualityRegistry.Candidate) record.payload()).history().stream()
+                .anyMatch(value -> !value.confirmedAt().isAfter(at)));
     }
 
     List<QualityRecord> workRecords(List<QualityRecord> observations) {
         if (observations.size() > 10000) { throw new IllegalArgumentException("Posting observation capacity exceeded"); }
-        var known = store.list(new QualityStore.Query(QualityRecord.Kind.POSTING, environment, null, null, null, null, null, 0, 10001), clock.instant());
+        var known = store.list(new QualityStore.Query(QualityRecord.Kind.POSTING, environment, null, null, null, null, null, 0, 10001),
+            clock.instant());
         var expected = Stream.concat(known.stream().map(QualityRecord::id), observations.stream()
             .flatMap(record -> urls(record).stream().map(url -> id(record, url)))).distinct().limit(10001).count();
         if (expected > 10000) { throw new IllegalArgumentException("Posting confirmation capacity exceeded"); }
@@ -88,7 +99,8 @@ public final class QualityPostings {
                 }
             }
         }
-        var postings = store.list(new QualityStore.Query(QualityRecord.Kind.POSTING, environment, null, null, null, null, null, 0, 10001), clock.instant());
+        var postings = store.list(new QualityStore.Query(QualityRecord.Kind.POSTING, environment, null, null, null, null, null, 0, 10001),
+            clock.instant());
         if (postings.size() > 10000) { throw new IllegalArgumentException("Posting confirmation capacity exceeded"); }
         return Stream.concat(postings.stream(), observations.stream().filter(record -> urls(record).isEmpty())).toList();
     }

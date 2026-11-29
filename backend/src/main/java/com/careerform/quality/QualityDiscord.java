@@ -4,13 +4,16 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 
 import tools.jackson.databind.json.JsonMapper;
 
 public final class QualityDiscord {
     public enum Status { READY, SENDING, SENT, REJECTED, UNKNOWN, NOT_CONFIGURED }
+
     public record Result(Status status, String messageId) {
         public Result {
             if (status == Status.SENT && (messageId == null || !messageId.matches("[0-9]{1,30}"))) {
@@ -18,10 +21,15 @@ public final class QualityDiscord {
             }
         }
     }
+
     @FunctionalInterface public interface Sender { Result send(String message); }
+
     record Response(int status, String body) { }
+
     @FunctionalInterface interface Transport { Response send(String body) throws Exception; }
+
     @FunctionalInterface interface Pause { void waitFor(long milliseconds) throws InterruptedException; }
+
     private final Transport transport;
     private final Pause pause;
     private final JsonMapper mapper = JsonMapper.builder().build();
@@ -30,7 +38,9 @@ public final class QualityDiscord {
         var uri = configuredUri(webhook);
         if (!"https".equals(uri.getScheme()) || !"discord.com".equals(uri.getHost()) || uri.getPort() != -1
             || uri.getUserInfo() != null || uri.getQuery() != null || uri.getFragment() != null
-            || !uri.getPath().matches("/api/webhooks/[0-9]+/[A-Za-z0-9_-]+")) { throw new IllegalArgumentException("Invalid dedicated Discord configuration"); }
+            || !uri.getPath().matches("/api/webhooks/[0-9]+/[A-Za-z0-9_-]+")) {
+            throw new IllegalArgumentException("Invalid dedicated Discord configuration");
+        }
         var endpoint = URI.create(uri.toASCIIString() + "?wait=true");
         var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).followRedirects(HttpClient.Redirect.NEVER).build();
         this.transport = body -> {
@@ -39,13 +49,16 @@ public final class QualityDiscord {
             var response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
             try (var input = response.body()) {
                 var bytes = input.readNBytes(4097);
-                return new Response(response.statusCode(), bytes.length > 4096 ? "" : new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
+                return new Response(response.statusCode(), bytes.length > 4096 ? "" : new String(bytes, StandardCharsets.UTF_8));
             }
         };
         this.pause = Thread::sleep;
     }
 
-    QualityDiscord(Transport transport, Pause pause) { this.transport = transport; this.pause = pause; }
+    QualityDiscord(Transport transport, Pause pause) {
+        this.transport = transport;
+        this.pause = pause;
+    }
 
     private static URI configuredUri(String webhook) {
         try {
@@ -57,10 +70,10 @@ public final class QualityDiscord {
 
     public Result send(String message) {
         if (message.length() > 4096) { return new Result(Status.REJECTED, null); }
-        var mentions = Map.of("parse", java.util.List.of());
+        var mentions = Map.of("parse", List.of());
         var body = mapper.writeValueAsString(message.length() <= 2000
             ? Map.of("content", message, "allowed_mentions", mentions)
-            : Map.of("embeds", java.util.List.of(Map.of("description", message)), "allowed_mentions", mentions));
+            : Map.of("embeds", List.of(Map.of("description", message)), "allowed_mentions", mentions));
         try {
             for (var attempt = 0; attempt <= 3; attempt++) {
                 var response = transport.send(body);

@@ -1,5 +1,6 @@
 package com.careerform.quality;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -14,40 +15,92 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import jakarta.servlet.http.HttpServletRequest;
-
 @RestController
 @ConditionalOnProperty(prefix = "career-form.quality", name = "enabled", havingValue = "true")
 public final class QualityRegistryController {
     private final QualityRegistry registry;
     private final QualityAccess access;
 
-    public QualityRegistryController(QualityRegistry registry, QualityAccess access) { this.registry = registry; this.access = access; }
-
-    public record Change(Long fieldCount, String publicLink, QualityRegistry.DeferReason reason, Instant until, String claimant, Boolean dedicatedHost) {
+    public QualityRegistryController(QualityRegistry registry, QualityAccess access) {
+        this.registry = registry;
+        this.access = access;
     }
 
-    public record Row(String id, String site, String structure, String route, String version, String homepage, String publicLink,
-                      Instant firstSeen, Instant lastSeen, QualityRegistry.Status status, QualitySite.Status identity, boolean recheck, boolean mine, String claimant,
-                      Instant claimExpiresAt, QualityRegistry.DeferReason deferReason, Instant deferredUntil, List<QualityRegistry.Confirmation> history, List<QualityPublicLinks.Link> links, boolean linksOverflow, boolean posting) {
-        public Row { history = List.copyOf(history); links = List.copyOf(links); }
+    public record Change(
+        Long fieldCount,
+        String publicLink,
+        QualityRegistry.DeferReason reason,
+        Instant until,
+        String claimant,
+        Boolean dedicatedHost
+    ) {
+    }
+
+    public record Row(
+        String id,
+        String site,
+        String structure,
+        String route,
+        String version,
+        String homepage,
+        String publicLink,
+        Instant firstSeen,
+        Instant lastSeen,
+        QualityRegistry.Status status,
+        QualitySite.Status identity,
+        boolean recheck,
+        boolean mine,
+        String claimant,
+        Instant claimExpiresAt,
+        QualityRegistry.DeferReason deferReason,
+        Instant deferredUntil,
+        List<QualityRegistry.Confirmation> history,
+        List<QualityPublicLinks.Link> links,
+        boolean linksOverflow,
+        boolean posting
+    ) {
+        public Row {
+            history = List.copyOf(history);
+            links = List.copyOf(links);
+        }
     }
 
     public record Page(List<Row> items, boolean hasMore, long nextOffset) {
-        public Page { items = List.copyOf(items); }
+        public Page {
+            items = List.copyOf(items);
+        }
     }
 
-    public record SiteRow(String id, String site, String company, String homepage, List<Row> candidates,
-                          List<QualityPublicLinks.Link> links, boolean linksOverflow, List<Row> observations) {
-        public SiteRow { candidates = List.copyOf(candidates); links = List.copyOf(links); observations = List.copyOf(observations); }
+    public record SiteRow(
+        String id,
+        String site,
+        String company,
+        String homepage,
+        List<Row> candidates,
+        List<QualityPublicLinks.Link> links,
+        boolean linksOverflow,
+        List<Row> observations
+    ) {
+        public SiteRow {
+            candidates = List.copyOf(candidates);
+            links = List.copyOf(links);
+            observations = List.copyOf(observations);
+        }
     }
+
     public record SitePage(List<SiteRow> items, boolean hasMore, long nextOffset) {
-        public SitePage { items = List.copyOf(items); }
+        public SitePage {
+            items = List.copyOf(items);
+        }
     }
+
     @GetMapping("/api/v1/quality/site-groups")
-    public SitePage groups(@RequestParam(defaultValue = "PENDING") String status,
-                           @RequestParam(defaultValue = "0") long offset, @RequestParam(defaultValue = "50") int limit,
-                           HttpServletRequest request) {
+    public SitePage groups(
+        @RequestParam(defaultValue = "PENDING") String status,
+        @RequestParam(defaultValue = "0") long offset,
+        @RequestParam(defaultValue = "50") int limit,
+        HttpServletRequest request
+    ) {
         if (limit < 1 || limit > 100 || offset < 0 || !List.of("PENDING", "COMPLETED", "ALL").contains(status)) {
             throw new IllegalArgumentException("Invalid page");
         }
@@ -56,32 +109,47 @@ public final class QualityRegistryController {
         return new SitePage(grouped.stream().skip(offset).limit(limit).map(site -> siteRow(site, request)).toList(),
             offset < grouped.size() && grouped.size() - offset > limit, offset + limit);
     }
+
     @GetMapping("/api/v1/quality/site-groups/{id}")
     public SiteRow groupDetails(@PathVariable String id, HttpServletRequest request) {
         var key = QualityCandidateGroups.groupKey(registry.record(id));
-        return QualityCandidateGroups.all(registry).stream().filter(site -> QualityCandidateGroups.groupKey(site.candidates().getFirst()).equals(key))
+        return QualityCandidateGroups.all(registry).stream()
+            .filter(site -> QualityCandidateGroups.groupKey(site.candidates().getFirst()).equals(key))
             .map(site -> siteRow(site, request)).findFirst().orElseThrow(QualityRegistry.Conflict::new);
     }
+
     private SiteRow siteRow(QualityCandidateGroups.Site site, HttpServletRequest request) {
         var candidates = site.candidates().stream().map(record -> row(record, request)).toList();
         var links = QualityPublicLinks.combine(candidates.stream().flatMap(candidate -> candidate.links().stream()).toList(),
             candidates.stream().anyMatch(Row::linksOverflow));
         var group = site.candidates().getFirst().group();
-        var company = group.identity() == QualitySite.Status.POLICY ? group.site().substring(group.site().indexOf("|company=") + 9) : null;
+        var company = group.identity() == QualitySite.Status.POLICY
+            ? group.site().substring(group.site().indexOf("|company=") + 9)
+            : null;
         var observations = registry.listRecords(null, 0, 10001).stream()
-            .filter(record -> QualityCandidateGroups.groupKey(record).equals(QualityCandidateGroups.groupKey(site.candidates().getFirst())))
+            .filter(record -> QualityCandidateGroups.groupKey(record)
+                .equals(QualityCandidateGroups.groupKey(site.candidates().getFirst())))
             .filter(record -> !QualityPostings.urls(record).isEmpty()).map(record -> row(record, request)).toList();
-        return new SiteRow(site.id(), candidates.getFirst().site(), company, candidates.getFirst().homepage(), candidates, links.links(), links.overflow(), observations);
+        return new SiteRow(site.id(), candidates.getFirst().site(), company, candidates.getFirst().homepage(), candidates, links.links(),
+            links.overflow(), observations);
     }
 
     @GetMapping("/api/v1/quality/sites")
-    public Page list(@RequestParam(defaultValue = "PENDING") String status,
-                     @RequestParam(defaultValue = "0") long offset, @RequestParam(defaultValue = "50") int limit,
-                     HttpServletRequest request) {
-        var completed = switch (status) { case "PENDING" -> Boolean.FALSE; case "COMPLETED" -> Boolean.TRUE;
-            case "ALL" -> null; default -> throw new IllegalArgumentException("Invalid list status"); };
+    public Page list(
+        @RequestParam(defaultValue = "PENDING") String status,
+        @RequestParam(defaultValue = "0") long offset,
+        @RequestParam(defaultValue = "50") int limit,
+        HttpServletRequest request
+    ) {
+        var completed = switch (status) {
+            case "PENDING" -> Boolean.FALSE;
+            case "COMPLETED" -> Boolean.TRUE;
+            case "ALL" -> null;
+            default -> throw new IllegalArgumentException("Invalid list status");
+        };
         var records = registry.page(completed, offset, limit);
-        return new Page(records.stream().limit(limit).map(record -> row(record, request)).toList(), records.size() > limit, offset + limit);
+        return new Page(records.stream().limit(limit).map(record -> row(record, request)).toList(), records.size() > limit,
+            offset + limit);
     }
 
     @GetMapping("/api/v1/quality/sites/{id}")
@@ -91,8 +159,12 @@ public final class QualityRegistryController {
     public Row details(@PathVariable String id, HttpServletRequest request) { return row(registry.record(id), request); }
 
     @PostMapping("/api/v1/quality/sites/{id}/{action}")
-    public ResponseEntity<Void> change(@PathVariable String id, @PathVariable String action, @RequestBody(required = false) Change change,
-                                       HttpServletRequest request) {
+    public ResponseEntity<Void> change(
+        @PathVariable String id,
+        @PathVariable String action,
+        @RequestBody(required = false) Change change,
+        HttpServletRequest request
+    ) {
         var owner = QualityApiFilter.claimant(request);
         if (!access.validClaimant(owner)) { throw new IllegalArgumentException("Missing claimant"); }
         switch (action) {
@@ -101,7 +173,8 @@ public final class QualityRegistryController {
             case "reopen" -> registry.reopen(id, owner);
             case "confirm" -> {
                 if (change == null || change.fieldCount() == null) { throw new IllegalArgumentException("Missing count"); }
-                registry.confirm(id, owner, change.fieldCount(), change.publicLink(), Boolean.TRUE.equals(change.dedicatedHost()), change.claimant());
+                registry.confirm(id, owner, change.fieldCount(), change.publicLink(), Boolean.TRUE.equals(change.dedicatedHost()),
+                    change.claimant());
             }
             case "defer" -> {
                 if (change == null) { throw new IllegalArgumentException("Missing reason"); }
@@ -124,9 +197,12 @@ public final class QualityRegistryController {
         var session = QualityApiFilter.claimant(request);
         var now = registry.time();
         return new Row(candidate.id(), record.group().host(), record.group().structure(), record.group().route(), record.group().version(),
-            candidate.homepage(), candidate.publicLink(), candidate.firstSeen(), candidate.lastSeen(), candidate.statusAt(now), record.group().identity(), candidate.recheck(),
-            session != null && candidate.claimedAt(now) && access.validClaimant(session) && QualityProjection.digest(session).equals(candidate.claimOwner()),
+            candidate.homepage(), candidate.publicLink(), candidate.firstSeen(), candidate.lastSeen(), candidate.statusAt(now),
+            record.group().identity(), candidate.recheck(),
+            session != null && candidate.claimedAt(now) && access.validClaimant(session)
+                && QualityProjection.digest(session).equals(candidate.claimOwner()),
             candidate.claimedAt(now) ? candidate.claimant() : null, candidate.claimExpiresAt(),
-            candidate.deferReason(), candidate.deferredUntil(), candidate.history(), candidate.links(), candidate.linksOverflow(), record.kind() == QualityRecord.Kind.POSTING);
+            candidate.deferReason(), candidate.deferredUntil(), candidate.history(), candidate.links(), candidate.linksOverflow(),
+            record.kind() == QualityRecord.Kind.POSTING);
     }
 }

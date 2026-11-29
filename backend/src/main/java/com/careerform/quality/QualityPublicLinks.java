@@ -4,18 +4,23 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 public final class QualityPublicLinks {
     private static final int MAXIMUM = 20;
-    private static final java.util.regex.Pattern PUBLIC = java.util.regex.Pattern.compile(
+    private static final Pattern PUBLIC = Pattern.compile(
         "https://([a-z0-9](?:[a-z0-9-]*[a-z0-9])?\\.career\\.greetinghr\\.com)/(?:ko|en)/o/[1-9]\\d{0,11}/apply");
+
     private QualityPublicLinks() { }
 
     public record Link(String url, Instant firstSeen, Instant lastSeen) { }
+
     public record Observed(List<Link> links, boolean overflow) {
-        public Observed { links = List.copyOf(links); }
+        public Observed {
+            links = List.copyOf(links);
+        }
     }
 
     public static String validate(String host, String url) {
@@ -26,7 +31,8 @@ public final class QualityPublicLinks {
 
     public static Observed observe(List<Link> previous, boolean overflow, String host, String url, Instant at) {
         var safe = validate(host, url);
-        return combine(safe == null ? previous : Stream.concat(previous.stream(), Stream.of(new Link(safe, at, at))).toList(), overflow);
+        return combine(safe == null ? previous : Stream.concat(previous.stream(), Stream.of(new Link(safe, at, at))).toList(),
+            overflow);
     }
 
     public static Observed combine(List<Link> source, boolean overflow) {

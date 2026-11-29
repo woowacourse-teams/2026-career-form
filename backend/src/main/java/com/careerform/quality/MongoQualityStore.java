@@ -56,7 +56,8 @@ public final class MongoQualityStore implements QualityStore {
     public List<QualityRecord> list(Query requested, Instant now) {
         var criteria = Criteria.where("kind").is(requested.kind()).and("group.environment").is(requested.environment());
         if (requested.site() != null) {
-            criteria.andOperator(new Criteria().orOperator(Criteria.where("group.site").is(requested.site()), Criteria.where("group.host").is(requested.site())));
+            criteria.andOperator(new Criteria().orOperator(Criteria.where("group.site").is(requested.site()),
+                Criteria.where("group.host").is(requested.site())));
         }
         if (requested.route() != null) {
             criteria.and("group.route").is(requested.route());

@@ -9,11 +9,16 @@ public final class QualityCandidateGroups {
     private QualityCandidateGroups() { }
 
     public record Site(String id, List<QualityRecord> candidates) {
-        public Site { candidates = List.copyOf(candidates); }
-        public boolean completed(Instant now) {
-            return actionable(candidates).stream().allMatch(record -> candidate(record).statusAt(now) == QualityRegistry.Status.COMPLETED);
+        public Site {
+            candidates = List.copyOf(candidates);
         }
-        public Instant firstSeen() { return candidates.stream().map(record -> candidate(record).firstSeen()).min(Instant::compareTo).orElseThrow(); }
+        public boolean completed(Instant now) {
+            return actionable(candidates).stream()
+                .allMatch(record -> candidate(record).statusAt(now) == QualityRegistry.Status.COMPLETED);
+        }
+        public Instant firstSeen() {
+            return candidates.stream().map(record -> candidate(record).firstSeen()).min(Instant::compareTo).orElseThrow();
+        }
     }
 
     public static String groupKey(QualityRecord record) {
@@ -24,7 +29,8 @@ public final class QualityCandidateGroups {
     public static List<Site> group(List<QualityRecord> records) {
         return records.stream().collect(Collectors.groupingBy(QualityCandidateGroups::groupKey)).entrySet().stream()
             .map(entry -> new Site("site_" + QualityProjection.digest(entry.getKey()), entry.getValue().stream()
-                .sorted(Comparator.comparing((QualityRecord record) -> candidate(record).firstSeen()).thenComparing(QualityRecord::id)).toList()))
+                .sorted(Comparator.comparing((QualityRecord record) -> candidate(record).firstSeen())
+                    .thenComparing(QualityRecord::id)).toList()))
             .sorted(Comparator.comparing(Site::firstSeen).thenComparing(Site::id)).toList();
     }
 

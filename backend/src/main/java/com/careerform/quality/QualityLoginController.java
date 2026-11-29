@@ -1,5 +1,6 @@
 package com.careerform.quality;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -8,14 +9,14 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-import jakarta.servlet.http.HttpServletRequest;
-
 @RestController
 @ConditionalOnProperty(prefix = "career-form.quality", name = "enabled", havingValue = "true")
 public final class QualityLoginController {
     private final QualityAccess access;
 
-    public QualityLoginController(QualityAccess access) { this.access = access; }
+    public QualityLoginController(QualityAccess access) {
+        this.access = access;
+    }
 
     public record Credentials(String password) {
         @Override public String toString() { return "Credentials[redacted]"; }

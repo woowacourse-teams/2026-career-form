@@ -1,8 +1,9 @@
 package com.careerform.quality;
 
 import java.util.concurrent.TimeUnit;
-import org.springframework.data.mongodb.core.MongoTemplate;
+
 import com.mongodb.client.MongoDatabase;
+import org.springframework.data.mongodb.core.MongoTemplate;
 
 public class QualityMongoTemplate extends MongoTemplate {
     private final long timeoutMs;

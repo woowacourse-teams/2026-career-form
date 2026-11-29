@@ -1,5 +1,6 @@
 package com.careerform.quality;
 
+import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -10,14 +11,14 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-import jakarta.servlet.http.HttpServletRequest;
-
 @RestController
 @ConditionalOnProperty(prefix = "career-form.quality", name = "enabled", havingValue = "true")
 public final class QualityReportingController {
     private final QualityAsyncService observations;
 
-    public QualityReportingController(QualityAsyncService observations) { this.observations = observations; }
+    public QualityReportingController(QualityAsyncService observations) {
+        this.observations = observations;
+    }
 
     @PostMapping("/api/v1/quality/executions")
     public ResponseEntity<QualityRegistration.Credentials> register(@RequestBody QualityRegistration.Input input) {

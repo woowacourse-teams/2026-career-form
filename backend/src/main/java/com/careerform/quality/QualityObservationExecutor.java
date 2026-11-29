@@ -1,5 +1,6 @@
 package com.careerform.quality;
 
+import jakarta.annotation.PreDestroy;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
@@ -46,7 +47,7 @@ public final class QualityObservationExecutor implements AutoCloseable {
         return null;
     }
 
-    @jakarta.annotation.PreDestroy
+    @PreDestroy
     @Override
     public void close() { workers.shutdownNow(); }
 }

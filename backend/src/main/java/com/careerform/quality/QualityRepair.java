@@ -5,6 +5,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 
+import org.slf4j.LoggerFactory;
+
 public final class QualityRepair {
     private final QualityStore store;
     private final QualityRegistry registry;
@@ -21,12 +23,23 @@ public final class QualityRepair {
         this(store, registry, rollup, clock, environment, 16, Duration.ofSeconds(1));
     }
 
-    public QualityRepair(QualityStore store, QualityRegistry registry, QualityRollup rollup, Clock clock, String environment,
-                         int batchSize, Duration budget) {
+    public QualityRepair(
+        QualityStore store,
+        QualityRegistry registry,
+        QualityRollup rollup,
+        Clock clock,
+        String environment,
+        int batchSize,
+        Duration budget
+    ) {
         if (batchSize < 1 || batchSize > 1000 || budget.isNegative() || budget.isZero()) {
             throw new IllegalArgumentException("Invalid quality repair limits");
         }
-        this.store = store; this.registry = registry; this.rollup = rollup; this.clock = clock; this.environment = environment;
+        this.store = store;
+        this.registry = registry;
+        this.rollup = rollup;
+        this.clock = clock;
+        this.environment = environment;
         this.batchSize = batchSize;
         this.budgetNanos = budget.toNanos();
     }
@@ -68,7 +81,7 @@ public final class QualityRepair {
                 }
             }
         }
-        if (failed > 0) { org.slf4j.LoggerFactory.getLogger(QualityRepair.class).warn("QUALITY_REPAIR_INCOMPLETE count={}", failed); }
+        if (failed > 0) { LoggerFactory.getLogger(QualityRepair.class).warn("QUALITY_REPAIR_INCOMPLETE count={}", failed); }
         return new Result(observed, failed);
     }
 }

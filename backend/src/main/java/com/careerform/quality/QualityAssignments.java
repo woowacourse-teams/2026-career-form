@@ -39,7 +39,8 @@ final class QualityAssignments {
 
     private static boolean active(QualityRecord record, Instant now) {
         var candidate = (QualityRegistry.Candidate) record.payload();
-        return !candidate.firstSeen().isAfter(now) && (candidate.claimedAt(now) || candidate.statusAt(now) == QualityRegistry.Status.REQUESTED);
+        return !candidate.firstSeen().isAfter(now)
+            && (candidate.claimedAt(now) || candidate.statusAt(now) == QualityRegistry.Status.REQUESTED);
     }
 
     private static boolean fulfilled(QualityRecord record, Map<String, QualityRecord> work) {
