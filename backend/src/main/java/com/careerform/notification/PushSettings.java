@@ -27,8 +27,12 @@ public record PushSettings(
         }
         if (concurrency < 1 || concurrency > 200) { throw new IllegalArgumentException("Invalid push concurrency"); }
         if (maxAttempts < 1 || maxAttempts > 20) { throw new IllegalArgumentException("Invalid push max attempts"); }
-        if (timeout.compareTo(Duration.ofSeconds(1)) < 0 || timeout.compareTo(Duration.ofSeconds(60)) > 0) { throw new IllegalArgumentException("Invalid push timeout"); }
-        if (lease.compareTo(timeout) <= 0 || lease.compareTo(Duration.ofHours(1)) > 0) { throw new IllegalArgumentException("Invalid push lease"); }
+        if (timeout.compareTo(Duration.ofSeconds(1)) < 0 || timeout.compareTo(Duration.ofSeconds(60)) > 0) {
+            throw new IllegalArgumentException("Invalid push timeout");
+        }
+        if (lease.compareTo(timeout) <= 0 || lease.compareTo(Duration.ofHours(1)) > 0) {
+            throw new IllegalArgumentException("Invalid push lease");
+        }
         if (batchSize < 1 || batchSize > 5000) { throw new IllegalArgumentException("Invalid push batch size"); }
         if (maxPerCycle < batchSize || maxPerCycle > 1_000_000) { throw new IllegalArgumentException("Invalid push max per cycle"); }
         allowedEndpointHosts = allowedEndpointHosts.stream().filter(Objects::nonNull).map(host -> host.strip().toLowerCase(Locale.ROOT))
@@ -37,7 +41,8 @@ public record PushSettings(
     }
 
     public static PushSettings defaults() {
-        return new PushSettings(Duration.ofSeconds(60), 20, 8, Duration.ofSeconds(120), Duration.ofSeconds(10), 500, 20000, Set.of("fcm.googleapis.com", "jmt17.google.com"));
+        return new PushSettings(Duration.ofSeconds(60), 20, 8, Duration.ofSeconds(120), Duration.ofSeconds(10), 500, 20000,
+            Set.of("fcm.googleapis.com", "jmt17.google.com"));
     }
 
     public PushSettings withDispatchInterval(Duration value) {

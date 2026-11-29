@@ -42,7 +42,9 @@ public final class JobCategories {
 
     /** 대분류: 코드, 라벨, 소분류 목록. */
     public record Category(String code, String label, List<Role> roles) {
-        public Category { roles = List.copyOf(roles); }
+        public Category {
+            roles = List.copyOf(roles);
+        }
     }
 
     /** 소분류: `<대분류 코드>.<소분류 코드>` 형식의 코드와 라벨. */
@@ -70,7 +72,9 @@ public final class JobCategories {
             throw new IllegalStateException("Job categories version must be an integer of 1 or more");
         }
         var categoryNodes = root.path("categories");
-        if (!categoryNodes.isArray() || categoryNodes.isEmpty()) { throw new IllegalStateException("Job categories must have at least one category"); }
+        if (!categoryNodes.isArray() || categoryNodes.isEmpty()) {
+            throw new IllegalStateException("Job categories must have at least one category");
+        }
         var codes = new HashSet<String>();
         var roleLabels = new LinkedHashMap<String, String>();
         var categories = new ArrayList<Category>();
@@ -79,7 +83,9 @@ public final class JobCategories {
             if (!CODE.matcher(code).matches()) { throw new IllegalStateException("Category code has an invalid format: " + code); }
             if (!codes.add(code)) { throw new IllegalStateException("Duplicate code: " + code); }
             var roleNodes = categoryNode.path("roles");
-            if (!roleNodes.isArray() || roleNodes.isEmpty()) { throw new IllegalStateException("Category must have at least one role: " + code); }
+            if (!roleNodes.isArray() || roleNodes.isEmpty()) {
+                throw new IllegalStateException("Category must have at least one role: " + code);
+            }
             var roles = new ArrayList<Role>();
             for (var roleNode : roleNodes) {
                 var roleCode = text(roleNode, "code", "role of " + code);
@@ -121,7 +127,9 @@ public final class JobCategories {
      * 분류의 소분류 전체를 골랐으면 길이와 무관하게 ALL_ROLES_LABEL("전체 직무")이다.
      */
     public String label(List<String> roleCodes, int maxLength) {
-        var labels = roleCodes.stream().map(code -> roleLabel(code).orElseThrow(() -> new IllegalArgumentException("Unknown role code"))).toList();
+        var labels = roleCodes.stream()
+            .map(code -> roleLabel(code).orElseThrow(() -> new IllegalArgumentException("Unknown role code")))
+            .toList();
         if (labels.isEmpty()) { throw new IllegalArgumentException("At least one role code is required"); }
         if (new HashSet<>(roleCodes).size() == roleLabels.size()) { return ALL_ROLES_LABEL; }
         var joined = String.join(LABEL_SEPARATOR, labels);

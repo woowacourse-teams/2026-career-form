@@ -41,7 +41,8 @@ public final class VapidKeys {
     public static VapidKeys parse(String publicKey, String privateKey, String subject) {
         var publicBytes = decode(publicKey, "VAPID public key");
         var privateBytes = decode(privateKey, "VAPID private key");
-        if (subject == null || subject.length() > 256 || !(subject.startsWith("mailto:") && subject.length() > 7 || subject.startsWith("https://") && subject.length() > 8)) {
+        if (subject == null || subject.length() > 256
+            || !(subject.startsWith("mailto:") && subject.length() > 7 || subject.startsWith("https://") && subject.length() > 8)) {
             throw new IllegalArgumentException("VAPID subject must be a mailto: or https: URI");
         }
         if (publicBytes.length != UNCOMPRESSED_POINT_LENGTH || publicBytes[0] != 4) {
@@ -50,7 +51,8 @@ public final class VapidKeys {
         try {
             var parameters = p256();
             var factory = KeyFactory.getInstance("EC");
-            var point = new ECPoint(new BigInteger(1, Arrays.copyOfRange(publicBytes, 1, 33)), new BigInteger(1, Arrays.copyOfRange(publicBytes, 33, 65)));
+            var point = new ECPoint(new BigInteger(1, Arrays.copyOfRange(publicBytes, 1, 33)),
+                new BigInteger(1, Arrays.copyOfRange(publicBytes, 33, 65)));
             var ecPublic = (ECPublicKey) factory.generatePublic(new ECPublicKeySpec(point, parameters));
             var ecPrivate = (ECPrivateKey) (privateBytes.length == SCALAR_LENGTH
                 ? factory.generatePrivate(new ECPrivateKeySpec(new BigInteger(1, privateBytes), parameters))

@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.util.Arrays;
 import java.util.stream.Collectors;
 
+import io.micrometer.core.instrument.MeterRegistry;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -16,8 +17,6 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.scheduling.annotation.EnableScheduling;
 
 import com.careerform.monitoring.ExternalCallMetrics;
-
-import io.micrometer.core.instrument.MeterRegistry;
 
 /** 공고 구독 알림 조립. career-form.notification.enabled=true일 때만 발송기와 API가 뜬다. */
 @Configuration(proxyBeanMethods = false)
@@ -34,7 +33,8 @@ public class NotificationConfiguration {
         @Value("${career-form.notification.push.timeout:10s}") Duration timeout,
         @Value("${career-form.notification.push.batch-size:500}") int batchSize,
         @Value("${career-form.notification.push.max-per-cycle:20000}") int maxPerCycle,
-        @Value("${career-form.notification.push.allowed-endpoint-hosts:fcm.googleapis.com,jmt17.google.com}") String allowedEndpointHosts) {
+        @Value("${career-form.notification.push.allowed-endpoint-hosts:fcm.googleapis.com,jmt17.google.com}") String allowedEndpointHosts
+    ) {
         return new PushSettings(dispatchInterval, concurrency, maxAttempts, lease, timeout, batchSize, maxPerCycle,
             Arrays.stream(allowedEndpointHosts.split(",")).collect(Collectors.toUnmodifiableSet()));
     }
@@ -42,7 +42,8 @@ public class NotificationConfiguration {
     @Bean public VapidKeys vapidKeys(
         @Value("${career-form.notification.push.vapid.public-key:}") String publicKey,
         @Value("${career-form.notification.push.vapid.private-key:}") String privateKey,
-        @Value("${career-form.notification.push.vapid.subject:}") String subject) {
+        @Value("${career-form.notification.push.vapid.subject:}") String subject
+    ) {
         return VapidKeys.parse(publicKey, privateKey, subject);
     }
 
@@ -69,8 +70,13 @@ public class NotificationConfiguration {
         return new PushDispatchMetrics(meters, external);
     }
 
-    @Bean public PushDispatcher pushDispatcher(NotificationStore store, WebPushClient client, RetryPolicy policy, PushSettings settings,
-                                              PushDispatchMetrics metrics) {
+    @Bean public PushDispatcher pushDispatcher(
+        NotificationStore store,
+        WebPushClient client,
+        RetryPolicy policy,
+        PushSettings settings,
+        PushDispatchMetrics metrics
+    ) {
         return PushDispatcher.withVirtualThreads(store, client, policy, settings, Clock.systemUTC(), metrics);
     }
 

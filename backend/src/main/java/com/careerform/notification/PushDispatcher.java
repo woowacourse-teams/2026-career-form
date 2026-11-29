@@ -39,13 +39,28 @@ public final class PushDispatcher implements AutoCloseable {
     private final ExecutorService owned;
     private final PushDispatchMetrics metrics;
 
-    public PushDispatcher(NotificationStore store, WebPushClient client, RetryPolicy policy, PushSettings settings, Clock clock, Executor executor,
-                          PushDispatchMetrics metrics) {
+    public PushDispatcher(
+        NotificationStore store,
+        WebPushClient client,
+        RetryPolicy policy,
+        PushSettings settings,
+        Clock clock,
+        Executor executor,
+        PushDispatchMetrics metrics
+    ) {
         this(store, client, policy, settings, clock, executor, null, metrics);
     }
 
-    private PushDispatcher(NotificationStore store, WebPushClient client, RetryPolicy policy, PushSettings settings, Clock clock, Executor executor,
-                           ExecutorService owned, PushDispatchMetrics metrics) {
+    private PushDispatcher(
+        NotificationStore store,
+        WebPushClient client,
+        RetryPolicy policy,
+        PushSettings settings,
+        Clock clock,
+        Executor executor,
+        ExecutorService owned,
+        PushDispatchMetrics metrics
+    ) {
         this.store = store;
         this.client = client;
         this.policy = policy;
@@ -57,8 +72,14 @@ public final class PushDispatcher implements AutoCloseable {
     }
 
     /** 가상 스레드 실행기를 직접 소유하는 운영용 발송기. close()가 실행기를 닫는다. */
-    public static PushDispatcher withVirtualThreads(NotificationStore store, WebPushClient client, RetryPolicy policy, PushSettings settings,
-                                                    Clock clock, PushDispatchMetrics metrics) {
+    public static PushDispatcher withVirtualThreads(
+        NotificationStore store,
+        WebPushClient client,
+        RetryPolicy policy,
+        PushSettings settings,
+        Clock clock,
+        PushDispatchMetrics metrics
+    ) {
         var executor = Executors.newThreadPerTaskExecutor(Thread.ofVirtual().name("push-dispatch-", 0).factory());
         return new PushDispatcher(store, client, policy, settings, clock, executor, executor, metrics);
     }
@@ -76,13 +97,18 @@ public final class PushDispatcher implements AutoCloseable {
         var futures = new ArrayList<CompletableFuture<Void>>();
         var interrupted = false;
         while (!interrupted && processed.size() < settings.maxPerCycle()) {
-            var due = store.findDueDeliveries(now, settings.batchSize()).stream().filter(delivery -> !processed.contains(delivery.id())).toList();
+            var due = store.findDueDeliveries(now, settings.batchSize()).stream()
+                .filter(delivery -> !processed.contains(delivery.id()))
+                .toList();
             if (due.isEmpty()) { break; }
             for (var observed : due) {
                 processed.add(observed.id());
                 counters.due.incrementAndGet();
                 var claimed = store.claimDelivery(observed, now, now.plus(settings.lease()));
-                if (claimed.isEmpty()) { counters.skipped.incrementAndGet(); continue; }
+                if (claimed.isEmpty()) {
+                    counters.skipped.incrementAndGet();
+                    continue;
+                }
                 counters.claimed.incrementAndGet();
                 try {
                     inFlight.acquire();
@@ -103,7 +129,8 @@ public final class PushDispatcher implements AutoCloseable {
         var cycle = counters.cycle(Duration.ofNanos(System.nanoTime() - started));
         metrics.cycle(cycle);
         log.info("PUSH_DISPATCH_CYCLE due={} claimed={} accepted={} retried={} abandoned={} skipped={} stale={} durationMs={}",
-            cycle.due(), cycle.claimed(), cycle.accepted(), cycle.retried(), cycle.abandoned(), cycle.skipped(), cycle.stale(), cycle.duration().toMillis());
+            cycle.due(), cycle.claimed(), cycle.accepted(), cycle.retried(), cycle.abandoned(), cycle.skipped(), cycle.stale(),
+            cycle.duration().toMillis());
         return cycle;
     }
 
@@ -121,7 +148,8 @@ public final class PushDispatcher implements AutoCloseable {
                 int targets = PostingDeliveries.refill(store, posting);
                 log.info("POSTING_REGISTRATION_RECOVERED postingId={} targets={}", posting.id(), targets);
             } catch (RuntimeException exception) {
-                log.warn("POSTING_REGISTRATION_RECOVERY_FAILED postingId={} failure={}", posting.id(), exception.getClass().getSimpleName());
+                log.warn("POSTING_REGISTRATION_RECOVERY_FAILED postingId={} failure={}", posting.id(),
+                    exception.getClass().getSimpleName());
             }
         }
     }
@@ -143,11 +171,23 @@ public final class PushDispatcher implements AutoCloseable {
     private void deliver(PushDelivery claimed, Instant now, Map<String, Optional<JobPosting>> postings, Counters counters) {
         try {
             var posting = posting(claimed.postingId(), postings);
-            if (posting.isEmpty()) { finish(claimed, claimed.abandoned(claimed.lastResponseCode(), "POSTING_MISSING"), counters, 0); return; }
-            if (!now.isBefore(posting.get().closesAt())) { finish(claimed, claimed.abandoned(claimed.lastResponseCode(), "DEADLINE_PASSED"), counters, 0); return; }
+            if (posting.isEmpty()) {
+                finish(claimed, claimed.abandoned(claimed.lastResponseCode(), "POSTING_MISSING"), counters, 0);
+                return;
+            }
+            if (!now.isBefore(posting.get().closesAt())) {
+                finish(claimed, claimed.abandoned(claimed.lastResponseCode(), "DEADLINE_PASSED"), counters, 0);
+                return;
+            }
             var subscription = store.findSubscription(claimed.subscriptionId());
-            if (subscription.isEmpty()) { finish(claimed, claimed.abandoned(claimed.lastResponseCode(), "SUBSCRIPTION_MISSING"), counters, 0); return; }
-            if (!receives(posting.get(), subscription.get())) { finish(claimed, claimed.abandoned(claimed.lastResponseCode(), "FILTER_MISMATCH"), counters, 0); return; }
+            if (subscription.isEmpty()) {
+                finish(claimed, claimed.abandoned(claimed.lastResponseCode(), "SUBSCRIPTION_MISSING"), counters, 0);
+                return;
+            }
+            if (!receives(posting.get(), subscription.get())) {
+                finish(claimed, claimed.abandoned(claimed.lastResponseCode(), "FILTER_MISMATCH"), counters, 0);
+                return;
+            }
             var ttl = Duration.between(now, posting.get().closesAt());
             var payload = PushPayload.of(posting.get(), clock.instant());
             var callStarted = System.nanoTime();
@@ -162,14 +202,15 @@ public final class PushDispatcher implements AutoCloseable {
                 metrics.send(timeout ? "timeout" : "error", System.nanoTime() - callStarted, true, timeout);
             } catch (InterruptedException exception) {
                 Thread.currentThread().interrupt();
-                log.warn("PUSH_SEND_INTERRUPTED postingId={} deliveryId={} attempt={}", claimed.postingId(), claimed.id(), claimed.attempts());
+                log.warn("PUSH_SEND_INTERRUPTED postingId={} deliveryId={} attempt={}", claimed.postingId(), claimed.id(),
+                    claimed.attempts());
                 return;
             }
             apply(claimed, decision, counters, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - callStarted));
         } catch (RuntimeException exception) {
             var decision = policy.onFailure(exception, claimed.attempts(), clock.instant());
-            log.warn("PUSH_DELIVERY_FAILED postingId={} deliveryId={} attempt={} failure={}", claimed.postingId(), claimed.id(), claimed.attempts(),
-                exception.getClass().getSimpleName());
+            log.warn("PUSH_DELIVERY_FAILED postingId={} deliveryId={} attempt={} failure={}", claimed.postingId(), claimed.id(),
+                claimed.attempts(), exception.getClass().getSimpleName());
             apply(claimed, decision, counters, 0);
         }
     }
@@ -197,12 +238,13 @@ public final class PushDispatcher implements AutoCloseable {
     private void apply(PushDelivery claimed, RetryPolicy.Decision decision, Counters counters, long durationMs) {
         switch (decision) {
             case RetryPolicy.Accepted accepted -> finish(claimed, claimed.accepted(accepted.statusCode()), counters, durationMs);
-            case RetryPolicy.Retry retry -> finish(claimed, claimed.retry(retry.nextAttemptAt(), retry.statusCode(), retry.reason()), counters, durationMs);
+            case RetryPolicy.Retry retry -> finish(claimed, claimed.retry(retry.nextAttemptAt(), retry.statusCode(), retry.reason()),
+                counters, durationMs);
             case RetryPolicy.Abandon abandon -> {
                 if (abandon.removeSubscription()) { store.deleteSubscription(claimed.subscriptionId()); }
                 if ("INVALID_REQUEST".equals(abandon.reason())) {
-                    log.warn("PUSH_INVALID_REQUEST postingId={} deliveryId={} attempt={} responseCode={}", claimed.postingId(), claimed.id(),
-                        claimed.attempts(), abandon.statusCode());
+                    log.warn("PUSH_INVALID_REQUEST postingId={} deliveryId={} attempt={} responseCode={}", claimed.postingId(),
+                        claimed.id(), claimed.attempts(), abandon.statusCode());
                 }
                 finish(claimed, claimed.abandoned(abandon.statusCode(), abandon.reason()), counters, durationMs);
             }
@@ -221,8 +263,14 @@ public final class PushDispatcher implements AutoCloseable {
                 metrics.latency(Duration.between(next.scheduledAt(), clock.instant()));
                 yield "accepted";
             }
-            case PENDING -> { counters.retried.incrementAndGet(); yield "retry"; }
-            case ABANDONED -> { counters.abandoned.incrementAndGet(); yield "abandoned"; }
+            case PENDING -> {
+                counters.retried.incrementAndGet();
+                yield "retry";
+            }
+            case ABANDONED -> {
+                counters.abandoned.incrementAndGet();
+                yield "abandoned";
+            }
             case SENDING -> throw new IllegalStateException("Delivery cannot finish as SENDING");
         };
         metrics.delivery(outcome, next.lastReason());
@@ -253,12 +301,13 @@ public final class PushDispatcher implements AutoCloseable {
         private final AtomicInteger stale = new AtomicInteger();
 
         private Cycle cycle(Duration duration) {
-            return new Cycle(due.get(), claimed.get(), accepted.get(), retried.get(), abandoned.get(), skipped.get(), stale.get(), duration);
+            return new Cycle(due.get(), claimed.get(), accepted.get(), retried.get(), abandoned.get(), skipped.get(), stale.get(),
+                duration);
         }
     }
 
     static List<String> reasons() {
-        return List.of("ACCEPTED", "RETRY_AFTER", "SERVER_ERROR", "TIMEOUT", "IO_ERROR", "UNEXPECTED_STATUS", "INTERNAL_ERROR", "GONE", "INVALID_REQUEST",
-            "MAX_ATTEMPTS", "DEADLINE_PASSED", "SUBSCRIPTION_MISSING", "POSTING_MISSING", "FILTER_MISMATCH");
+        return List.of("ACCEPTED", "RETRY_AFTER", "SERVER_ERROR", "TIMEOUT", "IO_ERROR", "UNEXPECTED_STATUS", "INTERNAL_ERROR", "GONE",
+            "INVALID_REQUEST", "MAX_ATTEMPTS", "DEADLINE_PASSED", "SUBSCRIPTION_MISSING", "POSTING_MISSING", "FILTER_MISMATCH");
     }
 }

@@ -38,7 +38,16 @@ public record JobPosting(
     }
 
     /** 완료 표시가 없는 기존 공고. */
-    public JobPosting(String id, String company, String role, List<String> roles, String link, Instant opensAt, Instant closesAt, Instant registeredAt) {
+    public JobPosting(
+        String id,
+        String company,
+        String role,
+        List<String> roles,
+        String link,
+        Instant opensAt,
+        Instant closesAt,
+        Instant registeredAt
+    ) {
         this(id, company, role, roles, link, opensAt, closesAt, registeredAt, null);
     }
 

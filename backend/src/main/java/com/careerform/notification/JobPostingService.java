@@ -50,11 +50,22 @@ public final class JobPostingService {
      * 기간별 요약. 수락률·포기율은 끝난 발송(수락+포기) 기준, 평균 시도는 기간 안 전체 발송 기준이며 분모가 0이면 null이다.
      * 구독 수와 직무 선택 구독 수(roles가 1개 이상)는 기간과 무관한 현재값이다.
      */
-    public record Summary(Instant from, Instant to, long postings, DeliverySummary deliveries, Double acceptanceRate, Double abandonRate,
-                          Double averageAttempts, long subscriptions, long roleSelectedSubscriptions) { }
+    public record Summary(
+        Instant from,
+        Instant to,
+        long postings,
+        DeliverySummary deliveries,
+        Double acceptanceRate,
+        Double abandonRate,
+        Double averageAttempts,
+        long subscriptions,
+        long roleSelectedSubscriptions
+    ) { }
 
     public static final class InvalidRange extends IllegalArgumentException {
-        public InvalidRange() { super("Invalid summary range"); }
+        public InvalidRange() {
+            super("Invalid summary range");
+        }
     }
 
     public static final class InvalidPosting extends IllegalArgumentException {
@@ -105,13 +116,17 @@ public final class JobPostingService {
     }
 
     public List<Row> list() {
-        return store.listPostings().stream().map(posting -> new Row(posting, roles(posting), store.deliveryProgress(posting.id()))).toList();
+        return store.listPostings().stream()
+            .map(posting -> new Row(posting, roles(posting), store.deliveryProgress(posting.id())))
+            .toList();
     }
 
     public List<JobPosting> open() { return store.listOpenPostings(clock.instant()); }
 
     public Summary summary(Instant from, Instant to) {
-        if (from == null || to == null || !from.isBefore(to) || Duration.between(from, to).compareTo(MAX_SUMMARY_RANGE) > 0) { throw new InvalidRange(); }
+        if (from == null || to == null || !from.isBefore(to) || Duration.between(from, to).compareTo(MAX_SUMMARY_RANGE) > 0) {
+            throw new InvalidRange();
+        }
         var deliveries = store.summarizeDeliveries(from, to);
         var finished = deliveries.accepted() + deliveries.abandoned();
         var total = deliveries.total();
@@ -127,10 +142,12 @@ public final class JobPostingService {
         var company = text(draft.company(), MAX_COMPANY_LENGTH, "COMPANY");
         var roles = roles(draft.roles());
         var link = link(draft.link());
-        if (draft.opensAt() == null || draft.closesAt() == null || !draft.opensAt().isBefore(draft.closesAt())) { throw new InvalidPosting("PERIOD"); }
+        if (draft.opensAt() == null || draft.closesAt() == null || !draft.opensAt().isBefore(draft.closesAt())) {
+            throw new InvalidPosting("PERIOD");
+        }
         if (!draft.closesAt().isAfter(now)) { throw new InvalidPosting("CLOSED"); }
-        return new JobPosting(Identifiers.random(), company, categories.label(roles, MAX_ROLE_LENGTH), roles, link, draft.opensAt(), draft.closesAt(), now,
-            false);
+        return new JobPosting(Identifiers.random(), company, categories.label(roles, MAX_ROLE_LENGTH), roles, link, draft.opensAt(),
+            draft.closesAt(), now, false);
     }
 
     /** 소분류 코드를 정규화한 뒤 1개 이상이고 모두 분류에 있어야 한다. 상한은 분류 전체이며(중복 제거 뒤 분류 소분류 수를 넘을 수 없다) 그 수는 JobCategories.MAX_ROLES가 막는다. */
@@ -149,7 +166,9 @@ public final class JobPostingService {
     private static String text(String value, int maxLength, String reason) {
         if (value == null) { throw new InvalidPosting(reason); }
         var trimmed = value.strip();
-        if (trimmed.isEmpty() || trimmed.length() > maxLength || trimmed.chars().anyMatch(Character::isISOControl)) { throw new InvalidPosting(reason); }
+        if (trimmed.isEmpty() || trimmed.length() > maxLength || trimmed.chars().anyMatch(Character::isISOControl)) {
+            throw new InvalidPosting(reason);
+        }
         return trimmed;
     }
 
@@ -162,7 +181,8 @@ public final class JobPostingService {
             throw new InvalidPosting("LINK");
         }
         var scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
-        if (!(scheme.equals("http") || scheme.equals("https")) || uri.getRawUserInfo() != null || uri.getHost() == null || uri.getHost().isBlank()) {
+        if (!(scheme.equals("http") || scheme.equals("https")) || uri.getRawUserInfo() != null || uri.getHost() == null
+            || uri.getHost().isBlank()) {
             throw new InvalidPosting("LINK");
         }
         return uri.toString();

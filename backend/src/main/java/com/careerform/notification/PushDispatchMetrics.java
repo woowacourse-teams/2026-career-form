@@ -5,12 +5,12 @@ import java.util.List;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
-import com.careerform.monitoring.ExternalCallMetrics;
-
 import io.micrometer.core.instrument.DistributionSummary;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
+
+import com.careerform.monitoring.ExternalCallMetrics;
 
 /** 발송 관측. 라벨은 결과와 이유 코드만 쓰고 식별자, endpoint, 키는 쓰지 않는다. */
 public final class PushDispatchMetrics {
@@ -20,8 +20,8 @@ public final class PushDispatchMetrics {
         new String[] {"accepted", "ACCEPTED"}, new String[] {"retry", "RETRY_AFTER"}, new String[] {"retry", "SERVER_ERROR"},
         new String[] {"retry", "TIMEOUT"}, new String[] {"retry", "IO_ERROR"}, new String[] {"retry", "UNEXPECTED_STATUS"},
         new String[] {"abandoned", "GONE"}, new String[] {"abandoned", "INVALID_REQUEST"}, new String[] {"abandoned", "MAX_ATTEMPTS"},
-        new String[] {"abandoned", "DEADLINE_PASSED"}, new String[] {"abandoned", "SUBSCRIPTION_MISSING"}, new String[] {"abandoned", "POSTING_MISSING"},
-        new String[] {"abandoned", "FILTER_MISMATCH"});
+        new String[] {"abandoned", "DEADLINE_PASSED"}, new String[] {"abandoned", "SUBSCRIPTION_MISSING"},
+        new String[] {"abandoned", "POSTING_MISSING"}, new String[] {"abandoned", "FILTER_MISMATCH"});
     private final MeterRegistry registry;
     private final ExternalCallMetrics external;
     private final AtomicLong pendingBacklog = new AtomicLong();

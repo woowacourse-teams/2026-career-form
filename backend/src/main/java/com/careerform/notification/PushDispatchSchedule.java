@@ -9,7 +9,9 @@ public final class PushDispatchSchedule {
     private static final Logger log = LoggerFactory.getLogger(PushDispatchSchedule.class);
     private final PushDispatcher dispatcher;
 
-    public PushDispatchSchedule(PushDispatcher dispatcher) { this.dispatcher = dispatcher; }
+    public PushDispatchSchedule(PushDispatcher dispatcher) {
+        this.dispatcher = dispatcher;
+    }
 
     @Scheduled(fixedDelayString = "#{@pushSettings.dispatchInterval().toMillis()}", initialDelay = 10000)
     public void dispatch() {

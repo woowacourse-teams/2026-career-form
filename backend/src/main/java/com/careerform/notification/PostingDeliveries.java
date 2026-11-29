@@ -11,7 +11,8 @@ final class PostingDeliveries {
 
     static List<PushDelivery> pending(JobPosting posting, List<String> subscriptionIds) {
         return subscriptionIds.stream()
-            .map(subscriptionId -> PushDelivery.pending(Identifiers.random(), posting.id(), subscriptionId, posting.scheduledAt())).toList();
+            .map(subscriptionId -> PushDelivery.pending(Identifiers.random(), posting.id(), subscriptionId, posting.scheduledAt()))
+            .toList();
     }
 
     /**

@@ -37,10 +37,13 @@ public final class ZerodepWebPushClient implements WebPushClient {
 
     record Reply(int statusCode, HttpHeaders headers) { }
 
-    public ZerodepWebPushClient(VapidKeys keys, Duration timeout, Clock clock) { this(keys, timeout, clock, defaultTransport()); }
+    public ZerodepWebPushClient(VapidKeys keys, Duration timeout, Clock clock) {
+        this(keys, timeout, clock, defaultTransport());
+    }
 
     ZerodepWebPushClient(VapidKeys keys, Duration timeout, Clock clock, Transport transport) {
-        this.keyPair = VAPIDKeyPairs.of(PrivateKeySources.ofECPrivateKey(keys.ecPrivateKey()), PublicKeySources.ofECPublicKey(keys.ecPublicKey()));
+        this.keyPair = VAPIDKeyPairs.of(PrivateKeySources.ofECPrivateKey(keys.ecPrivateKey()),
+            PublicKeySources.ofECPublicKey(keys.ecPublicKey()));
         this.subject = keys.subject();
         this.timeout = Objects.requireNonNull(timeout);
         this.clock = Objects.requireNonNull(clock);

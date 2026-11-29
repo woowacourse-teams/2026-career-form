@@ -20,7 +20,12 @@ public final class NotificationController {
     private final JobPostingService postings;
     private final JobCategories categories;
 
-    public NotificationController(VapidKeys keys, PushSubscriptionService subscriptions, JobPostingService postings, JobCategories categories) {
+    public NotificationController(
+        VapidKeys keys,
+        PushSubscriptionService subscriptions,
+        JobPostingService postings,
+        JobCategories categories
+    ) {
         this.keys = keys;
         this.subscriptions = subscriptions;
         this.postings = postings;
@@ -43,7 +48,9 @@ public final class NotificationController {
     public record SubscriptionResponse(String subscriptionId, boolean created) { }
 
     public record PostingsResponse(List<JobPosting.View> postings) {
-        public PostingsResponse { postings = List.copyOf(postings); }
+        public PostingsResponse {
+            postings = List.copyOf(postings);
+        }
     }
 
     /** 직무 분류 정본의 버전과 대분류·소분류(code, label). */
@@ -73,5 +80,7 @@ public final class NotificationController {
     public CategoriesResponse jobCategories() { return new CategoriesResponse(categories.version(), categories.categories()); }
 
     @ExceptionHandler(PushSubscriptionService.InvalidSubscription.class)
-    public ResponseEntity<Map<String, String>> invalidSubscription() { return ResponseEntity.badRequest().body(Map.of("error", "INVALID_SUBSCRIPTION")); }
+    public ResponseEntity<Map<String, String>> invalidSubscription() {
+        return ResponseEntity.badRequest().body(Map.of("error", "INVALID_SUBSCRIPTION"));
+    }
 }

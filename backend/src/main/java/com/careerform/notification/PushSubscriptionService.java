@@ -51,10 +51,14 @@ public final class PushSubscriptionService {
         var selection = roles(roles);
         var now = clock.instant();
         var existing = store.findSubscriptionByEndpoint(normalizedEndpoint);
-        if (existing.isPresent()) { return new Registration(roles == null ? existing.get() : updateRoles(existing.get(), selection, now), false); }
-        var subscription = new PushSubscription(Identifiers.random(), normalizedEndpoint, point, secret, now, selection, roles == null ? null : now);
+        if (existing.isPresent()) {
+            return new Registration(roles == null ? existing.get() : updateRoles(existing.get(), selection, now), false);
+        }
+        var subscription = new PushSubscription(Identifiers.random(), normalizedEndpoint, point, secret, now, selection,
+            roles == null ? null : now);
         if (store.insertSubscription(subscription)) { return new Registration(subscription, true); }
-        var raced = store.findSubscriptionByEndpoint(normalizedEndpoint).orElseThrow(() -> new IllegalStateException("Subscription disappeared while registering"));
+        var raced = store.findSubscriptionByEndpoint(normalizedEndpoint)
+            .orElseThrow(() -> new IllegalStateException("Subscription disappeared while registering"));
         return new Registration(roles == null ? raced : updateRoles(raced, selection, now), false);
     }
 
@@ -63,7 +67,8 @@ public final class PushSubscriptionService {
     /** 요청이 roles를 보냈을 때만 부른다. 저장 뒤 갱신된 구독을 다시 읽어 돌려준다. */
     private PushSubscription updateRoles(PushSubscription existing, List<String> roles, Instant now) {
         store.updateSubscriptionRoles(existing.id(), roles, now);
-        return store.findSubscription(existing.id()).orElseThrow(() -> new IllegalStateException("Subscription disappeared while updating roles"));
+        return store.findSubscription(existing.id())
+            .orElseThrow(() -> new IllegalStateException("Subscription disappeared while updating roles"));
     }
 
     /** null이거나 정규화 뒤 비면 미선택(null). 그 외에는 모든 코드가 분류에 있어야 한다. */
@@ -83,7 +88,8 @@ public final class PushSubscriptionService {
         } catch (URISyntaxException exception) {
             throw new InvalidSubscription("ENDPOINT");
         }
-        if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getRawUserInfo() != null || uri.getRawFragment() != null || uri.getHost() == null
+        if (!"https".equalsIgnoreCase(uri.getScheme()) || uri.getRawUserInfo() != null || uri.getRawFragment() != null
+            || uri.getHost() == null
             || !allowedEndpointHosts.contains(uri.getHost().toLowerCase(Locale.ROOT))) {
             throw new InvalidSubscription("ENDPOINT");
         }

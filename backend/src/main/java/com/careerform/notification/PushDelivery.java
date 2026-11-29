@@ -44,12 +44,13 @@ public record PushDelivery(
     }
 
     public PushDelivery accepted(Integer responseCode) {
-        return new PushDelivery(id, postingId, subscriptionId, Status.ACCEPTED, scheduledAt, attempts, nextAttemptAt, null, lastAttemptAt, responseCode, "ACCEPTED");
+        return new PushDelivery(id, postingId, subscriptionId, Status.ACCEPTED, scheduledAt, attempts, nextAttemptAt, null, lastAttemptAt,
+            responseCode, "ACCEPTED");
     }
 
     public PushDelivery retry(Instant at, Integer responseCode, String reason) {
-        return new PushDelivery(id, postingId, subscriptionId, Status.PENDING, scheduledAt, attempts, Objects.requireNonNull(at), null, lastAttemptAt,
-            responseCode, Objects.requireNonNull(reason));
+        return new PushDelivery(id, postingId, subscriptionId, Status.PENDING, scheduledAt, attempts, Objects.requireNonNull(at), null,
+            lastAttemptAt, responseCode, Objects.requireNonNull(reason));
     }
 
     public PushDelivery abandoned(Integer responseCode, String reason) {
