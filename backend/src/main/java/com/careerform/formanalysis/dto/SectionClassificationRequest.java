@@ -1,4 +1,4 @@
-package com.careerform.formanalysis.generic;
+package com.careerform.formanalysis.dto;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;

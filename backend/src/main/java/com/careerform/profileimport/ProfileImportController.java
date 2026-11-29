@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.careerform.address.AddressRateLimiter;
+import com.careerform.profileimport.dto.ProfileImportRequest;
 
 /** 확장용 API. 이력서 글자는 개인정보이므로 POST 본문으로만 받고, 요청·응답 객체의 문자열 표현에 값을 싣지 않는다. */
 @RestController
@@ -39,16 +40,12 @@ public final class ProfileImportController {
         this.limiter = limiter;
     }
 
-    public record ResumeRequest(String text) {
-        @Override public String toString() { return "ResumeRequest[redacted]"; }
-    }
-
     public record DraftResponse(int schemaVersion, Map<String, Object> profile) {
         @Override public String toString() { return "DraftResponse[redacted]"; }
     }
 
     @PostMapping("/api/v1/profile-import/resume")
-    public ResponseEntity<?> importResume(@RequestBody(required = false) ResumeRequest body, HttpServletRequest request) {
+    public ResponseEntity<?> importResume(@RequestBody(required = false) ProfileImportRequest body, HttpServletRequest request) {
         var text = body == null ? null : body.text();
         if (!limiter.tryAcquire(request.getRemoteAddr())) {
             service.rejected(ProfileImportService.Result.RATE_LIMITED, ProfileImportService.inputChars(text));

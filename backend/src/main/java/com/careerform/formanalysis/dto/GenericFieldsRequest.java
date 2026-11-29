@@ -1,4 +1,4 @@
-package com.careerform.formanalysis.generic;
+package com.careerform.formanalysis.dto;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
@@ -204,10 +204,6 @@ public record GenericFieldsRequest(
 
         public Option(String optionId, String displayName) {
             this(optionId, displayName, null);
-        }
-
-        boolean isPlaceholder() {
-            return Boolean.TRUE.equals(placeholder);
         }
     }
 

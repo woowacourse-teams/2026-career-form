@@ -9,6 +9,8 @@ import java.util.function.Function;
 
 import tools.jackson.databind.ObjectMapper;
 
+import com.careerform.quality.dto.QualityRegistrationRequest;
+
 public final class QualityAsyncService {
     private final QualityRegistration registration;
     private final QualityTaskQueue tasks;
@@ -59,7 +61,7 @@ public final class QualityAsyncService {
         catch (QualityAdmissionException exception) { return null; }
     }
 
-    public QualityRegistration.Credentials register(QualityRegistration.Input input) {
+    public QualityRegistration.Credentials register(QualityRegistrationRequest input) {
         return registration.register(input, context -> tasks.submit(bytes(context), () -> {
             collector.register(context.runId(), context.tokenHash(), context.createdAt());
             registration.prepared(context.connection(), null);

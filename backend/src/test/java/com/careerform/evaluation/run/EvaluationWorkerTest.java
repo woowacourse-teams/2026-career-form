@@ -21,6 +21,7 @@ import java.util.function.Function;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import com.careerform.evaluation.dataset.DatasetLoader;
+import com.careerform.evaluation.dto.RunRequest;
 import com.careerform.evaluation.prompt.PromptCatalog;
 import com.careerform.evaluation.scoring.CallKind;
 import com.careerform.evaluation.scoring.FailureKind;

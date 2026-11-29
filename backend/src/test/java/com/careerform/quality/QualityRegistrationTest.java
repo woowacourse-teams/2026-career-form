@@ -11,11 +11,13 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
+import com.careerform.quality.dto.QualityRegistrationRequest;
+
 class QualityRegistrationTest {
     @Test
     void rejectedAdmissionDoesNotConsumeRegistrationOrDeduplicationCapacity() {
         var registration = new QualityRegistration(1, Clock.systemUTC(), new SimpleMeterRegistry());
-        var input = new QualityRegistration.Input("a".repeat(32), "b".repeat(64));
+        var input = new QualityRegistrationRequest("a".repeat(32), "b".repeat(64));
         assertThatThrownBy(() -> registration.register(input, ignored -> false)).isInstanceOf(QualityAdmissionException.class);
         var receipt = registration.register(input, context -> {
             assertThat(context.toString()).doesNotContain(input.key());
@@ -27,7 +29,7 @@ class QualityRegistrationTest {
         registration.report(receipt.runId(), receipt.token(), "event", ignored -> { admitted.incrementAndGet(); return true; });
         registration.report(receipt.runId(), receipt.token(), "event", ignored -> { admitted.incrementAndGet(); return true; });
         assertThat(admitted.get()).isEqualTo(1);
-        assertThatThrownBy(() -> registration.register(new QualityRegistration.Input("c".repeat(32), "d".repeat(64)), ignored -> true))
+        assertThatThrownBy(() -> registration.register(new QualityRegistrationRequest("c".repeat(32), "d".repeat(64)), ignored -> true))
             .isInstanceOf(QualityAdmissionException.class).satisfies(exception -> assertThat(((QualityAdmissionException) exception).status()).isEqualTo(429));
     }
 
@@ -40,9 +42,9 @@ class QualityRegistrationTest {
             @Override public Instant instant() { return time.get(); }
         };
         var registration = new QualityRegistration(2, clock, new SimpleMeterRegistry());
-        var input = new QualityRegistration.Input("a".repeat(32), "b".repeat(64));
+        var input = new QualityRegistrationRequest("a".repeat(32), "b".repeat(64));
         var receipt = registration.register(input, ignored -> true);
-        var foreign = registration.register(new QualityRegistration.Input(input.clientRun(), "c".repeat(64)), ignored -> true);
+        var foreign = registration.register(new QualityRegistrationRequest(input.clientRun(), "c".repeat(64)), ignored -> true);
         assertThat(receipt.runId()).isNotEqualTo(foreign.runId());
         assertThatThrownBy(() -> registration.report(receipt.runId(), foreign.token(), "event", ignored -> true))
             .isInstanceOf(QualityAdmissionException.class);

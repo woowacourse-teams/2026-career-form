@@ -8,6 +8,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.careerform.evaluation.dto.ProviderRegistrationRequest;
 import com.careerform.evaluation.provider.EndpointPolicy;
 import com.careerform.evaluation.provider.InMemoryProviderRegistrationStore;
 import com.careerform.evaluation.provider.ProviderKeys;
@@ -38,7 +39,7 @@ class EvaluationProvidersConfigurationTest {
     void appendsRegisteredProviders() {
         EvaluationProviders providers = providers(Optional.of(jev), true, "synthetic-openai-key");
 
-        registry.save(new ProviderRegistry.Input("gemma", "http://host.docker.internal:11434/v1", null,
+        registry.save(new ProviderRegistrationRequest("gemma", "http://host.docker.internal:11434/v1", null,
             List.of("gemma-4-26b"), OpenAiChoiceModel.ResponseFormat.JSON_OBJECT, null, 30000, 0.8), "tester");
 
         assertThat(providers.all()).extracting(EvaluationProviders.Provider::name).containsExactly("jev", "openai", "gemma");

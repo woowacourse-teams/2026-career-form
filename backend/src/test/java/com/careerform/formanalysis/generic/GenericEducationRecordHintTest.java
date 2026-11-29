@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
-import com.careerform.formanalysis.generic.GenericFieldsRequest.Section;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.Section;
 import com.careerform.formanalysis.infrastructure.adapter.jev.JevClient;
 
 @DisplayName("범용 학력 섹션의 기록 종류 힌트와 학력·병역 키 의미")

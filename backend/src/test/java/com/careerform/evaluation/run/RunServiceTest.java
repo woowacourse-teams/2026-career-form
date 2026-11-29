@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import com.careerform.evaluation.dto.RunRequest;
 import com.careerform.evaluation.prompt.PromptCatalog;
 import com.careerform.formanalysis.application.PromptSource;
 

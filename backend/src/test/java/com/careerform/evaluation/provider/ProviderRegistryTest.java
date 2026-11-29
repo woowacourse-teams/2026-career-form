@@ -15,6 +15,7 @@ import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.careerform.evaluation.dto.ProviderRegistrationRequest;
 import com.careerform.evaluation.run.EvaluationProviders;
 import com.careerform.formanalysis.application.port.ChoiceModel;
 import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiChoiceModel;
@@ -41,8 +42,8 @@ class ProviderRegistryTest {
         });
     }
 
-    private static ProviderRegistry.Input deepseek() {
-        return new ProviderRegistry.Input("deepseek", "https://api.deepseek.com/v1", "deepseek",
+    private static ProviderRegistrationRequest deepseek() {
+        return new ProviderRegistrationRequest("deepseek", "https://api.deepseek.com/v1", "deepseek",
             List.of("deepseek-chat", "deepseek-reasoner"), OpenAiChoiceModel.ResponseFormat.JSON_OBJECT, null,
             30000, 0.8);
     }
@@ -78,15 +79,15 @@ class ProviderRegistryTest {
     void rejectsInvalidRegistrations() {
         ProviderRegistry registry = registry();
         var base = deepseek();
-        List<ProviderRegistry.Input> invalid = List.of(
-            new ProviderRegistry.Input("openai", base.baseUrl(), base.keyName(), base.models(), base.format(), null, 30000, 0.8),
-            new ProviderRegistry.Input("jev", base.baseUrl(), base.keyName(), base.models(), base.format(), null, 30000, 0.8),
-            new ProviderRegistry.Input("Deep Seek", base.baseUrl(), base.keyName(), base.models(), base.format(), null, 30000, 0.8),
-            new ProviderRegistry.Input("deepseek", base.baseUrl(), base.keyName(), List.of(), base.format(), null, 30000, 0.8),
-            new ProviderRegistry.Input("deepseek", base.baseUrl(), base.keyName(), base.models(), base.format(), null, 10, 0.8),
-            new ProviderRegistry.Input("deepseek", base.baseUrl(), base.keyName(), base.models(), base.format(), null, 30000, 1.5),
-            new ProviderRegistry.Input("deepseek", "https://evil.example.com/v1", "deepseek", base.models(), base.format(), null, 30000, 0.8));
-        for (ProviderRegistry.Input input : invalid) {
+        List<ProviderRegistrationRequest> invalid = List.of(
+            new ProviderRegistrationRequest("openai", base.baseUrl(), base.keyName(), base.models(), base.format(), null, 30000, 0.8),
+            new ProviderRegistrationRequest("jev", base.baseUrl(), base.keyName(), base.models(), base.format(), null, 30000, 0.8),
+            new ProviderRegistrationRequest("Deep Seek", base.baseUrl(), base.keyName(), base.models(), base.format(), null, 30000, 0.8),
+            new ProviderRegistrationRequest("deepseek", base.baseUrl(), base.keyName(), List.of(), base.format(), null, 30000, 0.8),
+            new ProviderRegistrationRequest("deepseek", base.baseUrl(), base.keyName(), base.models(), base.format(), null, 10, 0.8),
+            new ProviderRegistrationRequest("deepseek", base.baseUrl(), base.keyName(), base.models(), base.format(), null, 30000, 1.5),
+            new ProviderRegistrationRequest("deepseek", "https://evil.example.com/v1", "deepseek", base.models(), base.format(), null, 30000, 0.8));
+        for (ProviderRegistrationRequest input : invalid) {
             assertThatThrownBy(() -> registry.save(input, "quality-admin")).isInstanceOf(ProviderRejected.class);
         }
         assertThat(store.list()).isEmpty();
@@ -98,7 +99,7 @@ class ProviderRegistryTest {
         ProviderRegistry registry = registry();
         registry.save(deepseek(), "quality-admin");
         var updated = deepseek();
-        registry.save(new ProviderRegistry.Input(updated.name(), updated.baseUrl(), updated.keyName(),
+        registry.save(new ProviderRegistrationRequest(updated.name(), updated.baseUrl(), updated.keyName(),
             List.of("deepseek-chat"), updated.format(), null, 20000, 0.7), "quality-admin");
 
         registry.disable("deepseek", "quality-admin");

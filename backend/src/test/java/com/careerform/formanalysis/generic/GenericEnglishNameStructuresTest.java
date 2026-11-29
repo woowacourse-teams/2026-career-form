@@ -17,15 +17,16 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.Autocomplete;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.Item;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.SemanticContext;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.SemanticLabel;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.SemanticSource;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.Autocomplete;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.Item;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.SemanticContext;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.SemanticLabel;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.SemanticSource;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.dto.GenericFieldsRequest;
 import com.careerform.formanalysis.generic.GenericFieldsResponse.NameBinding;
 import com.careerform.formanalysis.generic.ChoiceFieldResolver.Mapping;
 

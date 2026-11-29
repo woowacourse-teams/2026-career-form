@@ -15,7 +15,7 @@ import com.careerform.formanalysis.application.port.ChoiceModel;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest.Role;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest.TargetKind;
-import com.careerform.formanalysis.generic.SectionClassificationRequest.ControlKind;
+import com.careerform.formanalysis.dto.SectionClassificationRequest.ControlKind;
 
 @DisplayName("범용 매칭 로직은 공급자 중립 선택 모델 포트만 부른다")
 class ChoiceModelPortTest {

@@ -14,14 +14,15 @@ import com.careerform.formanalysis.application.FieldInteractionPolicy;
 import com.careerform.formanalysis.application.FormAnalysisRouter;
 import com.careerform.formanalysis.application.SupportedProfileFields;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.InputType;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.Option;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.SemanticContext;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.WriteCommand;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.InputType;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.Option;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.SemanticContext;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.WriteCommand;
+import com.careerform.formanalysis.dto.GenericFieldsRequest;
 import com.careerform.formanalysis.generic.ChoiceFieldResolver.Mapping;
 
 /** 한 어학 기록에 등급 선택칸과 점수 입력칸이 따로 있으면 두 칸을 후보로만 표시한다. 선택은 값 모양을 아는 프런트가 한다. */

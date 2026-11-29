@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import com.careerform.evaluation.dataset.DatasetLoader;
 import com.careerform.evaluation.scoring.CallKind;
 import com.careerform.formanalysis.application.port.ChoiceModel;
+import com.careerform.formanalysis.dto.GenericFieldsRequest;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 

@@ -15,6 +15,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 
 import com.careerform.address.AddressRateLimiter;
 import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiChoiceModel;
+import com.careerform.profileimport.dto.ProfileImportRequest;
 
 @ExtendWith(OutputCaptureExtension.class)
 @DisplayName("이력서 글자 프로필 초안 API 요청 제한과 미구성")
@@ -46,9 +47,9 @@ class ProfileImportControllerTest {
             return new OpenAiChoiceModel.Reply(200, REPLY);
         }), new AddressRateLimiter(1, Duration.ofHours(1), 100));
 
-        var first = controller.importResume(new ProfileImportController.ResumeRequest(TEXT), client("192.0.2.1"));
-        var limited = controller.importResume(new ProfileImportController.ResumeRequest(TEXT), client("192.0.2.1"));
-        var other = controller.importResume(new ProfileImportController.ResumeRequest(TEXT), client("192.0.2.2"));
+        var first = controller.importResume(new ProfileImportRequest(TEXT), client("192.0.2.1"));
+        var limited = controller.importResume(new ProfileImportRequest(TEXT), client("192.0.2.1"));
+        var other = controller.importResume(new ProfileImportRequest(TEXT), client("192.0.2.2"));
 
         assertThat(first.getStatusCode().value()).isEqualTo(200);
         assertThat(limited.getStatusCode().value()).isEqualTo(429);
@@ -65,7 +66,7 @@ class ProfileImportControllerTest {
     void reportsMissingConfiguration(CapturedOutput output) {
         var controller = new ProfileImportController(service(null), new AddressRateLimiter(10, Duration.ofHours(1), 100));
 
-        var response = controller.importResume(new ProfileImportController.ResumeRequest(TEXT), client("192.0.2.1"));
+        var response = controller.importResume(new ProfileImportRequest(TEXT), client("192.0.2.1"));
 
         assertThat(response.getStatusCode().value()).isEqualTo(503);
         assertThat(response.getBody()).isEqualTo(Map.of("error", "PROFILE_IMPORT_NOT_CONFIGURED"));
@@ -75,7 +76,7 @@ class ProfileImportControllerTest {
     @Test
     @DisplayName("요청과 응답 객체의 문자열 표현에는 원문과 추출 값이 없다")
     void redactsRequestAndResponseText() {
-        assertThat(new ProfileImportController.ResumeRequest(TEXT).toString()).doesNotContain(TEXT);
+        assertThat(new ProfileImportRequest(TEXT).toString()).doesNotContain(TEXT);
         var draft = new ProfileImportController.DraftResponse(1, Map.of("personal", Map.of("koreanFamilyName", "홍합성")));
         assertThat(draft.toString()).doesNotContain("홍합성");
     }

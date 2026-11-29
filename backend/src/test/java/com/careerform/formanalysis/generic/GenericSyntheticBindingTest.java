@@ -30,11 +30,11 @@ import com.careerform.formanalysis.application.port.FieldMappingResolver.Derived
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
 import com.careerform.formanalysis.dto.FieldsAnalysisResponse;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.Option;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.Option;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.Visibility;
 
 class GenericSyntheticBindingTest {
 

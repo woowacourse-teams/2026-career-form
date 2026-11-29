@@ -9,6 +9,8 @@ import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.careerform.evaluation.dto.RunRequest;
+
 /**
  * 평가 결과에 영향을 주는 입력이 바뀐 채 배포되면 평가를 한 번 자동으로 돌린다. 입력은 동작 지문(가짜 모델로 뽑은 AI 질문과
  * 응답), 프롬프트, 설정, 공급자 연결 코드, 데이터셋이다. 지난 자동 평가의 입력과 같으면(변수명 변경 등) 돌리지 않고, 다르면

@@ -16,13 +16,14 @@ import com.careerform.formanalysis.application.FieldInteractionPolicy;
 import com.careerform.formanalysis.application.FormAnalysisRouter;
 import com.careerform.formanalysis.application.SupportedProfileFields;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.Option;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.SemanticContext;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.WriteCommand;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.Option;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.SemanticContext;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.WriteCommand;
+import com.careerform.formanalysis.dto.GenericFieldsRequest;
 import com.careerform.formanalysis.generic.ChoiceFieldResolver.Mapping;
 
 /** 보훈·장애 여부를 고르면 나타나는 상세 선택칸을 라벨로 판정한다. */

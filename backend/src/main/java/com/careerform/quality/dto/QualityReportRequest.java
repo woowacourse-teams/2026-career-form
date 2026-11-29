@@ -1,7 +1,12 @@
-package com.careerform.quality;
+package com.careerform.quality.dto;
 
 import java.util.List;
 import java.util.Map;
+
+import com.careerform.quality.QualityAdmissionException;
+import com.careerform.quality.QualityCollectionService;
+import com.careerform.quality.QualityExecution;
+import com.careerform.quality.QualityReports;
 
 public record QualityReportRequest(
     String eventId,

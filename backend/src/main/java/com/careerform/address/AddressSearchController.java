@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.careerform.address.dto.AddressSearchRequest;
+
 /** 확장용 API. 검색어는 개인정보이므로 URL에 실리지 않게 POST 본문으로만 받는다. */
 @RestController
 public final class AddressSearchController {
@@ -25,12 +27,8 @@ public final class AddressSearchController {
         this.limiter = limiter;
     }
 
-    public record SearchRequest(String query, Integer page) {
-        @Override public String toString() { return "SearchRequest[redacted]"; }
-    }
-
     @PostMapping("/api/v1/address/search")
-    public ResponseEntity<?> search(@RequestBody SearchRequest body, HttpServletRequest request) {
+    public ResponseEntity<?> search(@RequestBody AddressSearchRequest body, HttpServletRequest request) {
         var query = body.query() == null ? "" : body.query().strip();
         var page = body.page() == null ? 1 : body.page();
         if (query.isEmpty() || query.length() > MAX_QUERY_LENGTH || page < 1 || page > MAX_PAGE) {

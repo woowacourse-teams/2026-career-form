@@ -25,13 +25,14 @@ import org.junit.jupiter.api.Test;
 
 import com.careerform.formanalysis.application.port.ChoiceModel;
 import com.careerform.formanalysis.generic.ChoiceFieldResolver.Mapping;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.Item;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.Option;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.Section;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.Item;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.Option;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.Section;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.dto.GenericFieldsRequest;
 import com.careerform.formanalysis.generic.GenericFieldsResponse.Reason;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;

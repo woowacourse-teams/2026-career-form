@@ -22,6 +22,7 @@ import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
 import com.careerform.formanalysis.dto.FieldsAnalysisResponse;
+import com.careerform.formanalysis.dto.GenericFieldsRequest;
 
 /**
  * 같은 칸 구조, 같은 매핑 키, 같은 supportedWriteCommands라면 범용 칸 매칭 응답과

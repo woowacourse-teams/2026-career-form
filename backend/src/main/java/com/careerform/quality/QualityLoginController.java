@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.careerform.quality.dto.QualityLoginRequest;
+
 @RestController
 @ConditionalOnProperty(prefix = "career-form.quality", name = "enabled", havingValue = "true")
 public final class QualityLoginController {
@@ -18,12 +20,8 @@ public final class QualityLoginController {
         this.access = access;
     }
 
-    public record Credentials(String password) {
-        @Override public String toString() { return "Credentials[redacted]"; }
-    }
-
     @PostMapping("/api/v1/quality/login")
-    public ResponseEntity<Map<String, String>> login(@RequestBody Credentials credentials, HttpServletRequest request) {
+    public ResponseEntity<Map<String, String>> login(@RequestBody QualityLoginRequest credentials, HttpServletRequest request) {
         var login = access.login(credentials.password(), request.getRemoteAddr());
         return switch (login.status()) {
             case OK -> ResponseEntity.ok().body(Map.of("claimant", access.claimant(null)));

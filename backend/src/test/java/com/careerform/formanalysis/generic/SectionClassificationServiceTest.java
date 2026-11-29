@@ -20,8 +20,9 @@ import com.careerform.formanalysis.application.policy.CompanyFormPolicyFixture;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.exception.ResolverException;
 import com.careerform.formanalysis.exception.TokenLimitExceeded;
-import com.careerform.formanalysis.generic.SectionClassificationRequest.ControlKind;
-import com.careerform.formanalysis.generic.SectionClassificationRequest.Section;
+import com.careerform.formanalysis.dto.SectionClassificationRequest.ControlKind;
+import com.careerform.formanalysis.dto.SectionClassificationRequest.Section;
+import com.careerform.formanalysis.dto.SectionClassificationRequest;
 import com.careerform.formanalysis.generic.SectionClassificationResponse.Status;
 
 @DisplayName("범용 섹션 분류 서비스")

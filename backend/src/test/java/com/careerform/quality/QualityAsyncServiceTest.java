@@ -16,6 +16,8 @@ import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
+import com.careerform.quality.dto.QualityRegistrationRequest;
+
 class QualityAsyncServiceTest {
     private final Clock clock = Clock.systemUTC();
     private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
@@ -32,7 +34,7 @@ class QualityAsyncServiceTest {
     void missingSnapshotWaitsInMemoryInsteadOfPollingMongo() {
         try (var queue = queue()) {
             var service = service(queue);
-            var credentials = service.register(new QualityRegistration.Input("a".repeat(32), "b".repeat(64)));
+            var credentials = service.register(new QualityRegistrationRequest("a".repeat(32), "b".repeat(64)));
             org.awaitility.Awaitility.await().atMost(Duration.ofSeconds(2)).until(() -> queue.active() == 0 && queue.waiting() == 0);
             reads.set(0);
             service.report(credentials.runId(), credentials.token(),
@@ -51,7 +53,7 @@ class QualityAsyncServiceTest {
             assertThat(started.await(2, TimeUnit.SECONDS)).isTrue();
             var service = service(queue);
             try {
-                var credentials = service.register(new QualityRegistration.Input("a".repeat(32), "b".repeat(64)));
+                var credentials = service.register(new QualityRegistrationRequest("a".repeat(32), "b".repeat(64)));
                 service.report(credentials.runId(), credentials.token(), report());
                 assertThat(records).isEmpty();
             } finally { release.countDown(); }
@@ -73,7 +75,7 @@ class QualityAsyncServiceTest {
                 return new QualityObservationCapture(new QualityAsyncService.Observation(connection, "synthetic.test", null, false, "GENERIC", null, "1.0", null,
                     new QualityCollectionService.RequestEvent("FIELDS", 200, 2, null, List.of()), null), captured);
             });
-            var credentials = service.register(new QualityRegistration.Input("a".repeat(32), "b".repeat(64)));
+            var credentials = service.register(new QualityRegistrationRequest("a".repeat(32), "b".repeat(64)));
             var report = new QualityCollectionService.Report("event", "snapshot", Map.of("field", new QualityExecution.ClientState(true, true, true, true, null)), QualityExecution.Status.COMPLETED);
             service.report(credentials.runId(), credentials.token(), report);
             service.report(credentials.runId(), credentials.token(), report);
@@ -90,7 +92,7 @@ class QualityAsyncServiceTest {
     void rejectsForeignCredentialsAndDuplicateRegistrationWithoutDatabaseLookup() {
         try (var queue = queue()) {
             var service = service(queue);
-            var input = new QualityRegistration.Input("a".repeat(32), "b".repeat(64));
+            var input = new QualityRegistrationRequest("a".repeat(32), "b".repeat(64));
             var credentials = service.register(input);
             assertThatThrownBy(() -> service.register(input)).isInstanceOf(QualityAdmissionException.class)
                 .satisfies(exception -> assertThat(((QualityAdmissionException) exception).status()).isEqualTo(409));
@@ -104,7 +106,7 @@ class QualityAsyncServiceTest {
         try (var queue = queue()) {
             var service = service(queue);
             var connection = service.connection("a".repeat(32), "b".repeat(64));
-            var credentials = service.register(new QualityRegistration.Input("a".repeat(32), "b".repeat(64)));
+            var credentials = service.register(new QualityRegistrationRequest("a".repeat(32), "b".repeat(64)));
             var state = new QualityExecution.ClientState(true, true, true, true, null);
             var batch = List.of(new QualityCollectionService.Report("first-event", "first", Map.of("field", state), null),
                 new QualityCollectionService.Report("last-event", "last", Map.of("field", state), QualityExecution.Status.COMPLETED));
@@ -147,7 +149,7 @@ class QualityAsyncServiceTest {
     void rejectedBatchCanBeRetriedAfterQueueCapacityRecovers() throws Exception {
         try (var queue = new QualityTaskQueue(1, 4194304, 131072, Duration.ofSeconds(30), clock, meters)) {
             var service = service(queue);
-            var credentials = service.register(new QualityRegistration.Input("a".repeat(32), "b".repeat(64)));
+            var credentials = service.register(new QualityRegistrationRequest("a".repeat(32), "b".repeat(64)));
             org.awaitility.Awaitility.await().atMost(Duration.ofSeconds(2)).until(() -> queue.active() == 0 && queue.waiting() == 0);
             var entered = new CountDownLatch(1);
             var release = new CountDownLatch(1);
@@ -168,7 +170,7 @@ class QualityAsyncServiceTest {
     void largeBatchYieldsTheSingleWorkerBetweenMembers() throws Exception {
         try (var queue = queue()) {
             var service = service(queue);
-            var credentials = service.register(new QualityRegistration.Input("a".repeat(32), "b".repeat(64)));
+            var credentials = service.register(new QualityRegistrationRequest("a".repeat(32), "b".repeat(64)));
             org.awaitility.Awaitility.await().atMost(Duration.ofSeconds(2)).until(() -> queue.active() == 0 && queue.waiting() == 0);
             var entered = new CountDownLatch(1);
             var release = new CountDownLatch(1);
@@ -191,7 +193,7 @@ class QualityAsyncServiceTest {
     void unpreparedSnapshotDoesNotBlockOtherMembersOfTheBatch() {
         try (var queue = queue()) {
             var service = service(queue);
-            var credentials = service.register(new QualityRegistration.Input("a".repeat(32), "b".repeat(64)));
+            var credentials = service.register(new QualityRegistrationRequest("a".repeat(32), "b".repeat(64)));
             service.reportBatch(credentials.runId(), credentials.token(), List.of(
                 new QualityCollectionService.Report("missing", "never-ready", Map.of(), null),
                 new QualityCollectionService.Report("ready", null, Map.of(), QualityExecution.Status.COMPLETED)));
@@ -230,7 +232,7 @@ class QualityAsyncServiceTest {
     @Test
     void legacyReportAtTheWireLimitIsNotChargedForAnInternalArrayWrapper() {
         var registration = new QualityRegistration(256, clock, meters);
-        var credentials = registration.register(new QualityRegistration.Input("a".repeat(32), "b".repeat(64)), ignored -> true);
+        var credentials = registration.register(new QualityRegistrationRequest("a".repeat(32), "b".repeat(64)), ignored -> true);
         var collector = new QualityCollectionService(store, clock, "test", "build");
         collector.register(credentials.runId(), QualityProjection.digest(credentials.token()), clock.instant());
         registration.prepared(registration.connection("a".repeat(32), "b".repeat(64)), null);

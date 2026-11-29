@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import com.careerform.formanalysis.application.PromptSource;
 import com.careerform.formanalysis.generic.GenericFieldsJevHttp.Call;
 import com.careerform.formanalysis.generic.SectionClassifier.SectionShape;
-import com.careerform.formanalysis.generic.SectionClassificationRequest.ControlKind;
+import com.careerform.formanalysis.dto.SectionClassificationRequest.ControlKind;
 import tools.jackson.databind.JsonNode;
 
 @DisplayName("범용 매칭 프롬프트 조각이 실제 모델 요청 문구를 모두 담는다")

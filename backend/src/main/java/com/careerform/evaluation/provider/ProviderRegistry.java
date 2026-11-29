@@ -12,6 +12,7 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 
+import com.careerform.evaluation.dto.ProviderRegistrationRequest;
 import com.careerform.evaluation.run.EvaluationProviders;
 import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiChoiceModel;
 
@@ -20,7 +21,6 @@ import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiChoiceMod
  * {@link EndpointPolicy}로 확인하고, 키 원문은 키 묶음에서 전송부로만 넘긴다. 제품의 공급자 선택과는 무관하다.
  */
 public final class ProviderRegistry {
-
     static final int RATE_LIMIT_RETRIES = 2;
     private static final Set<String> RESERVED = Set.of("jev", "openai");
     private static final int MAX_MODELS = 10;
@@ -30,18 +30,6 @@ public final class ProviderRegistry {
     @FunctionalInterface
     public interface TransportFactory {
         OpenAiChoiceModel.Transport create(URI endpoint, String key, int timeoutMs);
-    }
-
-    public record Input(
-        String name,
-        String baseUrl,
-        String keyName,
-        List<String> models,
-        OpenAiChoiceModel.ResponseFormat format,
-        String reasoningEffort,
-        int timeoutMs,
-        double minConfidence
-    ) {
     }
 
     private final ProviderRegistrationStore store;
@@ -80,7 +68,7 @@ public final class ProviderRegistry {
     }
 
     /** 새로 등록하거나 같은 이름의 등록을 바꾼다. 저장하면 다시 켜진다. */
-    public synchronized ProviderRegistration save(Input input, String by) {
+    public synchronized ProviderRegistration save(ProviderRegistrationRequest input, String by) {
         ProviderRegistration next = validate(input, by);
         var previous = store.find(next.name());
         store.save(next);
@@ -134,7 +122,7 @@ public final class ProviderRegistry {
             RATE_LIMIT_RETRIES, delay -> Thread.sleep(delay));
     }
 
-    private ProviderRegistration validate(Input input, String by) {
+    private ProviderRegistration validate(ProviderRegistrationRequest input, String by) {
         if (input == null || input.name() == null || !ProviderKeys.NAME.matcher(input.name()).matches()
             || input.format() == null || input.models() == null || input.models().isEmpty()
             || input.models().size() > MAX_MODELS || input.timeoutMs() < 1000 || input.timeoutMs() > 120_000

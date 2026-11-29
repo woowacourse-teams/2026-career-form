@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.careerform.notification.dto.JobPostingRegistrationRequest;
+
 /** 팀용 공고 관리 API. 경로는 QualityApiFilter가 품질 관리 비밀번호로 보호한다. */
 @RestController
 @ConditionalOnProperty(prefix = "career-form.notification", name = "enabled", havingValue = "true")
@@ -25,9 +27,6 @@ public final class JobPostingAdminController {
     public JobPostingAdminController(JobPostingService postings) {
         this.postings = postings;
     }
-
-    /** 등록 요청. roles는 직무 분류의 소분류 코드 배열이고 요청의 role 자유 글자는 받지 않는다(모르는 필드로 무시된다). */
-    public record Registration(String company, List<String> roles, String link, Instant opensAt, Instant closesAt) { }
 
     public record RoleView(String code, String label) { }
 
@@ -97,7 +96,7 @@ public final class JobPostingAdminController {
     public Rows list() { return new Rows(postings.list().stream().map(Row::of).toList()); }
 
     @PostMapping("/api/v1/notifications/admin/postings")
-    public ResponseEntity<?> register(@RequestBody Registration registration) {
+    public ResponseEntity<?> register(@RequestBody JobPostingRegistrationRequest registration) {
         var outcome = postings.register(new JobPostingService.Draft(registration.company(), registration.roles(), registration.link(),
             registration.opensAt(), registration.closesAt()));
         return switch (outcome) {

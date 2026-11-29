@@ -11,11 +11,12 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 import com.careerform.formanalysis.application.RawLabelMask;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.InputType;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.SemanticSource;
+import com.careerform.formanalysis.dto.GenericFieldsRequest;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.InputType;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.SemanticSource;
 
 /**
  * 범용 경력·자격·어학 섹션 안에서만 쓰는 의미 근거.
@@ -189,7 +190,7 @@ final class GenericProfileSemantics {
             || candidate.semanticContext() != null && Boolean.TRUE.equals(candidate.semanticContext().multiple())) {
             return null;
         }
-        return candidate.options().stream().filter(option -> !option.isPlaceholder())
+        return candidate.options().stream().filter(option -> !Boolean.TRUE.equals(option.placeholder()))
             .map(option -> compactChoiceText(option.displayName())).toList();
     }
 

@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.careerform.evaluation.dto.RecordNoteRequest;
 import com.careerform.evaluation.run.RecordNoteStore;
 import com.careerform.evaluation.run.RunStore;
 
@@ -26,7 +27,6 @@ import com.careerform.evaluation.run.RunStore;
 @ConditionalOnProtectedEvaluation
 @RequestMapping("/api/v1/evaluations")
 public final class RecordNoteController {
-
     static final int MAX_LENGTH = 300;
     private static final Pattern REQUESTER = Pattern.compile("[0-9A-Za-z가-힣._-]{1,32}");
     private static final String DEFAULT_REQUESTER = "quality-admin";
@@ -39,9 +39,6 @@ public final class RecordNoteController {
         this.notes = notes;
     }
 
-    public record NoteInput(String note) {
-    }
-
     @GetMapping("/notes")
     public Map<String, String> notes() {
         return notes.all();
@@ -51,7 +48,7 @@ public final class RecordNoteController {
     @PutMapping("/records/{recordKey}/note")
     public ResponseEntity<Map<String, String>> save(
         @PathVariable String recordKey,
-        @RequestBody NoteInput input,
+        @RequestBody RecordNoteRequest input,
         @RequestHeader(value = "X-Evaluation-Requester", required = false) String requester
     ) {
         boolean known = !runs.comparison(recordKey).isEmpty()

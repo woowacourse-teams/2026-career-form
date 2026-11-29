@@ -11,6 +11,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.careerform.quality.dto.QualityRegistrationRequest;
+import com.careerform.quality.dto.QualityReportRequest;
+
 @RestController
 @ConditionalOnProperty(prefix = "career-form.quality", name = "enabled", havingValue = "true")
 public final class QualityReportingController {
@@ -21,7 +24,7 @@ public final class QualityReportingController {
     }
 
     @PostMapping("/api/v1/quality/executions")
-    public ResponseEntity<QualityRegistration.Credentials> register(@RequestBody QualityRegistration.Input input) {
+    public ResponseEntity<QualityRegistration.Credentials> register(@RequestBody QualityRegistrationRequest input) {
         return ResponseEntity.status(201).body(observations.register(input));
     }
 

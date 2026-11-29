@@ -17,6 +17,8 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import tools.jackson.databind.ObjectMapper;
 
+import com.careerform.quality.dto.QualityRegistrationRequest;
+
 class QualityReportingHttpTest {
     @RegisterExtension final QualityTestRuntime runtime = new QualityTestRuntime();
     private final Map<String, QualityRecord> records = new ConcurrentHashMap<>();
@@ -33,7 +35,7 @@ class QualityReportingHttpTest {
         var access = new QualityAccess(Clock.systemUTC(), "", "", org.mockito.Mockito.mock(QualityAccess.SessionStore.class));
         var service = runtime.service(collector, null);
         var mvc = MockMvcBuilders.standaloneSetup(new QualityReportingController(service)).addFilters(new QualityApiFilter(access)).build();
-        var credentials = service.register(new QualityRegistration.Input("a".repeat(32), "b".repeat(64)));
+        var credentials = service.register(new QualityRegistrationRequest("a".repeat(32), "b".repeat(64)));
         var endpoint = "/api/v1/quality/executions/" + credentials.runId() + "/report";
         var reports = java.util.stream.IntStream.range(0, 50).mapToObj(index ->
             new QualityCollectionService.Report("batch-" + index, null, Map.of(), index == 49 ? QualityExecution.Status.COMPLETED : null)).toList();

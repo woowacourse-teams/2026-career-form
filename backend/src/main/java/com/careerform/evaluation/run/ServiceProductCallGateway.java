@@ -19,14 +19,14 @@ import com.careerform.formanalysis.application.InteractionDecisionService;
 import com.careerform.formanalysis.application.InteractionObservationProjector;
 import com.careerform.formanalysis.application.SupportedProfileFields;
 import com.careerform.formanalysis.application.port.ChoiceModel;
+import com.careerform.formanalysis.dto.GenericFieldsRequest;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest;
+import com.careerform.formanalysis.dto.SectionClassificationRequest;
 import com.careerform.formanalysis.generic.ChoiceFieldResolver;
 import com.careerform.formanalysis.generic.ChoiceInteractionDecisions;
 import com.careerform.formanalysis.generic.ChoiceSectionClassifier;
-import com.careerform.formanalysis.generic.GenericFieldsRequest;
 import com.careerform.formanalysis.generic.GenericFieldsService;
 import com.careerform.formanalysis.generic.SectionCategories;
-import com.careerform.formanalysis.generic.SectionClassificationRequest;
 import com.careerform.formanalysis.generic.SectionClassificationService;
 
 /**

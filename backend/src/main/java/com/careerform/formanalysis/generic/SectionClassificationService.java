@@ -15,9 +15,10 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.careerform.formanalysis.application.FormAnalysisRouter;
 import com.careerform.formanalysis.application.FormAnalysisRouter.GenericRouteKind;
+import com.careerform.formanalysis.dto.SectionClassificationRequest;
+import com.careerform.formanalysis.dto.SectionClassificationRequest.Section;
 import com.careerform.formanalysis.exception.ResolverException;
 import com.careerform.formanalysis.exception.TokenLimitExceeded;
-import com.careerform.formanalysis.generic.SectionClassificationRequest.Section;
 import com.careerform.formanalysis.generic.SectionClassifier.Classification;
 import com.careerform.formanalysis.generic.SectionClassifier.SectionShape;
 import com.careerform.formanalysis.infrastructure.adapter.ProviderSemanticSanitizer;

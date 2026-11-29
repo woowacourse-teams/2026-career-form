@@ -17,6 +17,8 @@ import java.util.stream.Stream;
 
 import io.micrometer.core.instrument.MeterRegistry;
 
+import com.careerform.quality.dto.QualityRegistrationRequest;
+
 public final class QualityRegistration {
     private final Map<String, Context> connections = new LinkedHashMap<>();
     private final Map<String, Context> runs = new LinkedHashMap<>();
@@ -31,10 +33,6 @@ public final class QualityRegistration {
         this.clock = clock;
         this.meters = meters;
         meters.gauge("quality.registrations", this, registration -> registration.size());
-    }
-
-    public record Input(String clientRun, String key) {
-        @Override public String toString() { return "Input[redacted]"; }
     }
 
     public record Credentials(String runId, String token, Instant expiresAt) {
@@ -57,7 +55,7 @@ public final class QualityRegistration {
         @Override public String toString() { return "Context[redacted]"; }
     }
 
-    public synchronized Credentials register(Input input, Function<Context, Boolean> admit) {
+    public synchronized Credentials register(QualityRegistrationRequest input, Function<Context, Boolean> admit) {
         if (input == null) { reject(400); }
         var connection = connection(input.clientRun(), input.key());
         expire();

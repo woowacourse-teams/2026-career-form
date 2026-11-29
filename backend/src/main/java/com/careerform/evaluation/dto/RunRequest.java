@@ -1,4 +1,4 @@
-package com.careerform.evaluation.run;
+package com.careerform.evaluation.dto;
 
 import java.util.List;
 import java.util.Map;

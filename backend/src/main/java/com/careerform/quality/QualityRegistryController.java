@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.careerform.quality.dto.QualityRegistryChangeRequest;
+
 @RestController
 @ConditionalOnProperty(prefix = "career-form.quality", name = "enabled", havingValue = "true")
 public final class QualityRegistryController {
@@ -24,16 +26,6 @@ public final class QualityRegistryController {
     public QualityRegistryController(QualityRegistry registry, QualityAccess access) {
         this.registry = registry;
         this.access = access;
-    }
-
-    public record Change(
-        Long fieldCount,
-        String publicLink,
-        QualityRegistry.DeferReason reason,
-        Instant until,
-        String claimant,
-        Boolean dedicatedHost
-    ) {
     }
 
     public record Row(
@@ -162,7 +154,7 @@ public final class QualityRegistryController {
     public ResponseEntity<Void> change(
         @PathVariable String id,
         @PathVariable String action,
-        @RequestBody(required = false) Change change,
+        @RequestBody(required = false) QualityRegistryChangeRequest change,
         HttpServletRequest request
     ) {
         var owner = QualityApiFilter.claimant(request);

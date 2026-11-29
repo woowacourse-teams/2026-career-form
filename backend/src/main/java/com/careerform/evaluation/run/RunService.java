@@ -16,6 +16,7 @@ import java.util.TreeMap;
 import java.util.UUID;
 import java.util.regex.Pattern;
 
+import com.careerform.evaluation.dto.RunRequest;
 import com.careerform.evaluation.prompt.PromptCatalog;
 import com.careerform.evaluation.prompt.PromptSnapshot;
 import com.careerform.formanalysis.application.PromptSource;

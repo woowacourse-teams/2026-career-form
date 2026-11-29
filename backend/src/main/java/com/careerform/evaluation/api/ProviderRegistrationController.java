@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.careerform.evaluation.dto.ProviderRegistrationRequest;
 import com.careerform.evaluation.provider.ProviderChange;
 import com.careerform.evaluation.provider.ProviderRegistration;
 import com.careerform.evaluation.provider.ProviderRegistry;
@@ -54,7 +55,7 @@ public final class ProviderRegistrationController {
 
     @PostMapping
     public ResponseEntity<ProviderRegistration> save(
-        @RequestBody ProviderRegistry.Input input,
+        @RequestBody ProviderRegistrationRequest input,
         @RequestHeader(value = "X-Evaluation-Requester", required = false) String requester
     ) {
         return ResponseEntity.status(HttpStatus.CREATED).body(registry.save(input, requester(requester)));
