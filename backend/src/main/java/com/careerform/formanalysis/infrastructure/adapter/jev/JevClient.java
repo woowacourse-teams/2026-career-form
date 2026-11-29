@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 import java.util.function.Function;
@@ -158,8 +159,8 @@ public final class JevClient {
             return Map.of();
         }
         requireAnswerable(questions);
-        var call = new Call();
-        var trace = beginTrace(
+        Call call = new Call();
+        Traced<JevTraceProjection> trace = beginTrace(
             () -> JevTraceProjection.create(state, questions),
             JevTraceProjection::stage,
             JevTraceProjection::inputs
@@ -198,8 +199,8 @@ public final class JevClient {
             return Map.of();
         }
         requireAnswerable(questions);
-        var call = new Call();
-        var trace = beginTrace(
+        Call call = new Call();
+        Traced<JevAnswerTraceProjection> trace = beginTrace(
             () -> new JevAnswerTraceProjection(state, questions),
             JevAnswerTraceProjection::stage,
             JevAnswerTraceProjection::inputs
@@ -305,7 +306,8 @@ public final class JevClient {
      */
     private Sent send(HttpRequest request, String operation) {
         long started = System.nanoTime();
-        var pending = http.sendAsync(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        CompletableFuture<HttpResponse<String>> pending =
+            http.sendAsync(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
         HttpResponse<String> response;
         try {
             response = pending.copy().orTimeout(timeoutMs, TimeUnit.MILLISECONDS).join();
@@ -393,7 +395,7 @@ public final class JevClient {
 
     private Map<String, String> select(Response output, Map<String, Choice> questions) {
         Map<String, String> selected = new LinkedHashMap<>();
-        for (var entry : questions.entrySet()) {
+        for (Map.Entry<String, Choice> entry : questions.entrySet()) {
             Answer answer = output.answers().get(entry.getKey());
             if (!validAnswer(answer, entry.getValue()) || !sumsToOne(probabilitySum(answer), CHOOSE_PROBABILITY_SUM_TOLERANCE)) {
                 throw unavailable();
@@ -423,7 +425,7 @@ public final class JevClient {
 
     private static Map<String, Judgement> judgements(Response output, Map<String, Choice> questions) {
         Map<String, Judgement> judgements = new LinkedHashMap<>();
-        for (var entry : questions.entrySet()) {
+        for (Map.Entry<String, Choice> entry : questions.entrySet()) {
             Answer answer = output.answers().get(entry.getKey());
             if (!validAnswer(answer, entry.getValue())) {
                 throw invalid("ANSWER");
@@ -525,7 +527,7 @@ public final class JevClient {
                 return;
             }
             JevTraceProjection projection = traced.projection();
-            var answers = new ArrayList<Map<String, Object>>();
+            List<Map<String, Object>> answers = new ArrayList<>();
             output.answers().forEach((id, answer) -> answers.add(projection.answer(id, answer.choice(),
                 answer.confidence(), answer.probabilities(), selected.get(id),
                 projection.conflicts(id, selected.get(id)), minConfidence)));
@@ -565,7 +567,7 @@ public final class JevClient {
                     failureDiagnostic(failure, httpStatus), httpStatus);
                 return;
             }
-            var answers = new ArrayList<Map<String, Object>>();
+            List<Map<String, Object>> answers = new ArrayList<>();
             judgements.forEach((id, judgement) -> answers.add(traced.projection().answer(id, judgement)));
             traces.complete(traced.trace(), Map.of("answers", List.copyOf(answers), "model", tracedModel(output)),
                 usage, null, httpStatus);
