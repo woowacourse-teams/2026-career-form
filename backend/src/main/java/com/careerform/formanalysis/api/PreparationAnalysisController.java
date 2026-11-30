@@ -20,7 +20,7 @@ import com.careerform.formanalysis.dto.PreparationAnalysisResponse;
 @RequiredArgsConstructor
 public final class PreparationAnalysisController {
 
-    private final PreparationAnalysisService service;
+    private final PreparationAnalysisService preparationAnalysisService;
 
     @PostMapping("/api/v1/preparation/analyze")
     public PreparationAnalysisResponse analyze(
@@ -32,7 +32,7 @@ public final class PreparationAnalysisController {
             : Arrays.stream(capabilities.split(","))
                 .map(String::trim)
                 .collect(Collectors.toSet());
-        return service.analyze(
+        return preparationAnalysisService.analyze(
             request,
             supported.contains("address-search-v1")
         );
