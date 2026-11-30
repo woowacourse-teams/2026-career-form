@@ -31,6 +31,7 @@ import com.careerform.formanalysis.generic.ChoiceSectionClassifier;
 import com.careerform.formanalysis.generic.GenericFieldsService;
 import com.careerform.formanalysis.generic.SectionCategories;
 import com.careerform.formanalysis.generic.SectionClassificationService;
+import com.careerform.formanalysis.infrastructure.AnalysisProviderSelection;
 
 /**
  * 저장한 요청을 제품 컨트롤러와 같은 방식으로 읽고(엄격 JSON 매퍼, Bean Validation) 제품 서비스에 넣는다.
@@ -135,7 +136,7 @@ public final class ServiceProductCallGateway implements ProductCallGateway {
                 new SectionClassificationService(Optional.of(new ChoiceSectionClassifier(model, parts.categories())),
                     parts.router(), parts.categories()),
                 new InteractionDecisionService(Optional.of(new ChoiceInteractionDecisions(model)), parts.router(),
-                    parts.projector()),
+                    parts.projector(), AnalysisProviderSelection.alwaysEnabled()),
                 new GenericFieldsService(Optional.of(parts.resolvers().create(model, concurrency, batch)),
                     parts.router(), parts.interactionPolicy(), parts.fields()));
         });

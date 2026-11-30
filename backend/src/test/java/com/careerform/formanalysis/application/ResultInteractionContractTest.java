@@ -11,6 +11,7 @@ import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest;
 import com.careerform.formanalysis.dto.InteractionDecisionResponse;
+import com.careerform.formanalysis.infrastructure.AnalysisProviderSelection;
 
 import tools.jackson.databind.ObjectMapper;
 
@@ -36,7 +37,8 @@ class ResultInteractionContractTest {
                 .map(d -> (InteractionDecisionProvider.Result) new InteractionDecisionProvider.Selected(
                     d.decisionId(), d.role(), d.candidates().getFirst().candidateId())).toList());
         }), new FormAnalysisRouter((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
-            new InteractionObservationProjector());
+            new InteractionObservationProjector(),
+            AnalysisProviderSelection.alwaysEnabled());
         assertThat(service.decide(request).status()).isEqualTo(InteractionDecisionResponse.Status.COMPLETE);
     }
 }

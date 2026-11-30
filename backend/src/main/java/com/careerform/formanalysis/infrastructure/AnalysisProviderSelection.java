@@ -18,6 +18,10 @@ public record AnalysisProviderSelection(
         this(enabled, provider, searchProvider, provider);
     }
 
+    /** 설정과 무관하게 분석을 켠 채 서비스를 직접 만드는 평가와 테스트용. */
+    public static AnalysisProviderSelection alwaysEnabled() {
+        return new AnalysisProviderSelection(true, "openai");
+    }
     public boolean uses(String name) {
         return enabled && (provider.equals(name) || searchProvider.equals(name) || calendarProvider.equals(name));
     }

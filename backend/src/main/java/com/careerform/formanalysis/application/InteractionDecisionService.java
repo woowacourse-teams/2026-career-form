@@ -8,8 +8,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
+import lombok.RequiredArgsConstructor;
 
 import com.careerform.formanalysis.application.FormAnalysisRouter.GenericRouteKind;
 import com.careerform.formanalysis.application.InteractionObservationProjector.Projection;
@@ -35,6 +36,7 @@ import com.careerform.formanalysis.exception.ResolverException;
 import com.careerform.formanalysis.infrastructure.AnalysisProviderSelection;
 
 @Service
+@RequiredArgsConstructor
 public final class InteractionDecisionService {
 
     private static final int SCHEMA_VERSION = 2;
@@ -44,36 +46,13 @@ public final class InteractionDecisionService {
     private static final int MAX_TOTAL_CANDIDATES = 96;
     private static final int MAX_TOTAL_CALENDAR_CANDIDATES = 32;
     private static final Set<String> CANONICAL_FIELDS = new SupportedProfileFields().keys();
-    private static final String INVALID_SNAPSHOT_MESSAGE =
-        "동적 관찰 snapshot 관계를 확인할 수 없습니다";
-    private static final String INVALID_RESOLUTION_MESSAGE =
-        "동적 판단 출력 계약을 확인할 수 없습니다";
+    private static final String INVALID_SNAPSHOT_MESSAGE = "동적 관찰 snapshot 관계를 확인할 수 없습니다";
+    private static final String INVALID_RESOLUTION_MESSAGE = "동적 판단 출력 계약을 확인할 수 없습니다";
 
     private final Optional<InteractionDecisionProvider> provider;
     private final FormAnalysisRouter router;
     private final InteractionObservationProjector projector;
-    private final boolean analysisEnabled;
-
-    public InteractionDecisionService(
-        Optional<InteractionDecisionProvider> provider,
-        FormAnalysisRouter router,
-        InteractionObservationProjector projector
-    ) {
-        this(provider, router, projector, new AnalysisProviderSelection(true, "openai"));
-    }
-
-    @Autowired
-    public InteractionDecisionService(
-        Optional<InteractionDecisionProvider> provider,
-        FormAnalysisRouter router,
-        InteractionObservationProjector projector,
-        AnalysisProviderSelection selection
-    ) {
-        this.provider = provider;
-        this.router = router;
-        this.projector = projector;
-        this.analysisEnabled = selection.enabled();
-    }
+    private final AnalysisProviderSelection selection;
 
     /**
      * 화면에서 관찰한 후보 요소 중 각 역할에 맞는 것을 AI로 고른다.
@@ -99,7 +78,7 @@ public final class InteractionDecisionService {
                 request.snapshotId()
             );
         }
-        if (!analysisEnabled || provider.isEmpty()) {
+        if (!selection.enabled() || provider.isEmpty()) {
             return InteractionDecisionResponse.llmUnavailable(
                 request.snapshotId()
             );

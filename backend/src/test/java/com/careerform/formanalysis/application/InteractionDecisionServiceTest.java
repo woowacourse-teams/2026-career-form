@@ -212,7 +212,8 @@ class InteractionDecisionServiceTest {
                 throw new AssertionError("Static policy site must not call a provider");
             }),
             new FormAnalysisRouter((host, path) -> new CompanyFormPolicyProvider.Available(CompanyFormPolicyFixture.sk())),
-            new InteractionObservationProjector()
+            new InteractionObservationProjector(),
+            AnalysisProviderSelection.alwaysEnabled()
         ).decide(structureRequest(new Decision("add-row", Role.REPEAT_ADD, "education.university.schoolName",
             List.of(candidate("add-button", Element.BUTTON, Control.BUTTON, RelationToTarget.SAME_CONTAINER)))));
 
@@ -235,7 +236,8 @@ class InteractionDecisionServiceTest {
     private static InteractionDecisionService service(InteractionDecisionProvider provider) {
         return new InteractionDecisionService(Optional.of(provider),
             new FormAnalysisRouter((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
-            new InteractionObservationProjector());
+            new InteractionObservationProjector(),
+            AnalysisProviderSelection.alwaysEnabled());
     }
 
     private static InteractionDecisionRequest request(String key) {

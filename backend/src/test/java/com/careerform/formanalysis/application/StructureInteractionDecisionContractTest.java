@@ -18,6 +18,7 @@ import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest;
 import com.careerform.formanalysis.dto.InteractionDecisionResponse;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest.TargetKind;
+import com.careerform.formanalysis.infrastructure.AnalysisProviderSelection;
 import com.careerform.formanalysis.infrastructure.adapter.jev.JevClient;
 import com.careerform.formanalysis.infrastructure.adapter.jev.JevInteractionDecisionProvider;
 
@@ -118,6 +119,7 @@ class StructureInteractionDecisionContractTest {
     private static InteractionDecisionService service(JevClient client) {
         return new InteractionDecisionService(Optional.of(new JevInteractionDecisionProvider(client)),
             new FormAnalysisRouter((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
-            new InteractionObservationProjector());
+            new InteractionObservationProjector(),
+            AnalysisProviderSelection.alwaysEnabled());
     }
 }
