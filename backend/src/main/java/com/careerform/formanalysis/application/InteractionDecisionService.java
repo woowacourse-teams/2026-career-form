@@ -40,10 +40,8 @@ public final class InteractionDecisionService {
      */
     public InteractionDecisionResponse decide(InteractionDecisionRequest request) {
         InteractionRequestValidator.validate(request);
-        GenericRouteKind route = router.routeGeneric(
-            request.site().host(),
-            request.site().pathPattern()
-        );
+        GenericRouteKind route = router.routeGeneric(request.site().host(), request.site().pathPattern());
+
         if (route == GenericRouteKind.STATIC_POLICY_PRESENT) {
             return InteractionDecisionResponse.staticPolicyPresent(
                 request.snapshotId()
