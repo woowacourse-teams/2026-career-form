@@ -6,23 +6,26 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.careerform.formanalysis.domain.CompanyFormPolicy.FieldRule;
-import com.careerform.formanalysis.domain.CompanyFormPolicy.FieldStructure;
-import com.careerform.formanalysis.domain.CompanyFormPolicy.FieldsFingerprint;
-import com.careerform.formanalysis.domain.CompanyFormPolicy.PreparationFingerprint;
+import com.careerform.formanalysis.application.resolver.StoredPolicyFieldMappingResolver;
+import com.careerform.formanalysis.domain.policy.CompanyFormPolicy;
+import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.FieldRule;
+import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.FieldStructure;
+import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.FieldsFingerprint;
+import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.PreparationFingerprint;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DirectBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.Match;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.NoMatch;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FieldCandidate;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FormControl;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FormElement;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Item;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Section;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Site;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Visibility;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Item;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Section;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Site;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Visibility;
+import com.careerform.formanalysis.domain.policy.GreetingFormFingerprint;
 
 class GreetingStoredPolicyResolverTest {
 

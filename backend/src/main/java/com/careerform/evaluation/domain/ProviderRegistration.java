@@ -6,8 +6,8 @@ import java.util.SortedMap;
 import java.util.TreeMap;
 
 import com.careerform.evaluation.service.ProviderRegistry;
-import com.careerform.formanalysis.client.openai.OpenAiChoiceModel;
-import com.careerform.formanalysis.client.openai.OpenAiChoiceModel.ResponseFormat;
+import com.careerform.formanalysis.infrastructure.llm.openai.OpenAiChoiceModel;
+import com.careerform.formanalysis.infrastructure.llm.openai.OpenAiChoiceModel.ResponseFormat;
 
 /**
  * 화면에서 등록한 OpenAI 호환 평가 공급자. 키 원문은 없고 키 묶음의 이름만 가진다. {@code reasoningEffort}가 null이면

@@ -14,17 +14,17 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import com.careerform.formanalysis.client.ChoiceFieldResolver;
+import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
 import com.careerform.formanalysis.generic.GenericFieldsJevHttp;
-import com.careerform.formanalysis.service.FieldsAnalysisService;
-import com.careerform.formanalysis.service.FormAnalysisRouter;
-import com.careerform.formanalysis.service.GenericFieldsService;
-import com.careerform.formanalysis.service.TestRouters;
-import com.careerform.formanalysis.repository.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.application.service.FieldsAnalysisService;
+import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
+import com.careerform.formanalysis.application.service.GenericFieldsService;
+import com.careerform.formanalysis.application.routing.TestRouters;
+import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse;
-import com.careerform.formanalysis.dto.GenericFieldsRequest;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest;
 import com.careerform.formanalysis.config.AnalysisProviderSelection;
 
 /**

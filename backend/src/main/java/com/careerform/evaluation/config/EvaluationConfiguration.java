@@ -56,17 +56,17 @@ import com.careerform.evaluation.repository.ScoringStore;
 import com.careerform.evaluation.service.ServiceProductCallGateway;
 import com.careerform.evaluation.service.ServiceProductCallGateway.ProductParts;
 import com.careerform.formanalysis.domain.FieldInteractionPolicy;
-import com.careerform.formanalysis.service.FormAnalysisRouter;
-import com.careerform.formanalysis.service.InteractionObservationProjector;
-import com.careerform.formanalysis.domain.PromptSource;
+import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
+import com.careerform.formanalysis.application.mapper.InteractionObservationProjector;
+import com.careerform.formanalysis.application.port.PromptSource;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.client.ChoiceModel;
-import com.careerform.formanalysis.client.ChoiceFieldResolver;
-import com.careerform.formanalysis.client.ChoiceInteractionDecisions;
-import com.careerform.formanalysis.client.ChoiceSectionClassifier;
+import com.careerform.formanalysis.application.port.ChoiceModel;
+import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
+import com.careerform.formanalysis.infrastructure.llm.ChoiceInteractionDecisions;
+import com.careerform.formanalysis.infrastructure.llm.ChoiceSectionClassifier;
 import com.careerform.formanalysis.domain.SectionCategories;
-import com.careerform.formanalysis.client.jev.JevChoiceModel;
-import com.careerform.formanalysis.client.openai.OpenAiChoiceModel;
+import com.careerform.formanalysis.infrastructure.llm.jev.JevChoiceModel;
+import com.careerform.formanalysis.infrastructure.llm.openai.OpenAiChoiceModel;
 
 /**
  * 모델 평가 조립. career-form.evaluation.enabled=true일 때만 뜬다. 사용자 요청과 동시 호출 상한을 나눠 쓰므로

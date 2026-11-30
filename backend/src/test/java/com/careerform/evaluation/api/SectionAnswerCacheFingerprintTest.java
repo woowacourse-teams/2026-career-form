@@ -23,8 +23,8 @@ import com.careerform.evaluation.repository.ResultStore;
 import com.careerform.evaluation.repository.RunStore;
 import com.careerform.evaluation.repository.ScoringStore;
 import com.careerform.evaluation.service.ServiceProductCallGateway;
-import com.careerform.formanalysis.client.ChoiceFieldResolver;
-import com.careerform.formanalysis.repository.FormAnalysisCompanyMongoRepository;
+import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
+import com.careerform.formanalysis.infrastructure.persistence.mongo.FormAnalysisCompanyMongoRepository;
 import io.micrometer.core.instrument.MeterRegistry;
 import tools.jackson.databind.json.JsonMapper;
 

@@ -10,24 +10,24 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
-import com.careerform.formanalysis.client.ChoiceFieldResolver;
+import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
 import com.careerform.formanalysis.domain.FieldInteractionPolicy;
-import com.careerform.formanalysis.dto.GenericFieldsResponse;
-import com.careerform.formanalysis.service.FormAnalysisRouter;
+import com.careerform.formanalysis.api.dto.GenericFieldsResponse;
+import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.service.GenericFieldsService;
-import com.careerform.formanalysis.service.TestRouters;
-import com.careerform.formanalysis.repository.CompanyFormPolicyProvider;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.InputType;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.Option;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.SemanticContext;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.WriteCommand;
-import com.careerform.formanalysis.dto.GenericFieldsRequest;
-import com.careerform.formanalysis.client.ChoiceFieldResolver.Mapping;
+import com.careerform.formanalysis.application.service.GenericFieldsService;
+import com.careerform.formanalysis.application.routing.TestRouters;
+import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.InputType;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.Option;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.SemanticContext;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.WriteCommand;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest;
+import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver.Mapping;
 
 /** 한 어학 기록에 등급 선택칸과 점수 입력칸이 따로 있으면 두 칸을 후보로만 표시한다. 선택은 값 모양을 아는 프런트가 한다. */
 class GenericLanguageResultTest {

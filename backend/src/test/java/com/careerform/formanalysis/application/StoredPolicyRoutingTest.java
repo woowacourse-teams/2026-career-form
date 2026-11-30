@@ -3,26 +3,26 @@ package com.careerform.formanalysis.application;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.charset.StandardCharsets;
-import com.careerform.formanalysis.client.GreetingDomainEvidence.Decision;
+import com.careerform.formanalysis.application.port.GreetingDomainEvidence.Decision;
 import java.util.Optional;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 
-import com.careerform.formanalysis.domain.CompanyFormPolicyFixture;
-import com.careerform.formanalysis.domain.RouteKind;
-import com.careerform.formanalysis.repository.CompanyFormPolicyProvider.Available;
-import com.careerform.formanalysis.repository.CompanyFormPolicyProvider.NotRegistered;
-import com.careerform.formanalysis.repository.CompanyFormPolicyProvider.Unavailable;
+import com.careerform.formanalysis.domain.policy.CompanyFormPolicyFixture;
+import com.careerform.formanalysis.application.routing.RouteKind;
+import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Available;
+import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.NotRegistered;
+import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Unavailable;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
-import com.careerform.formanalysis.dto.PreparationAnalysisResponse;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest;
+import com.careerform.formanalysis.api.dto.PreparationAnalysisResponse;
 import com.careerform.formanalysis.config.AnalysisProviderSelection;
-import com.careerform.formanalysis.service.FormAnalysisRouter;
-import com.careerform.formanalysis.service.PreparationAnalysisService;
-import com.careerform.formanalysis.service.TestRouters;
+import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
+import com.careerform.formanalysis.application.service.PreparationAnalysisService;
+import com.careerform.formanalysis.application.routing.TestRouters;
 
 import tools.jackson.databind.ObjectMapper;
 

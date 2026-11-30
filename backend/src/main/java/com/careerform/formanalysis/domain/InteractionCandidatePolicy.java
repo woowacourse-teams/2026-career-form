@@ -1,12 +1,12 @@
 package com.careerform.formanalysis.domain;
 
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.CalendarStructure;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.Candidate;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.Control;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.Element;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.RelationToTarget;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.ResultStructure;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.Role;
+import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.CalendarStructure;
+import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Candidate;
+import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Control;
+import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Element;
+import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.RelationToTarget;
+import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.ResultStructure;
+import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Role;
 
 /** 상호작용 후보가 역할에 맞는 요소인지 판정한다. 요청 검증과 답 검증이 함께 쓴다. */
 public final class InteractionCandidatePolicy {

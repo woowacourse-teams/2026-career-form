@@ -14,16 +14,16 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.Test;
 
-import com.careerform.formanalysis.repository.CompanyFormPolicyProvider;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest;
-import com.careerform.formanalysis.dto.InteractionDecisionResponse;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.TargetKind;
+import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.api.dto.InteractionDecisionRequest;
+import com.careerform.formanalysis.api.dto.InteractionDecisionResponse;
+import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.TargetKind;
 import com.careerform.formanalysis.config.AnalysisProviderSelection;
-import com.careerform.formanalysis.client.jev.JevClient;
-import com.careerform.formanalysis.client.jev.JevInteractionDecisionProvider;
-import com.careerform.formanalysis.service.InteractionDecisionService;
-import com.careerform.formanalysis.service.InteractionObservationProjector;
-import com.careerform.formanalysis.service.TestRouters;
+import com.careerform.formanalysis.infrastructure.llm.jev.JevClient;
+import com.careerform.formanalysis.infrastructure.llm.jev.JevInteractionDecisionProvider;
+import com.careerform.formanalysis.application.service.InteractionDecisionService;
+import com.careerform.formanalysis.application.mapper.InteractionObservationProjector;
+import com.careerform.formanalysis.application.routing.TestRouters;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;

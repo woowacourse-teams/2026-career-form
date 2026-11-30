@@ -11,15 +11,15 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import com.careerform.formanalysis.client.ChoiceFieldResolver;
+import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
 import com.careerform.formanalysis.domain.GenericProfileSemantics;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.Option;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.dto.GenericFieldsRequest;
-import com.careerform.formanalysis.service.GenericFieldsService;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.Option;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest;
+import com.careerform.formanalysis.application.service.GenericFieldsService;
 
 class GenericMilitaryCompositeTest {
 
@@ -62,8 +62,8 @@ class GenericMilitaryCompositeTest {
             java.util.Map.of("m", new ChoiceFieldResolver.Mapping("military.military.militaryType", 0.32, true,
                 null)), 1));
         var response = new GenericFieldsService(java.util.Optional.of(resolver),
-            com.careerform.formanalysis.service.TestRouters.router(
-                (host, path) -> new com.careerform.formanalysis.repository.CompanyFormPolicyProvider.NotRegistered()),
+            com.careerform.formanalysis.application.routing.TestRouters.router(
+                (host, path) -> new com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.NotRegistered()),
             new com.careerform.formanalysis.domain.FieldInteractionPolicy(),
             new com.careerform.formanalysis.domain.SupportedProfileFields()).analyze(request);
 

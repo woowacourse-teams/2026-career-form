@@ -22,10 +22,10 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse;
-import com.careerform.formanalysis.domain.RouteKind;
-import com.careerform.formanalysis.service.AnalysisRouteObserver;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse;
+import com.careerform.formanalysis.application.routing.RouteKind;
+import com.careerform.formanalysis.application.port.AnalysisRouteObserver;
 import com.careerform.monitoring.ExternalCallMetrics;
 import com.careerform.quality.config.QualityTaskQueue;
 import com.careerform.quality.controller.QualityBodyAdvice;

@@ -17,19 +17,19 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe;
-import com.careerform.formanalysis.client.ChoiceFieldResolver;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.Autocomplete;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.Item;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.SemanticContext;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.SemanticLabel;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.SemanticSource;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.dto.GenericFieldsRequest;
-import com.careerform.formanalysis.dto.GenericFieldsResponse.NameBinding;
-import com.careerform.formanalysis.client.ChoiceFieldResolver.Mapping;
+import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.Autocomplete;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.Item;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.SemanticContext;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.SemanticLabel;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.SemanticSource;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest;
+import com.careerform.formanalysis.api.dto.GenericFieldsResponse.NameBinding;
+import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver.Mapping;
 
 /** 모의 공급자는 실제 전송된 관측만 읽는다. 실제 JEV 품질이나 원본 사이트에 없는 순서 근거를 입증하지 않는다. */
 @DisplayName("범용 영문 이름 선택의 독립 구조 회귀")

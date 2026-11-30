@@ -13,12 +13,12 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import com.careerform.formanalysis.client.ChoiceFieldResolver;
-import com.careerform.formanalysis.client.ChoiceSectionClassifier;
-import com.careerform.formanalysis.domain.PromptSource;
+import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
+import com.careerform.formanalysis.infrastructure.llm.ChoiceSectionClassifier;
+import com.careerform.formanalysis.application.port.PromptSource;
 import com.careerform.formanalysis.generic.GenericFieldsJevHttp.Call;
-import com.careerform.formanalysis.client.SectionClassifier.SectionShape;
-import com.careerform.formanalysis.dto.SectionClassificationRequest.ControlKind;
+import com.careerform.formanalysis.application.port.SectionClassifier.SectionShape;
+import com.careerform.formanalysis.api.dto.SectionClassificationRequest.ControlKind;
 import tools.jackson.databind.JsonNode;
 
 @DisplayName("범용 매칭 프롬프트 조각이 실제 모델 요청 문구를 모두 담는다")

@@ -9,17 +9,17 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.careerform.formanalysis.client.ChoiceFieldResolver;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.Option;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.Section;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.SemanticContext;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.SemanticLabel;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.SemanticSource;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.dto.GenericFieldsRequest;
+import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.Option;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.Section;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.SemanticContext;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.SemanticLabel;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.SemanticSource;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest;
 
 /** 범용 필드 매핑은 사전 정제 대신 마스킹한 원문 라벨을 공급자에 보낸다(2026-10-26 사용자 결정). */
 class GenericRawLabelObservationTest {

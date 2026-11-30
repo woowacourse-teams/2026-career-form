@@ -8,15 +8,15 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 
-import com.careerform.formanalysis.service.FormAnalysisRouter;
-import com.careerform.formanalysis.domain.GenericRouteKind;
-import com.careerform.formanalysis.domain.RouteKind;
-import com.careerform.formanalysis.service.TestRouters;
-import com.careerform.formanalysis.domain.CompanyFormPolicyFixture;
-import com.careerform.formanalysis.service.AnalysisRouteObserver;
-import com.careerform.formanalysis.repository.CompanyFormPolicyProvider;
-import com.careerform.formanalysis.client.GreetingDomainEvidence;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
+import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
+import com.careerform.formanalysis.application.routing.GenericRouteKind;
+import com.careerform.formanalysis.application.routing.RouteKind;
+import com.careerform.formanalysis.application.routing.TestRouters;
+import com.careerform.formanalysis.domain.policy.CompanyFormPolicyFixture;
+import com.careerform.formanalysis.application.port.AnalysisRouteObserver;
+import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.application.port.GreetingDomainEvidence;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
 import com.careerform.quality.domain.QualityScope;
 
 import tools.jackson.databind.ObjectMapper;

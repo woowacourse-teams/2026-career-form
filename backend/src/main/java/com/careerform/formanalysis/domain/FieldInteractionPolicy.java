@@ -13,15 +13,15 @@ import com.careerform.formanalysis.application.port.FieldMappingResolver.DirectB
 import com.careerform.formanalysis.application.port.FieldMappingResolver.Match;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.NoMatch;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.Result;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FieldCandidate;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FormControl;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FormElement;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.InputType;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Visibility;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.InteractionStatus;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.ReasonCode;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.WriteCommand;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.WritePlan;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.InputType;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Visibility;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.InteractionStatus;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.ReasonCode;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.WriteCommand;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.WritePlan;
 
 @Component
 public final class FieldInteractionPolicy {

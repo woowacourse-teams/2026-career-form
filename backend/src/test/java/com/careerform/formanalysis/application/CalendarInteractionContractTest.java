@@ -9,23 +9,23 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
-import com.careerform.formanalysis.repository.CompanyFormPolicyProvider;
-import com.careerform.formanalysis.client.InteractionDecisionProvider;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.CalendarStructure;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.Candidate;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.Control;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.Decision;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.Element;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.RelationToTarget;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.Role;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.Visibility;
-import com.careerform.formanalysis.dto.InteractionDecisionResponse;
-import com.careerform.formanalysis.exception.InvalidSnapshotException;
+import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
+import com.careerform.formanalysis.api.dto.InteractionDecisionRequest;
+import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.CalendarStructure;
+import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Candidate;
+import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Control;
+import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Decision;
+import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Element;
+import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.RelationToTarget;
+import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Role;
+import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Visibility;
+import com.careerform.formanalysis.api.dto.InteractionDecisionResponse;
+import com.careerform.formanalysis.application.exception.InvalidSnapshotException;
 import com.careerform.formanalysis.config.AnalysisProviderSelection;
-import com.careerform.formanalysis.service.InteractionDecisionService;
-import com.careerform.formanalysis.service.InteractionObservationProjector;
-import com.careerform.formanalysis.service.TestRouters;
+import com.careerform.formanalysis.application.service.InteractionDecisionService;
+import com.careerform.formanalysis.application.mapper.InteractionObservationProjector;
+import com.careerform.formanalysis.application.routing.TestRouters;
 
 import tools.jackson.databind.ObjectMapper;
 

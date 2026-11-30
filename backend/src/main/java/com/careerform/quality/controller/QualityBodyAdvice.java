@@ -20,13 +20,13 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
 
 import lombok.RequiredArgsConstructor;
 
-import com.careerform.formanalysis.domain.RouteKind;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest;
-import com.careerform.formanalysis.dto.InteractionDecisionResponse;
-import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
-import com.careerform.formanalysis.dto.PreparationAnalysisResponse;
+import com.careerform.formanalysis.application.routing.RouteKind;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse;
+import com.careerform.formanalysis.api.dto.InteractionDecisionRequest;
+import com.careerform.formanalysis.api.dto.InteractionDecisionResponse;
+import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest;
+import com.careerform.formanalysis.api.dto.PreparationAnalysisResponse;
 import com.careerform.quality.domain.QualityCaptureBudget;
 import com.careerform.quality.domain.QualityCapturedSnapshot;
 import com.careerform.quality.domain.QualityObservationCapture;

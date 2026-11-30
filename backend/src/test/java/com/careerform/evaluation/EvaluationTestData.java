@@ -11,7 +11,7 @@ import java.util.HexFormat;
 import java.util.Map;
 import java.util.Optional;
 import com.careerform.evaluation.service.DatasetLoader;
-import com.careerform.formanalysis.domain.PromptSource;
+import com.careerform.formanalysis.application.port.PromptSource;
 import com.careerform.evaluation.domain.CallKind;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;

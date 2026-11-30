@@ -7,14 +7,14 @@ import java.util.Optional;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import com.careerform.formanalysis.repository.CompanyFormPolicyProvider;
-import com.careerform.formanalysis.client.InteractionDecisionProvider;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest;
-import com.careerform.formanalysis.dto.InteractionDecisionResponse;
+import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
+import com.careerform.formanalysis.api.dto.InteractionDecisionRequest;
+import com.careerform.formanalysis.api.dto.InteractionDecisionResponse;
 import com.careerform.formanalysis.config.AnalysisProviderSelection;
-import com.careerform.formanalysis.service.InteractionDecisionService;
-import com.careerform.formanalysis.service.InteractionObservationProjector;
-import com.careerform.formanalysis.service.TestRouters;
+import com.careerform.formanalysis.application.service.InteractionDecisionService;
+import com.careerform.formanalysis.application.mapper.InteractionObservationProjector;
+import com.careerform.formanalysis.application.routing.TestRouters;
 
 import tools.jackson.databind.ObjectMapper;
 

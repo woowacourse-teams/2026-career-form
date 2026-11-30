@@ -18,7 +18,7 @@ import com.careerform.evaluation.domain.RunVersions;
 import com.careerform.evaluation.dto.RunRequest;
 import com.careerform.evaluation.exception.RunRejected;
 import com.careerform.evaluation.repository.InMemoryRunStore;
-import com.careerform.formanalysis.domain.PromptSource;
+import com.careerform.formanalysis.application.port.PromptSource;
 
 @DisplayName("평가 실행 등록과 상태 관리")
 class RunServiceTest {

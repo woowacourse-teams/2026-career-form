@@ -12,23 +12,23 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import com.careerform.formanalysis.client.ChoiceFieldResolver;
+import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
 import com.careerform.formanalysis.domain.FieldInteractionPolicy;
-import com.careerform.formanalysis.dto.GenericFieldsResponse;
-import com.careerform.formanalysis.service.FormAnalysisRouter;
+import com.careerform.formanalysis.api.dto.GenericFieldsResponse;
+import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.service.GenericFieldsService;
-import com.careerform.formanalysis.service.TestRouters;
-import com.careerform.formanalysis.repository.CompanyFormPolicyProvider;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.Option;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.SemanticContext;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.WriteCommand;
-import com.careerform.formanalysis.dto.GenericFieldsRequest;
-import com.careerform.formanalysis.client.ChoiceFieldResolver.Mapping;
+import com.careerform.formanalysis.application.service.GenericFieldsService;
+import com.careerform.formanalysis.application.routing.TestRouters;
+import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.Option;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.SemanticContext;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.WriteCommand;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest;
+import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver.Mapping;
 
 /** 보훈·장애 여부를 고르면 나타나는 상세 선택칸을 라벨로 판정한다. */
 class GenericSensitiveDetailTest {

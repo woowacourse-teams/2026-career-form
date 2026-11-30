@@ -20,16 +20,16 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe;
-import com.careerform.formanalysis.client.ChoiceFieldResolver;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.SemanticContext;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.SemanticLabel;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.SemanticSource;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.dto.GenericFieldsResponse.NameBinding;
-import com.careerform.formanalysis.client.ChoiceFieldResolver.Mapping;
+import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.SemanticContext;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.SemanticLabel;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.SemanticSource;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.api.dto.GenericFieldsResponse.NameBinding;
+import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver.Mapping;
 
 @DisplayName("범용 영문 이름 선택 경계")
 class GenericEnglishNameBoundaryTest {

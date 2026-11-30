@@ -31,16 +31,16 @@ import tools.jackson.databind.json.JsonMapper;
 
 import com.careerform.formanalysis.domain.SectionCategories;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.Item;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.Section;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.client.ChoiceModel;
-import com.careerform.formanalysis.dto.GenericFieldsRequest;
-import com.careerform.formanalysis.client.jev.JevChoiceModel;
-import com.careerform.formanalysis.client.jev.JevClient;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.Item;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.Section;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.application.port.ChoiceModel;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest;
+import com.careerform.formanalysis.infrastructure.llm.jev.JevChoiceModel;
+import com.careerform.formanalysis.infrastructure.llm.jev.JevClient;
 
 /** 모의 JEV HTTP. 공급자 요청 본문을 캡처하고 호출한 스레드에서 응답을 만든다. */
 public final class GenericFieldsJevHttp extends HttpClient {

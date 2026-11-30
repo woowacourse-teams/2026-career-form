@@ -10,25 +10,25 @@ import com.careerform.formanalysis.application.port.FieldMappingResolver.Derived
 import com.careerform.formanalysis.application.port.FieldMappingResolver.Match;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.NoMatch;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.Result;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Autocomplete;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FormControl;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FormElement;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.InputMode;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.InputType;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Option;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.SemanticLabel;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.SemanticSource;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Visibility;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse;
-import com.careerform.formanalysis.dto.GenericFieldsRequest;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.WriteCommand;
-import com.careerform.formanalysis.dto.GenericFieldsResponse.AutofillPolicy;
-import com.careerform.formanalysis.dto.GenericFieldsResponse.Binding;
-import com.careerform.formanalysis.dto.GenericFieldsResponse.InteractionStatus;
-import com.careerform.formanalysis.dto.GenericFieldsResponse.NameBinding;
-import com.careerform.formanalysis.dto.GenericFieldsResponse.WritePlan;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Autocomplete;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.InputMode;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.InputType;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Option;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.SemanticLabel;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.SemanticSource;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Visibility;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.WriteCommand;
+import com.careerform.formanalysis.api.dto.GenericFieldsResponse.AutofillPolicy;
+import com.careerform.formanalysis.api.dto.GenericFieldsResponse.Binding;
+import com.careerform.formanalysis.api.dto.GenericFieldsResponse.InteractionStatus;
+import com.careerform.formanalysis.api.dto.GenericFieldsResponse.NameBinding;
+import com.careerform.formanalysis.api.dto.GenericFieldsResponse.WritePlan;
 
 /**
  * 범용 칸을 공유 범용 경로와 같은 규칙으로 판정한다. 범용 요청을 공유 칸 후보로 상수 이름 기준 변환해

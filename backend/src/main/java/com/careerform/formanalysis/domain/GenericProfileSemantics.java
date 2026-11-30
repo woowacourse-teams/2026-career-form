@@ -10,13 +10,14 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-import com.careerform.formanalysis.dto.GenericFieldsRequest;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.InputType;
-import com.careerform.formanalysis.dto.GenericFieldsRequest.SemanticSource;
-import com.careerform.formanalysis.dto.GenericFieldsResponse.DatePart;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.InputType;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.SemanticSource;
+import com.careerform.formanalysis.api.dto.GenericFieldsResponse.DatePart;
+import com.careerform.formanalysis.domain.masking.RawLabelMask;
 
 /**
  * 범용 경력·자격·어학 섹션 안에서만 쓰는 의미 근거.

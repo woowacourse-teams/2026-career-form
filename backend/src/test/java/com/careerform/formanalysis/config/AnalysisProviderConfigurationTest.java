@@ -10,9 +10,9 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.context.support.StaticApplicationContext;
 import org.springframework.mock.env.MockEnvironment;
 
-import com.careerform.formanalysis.client.ActionResolver;
+import com.careerform.formanalysis.application.port.ActionResolver;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
-import com.careerform.formanalysis.client.InteractionDecisionProvider;
+import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
 
 class AnalysisProviderConfigurationTest {
 
