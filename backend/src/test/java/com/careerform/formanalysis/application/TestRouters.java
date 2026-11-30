@@ -56,7 +56,8 @@ public final class TestRouters {
         HplacePolicyProvider hplacePolicyProvider,
         Optional<AnalysisRouteObserver> observer
     ) {
-        return new FormAnalysisRouter(policyProvider, greetingDomainEvidence, greetingPolicyProvider,
-            hplacePolicyProvider, observer);
+        CompanyPolicyLocator locator = new CompanyPolicyLocator(
+            policyProvider, greetingDomainEvidence, greetingPolicyProvider, hplacePolicyProvider);
+        return new FormAnalysisRouter(locator, observer);
     }
 }
