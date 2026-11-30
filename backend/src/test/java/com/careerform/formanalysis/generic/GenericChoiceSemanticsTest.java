@@ -18,6 +18,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import com.careerform.formanalysis.application.FieldInteractionPolicy;
 import com.careerform.formanalysis.application.FormAnalysisRouter;
+import com.careerform.formanalysis.application.TestRouters;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.dto.GenericFieldsRequest.FieldCandidate;
 import com.careerform.formanalysis.dto.GenericFieldsRequest.FormControl;
@@ -39,7 +40,7 @@ class GenericChoiceSemanticsTest {
         var resolver = new ChoiceFieldResolver(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES,
             3, 5, 10, 8000);
         var service = new GenericFieldsService(Optional.of(resolver),
-            new FormAnalysisRouter((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
+            TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
             new FieldInteractionPolicy(), FIELDS);
         var response = service.analyze(new GenericFieldsRequest(2, "synthetic-choice",
             new GenericFieldsRequest.Site("example.test", "/apply"),

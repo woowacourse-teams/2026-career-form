@@ -17,6 +17,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import com.careerform.formanalysis.application.FormAnalysisRouter;
+import com.careerform.formanalysis.application.TestRouters;
 import com.careerform.formanalysis.application.port.GreetingDomainEvidence.Decision;
 import com.careerform.formanalysis.application.FieldsAnalysisService;
 import com.careerform.formanalysis.application.FieldInteractionPolicy;
@@ -124,7 +125,7 @@ class GreetingPreparationApiTest {
     }
 
     private static MockMvc mvc(boolean policyAvailable) {
-        FormAnalysisRouter router = new FormAnalysisRouter(
+        FormAnalysisRouter router = TestRouters.router(
             (host, path) -> new CompanyFormPolicyProvider.NotRegistered(),
             (host, path) -> Decision.POSITIVE,
             () -> policyAvailable

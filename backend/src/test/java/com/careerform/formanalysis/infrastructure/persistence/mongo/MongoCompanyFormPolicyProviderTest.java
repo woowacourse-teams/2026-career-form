@@ -65,7 +65,7 @@ class MongoCompanyFormPolicyProviderTest {
     @Test
     @DisplayName("등록 host의 다른 경로는 공유 Hplace·Greeting 조회 없이 범용 경로를 유지한다")
     void keepsRegisteredOtherPathsGenericWithoutSharedPolicies() {
-        var router = new com.careerform.formanalysis.application.FormAnalysisRouter(provider,
+        var router = com.careerform.formanalysis.application.TestRouters.router(provider,
             (host, path) -> { throw new AssertionError("shared Greeting lookup"); },
             () -> { throw new AssertionError("Greeting policy lookup"); },
             () -> { throw new AssertionError("Hplace policy lookup"); });
@@ -89,7 +89,7 @@ class MongoCompanyFormPolicyProviderTest {
 
     @Test
     void neverRoutesRegisteredSupplierHostsToGenericOnPathMismatch() {
-        var router = new com.careerform.formanalysis.application.FormAnalysisRouter(provider,
+        var router = com.careerform.formanalysis.application.TestRouters.router(provider,
             (host, path) -> { throw new AssertionError("shared Greeting lookup"); },
             () -> { throw new AssertionError("Greeting policy lookup"); },
             () -> { throw new AssertionError("Hplace policy lookup"); });

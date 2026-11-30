@@ -263,7 +263,7 @@ class PreparationAnalysisServiceTest {
     private static PreparationAnalysisService service(Optional<ActionResolver> resolver) {
         return new PreparationAnalysisService(
             resolver,
-            new FormAnalysisRouter((host, path) ->
+            TestRouters.router((host, path) ->
                 new com.careerform.formanalysis.application.port
                     .CompanyFormPolicyProvider.NotRegistered())
         );

@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 
 import com.careerform.formanalysis.application.FormAnalysisRouter;
+import com.careerform.formanalysis.application.TestRouters;
 import com.careerform.formanalysis.application.policy.CompanyFormPolicyFixture;
 import com.careerform.formanalysis.application.port.AnalysisRouteObserver;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
@@ -66,7 +67,7 @@ class QualityRoutingTest {
     @Test
     @DisplayName("품질 관측 실패가 기존 route 선택을 변경하지 않는다")
     void ignoresObserverFailureAndRestoresNestedScope() throws Exception {
-        var router = new FormAnalysisRouter((host, path) -> new CompanyFormPolicyProvider.NotRegistered(),
+        var router = TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered(),
             (host, path) -> GreetingDomainEvidence.Decision.NO_POSITIVE_EVIDENCE,
             CompanyFormPolicyProvider.Unavailable::new,
             Optional.of((AnalysisRouteObserver) decision -> { throw new IllegalStateException("synthetic-only"); }));
@@ -86,7 +87,7 @@ class QualityRoutingTest {
 
     @Test
     void preservesGreetingEvidenceWhenInteractionPolicyIsUnavailable() {
-        var router = new FormAnalysisRouter((host, path) -> new CompanyFormPolicyProvider.NotRegistered(),
+        var router = TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered(),
             (host, path) -> GreetingDomainEvidence.Decision.POSITIVE, CompanyFormPolicyProvider.Unavailable::new,
             Optional.of((AnalysisRouteObserver) QualityScope::record));
         try (var scope = QualityScope.open()) {
@@ -97,7 +98,7 @@ class QualityRoutingTest {
     }
 
     private FormAnalysisRouter router(CompanyFormPolicyProvider policies, GreetingDomainEvidence.Decision evidence) {
-        return new FormAnalysisRouter(policies, (host, path) -> evidence,
+        return TestRouters.router(policies, (host, path) -> evidence,
             () -> new CompanyFormPolicyProvider.Available(CompanyFormPolicyFixture.greeting()),
             Optional.of((AnalysisRouteObserver) QualityScope::record));
     }

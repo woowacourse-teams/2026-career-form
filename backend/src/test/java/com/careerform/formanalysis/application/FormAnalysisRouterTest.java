@@ -9,21 +9,21 @@ import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
 class FormAnalysisRouterTest {
     @Test
     void registrationWithoutItsSharedPolicyCannotUseGenericAnalysis() {
-        var router = new FormAnalysisRouter((host, path) -> new CompanyFormPolicyProvider.NotRegistered());
+        var router = TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered());
         assertThat(router.routeGeneric("ahnlab.recruiter.co.kr", "/app/applicant/registResume"))
             .isEqualTo(FormAnalysisRouter.GenericRouteKind.POLICY_UNAVAILABLE);
     }
     @ParameterizedTest
     @ValueSource(strings = {"/app/applicant/login", "/app/applicant/writeResume", "/app/applicant/registResume/"})
     void otherApplicantPagesStayClosed(String path) {
-        var router = new FormAnalysisRouter((host, route) -> new CompanyFormPolicyProvider.NotRegistered());
+        var router = TestRouters.router((host, route) -> new CompanyFormPolicyProvider.NotRegistered());
         assertThat(router.routeGeneric("ahnlab.recruiter.co.kr", path))
             .isEqualTo(FormAnalysisRouter.GenericRouteKind.POLICY_UNAVAILABLE);
     }
 
     @Test
     void resumeFormStaysClosedWithoutTheV1Policy() {
-        var router = new FormAnalysisRouter((host, route) -> new CompanyFormPolicyProvider.NotRegistered());
+        var router = TestRouters.router((host, route) -> new CompanyFormPolicyProvider.NotRegistered());
         assertThat(router.routeGeneric("ahnlab.recruiter.co.kr", "/v1/applicant/resume-form/*"))
             .isEqualTo(FormAnalysisRouter.GenericRouteKind.POLICY_UNAVAILABLE);
         assertThat(router.route(resumeForm("hplace-v1-basic")).kind()).isEqualTo(FormAnalysisRouter.RouteKind.POLICY_UNAVAILABLE);
@@ -31,7 +31,7 @@ class FormAnalysisRouterTest {
 
     @Test
     void resumeFormWithTheV1PolicyRoutesOnlyTheV1SectionToTheAdapter() {
-        var router = new FormAnalysisRouter((host, route) -> new CompanyFormPolicyProvider.NotRegistered(),
+        var router = TestRouters.router((host, route) -> new CompanyFormPolicyProvider.NotRegistered(),
             (host, route) -> com.careerform.formanalysis.application.port.GreetingDomainEvidence.Decision.NO_POSITIVE_EVIDENCE,
             CompanyFormPolicyProvider.Unavailable::new,
             new com.careerform.formanalysis.infrastructure.persistence.mongo.MongoHplacePolicyProvider(
@@ -58,14 +58,14 @@ class FormAnalysisRouterTest {
     @ParameterizedTest
     @ValueSource(strings = {"recruiter.co.kr", "evil.ahnlab.recruiter.co.kr", "ahnlab.recruiter.co.kr.evil.test", "ahnlab.recruiter.co.kr:443", "-bad.recruiter.im"})
     void doesNotClassifySpoofedHosts(String host) {
-        var router = new FormAnalysisRouter((candidate, path) -> new CompanyFormPolicyProvider.NotRegistered());
+        var router = TestRouters.router((candidate, path) -> new CompanyFormPolicyProvider.NotRegistered());
         assertThat(router.routeGeneric(host, "/app/applicant/registResume"))
             .isEqualTo(FormAnalysisRouter.GenericRouteKind.GENERIC);
     }
 
     @Test
     void publicHomeRetainsItsExistingRoute() {
-        var router = new FormAnalysisRouter((host, path) -> new CompanyFormPolicyProvider.NotRegistered());
+        var router = TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered());
         assertThat(router.routeGeneric("ahnlab.recruiter.co.kr", "/career/jobs/*"))
             .isEqualTo(FormAnalysisRouter.GenericRouteKind.GENERIC);
     }

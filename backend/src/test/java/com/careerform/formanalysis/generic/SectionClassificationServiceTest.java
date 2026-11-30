@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.careerform.formanalysis.application.FormAnalysisRouter;
+import com.careerform.formanalysis.application.TestRouters;
 import com.careerform.formanalysis.application.policy.CompanyFormPolicyFixture;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.exception.ResolverException;
@@ -84,7 +85,7 @@ class SectionClassificationServiceTest {
     @DisplayName("분류기가 없거나 범주 밖 결과를 내면 ABSTAIN으로 응답한다")
     void missingClassifierOrUnknownCategoryAbstains() {
         var withoutClassifier = new SectionClassificationService(Optional.empty(),
-            new FormAnalysisRouter(notRegistered()), new SectionCategories(new com.careerform.formanalysis.application.SupportedProfileFields()))
+            TestRouters.router(notRegistered()), new SectionCategories(new com.careerform.formanalysis.application.SupportedProfileFields()))
             .classify(request());
         assertThat(withoutClassifier.sections()).extracting(SectionClassificationResponse.Section::category)
             .containsExactly("ABSTAIN", "ABSTAIN");
@@ -144,7 +145,7 @@ class SectionClassificationServiceTest {
     }
 
     private static SectionClassificationService service(CompanyFormPolicyProvider policies, SectionClassifier classifier) {
-        return new SectionClassificationService(Optional.of(classifier), new FormAnalysisRouter(policies),
+        return new SectionClassificationService(Optional.of(classifier), TestRouters.router(policies),
             new SectionCategories(new com.careerform.formanalysis.application.SupportedProfileFields()));
     }
 

@@ -23,6 +23,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.careerform.formanalysis.application.FieldInteractionPolicy;
 import com.careerform.formanalysis.application.FormAnalysisRouter;
 import com.careerform.formanalysis.application.SupportedProfileFields;
+import com.careerform.formanalysis.application.TestRouters;
 import com.careerform.formanalysis.application.policy.CompanyFormPolicyFixture;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.dto.GenericFieldsRequest.WriteCommand;
@@ -80,7 +81,7 @@ class GenericFieldsServiceTest {
     @Test
     @DisplayName("JEV resolver가 없으면 모든 칸을 null 매핑, LLM_UNAVAILABLE, BLOCKED로 응답한다")
     void missingResolverIsUnavailable() {
-        var response = new GenericFieldsService(Optional.empty(), new FormAnalysisRouter(notRegistered()),
+        var response = new GenericFieldsService(Optional.empty(), TestRouters.router(notRegistered()),
             new FieldInteractionPolicy(), new SupportedProfileFields())
             .analyze(sample());
 
@@ -152,7 +153,7 @@ class GenericFieldsServiceTest {
     private GenericFieldsService service(CompanyFormPolicyProvider policies) {
         var resolver = new ChoiceFieldResolver(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 3, 5, 10,
             8000);
-        return new GenericFieldsService(Optional.of(resolver), new FormAnalysisRouter(policies),
+        return new GenericFieldsService(Optional.of(resolver), TestRouters.router(policies),
             new FieldInteractionPolicy(), new SupportedProfileFields());
     }
 

@@ -8,6 +8,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 import com.careerform.formanalysis.application.*;
+import com.careerform.formanalysis.application.TestRouters;
 import com.careerform.formanalysis.application.policy.CompanyFormPolicyFixture;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Available;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.NotRegistered;
@@ -57,7 +58,7 @@ class GreetingDnsRoutingIntegrationTest {
     }
 
     private static FormAnalysisRouter router(GreetingDnsEvidence evidence) {
-        return new FormAnalysisRouter((host, path) -> new NotRegistered(), evidence,
+        return TestRouters.router((host, path) -> new NotRegistered(), evidence,
             () -> new Available(CompanyFormPolicyFixture.greeting()));
     }
 

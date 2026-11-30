@@ -45,7 +45,7 @@ class GreetingAnalysisIntegrationTest {
     @DisplayName("기존 요청으로 준비와 필드 매핑을 각각 검증한다")
     void mapsKnownSitesUsingIndependentRequests(String host)
         throws Exception {
-        FormAnalysisRouter router = new FormAnalysisRouter(
+        FormAnalysisRouter router = TestRouters.router(
             (candidateHost, path) -> new NotRegistered(),
             (candidateHost, path) -> Decision.POSITIVE,
             () -> new Available(CompanyFormPolicyFixture.greeting())

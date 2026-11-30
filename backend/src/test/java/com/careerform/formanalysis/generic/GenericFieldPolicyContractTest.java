@@ -18,6 +18,7 @@ import com.careerform.formanalysis.application.FieldInteractionPolicy;
 import com.careerform.formanalysis.application.FieldsAnalysisService;
 import com.careerform.formanalysis.application.FormAnalysisRouter;
 import com.careerform.formanalysis.application.SupportedProfileFields;
+import com.careerform.formanalysis.application.TestRouters;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
@@ -171,7 +172,7 @@ class GenericFieldPolicyContractTest {
                     : new Match("cand-1", testCase.key())));
             }
         };
-        var service = new FieldsAnalysisService(Optional.of(resolver), new FormAnalysisRouter(notRegistered()),
+        var service = new FieldsAnalysisService(Optional.of(resolver), TestRouters.router(notRegistered()),
             new FieldInteractionPolicy(), new SupportedProfileFields());
 
         var response = service.analyze(request);
@@ -205,7 +206,7 @@ class GenericFieldPolicyContractTest {
         http.respond(call -> answerAll(call, testCase.key(), 0.9));
         var resolver = new ChoiceFieldResolver(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 3, 5, 10,
             8000);
-        var service = new GenericFieldsService(Optional.of(resolver), new FormAnalysisRouter(notRegistered()),
+        var service = new GenericFieldsService(Optional.of(resolver), TestRouters.router(notRegistered()),
             new FieldInteractionPolicy(), new SupportedProfileFields());
 
         var field = service.analyze(request).fields().getFirst();

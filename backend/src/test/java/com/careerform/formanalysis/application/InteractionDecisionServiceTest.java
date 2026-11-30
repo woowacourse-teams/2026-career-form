@@ -131,7 +131,7 @@ class InteractionDecisionServiceTest {
             Optional.<InteractionDecisionProvider>of(batch -> {
                 throw new AssertionError("Disabled analysis must not call a provider");
             }),
-            new FormAnalysisRouter((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
+            TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
             new InteractionObservationProjector(),
             new AnalysisProviderSelection(false, "openai")
         ).decide(request("education.university.majorName"));
@@ -211,7 +211,7 @@ class InteractionDecisionServiceTest {
             Optional.<InteractionDecisionProvider>of(batch -> {
                 throw new AssertionError("Static policy site must not call a provider");
             }),
-            new FormAnalysisRouter((host, path) -> new CompanyFormPolicyProvider.Available(CompanyFormPolicyFixture.sk())),
+            TestRouters.router((host, path) -> new CompanyFormPolicyProvider.Available(CompanyFormPolicyFixture.sk())),
             new InteractionObservationProjector(),
             AnalysisProviderSelection.alwaysEnabled()
         ).decide(structureRequest(new Decision("add-row", Role.REPEAT_ADD, "education.university.schoolName",
@@ -235,7 +235,7 @@ class InteractionDecisionServiceTest {
 
     private static InteractionDecisionService service(InteractionDecisionProvider provider) {
         return new InteractionDecisionService(Optional.of(provider),
-            new FormAnalysisRouter((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
+            TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
             new InteractionObservationProjector(),
             AnalysisProviderSelection.alwaysEnabled());
     }

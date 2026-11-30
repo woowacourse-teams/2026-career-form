@@ -15,6 +15,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import com.careerform.formanalysis.application.FieldInteractionPolicy;
 import com.careerform.formanalysis.application.FormAnalysisRouter;
+import com.careerform.formanalysis.application.TestRouters;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.dto.GenericFieldsRequest.FieldCandidate;
 import com.careerform.formanalysis.dto.GenericFieldsRequest.FormControl;
@@ -92,7 +93,7 @@ class GenericCertificateDateContractTest {
         var resolver = new ChoiceFieldResolver(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES,
             3, 5, 10, 8000);
         var service = new GenericFieldsService(Optional.of(resolver),
-            new FormAnalysisRouter((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
+            TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
             new FieldInteractionPolicy(), FIELDS);
         var items = IntStream.range(0, 3).mapToObj(index -> new Item("row-" + index,
             List.of(new FieldCandidate("date-" + index,

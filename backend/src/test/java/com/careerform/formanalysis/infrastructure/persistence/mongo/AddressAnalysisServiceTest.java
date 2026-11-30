@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import com.careerform.formanalysis.application.FormAnalysisRouter;
 import com.careerform.formanalysis.application.PreparationAnalysisService;
+import com.careerform.formanalysis.application.TestRouters;
 import com.careerform.formanalysis.application.policy.CompanyFormPolicy;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
@@ -43,7 +44,7 @@ class AddressAnalysisServiceTest {
     void includesSearchOnlyWhenClientOptsIn() throws Exception {
         var p = policy();
         var service = new PreparationAnalysisService(Optional.empty(),
-            new FormAnalysisRouter((host, path) ->
+            TestRouters.router((host, path) ->
                 host.equals("www.skcareers.com")
                     ? new CompanyFormPolicyProvider.Available(p)
                     : new CompanyFormPolicyProvider.NotRegistered()));
@@ -57,7 +58,7 @@ class AddressAnalysisServiceTest {
     void deniesForeignHostDisabledAndInexactIdentity() throws Exception {
         var p = policy();
         var service = new PreparationAnalysisService(Optional.empty(),
-            new FormAnalysisRouter((host, path) ->
+            TestRouters.router((host, path) ->
                 host.equals("www.skcareers.com")
                     ? new CompanyFormPolicyProvider.Available(p)
                     : new CompanyFormPolicyProvider.NotRegistered()));
@@ -73,7 +74,7 @@ class AddressAnalysisServiceTest {
     void includesHyundaiSearchWhenRegisteredPolicyAndClientCapabilityMatch() throws Exception {
         var p = policy("hyundai");
         var service = new PreparationAnalysisService(Optional.empty(),
-            new FormAnalysisRouter((host, path) -> new CompanyFormPolicyProvider.Available(p)));
+            TestRouters.router((host, path) -> new CompanyFormPolicyProvider.Available(p)));
         var address = new PreparationAnalysisRequest.ActionCandidate(
             "hyundai-address-action",
             PreparationAnalysisRequest.FormElement.INPUT,

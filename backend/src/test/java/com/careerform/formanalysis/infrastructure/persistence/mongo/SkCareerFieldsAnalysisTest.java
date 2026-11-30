@@ -17,6 +17,7 @@ import com.careerform.formanalysis.application.FieldInteractionPolicy;
 import com.careerform.formanalysis.application.FieldsAnalysisService;
 import com.careerform.formanalysis.application.FormAnalysisRouter;
 import com.careerform.formanalysis.application.SupportedProfileFields;
+import com.careerform.formanalysis.application.TestRouters;
 import com.careerform.formanalysis.application.policy.CompanyFormPolicy;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedBinding;
@@ -173,7 +174,7 @@ class SkCareerFieldsAnalysisTest {
         SupportedProfileFields supportedProfileFields = new SupportedProfileFields();
         return new FieldsAnalysisService(
             Optional.empty(),
-            new FormAnalysisRouter((host, path) ->
+            TestRouters.router((host, path) ->
                 new CompanyFormPolicyProvider.Available(policy)),
             new FieldInteractionPolicy(),
             supportedProfileFields

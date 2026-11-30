@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import com.careerform.formanalysis.application.FormAnalysisRouter;
+import com.careerform.formanalysis.application.TestRouters;
 import com.careerform.formanalysis.application.port.GreetingDomainEvidence.Decision;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.*;
 import com.careerform.formanalysis.application.port.ActionResolver.*;
@@ -21,7 +22,7 @@ class GreetingActionResolverTest {
                 button("hidden", "greeting:add:universities", Visibility.HIDDEN, null),
                 button("disabled", "greeting:add:graduateSchools", Visibility.VISIBLE, true)
             ), null)));
-        var router = new FormAnalysisRouter((host, path) -> new NotRegistered(),
+        var router = TestRouters.router((host, path) -> new NotRegistered(),
             (host, path) -> Decision.POSITIVE,
             () -> new Available(CompanyFormPolicyFixture.greeting()));
         assertThat(router.route(request).resolver().resolve(request).results()).containsExactly(

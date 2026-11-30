@@ -19,6 +19,7 @@ import com.careerform.formanalysis.application.FieldsAnalysisService;
 import com.careerform.formanalysis.application.FormAnalysisRouter;
 import com.careerform.formanalysis.application.PreparationAnalysisService;
 import com.careerform.formanalysis.application.SupportedProfileFields;
+import com.careerform.formanalysis.application.TestRouters;
 import com.careerform.formanalysis.application.policy.CompanyFormPolicy;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Available;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.LookupResult;
@@ -56,7 +57,7 @@ class HplacePolicyTest {
         verify(policies, org.mockito.Mockito.times(2)).insert(document.capture());
         when(policies.findByCompanyKeyAndVersion("hplace", 3)).thenReturn(Optional.of(document.getAllValues().getFirst()));
         var provider = new MongoHplacePolicyProvider(policies, new SupportedProfileFields(), 3);
-        var router = new FormAnalysisRouter((host, path) -> new NotRegistered(),
+        var router = TestRouters.router((host, path) -> new NotRegistered(),
             (host, path) -> Decision.NO_POSITIVE_EVIDENCE, Unavailable::new, provider);
         var prep = new PreparationAnalysisService(Optional.empty(), router).analyze(
             new PreparationAnalysisRequest(2, "prep", new PreparationAnalysisRequest.Site(
@@ -115,7 +116,7 @@ class HplacePolicyTest {
 
     @Test
     void registeredCompanyStillHasPriority() {
-        var router = new FormAnalysisRouter((host, path) -> new Available(policy()),
+        var router = TestRouters.router((host, path) -> new Available(policy()),
             (host, path) -> { throw new AssertionError("must not use greeting fallback"); },
             () -> { throw new AssertionError("must not use greeting policy"); },
             () -> { throw new AssertionError("must not use hplace fallback"); });
@@ -280,7 +281,7 @@ class HplacePolicyTest {
     }
 
     private static FormAnalysisRouter router(LookupResult lookup) {
-        return new FormAnalysisRouter((host, path) -> new NotRegistered(),
+        return TestRouters.router((host, path) -> new NotRegistered(),
             (host, path) -> Decision.NO_POSITIVE_EVIDENCE, Unavailable::new, () -> lookup);
     }
 

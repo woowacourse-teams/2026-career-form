@@ -5,8 +5,9 @@ import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
+
+import lombok.RequiredArgsConstructor;
 
 import com.careerform.formanalysis.application.policy.CompanyFormPolicy;
 import com.careerform.formanalysis.application.policy.GreetingActionResolver;
@@ -35,183 +36,166 @@ import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
 
 @Component
+@RequiredArgsConstructor
 public final class FormAnalysisRouter {
 
     private static final Logger log = LoggerFactory.getLogger(FormAnalysisRouter.class);
-    private final HplacePolicyProvider hplacePolicyProvider;
-    private final HplaceFormFingerprint hplaceFingerprint = new HplaceFormFingerprint();
+
     private final CompanyFormPolicyProvider policyProvider;
-    private final GreetingPolicyProvider greetingPolicyProvider;
     private final GreetingDomainEvidence greetingDomainEvidence;
+    private final GreetingPolicyProvider greetingPolicyProvider;
+    private final HplacePolicyProvider hplacePolicyProvider;
     private final Optional<AnalysisRouteObserver> observer;
+    private final HplaceFormFingerprint hplaceFingerprint = new HplaceFormFingerprint();
     private final StoredPolicyFingerprint fingerprint = new StoredPolicyFingerprint();
     private final GreetingFormFingerprint greetingFingerprint = new GreetingFormFingerprint();
 
-    public FormAnalysisRouter(CompanyFormPolicyProvider policyProvider) {
-        this(policyProvider, (host, path) -> GreetingDomainEvidence.Decision.NO_POSITIVE_EVIDENCE,
-            Unavailable::new);
-    }
-
-    public FormAnalysisRouter(
-        CompanyFormPolicyProvider policyProvider,
-        GreetingDomainEvidence greetingDomainEvidence,
-        GreetingPolicyProvider greetingPolicyProvider
-    ) {
-        this(policyProvider, greetingDomainEvidence, greetingPolicyProvider,
-            Unavailable::new, Optional.empty());
-    }
-
-    public FormAnalysisRouter(
-        CompanyFormPolicyProvider policyProvider,
-        GreetingDomainEvidence greetingDomainEvidence,
-        GreetingPolicyProvider greetingPolicyProvider,
-        HplacePolicyProvider hplacePolicyProvider
-    ) {
-        this(policyProvider, greetingDomainEvidence, greetingPolicyProvider, hplacePolicyProvider, Optional.empty());
-    }
-
-    public FormAnalysisRouter(
-        CompanyFormPolicyProvider policyProvider,
-        GreetingDomainEvidence greetingDomainEvidence,
-        GreetingPolicyProvider greetingPolicyProvider,
-        Optional<AnalysisRouteObserver> observer
-    ) {
-        this(policyProvider, greetingDomainEvidence, greetingPolicyProvider,
-            Unavailable::new, observer);
-    }
-
-    @Autowired
-    public FormAnalysisRouter(
-        CompanyFormPolicyProvider policyProvider,
-        GreetingDomainEvidence greetingDomainEvidence,
-        GreetingPolicyProvider greetingPolicyProvider,
-        HplacePolicyProvider hplacePolicyProvider,
-        Optional<AnalysisRouteObserver> observer
-    ) {
-        this.hplacePolicyProvider = hplacePolicyProvider;
-        this.policyProvider = policyProvider;
-        this.greetingDomainEvidence = greetingDomainEvidence;
-        this.greetingPolicyProvider = greetingPolicyProvider;
-        this.observer = observer;
-    }
-
-    private static RouteKind registeredMismatchKind(RegisteredPathMismatch mismatch, String host) {
-        String normalized=host==null?"":host.toLowerCase(Locale.ROOT).replaceFirst("\\.$", "");
-        return !normalized.isBlank() && normalized.equals(mismatch.registeredHost())
-            && !HplaceApplicantSite.supplierHost(host)
-            ? RouteKind.GENERIC : RouteKind.POLICY_UNAVAILABLE;
-    }
-
     public ActionRoute route(PreparationAnalysisRequest request) {
-        LookupResult lookup = policyProvider.find(
-            request.site().host(),
-            request.site().pathPattern()
-        );
-        if (lookup instanceof RegisteredPathMismatch mismatch) {
-            return observed(new ActionRoute(registeredMismatchKind(mismatch,request.site().host()), null), null);
+        Located located = locate(request.site().host(), request.site().pathPattern());
+        CompanyFormPolicy policy = located.policy();
+        if (policy == null) {
+            return observed(new ActionRoute(located.kind(), null, located.greetingCandidate()), null);
         }
-        boolean greetingCandidate = false;
-        if (lookup instanceof NotRegistered) {
-            lookup = sharedLookup(request.site().host(), request.site().pathPattern());
-            if (lookup instanceof NotRegistered) {
-                return observed(new ActionRoute(RouteKind.GENERIC, null), null);
-            }
-            greetingCandidate = !isHplaceApplicant(request.site().host(), request.site().pathPattern());
+        if (!matches(policy, request)) {
+            return observed(
+                new ActionRoute(RouteKind.STRUCTURE_MISMATCH, null, located.greetingCandidate()), policy);
         }
-        if (!(lookup instanceof Available available)) {
-            return observed(new ActionRoute(RouteKind.POLICY_UNAVAILABLE, null, greetingCandidate), null);
-        }
-        CompanyFormPolicy policy = available.policy();
-        if (!("hplace".equals(policy.companyKey())
-            ? hplaceFingerprint.matches(policy, request) : fingerprint.matches(policy, request))) {
-            return observed(new ActionRoute(RouteKind.STRUCTURE_MISMATCH, null, greetingCandidate), policy);
-        }
-        return observed(new ActionRoute(
-            RouteKind.ADAPTER,
-            "greeting".equals(policy.companyKey()) ? new GreetingActionResolver()
-                : new StoredPolicyActionResolver(policy),
-            "greeting".equals(policy.companyKey())
-        ), policy);
+        return observed(new ActionRoute(RouteKind.ADAPTER, actionResolver(policy), isGreeting(policy)), policy);
     }
 
     public FieldRoute route(FieldsAnalysisRequest request) {
-        LookupResult lookup = policyProvider.find(
-            request.site().host(),
-            request.site().pathPattern()
-        );
-        if (lookup instanceof RegisteredPathMismatch mismatch) {
-            return observed(new FieldRoute(registeredMismatchKind(mismatch,request.site().host()), null), null, false);
+        Located located = locate(request.site().host(), request.site().pathPattern());
+        CompanyFormPolicy policy = located.policy();
+        if (policy == null) {
+            return observed(new FieldRoute(located.kind(), null), null, located.greetingCandidate());
         }
-        boolean greetingCandidate = false;
-        if (lookup instanceof NotRegistered) {
-            lookup = sharedLookup(request.site().host(), request.site().pathPattern());
-            if (lookup instanceof NotRegistered) {
-                return observed(new FieldRoute(RouteKind.GENERIC, null), null, false);
-            }
-            greetingCandidate = !isHplaceApplicant(request.site().host(), request.site().pathPattern());
-        }
-        if (!(lookup instanceof Available available)) {
-            return observed(new FieldRoute(RouteKind.POLICY_UNAVAILABLE, null), null, greetingCandidate);
-        }
-        CompanyFormPolicy policy = available.policy();
-        boolean greeting = "greeting".equals(policy.companyKey());
-        boolean hplace = "hplace".equals(policy.companyKey());
-        if (!(hplace ? hplaceFingerprint.matches(policy, request) : greeting
-            ? greetingFingerprint.matches(request)
-            : fingerprint.matches(policy, request))) {
+        boolean greeting = isGreeting(policy);
+        if (!matches(policy, request)) {
             return observed(new FieldRoute(RouteKind.STRUCTURE_MISMATCH, null), policy, greeting);
         }
-        return observed(new FieldRoute(
-            RouteKind.ADAPTER,
-            greeting ? new GreetingFieldMappingResolver(policy)
-                : new StoredPolicyFieldMappingResolver(policy, hplace), greeting,
-            hplace && HplaceApplicantSite.DETAIL_PATH.equals(request.site().pathPattern())
-                ? policy.executionPolicy() : null
-        ), policy, greeting);
+        FieldRoute route = new FieldRoute(
+            RouteKind.ADAPTER, fieldResolver(policy), greeting, executionPolicy(policy, request));
+        return observed(route, policy, greeting);
     }
 
     public GenericRouteKind routeGeneric(String host, String pathPattern) {
-        LookupResult lookup = policyProvider.find(
-            host,
-            pathPattern
-        );
-        if (lookup instanceof RegisteredPathMismatch mismatch) {
-            var kind=registeredMismatchKind(mismatch,host);
-            observe(Operation.INTERACTION, kind, false, null);
-            return kind==RouteKind.GENERIC?GenericRouteKind.GENERIC:GenericRouteKind.POLICY_UNAVAILABLE;
-        }
-        var greetingCandidate = false;
-        if (lookup instanceof NotRegistered) {
-            lookup = sharedLookup(host, pathPattern);
-            greetingCandidate = !(lookup instanceof NotRegistered) && !isHplaceApplicant(host, pathPattern);
-        }
-        if (lookup instanceof NotRegistered) {
-            observe(Operation.INTERACTION, RouteKind.GENERIC, false, null);
-            return GenericRouteKind.GENERIC;
-        }
-        if (lookup instanceof Available available) {
-            observe(Operation.INTERACTION, RouteKind.ADAPTER,
-                "greeting".equals(available.policy().companyKey()), available.policy());
+        Located located = locate(host, pathPattern);
+        CompanyFormPolicy policy = located.policy();
+        if (policy != null) {
+            observe(Operation.INTERACTION, located.kind(), isGreeting(policy), policy);
             return GenericRouteKind.STATIC_POLICY_PRESENT;
         }
-        observe(Operation.INTERACTION, RouteKind.POLICY_UNAVAILABLE, greetingCandidate, null);
+        observe(Operation.INTERACTION, located.kind(), located.greetingCandidate(), null);
+        if (located.kind() == RouteKind.GENERIC) {
+            return GenericRouteKind.GENERIC;
+        }
         return GenericRouteKind.POLICY_UNAVAILABLE;
+    }
+
+    /** 세 경로가 함께 쓰는 정책 조회. 회사 정책이 없으면 공용 플랫폼 정책을 찾는다. */
+    private Located locate(String host, String pathPattern) {
+        LookupResult lookup = policyProvider.find(host, pathPattern);
+        if (lookup instanceof RegisteredPathMismatch mismatch) {
+            return Located.without(registeredMismatchKind(mismatch, host), false);
+        }
+        boolean greetingCandidate = false;
+        if (lookup instanceof NotRegistered) {
+            lookup = sharedLookup(host, pathPattern);
+            if (lookup instanceof NotRegistered) {
+                return Located.without(RouteKind.GENERIC, false);
+            }
+            greetingCandidate = !isHplaceApplicant(host, pathPattern);
+        }
+        if (lookup instanceof Available available) {
+            return new Located(RouteKind.ADAPTER, available.policy(), greetingCandidate);
+        }
+        return Located.without(RouteKind.POLICY_UNAVAILABLE, greetingCandidate);
+    }
+
+    private static RouteKind registeredMismatchKind(RegisteredPathMismatch mismatch, String host) {
+        String normalized = host == null ? "" : host.toLowerCase(Locale.ROOT).replaceFirst("\\.$", "");
+        boolean sameHost = !normalized.isBlank() && normalized.equals(mismatch.registeredHost());
+        if (sameHost && !HplaceApplicantSite.supplierHost(host)) {
+            return RouteKind.GENERIC;
+        }
+        return RouteKind.POLICY_UNAVAILABLE;
     }
 
     private LookupResult sharedLookup(String host, String pathPattern) {
         if (isHplaceApplicant(host, pathPattern)) {
-            if (HplaceApplicantSite.V1_RESUME_FORM_PATH.equals(pathPattern)) {
-                var lookup = hplacePolicyProvider.findV1ResumeForm();
-                return lookup instanceof Available ? lookup : Unavailable.of();
-            }
-            if (!"/app/applicant/registResume".equals(pathPattern)
-                && !"/mrs2/applicant/resume/writeResume".equals(pathPattern)) {
-                return Unavailable.of();
-            }
-            var lookup = hplacePolicyProvider.find();
-            return lookup instanceof Available ? lookup : Unavailable.of();
+            return hplaceLookup(pathPattern);
         }
         return greetingLookup(host, pathPattern);
+    }
+
+    private LookupResult hplaceLookup(String pathPattern) {
+        if (HplaceApplicantSite.V1_RESUME_FORM_PATH.equals(pathPattern)) {
+            return availableOnly(hplacePolicyProvider.findV1ResumeForm());
+        }
+        if (!"/app/applicant/registResume".equals(pathPattern)
+            && !"/mrs2/applicant/resume/writeResume".equals(pathPattern)) {
+            return Unavailable.of();
+        }
+        return availableOnly(hplacePolicyProvider.find());
+    }
+
+    private static LookupResult availableOnly(LookupResult lookup) {
+        return lookup instanceof Available ? lookup : Unavailable.of();
+    }
+
+    private LookupResult greetingLookup(String host, String pathPattern) {
+        return switch (greetingDomainEvidence.classify(host, pathPattern)) {
+            case POSITIVE -> greetingPolicyProvider.find();
+            case NO_POSITIVE_EVIDENCE -> new NotRegistered();
+            case RETRYABLE_FAILURE -> Unavailable.of();
+        };
+    }
+
+    private boolean matches(CompanyFormPolicy policy, PreparationAnalysisRequest request) {
+        if (isHplace(policy)) {
+            return hplaceFingerprint.matches(policy, request);
+        }
+        return fingerprint.matches(policy, request);
+    }
+
+    private boolean matches(CompanyFormPolicy policy, FieldsAnalysisRequest request) {
+        if (isHplace(policy)) {
+            return hplaceFingerprint.matches(policy, request);
+        }
+        if (isGreeting(policy)) {
+            return greetingFingerprint.matches(request);
+        }
+        return fingerprint.matches(policy, request);
+    }
+
+    private static ActionResolver actionResolver(CompanyFormPolicy policy) {
+        if (isGreeting(policy)) {
+            return new GreetingActionResolver();
+        }
+        return new StoredPolicyActionResolver(policy);
+    }
+
+    private static FieldMappingResolver fieldResolver(CompanyFormPolicy policy) {
+        if (isGreeting(policy)) {
+            return new GreetingFieldMappingResolver(policy);
+        }
+        return new StoredPolicyFieldMappingResolver(policy, isHplace(policy));
+    }
+
+    /** 실행 정책은 Hplace 상세 입력 경로에만 내려준다. */
+    private static ExecutionPolicy executionPolicy(CompanyFormPolicy policy, FieldsAnalysisRequest request) {
+        if (isHplace(policy) && HplaceApplicantSite.DETAIL_PATH.equals(request.site().pathPattern())) {
+            return policy.executionPolicy();
+        }
+        return null;
+    }
+
+    private static boolean isGreeting(CompanyFormPolicy policy) {
+        return "greeting".equals(policy.companyKey());
+    }
+
+    private static boolean isHplace(CompanyFormPolicy policy) {
+        return "hplace".equals(policy.companyKey());
     }
 
     private static boolean isHplaceApplicant(String host, String pathPattern) {
@@ -219,8 +203,8 @@ public final class FormAnalysisRouter {
     }
 
     private ActionRoute observed(ActionRoute route, CompanyFormPolicy policy) {
-        observe(Operation.PREPARATION, route.kind(), route.greeting()
-            || (policy != null && "greeting".equals(policy.companyKey())), policy);
+        boolean greeting = route.greeting() || (policy != null && isGreeting(policy));
+        observe(Operation.PREPARATION, route.kind(), greeting, policy);
         return route;
     }
 
@@ -237,17 +221,6 @@ public final class FormAnalysisRouter {
         } catch (RuntimeException exception) {
             log.warn("QUALITY_ROUTE_OBSERVATION_UNAVAILABLE operation={}", operation);
         }
-    }
-
-    private LookupResult greetingLookup(
-        String host,
-        String pathPattern
-    ) {
-        return switch (greetingDomainEvidence.classify(host, pathPattern)) {
-            case POSITIVE -> greetingPolicyProvider.find();
-            case NO_POSITIVE_EVIDENCE -> new NotRegistered();
-            case RETRYABLE_FAILURE -> Unavailable.of();
-        };
     }
 
     public enum RouteKind {
@@ -281,6 +254,14 @@ public final class FormAnalysisRouter {
         }
         public FieldRoute(RouteKind kind, FieldMappingResolver resolver) {
             this(kind, resolver, false);
+        }
+    }
+
+    /** 정책 조회 결과. 쓸 수 있는 정책이 없으면 policy가 null이고 kind가 그 이유다. */
+    private record Located(RouteKind kind, CompanyFormPolicy policy, boolean greetingCandidate) {
+
+        static Located without(RouteKind kind, boolean greetingCandidate) {
+            return new Located(kind, null, greetingCandidate);
         }
     }
 }

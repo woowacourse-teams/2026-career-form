@@ -174,7 +174,7 @@ class GreetingExpandedMappingTest {
         var doc = GreetingCompanyFormPolicyFactory.create();
         var policy = CompanyFormPolicy.create(doc.companyKey(), doc.version(), doc.preparationFingerprint(),
             doc.fieldsFingerprint(), doc.actionRules(), doc.fieldRules(), new SupportedProfileFields()::contains);
-        var router = new com.careerform.formanalysis.application.FormAnalysisRouter((host, path) ->
+        var router = com.careerform.formanalysis.application.TestRouters.router((host, path) ->
             new com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Available(policy));
         var service = new com.careerform.formanalysis.application.FieldsAnalysisService(java.util.Optional.empty(),
             router, new com.careerform.formanalysis.application.FieldInteractionPolicy(), new SupportedProfileFields());

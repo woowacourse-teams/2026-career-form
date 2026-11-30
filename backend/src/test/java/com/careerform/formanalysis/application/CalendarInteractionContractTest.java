@@ -137,7 +137,7 @@ class CalendarInteractionContractTest {
 
     private static InteractionDecisionService service(InteractionDecisionProvider provider) {
         return new InteractionDecisionService(Optional.of(provider),
-            new FormAnalysisRouter((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
+            TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
             new InteractionObservationProjector(),
             AnalysisProviderSelection.alwaysEnabled());
     }

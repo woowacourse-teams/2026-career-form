@@ -36,7 +36,7 @@ class ResultInteractionContractTest {
             return new InteractionDecisionProvider.Resolution(2, batch.decisions().stream()
                 .map(d -> (InteractionDecisionProvider.Result) new InteractionDecisionProvider.Selected(
                     d.decisionId(), d.role(), d.candidates().getFirst().candidateId())).toList());
-        }), new FormAnalysisRouter((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
+        }), TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
             new InteractionObservationProjector(),
             AnalysisProviderSelection.alwaysEnabled());
         assertThat(service.decide(request).status()).isEqualTo(InteractionDecisionResponse.Status.COMPLETE);

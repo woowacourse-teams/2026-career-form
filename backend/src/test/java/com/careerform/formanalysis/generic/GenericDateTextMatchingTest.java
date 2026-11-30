@@ -28,6 +28,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import com.careerform.formanalysis.application.RawLabelMask;
 import com.careerform.formanalysis.application.FieldInteractionPolicy;
 import com.careerform.formanalysis.application.FormAnalysisRouter;
+import com.careerform.formanalysis.application.TestRouters;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.dto.GenericFieldsRequest.FieldCandidate;
 import com.careerform.formanalysis.dto.GenericFieldsRequest.FormControl;
@@ -87,7 +88,7 @@ class GenericDateTextMatchingTest {
                         List.of(SectionClassificationRequest.ControlKind.TEXT), false)));
                 var classification = new SectionClassificationService(
                     Optional.of(new ChoiceSectionClassifier(client(http), CATEGORIES)),
-                    new FormAnalysisRouter(POLICIES), CATEGORIES).classify(classificationRequest);
+                    TestRouters.router(POLICIES), CATEGORIES).classify(classificationRequest);
                 var returnedSection = classification.sections().getFirst();
                 assertThat(classification.status()).isEqualTo(SectionClassificationResponse.Status.COMPLETE);
                 assertThat(returnedSection.category()).isEqualTo(providerCategory);
@@ -289,7 +290,7 @@ class GenericDateTextMatchingTest {
 
     private GenericFieldsService service() {
         return new GenericFieldsService(Optional.of(new ChoiceFieldResolver(
-            client(http), FIELDS, CATEGORIES, 3, 5, 10, 8000)), new FormAnalysisRouter(POLICIES),
+            client(http), FIELDS, CATEGORIES, 3, 5, 10, 8000)), TestRouters.router(POLICIES),
             new FieldInteractionPolicy(), FIELDS);
     }
 

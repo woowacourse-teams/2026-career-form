@@ -24,6 +24,7 @@ import com.careerform.formanalysis.application.FieldInteractionPolicy;
 import com.careerform.formanalysis.application.FieldsAnalysisService;
 import com.careerform.formanalysis.application.FormAnalysisRouter;
 import com.careerform.formanalysis.application.SupportedProfileFields;
+import com.careerform.formanalysis.application.TestRouters;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedBinding;
@@ -146,7 +147,7 @@ class GenericSyntheticBindingTest {
                 "이름", null, null, null, state.equals("disabled"), state.equals("readonly"), false, null);
             FieldMappingResolver resolver = request -> new FieldMappingResolver.Resolution(2, request.snapshotId(),
                 List.of(new FieldMappingResolver.Match("name", new DerivedBinding(DerivedRecipe.valueOf(recipe)))));
-            var shared = new FieldsAnalysisService(Optional.of(resolver), new FormAnalysisRouter(POLICIES),
+            var shared = new FieldsAnalysisService(Optional.of(resolver), TestRouters.router(POLICIES),
                 new FieldInteractionPolicy(), new SupportedProfileFields()).analyze(new FieldsAnalysisRequest(
                     2, "synthetic-snapshot", new FieldsAnalysisRequest.Site("example.test", "/apply"),
                     List.of(new FieldsAnalysisRequest.Section("personal", null, "기본정보",
@@ -188,7 +189,7 @@ class GenericSyntheticBindingTest {
 
     private GenericFieldsService service() {
         return new GenericFieldsService(Optional.of(new ChoiceFieldResolver(
-            client(http), FIELDS, CATEGORIES, 3, 5, 10, 8000)), new FormAnalysisRouter(POLICIES),
+            client(http), FIELDS, CATEGORIES, 3, 5, 10, 8000)), TestRouters.router(POLICIES),
             new FieldInteractionPolicy(), FIELDS);
     }
 

@@ -59,7 +59,7 @@ class GenericMilitaryCompositeTest {
             java.util.Map.of("m", new ChoiceFieldResolver.Mapping("military.military.militaryType", 0.32, true,
                 null)), 1));
         var response = new GenericFieldsService(java.util.Optional.of(resolver),
-            new com.careerform.formanalysis.application.FormAnalysisRouter(
+            com.careerform.formanalysis.application.TestRouters.router(
                 (host, path) -> new com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.NotRegistered()),
             new com.careerform.formanalysis.application.FieldInteractionPolicy(),
             new com.careerform.formanalysis.application.SupportedProfileFields()).analyze(request);

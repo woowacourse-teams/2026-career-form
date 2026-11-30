@@ -25,7 +25,7 @@ class HplaceNativePolicyTest {
     private com.careerform.formanalysis.application.FieldsAnalysisService service(FormAnalysisPolicyDocument document) {
         var repository = mock(FormAnalysisPolicyMongoRepository.class);
         when(repository.findByCompanyKeyAndVersion("hplace",4)).thenReturn(Optional.of(document));
-        var router = new com.careerform.formanalysis.application.FormAnalysisRouter((h,p)->new com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.NotRegistered(),
+        var router = com.careerform.formanalysis.application.TestRouters.router((h,p)->new com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.NotRegistered(),
             (h,p)->{throw new AssertionError("DNS fallback");}, com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Unavailable::new,
             new MongoHplacePolicyProvider(repository,new SupportedProfileFields(),4));
         return new com.careerform.formanalysis.application.FieldsAnalysisService(Optional.empty(),router,

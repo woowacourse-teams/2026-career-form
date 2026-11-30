@@ -118,7 +118,7 @@ class StructureInteractionDecisionContractTest {
 
     private static InteractionDecisionService service(JevClient client) {
         return new InteractionDecisionService(Optional.of(new JevInteractionDecisionProvider(client)),
-            new FormAnalysisRouter((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
+            TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
             new InteractionObservationProjector(),
             AnalysisProviderSelection.alwaysEnabled());
     }
