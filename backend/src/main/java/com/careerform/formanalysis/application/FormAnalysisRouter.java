@@ -88,7 +88,7 @@ public final class FormAnalysisRouter {
         return new StoredPolicyFieldMappingResolver(policy, policy.hplace());
     }
 
-    /** 실행 정책은 Hplace 상세 입력 경로에만 내려준다. */
+    /** router가 직접 담는 것은 Hplace 상세 입력 경로뿐이다. 나머지는 컨트롤러가 ExecutionPolicyLookup으로 채운다. */
     private static ExecutionPolicy executionPolicy(CompanyFormPolicy policy, FieldsAnalysisRequest request) {
         if (policy.hplace() && HplaceApplicantSite.DETAIL_PATH.equals(request.site().pathPattern())) {
             return policy.executionPolicy();
