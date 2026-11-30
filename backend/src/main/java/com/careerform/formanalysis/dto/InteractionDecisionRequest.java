@@ -8,6 +8,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
+import java.util.Arrays;
 import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -71,6 +72,14 @@ public record InteractionDecisionRequest(
             return visibility == Visibility.VISIBLE
                 && !Boolean.TRUE.equals(disabled)
                 && !Boolean.TRUE.equals(inert);
+        }
+
+        public boolean hasElement(Element... allowed) {
+            return Arrays.asList(allowed).contains(element);
+        }
+
+        public boolean hasControl(Control... allowed) {
+            return Arrays.asList(allowed).contains(control);
         }
 
         public boolean writable() {
