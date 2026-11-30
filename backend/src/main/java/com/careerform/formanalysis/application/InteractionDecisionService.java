@@ -1,15 +1,9 @@
 package com.careerform.formanalysis.application;
 
-import static com.careerform.formanalysis.application.InteractionCandidatePolicy.eligible;
-import static com.careerform.formanalysis.application.InteractionRequestValidator.SCHEMA_VERSION;
-
 import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 
 import org.springframework.stereotype.Service;
 
@@ -18,14 +12,10 @@ import lombok.RequiredArgsConstructor;
 import com.careerform.formanalysis.application.FormAnalysisRouter.GenericRouteKind;
 import com.careerform.formanalysis.application.InteractionObservationProjector.Projection;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
-import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Abstained;
-import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Batch;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Resolution;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Result;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Selected;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.Candidate;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.Decision;
 import com.careerform.formanalysis.dto.InteractionDecisionResponse;
 import com.careerform.formanalysis.exception.InvalidSnapshotException;
 import com.careerform.formanalysis.exception.ResolverException;
@@ -34,8 +24,6 @@ import com.careerform.formanalysis.infrastructure.AnalysisProviderSelection;
 @Service
 @RequiredArgsConstructor
 public final class InteractionDecisionService {
-
-    private static final String INVALID_RESOLUTION_MESSAGE = "동적 판단 출력 계약을 확인할 수 없습니다";
 
     private final Optional<InteractionDecisionProvider> provider;
     private final FormAnalysisRouter router;
@@ -75,9 +63,9 @@ public final class InteractionDecisionService {
         try {
             Projection projection = projector.project(request);
             Resolution providerResolution = provider.orElseThrow().decide(projection.batch());
-            validateProjectedResolution(projection.batch(), providerResolution);
+            InteractionResolutionValidator.validateProjected(projection.batch(), providerResolution);
             Resolution resolution = projection.restore(providerResolution);
-            validateResolution(request, resolution);
+            InteractionResolutionValidator.validate(request, resolution);
             return InteractionDecisionResponse.complete(
                 request.snapshotId(),
                 responseDecisions(request, resolution)
@@ -88,102 +76,6 @@ public final class InteractionDecisionService {
                 request.snapshotId()
             );
         }
-    }
-
-    private static void validateProjectedResolution(
-        Batch batch,
-        Resolution resolution
-    ) {
-        if (resolution == null
-            || resolution.schemaVersion() != SCHEMA_VERSION
-            || resolution.results() == null) {
-            invalidResolution();
-        }
-        Map<String, InteractionDecisionProvider.Decision> decisions =
-            new LinkedHashMap<>();
-        for (InteractionDecisionProvider.Decision decision : batch.decisions()) {
-            decisions.put(decision.decisionId(), decision);
-        }
-        Set<String> resultIds = new HashSet<>();
-        for (Result result : resolution.results()) {
-            if (result == null
-                || isBlank(result.decisionId())
-                || !resultIds.add(result.decisionId())) {
-                invalidResolution();
-            }
-            InteractionDecisionProvider.Decision decision = decisions.get(
-                result.decisionId()
-            );
-            if (decision == null || decision.role() != result.role()) {
-                invalidResolution();
-            }
-            if (result instanceof Selected selected) {
-                boolean candidateExists = decision.candidates().stream().anyMatch(
-                    candidate -> candidate.candidateId().equals(
-                        selected.candidateId()
-                    )
-                );
-                if (!candidateExists) {
-                    invalidResolution();
-                }
-            }
-            else if (!(result instanceof Abstained)) {
-                invalidResolution();
-            }
-        }
-        if (!resultIds.equals(decisions.keySet())) {
-            invalidResolution();
-        }
-    }
-
-    private static void validateResolution(
-        InteractionDecisionRequest request,
-        Resolution resolution
-    ) {
-        if (resolution == null
-            || resolution.schemaVersion() != SCHEMA_VERSION
-            || resolution.results() == null) {
-            invalidResolution();
-        }
-
-        Map<String, Decision> decisions = new LinkedHashMap<>();
-        for (Decision decision : request.decisions()) {
-            decisions.put(decision.decisionId(), decision);
-        }
-        Set<String> resultIds = new HashSet<>();
-        for (Result result : resolution.results()) {
-            if (result == null
-                || isBlank(result.decisionId())
-                || !resultIds.add(result.decisionId())) {
-                invalidResolution();
-            }
-            Decision decision = decisions.get(result.decisionId());
-            if (decision == null || decision.role() != result.role()) {
-                invalidResolution();
-            }
-            if (result instanceof Selected selected) {
-                Candidate candidate = candidate(decision, selected.candidateId());
-                if (candidate == null || !eligible(decision.role(), candidate)) {
-                    invalidResolution();
-                }
-            }
-            else if (!(result instanceof Abstained)) {
-                invalidResolution();
-            }
-        }
-        if (!resultIds.equals(decisions.keySet())) {
-            invalidResolution();
-        }
-    }
-
-    private static Candidate candidate(Decision decision, String candidateId) {
-        if (isBlank(candidateId)) {
-            return null;
-        }
-        return decision.candidates().stream()
-            .filter(candidate -> candidate.candidateId().equals(candidateId))
-            .findFirst()
-            .orElse(null);
     }
 
     private static List<InteractionDecisionResponse.Decision> responseDecisions(
@@ -210,13 +102,5 @@ public final class InteractionDecisionService {
                 decision.role()
             );
         }).toList();
-    }
-
-    private static boolean isBlank(String value) {
-        return value == null || value.isBlank();
-    }
-
-    private static void invalidResolution() {
-        throw new ResolverException(INVALID_RESOLUTION_MESSAGE);
     }
 }
