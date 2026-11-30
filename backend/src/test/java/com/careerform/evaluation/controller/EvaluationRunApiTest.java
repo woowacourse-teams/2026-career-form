@@ -1,4 +1,4 @@
-package com.careerform.evaluation.domain;
+package com.careerform.evaluation.controller;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -23,7 +23,6 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import com.careerform.evaluation.EvaluationTestData;
-import com.careerform.evaluation.controller.EvaluationRunController;
 import com.careerform.evaluation.service.DatasetLoader;
 import com.careerform.evaluation.service.PromptCatalog;
 import com.careerform.evaluation.service.CallExecutor;

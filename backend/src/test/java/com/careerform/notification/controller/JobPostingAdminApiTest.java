@@ -1,4 +1,4 @@
-package com.careerform.notification.domain;
+package com.careerform.notification.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -26,8 +26,10 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.careerform.notification.MemoryNotificationStore;
-import com.careerform.notification.controller.JobPostingAdminController;
-import com.careerform.notification.controller.NotificationInputErrors;
+import com.careerform.notification.domain.JobCategories;
+import com.careerform.notification.domain.JobPosting;
+import com.careerform.notification.domain.PushDelivery;
+import com.careerform.notification.domain.PushSubscription;
 import com.careerform.notification.service.JobPostingService;
 import com.careerform.quality.QualityAccess;
 import com.careerform.quality.QualityApiFilter;

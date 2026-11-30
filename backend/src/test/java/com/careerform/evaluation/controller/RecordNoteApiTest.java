@@ -1,4 +1,4 @@
-package com.careerform.evaluation.run;
+package com.careerform.evaluation.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import com.careerform.evaluation.controller.RecordNoteController;
 import com.careerform.evaluation.domain.RunStatus;
 import com.careerform.evaluation.repository.InMemoryRecordNoteStore;
 import com.careerform.evaluation.repository.InMemoryResultStore;

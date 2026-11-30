@@ -1,4 +1,4 @@
-package com.careerform.notification;
+package com.careerform.notification.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -24,9 +24,9 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import tools.jackson.databind.json.JsonMapper;
 
+import com.careerform.notification.MemoryNotificationStore;
+import com.careerform.notification.VapidTestKeys;
 import com.careerform.notification.client.VapidKeys;
-import com.careerform.notification.controller.NotificationController;
-import com.careerform.notification.controller.NotificationInputErrors;
 import com.careerform.notification.domain.JobCategories;
 import com.careerform.notification.domain.JobPosting;
 import com.careerform.notification.service.JobPostingService;
@@ -34,7 +34,7 @@ import com.careerform.notification.service.PushSubscriptionService;
 
 @DisplayName("확장용 알림 API")
 @ExtendWith(OutputCaptureExtension.class)
-class NotificationApiTest {
+public class NotificationApiTest {
     private static final Instant NOW = Instant.parse("2030-01-01T00:00:00Z");
     private static final String ENDPOINT = "https://fcm.googleapis.com/fcm/send/synthetic-token-for-api-test";
     private final VapidTestKeys keys = VapidTestKeys.generate();
@@ -195,17 +195,17 @@ class NotificationApiTest {
             .andExpect(jsonPath("$.categories[0].roles[0].label").value("백엔드"));
     }
 
-    static String subscriptionJson(String endpoint, String p256dh, String auth) {
+    public static String subscriptionJson(String endpoint, String p256dh, String auth) {
         return "{\"endpoint\":\"" + endpoint + "\",\"expirationTime\":null,\"keys\":{\"p256dh\":\"" + p256dh + "\",\"auth\":\"" + auth + "\"}}";
     }
 
     /** rolesJson은 JSON 배열 글자 그대로("[]", "null", "[\"IT.BACKEND\"]")다. */
-    static String subscriptionJson(String endpoint, String p256dh, String auth, String rolesJson) {
+    public static String subscriptionJson(String endpoint, String p256dh, String auth, String rolesJson) {
         return "{\"endpoint\":\"" + endpoint + "\",\"expirationTime\":null,\"keys\":{\"p256dh\":\"" + p256dh + "\",\"auth\":\"" + auth + "\"},"
             + "\"roles\":" + rolesJson + "}";
     }
 
-    static String randomAuth() {
+    public static String randomAuth() {
         var bytes = new byte[16];
         new SecureRandom().nextBytes(bytes);
         return VapidTestKeys.base64Url(bytes);

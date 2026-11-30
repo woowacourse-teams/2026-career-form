@@ -1,4 +1,4 @@
-package com.careerform.address;
+package com.careerform.address.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
