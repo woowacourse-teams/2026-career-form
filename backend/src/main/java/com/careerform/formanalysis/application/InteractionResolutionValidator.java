@@ -2,23 +2,25 @@ package com.careerform.formanalysis.application;
 
 import static com.careerform.formanalysis.application.InteractionCandidatePolicy.eligible;
 import static com.careerform.formanalysis.application.InteractionRequestValidator.SCHEMA_VERSION;
+import static java.util.function.Function.identity;
+import static java.util.stream.Collectors.toMap;
 
 import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Stream;
 
 import org.springframework.util.StringUtils;
 
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
-import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Abstained;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Batch;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Resolution;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Result;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Selected;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.Candidate;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest.Decision;
+import com.careerform.formanalysis.dto.InteractionDecisionRequest.Role;
 import com.careerform.formanalysis.exception.ResolverException;
 
 /** AI의 답이 보낸 문제와 후보에 맞는지, 고른 요소를 그 역할에 써도 되는지 검사한다. */
@@ -29,103 +31,66 @@ final class InteractionResolutionValidator {
     private InteractionResolutionValidator() {
     }
 
-    static void validateProjected(
-        Batch batch,
-        Resolution resolution
-    ) {
-        if (resolution == null
-            || resolution.schemaVersion() != SCHEMA_VERSION
-            || resolution.results() == null) {
-            invalidResolution();
-        }
-        Map<String, InteractionDecisionProvider.Decision> decisions =
-            new LinkedHashMap<>();
-        for (InteractionDecisionProvider.Decision decision : batch.decisions()) {
-            decisions.put(decision.decisionId(), decision);
-        }
-        Set<String> resultIds = new HashSet<>();
-        for (Result result : resolution.results()) {
-            if (result == null
-                || !StringUtils.hasText(result.decisionId())
-                || !resultIds.add(result.decisionId())) {
-                invalidResolution();
-            }
-            InteractionDecisionProvider.Decision decision = decisions.get(
-                result.decisionId()
-            );
-            if (decision == null || decision.role() != result.role()) {
-                invalidResolution();
-            }
-            if (result instanceof Selected selected) {
-                boolean candidateExists = decision.candidates().stream().anyMatch(
-                    candidate -> candidate.candidateId().equals(
-                        selected.candidateId()
-                    )
-                );
-                if (!candidateExists) {
-                    invalidResolution();
-                }
-            }
-            else if (!(result instanceof Abstained)) {
-                invalidResolution();
-            }
-        }
-        if (!resultIds.equals(decisions.keySet())) {
-            invalidResolution();
-        }
+    /** AI의 답이 보낸 별명 목록 안에서 문제마다 하나씩 나왔는지 본다. */
+    static void validateProjected(Batch batch, Resolution resolution) {
+        Map<String, InteractionDecisionProvider.Decision> decisions = batch.decisions().stream()
+            .collect(toMap(InteractionDecisionProvider.Decision::decisionId, identity()));
+        validateAnswers(resolution, decisions.keySet(), result -> decisions.get(result.decisionId()).role());
+        selections(resolution).forEach(selected -> require(
+            sent(decisions.get(selected.decisionId()), selected.candidateId())));
     }
 
-    static void validate(
-        InteractionDecisionRequest request,
-        Resolution resolution
-    ) {
-        if (resolution == null
-            || resolution.schemaVersion() != SCHEMA_VERSION
-            || resolution.results() == null) {
-            invalidResolution();
-        }
-
-        Map<String, Decision> decisions = new LinkedHashMap<>();
-        for (Decision decision : request.decisions()) {
-            decisions.put(decision.decisionId(), decision);
-        }
-        Set<String> resultIds = new HashSet<>();
-        for (Result result : resolution.results()) {
-            if (result == null
-                || !StringUtils.hasText(result.decisionId())
-                || !resultIds.add(result.decisionId())) {
-                invalidResolution();
-            }
-            Decision decision = decisions.get(result.decisionId());
-            if (decision == null || decision.role() != result.role()) {
-                invalidResolution();
-            }
-            if (result instanceof Selected selected) {
-                Candidate candidate = candidate(decision, selected.candidateId());
-                if (candidate == null || !eligible(decision.role(), candidate)) {
-                    invalidResolution();
-                }
-            }
-            else if (!(result instanceof Abstained)) {
-                invalidResolution();
-            }
-        }
-        if (!resultIds.equals(decisions.keySet())) {
-            invalidResolution();
-        }
+    /** 원래 ID로 되돌린 답에 더해, 고른 요소를 그 역할에 써도 되는지 본다. */
+    static void validate(InteractionDecisionRequest request, Resolution resolution) {
+        Map<String, Decision> decisions = request.decisions().stream()
+            .collect(toMap(Decision::decisionId, identity()));
+        validateAnswers(resolution, decisions.keySet(), result -> decisions.get(result.decisionId()).role());
+        selections(resolution).forEach(selected -> require(
+            usableFor(decisions.get(selected.decisionId()), selected.candidateId())));
     }
 
-    private static Candidate candidate(Decision decision, String candidateId) {
-        if (!StringUtils.hasText(candidateId)) {
-            return null;
+    /** 문제마다 답이 정확히 하나이고 역할이 같아야 한다. */
+    private static void validateAnswers(
+        Resolution resolution,
+        Set<String> decisionIds,
+        Function<Result, Role> askedRole
+    ) {
+        require(resolution != null);
+        require(resolution.schemaVersion() == SCHEMA_VERSION);
+        require(resolution.results() != null);
+        Set<String> answeredIds = new HashSet<>();
+        for (Result result : resolution.results()) {
+            require(result != null);
+            require(StringUtils.hasText(result.decisionId()));
+            require(answeredIds.add(result.decisionId()));
+            require(decisionIds.contains(result.decisionId()));
+            require(askedRole.apply(result) == result.role());
         }
+        require(answeredIds.equals(decisionIds));
+    }
+
+    private static Stream<Selected> selections(Resolution resolution) {
+        return resolution.results().stream()
+            .filter(Selected.class::isInstance)
+            .map(Selected.class::cast);
+    }
+
+    private static boolean sent(InteractionDecisionProvider.Decision decision, String candidateId) {
+        return decision.candidates().stream()
+            .anyMatch(candidate -> candidate.candidateId().equals(candidateId));
+    }
+
+    private static boolean usableFor(Decision decision, String candidateId) {
         return decision.candidates().stream()
             .filter(candidate -> candidate.candidateId().equals(candidateId))
             .findFirst()
-            .orElse(null);
+            .filter(candidate -> eligible(decision.role(), candidate))
+            .isPresent();
     }
 
-    private static void invalidResolution() {
-        throw new ResolverException(INVALID_RESOLUTION_MESSAGE);
+    private static void require(boolean condition) {
+        if (!condition) {
+            throw new ResolverException(INVALID_RESOLUTION_MESSAGE);
+        }
     }
 }
