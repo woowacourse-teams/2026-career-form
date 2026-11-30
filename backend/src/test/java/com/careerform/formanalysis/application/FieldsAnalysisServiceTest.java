@@ -43,6 +43,7 @@ import com.careerform.formanalysis.dto.FieldsAnalysisResponse.WriteCommand;
 import com.careerform.formanalysis.dto.FieldsAnalysisResponse.WritePlan;
 import com.careerform.formanalysis.exception.InvalidSnapshotException;
 import com.careerform.formanalysis.exception.ResolverException;
+import com.careerform.formanalysis.infrastructure.AnalysisProviderSelection;
 
 import tools.jackson.databind.ObjectMapper;
 
@@ -499,7 +500,8 @@ class FieldsAnalysisServiceTest {
                 new com.careerform.formanalysis.application.port
                     .CompanyFormPolicyProvider.NotRegistered()),
             new FieldInteractionPolicy(),
-            new SupportedProfileFields()
+            new SupportedProfileFields(),
+            AnalysisProviderSelection.alwaysEnabled()
         );
     }
 

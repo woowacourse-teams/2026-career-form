@@ -31,6 +31,7 @@ import com.careerform.formanalysis.dto.FieldsAnalysisResponse.WriteCommand;
 import com.careerform.formanalysis.dto.FieldsAnalysisResponse.WritePlan;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
 import com.careerform.formanalysis.dto.PreparationAnalysisResponse;
+import com.careerform.formanalysis.infrastructure.AnalysisProviderSelection;
 
 import tools.jackson.databind.ObjectMapper;
 
@@ -51,10 +52,12 @@ class GreetingAnalysisIntegrationTest {
             () -> new Available(CompanyFormPolicyFixture.greeting())
         );
         PreparationAnalysisService preparationService = new PreparationAnalysisService(
-            Optional.empty(), router
+            Optional.empty(), router,
+            AnalysisProviderSelection.alwaysEnabled()
         );
         FieldsAnalysisService fieldsService = new FieldsAnalysisService(
-            Optional.empty(), router, new FieldInteractionPolicy(), new SupportedProfileFields()
+            Optional.empty(), router, new FieldInteractionPolicy(), new SupportedProfileFields(),
+            AnalysisProviderSelection.alwaysEnabled()
         );
         ObjectMapper mapper = new ObjectMapper();
         PreparationAnalysisRequest preparationFixture = mapper.readValue(

@@ -36,6 +36,7 @@ import com.careerform.formanalysis.dto.GenericFieldsRequest.FormControl;
 import com.careerform.formanalysis.dto.GenericFieldsRequest.FormElement;
 import com.careerform.formanalysis.dto.GenericFieldsRequest.Option;
 import com.careerform.formanalysis.dto.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.infrastructure.AnalysisProviderSelection;
 
 class GenericSyntheticBindingTest {
 
@@ -148,7 +149,8 @@ class GenericSyntheticBindingTest {
             FieldMappingResolver resolver = request -> new FieldMappingResolver.Resolution(2, request.snapshotId(),
                 List.of(new FieldMappingResolver.Match("name", new DerivedBinding(DerivedRecipe.valueOf(recipe)))));
             var shared = new FieldsAnalysisService(Optional.of(resolver), TestRouters.router(POLICIES),
-                new FieldInteractionPolicy(), new SupportedProfileFields()).analyze(new FieldsAnalysisRequest(
+                new FieldInteractionPolicy(), new SupportedProfileFields(),
+            AnalysisProviderSelection.alwaysEnabled()).analyze(new FieldsAnalysisRequest(
                     2, "synthetic-snapshot", new FieldsAnalysisRequest.Site("example.test", "/apply"),
                     List.of(new FieldsAnalysisRequest.Section("personal", null, "기본정보",
                         List.of(GenericFieldPolicy.toShared(candidate)), null))));

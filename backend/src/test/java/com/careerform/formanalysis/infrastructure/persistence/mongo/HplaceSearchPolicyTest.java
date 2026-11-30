@@ -17,7 +17,8 @@ class HplaceSearchPolicyTest {
         when(repository.findByCompanyKeyAndVersion("hplace",4)).thenReturn(Optional.of(doc));
         var router=com.careerform.formanalysis.application.TestRouters.router((h,p)->new com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.NotRegistered(),
             (h,p)->{throw new AssertionError("DNS fallback");},com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Unavailable::new,new MongoHplacePolicyProvider(repository,new SupportedProfileFields(),4));
-        return new com.careerform.formanalysis.application.FieldsAnalysisService(Optional.empty(),router,new com.careerform.formanalysis.application.FieldInteractionPolicy(),new SupportedProfileFields());
+        return new com.careerform.formanalysis.application.FieldsAnalysisService(Optional.empty(),router,new com.careerform.formanalysis.application.FieldInteractionPolicy(),new SupportedProfileFields(),
+            com.careerform.formanalysis.infrastructure.AnalysisProviderSelection.alwaysEnabled());
     }
     private FieldsAnalysisRequest request(String section,String group,String... fields) throws Exception {
         var root=MAPPER.createObjectNode();root.put("schemaVersion",2).put("snapshotId","synthetic");root.putObject("site").put("host","synthetic.recruiter.im").put("pathPattern","/mrs2/applicant/resume/writeResume");

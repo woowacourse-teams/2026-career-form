@@ -29,7 +29,8 @@ class HplaceNativePolicyTest {
             (h,p)->{throw new AssertionError("DNS fallback");}, com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Unavailable::new,
             new MongoHplacePolicyProvider(repository,new SupportedProfileFields(),4));
         return new com.careerform.formanalysis.application.FieldsAnalysisService(Optional.empty(),router,
-            new com.careerform.formanalysis.application.FieldInteractionPolicy(),new SupportedProfileFields());
+            new com.careerform.formanalysis.application.FieldInteractionPolicy(),new SupportedProfileFields(),
+            com.careerform.formanalysis.infrastructure.AnalysisProviderSelection.alwaysEnabled());
     }
     private com.careerform.formanalysis.dto.FieldsAnalysisRequest career(String group, int index, int count) throws Exception {
         return new ObjectMapper().readValue("""

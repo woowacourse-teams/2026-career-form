@@ -18,6 +18,7 @@ import com.careerform.formanalysis.application.port.FieldMappingResolver;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
 import com.careerform.formanalysis.dto.PreparationAnalysisResponse;
+import com.careerform.formanalysis.infrastructure.AnalysisProviderSelection;
 
 import tools.jackson.databind.ObjectMapper;
 
@@ -113,7 +114,8 @@ class StoredPolicyRoutingTest {
         );
         assertThat(router.route(preparation).kind()).isEqualTo(RouteKind.ADAPTER);
         PreparationAnalysisService preparationService = new PreparationAnalysisService(
-            Optional.empty(), router
+            Optional.empty(), router,
+            AnalysisProviderSelection.alwaysEnabled()
         );
         var supported = preparationService.analyze(preparation);
         assertThat(supported.preparationPlans()).isEmpty();

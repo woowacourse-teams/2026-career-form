@@ -21,6 +21,8 @@ public interface FieldMappingResolver {
         @JsonSubTypes.Type(value = ButtonOptionBinding.class, name = "BUTTON_OPTION")
     })
     sealed interface ValueBinding permits DirectBinding, DerivedBinding, LookupBinding, ButtonOptionBinding {
+        /** 넣을 프로필 항목. 조합 recipe만 있는 바인딩은 null이다. */
+        String profileFieldKey();
     }
 
     record DirectBinding(String profileFieldKey) implements ValueBinding {

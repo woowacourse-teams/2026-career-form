@@ -12,6 +12,7 @@ import com.careerform.formanalysis.application.TestRouters;
 import com.careerform.formanalysis.application.policy.CompanyFormPolicy;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
+import com.careerform.formanalysis.infrastructure.AnalysisProviderSelection;
 import tools.jackson.databind.ObjectMapper;
 
 class AddressAnalysisServiceTest {
@@ -46,7 +47,8 @@ class AddressAnalysisServiceTest {
             TestRouters.router((host, path) ->
                 host.equals("www.skcareers.com")
                     ? new CompanyFormPolicyProvider.Available(p)
-                    : new CompanyFormPolicyProvider.NotRegistered()));
+                    : new CompanyFormPolicyProvider.NotRegistered()),
+            AnalysisProviderSelection.alwaysEnabled());
         var request = request("www.skcareers.com", "btnSearchAddress", false);
         assertThat(new ObjectMapper().writeValueAsString(service.analyze(request)))
             .doesNotContain("SEARCH_ADDRESS");
@@ -60,7 +62,8 @@ class AddressAnalysisServiceTest {
             TestRouters.router((host, path) ->
                 host.equals("www.skcareers.com")
                     ? new CompanyFormPolicyProvider.Available(p)
-                    : new CompanyFormPolicyProvider.NotRegistered()));
+                    : new CompanyFormPolicyProvider.NotRegistered()),
+            AnalysisProviderSelection.alwaysEnabled());
         for (var request : List.of(request("example.test", "btnSearchAddress", false),
             request("www.skcareers.com", "btnSearchAddress", true),
             request("www.skcareers.com", "btnSearchAddress_1", false))) {
@@ -73,7 +76,8 @@ class AddressAnalysisServiceTest {
     void includesHyundaiSearchWhenRegisteredPolicyAndClientCapabilityMatch() throws Exception {
         var p = policy("hyundai");
         var service = new PreparationAnalysisService(Optional.empty(),
-            TestRouters.router((host, path) -> new CompanyFormPolicyProvider.Available(p)));
+            TestRouters.router((host, path) -> new CompanyFormPolicyProvider.Available(p)),
+            AnalysisProviderSelection.alwaysEnabled());
         var address = new PreparationAnalysisRequest.ActionCandidate(
             "hyundai-address-action",
             PreparationAnalysisRequest.FormElement.INPUT,

@@ -33,6 +33,7 @@ import com.careerform.formanalysis.dto.PreparationAnalysisResponse.RevealSection
 import com.careerform.formanalysis.dto.PreparationAnalysisResponse.WarningCode;
 import com.careerform.formanalysis.exception.InvalidSnapshotException;
 import com.careerform.formanalysis.exception.ResolverException;
+import com.careerform.formanalysis.infrastructure.AnalysisProviderSelection;
 
 import tools.jackson.databind.ObjectMapper;
 
@@ -265,7 +266,8 @@ class PreparationAnalysisServiceTest {
             resolver,
             TestRouters.router((host, path) ->
                 new com.careerform.formanalysis.application.port
-                    .CompanyFormPolicyProvider.NotRegistered())
+                    .CompanyFormPolicyProvider.NotRegistered()),
+            AnalysisProviderSelection.alwaysEnabled()
         );
     }
 

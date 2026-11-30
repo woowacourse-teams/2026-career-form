@@ -26,6 +26,7 @@ import com.careerform.formanalysis.application.PreparationAnalysisService;
 import com.careerform.formanalysis.application.policy.CompanyFormPolicyFixture;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.exception.FormAnalysisExceptionHandler;
+import com.careerform.formanalysis.infrastructure.AnalysisProviderSelection;
 
 @DisplayName("Greeting 준비 API의 클라이언트 기능 계약")
 class GreetingPreparationApiTest {
@@ -133,9 +134,11 @@ class GreetingPreparationApiTest {
                 : new CompanyFormPolicyProvider.Unavailable()
         );
         return MockMvcBuilders.standaloneSetup(new PreparationAnalysisController(
-                new PreparationAnalysisService(Optional.empty(), router)),
+                new PreparationAnalysisService(Optional.empty(), router,
+            AnalysisProviderSelection.alwaysEnabled())),
                 new FieldsAnalysisController(new FieldsAnalysisService(Optional.empty(), router,
-                    new FieldInteractionPolicy(), new SupportedProfileFields())))
+                    new FieldInteractionPolicy(), new SupportedProfileFields(),
+            AnalysisProviderSelection.alwaysEnabled())))
             .setControllerAdvice(new FormAnalysisExceptionHandler()).build();
     }
 

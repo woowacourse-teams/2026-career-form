@@ -24,6 +24,7 @@ import com.careerform.formanalysis.application.port.FieldMappingResolver;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
 import com.careerform.formanalysis.dto.FieldsAnalysisResponse;
 import com.careerform.formanalysis.dto.GenericFieldsRequest;
+import com.careerform.formanalysis.infrastructure.AnalysisProviderSelection;
 
 /**
  * 같은 칸 구조, 같은 매핑 키, 같은 supportedWriteCommands라면 범용 칸 매칭 응답과
@@ -173,7 +174,8 @@ class GenericFieldPolicyContractTest {
             }
         };
         var service = new FieldsAnalysisService(Optional.of(resolver), TestRouters.router(notRegistered()),
-            new FieldInteractionPolicy(), new SupportedProfileFields());
+            new FieldInteractionPolicy(), new SupportedProfileFields(),
+            AnalysisProviderSelection.alwaysEnabled());
 
         var response = service.analyze(request);
 

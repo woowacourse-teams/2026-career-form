@@ -102,6 +102,14 @@ public record PreparationAnalysisRequest(
         @Size(max = 128) List<@NotNull @Valid Option> options,
         @Valid SemanticContext semanticContext
     ) {
+        /** 화면에 보이고 막혀 있거나 읽기 전용이 아니다. */
+        public boolean operable() {
+            return visibility == Visibility.VISIBLE
+                && !Boolean.TRUE.equals(disabled)
+                && !Boolean.TRUE.equals(readonly)
+                && !Boolean.TRUE.equals(inert);
+        }
+
         public ActionCandidate(
             String candidateId, FormElement element, FormControl control,
             Visibility visibility, String displayName, String domId,

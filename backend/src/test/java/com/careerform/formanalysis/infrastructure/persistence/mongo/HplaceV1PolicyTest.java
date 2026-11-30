@@ -45,6 +45,7 @@ import com.careerform.formanalysis.dto.FieldsAnalysisResponse.MatchedFieldAnalys
 import com.careerform.formanalysis.dto.FieldsAnalysisResponse.WriteCommand;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
 import com.careerform.formanalysis.dto.PreparationAnalysisResponse;
+import com.careerform.formanalysis.infrastructure.AnalysisProviderSelection;
 
 class HplaceV1PolicyTest {
     private static final String HOST = "synthetic.recruiter.co.kr";
@@ -67,7 +68,8 @@ class HplaceV1PolicyTest {
         assertThat(route.kind()).isEqualTo(RouteKind.ADAPTER);
         assertThat(route.executionPolicy()).isNull();
         assertThat(router.routeGeneric(HOST, PATH)).isEqualTo(GenericRouteKind.STATIC_POLICY_PRESENT);
-        var prep = new PreparationAnalysisService(Optional.empty(), router).analyze(new PreparationAnalysisRequest(2, "prep",
+        var prep = new PreparationAnalysisService(Optional.empty(), router,
+            AnalysisProviderSelection.alwaysEnabled()).analyze(new PreparationAnalysisRequest(2, "prep",
             new PreparationAnalysisRequest.Site(HOST, PATH), List.of(
                 new PreparationAnalysisRequest.Section("hplace-v1-basic", null, null, List.of(), null))));
         assertThat(prep.mode()).isEqualTo(PreparationAnalysisResponse.Mode.ADAPTER);
@@ -78,7 +80,8 @@ class HplaceV1PolicyTest {
     @Test
     void everyContractRowHasItsExactBindingAndWriteCommand() {
         var response = new FieldsAnalysisService(Optional.empty(), router, new FieldInteractionPolicy(),
-            new SupportedProfileFields()).analyze(request(allFields()));
+            new SupportedProfileFields(),
+            AnalysisProviderSelection.alwaysEnabled()).analyze(request(allFields()));
         assertThat(response.mode()).isEqualTo(FieldsAnalysisResponse.Mode.ADAPTER);
         assertThat(response.analysisStatus()).isEqualTo(FieldsAnalysisResponse.AnalysisStatus.COMPLETE);
         Map<String, MatchedFieldAnalysis> mapped = response.fields().stream().filter(MatchedFieldAnalysis.class::isInstance)

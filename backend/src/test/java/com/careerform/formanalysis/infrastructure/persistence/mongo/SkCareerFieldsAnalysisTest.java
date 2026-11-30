@@ -40,6 +40,7 @@ import com.careerform.formanalysis.dto.FieldsAnalysisResponse.MatchedFieldAnalys
 import com.careerform.formanalysis.dto.FieldsAnalysisResponse.Mode;
 import com.careerform.formanalysis.dto.FieldsAnalysisResponse.NoMatchFieldAnalysis;
 import com.careerform.formanalysis.dto.FieldsAnalysisResponse.WriteCommand;
+import com.careerform.formanalysis.infrastructure.AnalysisProviderSelection;
 
 @DisplayName("SK 경력 필드 분석")
 class SkCareerFieldsAnalysisTest {
@@ -177,7 +178,8 @@ class SkCareerFieldsAnalysisTest {
             TestRouters.router((host, path) ->
                 new CompanyFormPolicyProvider.Available(policy)),
             new FieldInteractionPolicy(),
-            supportedProfileFields
+            supportedProfileFields,
+            AnalysisProviderSelection.alwaysEnabled()
         );
     }
 

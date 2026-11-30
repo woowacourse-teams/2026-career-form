@@ -49,6 +49,7 @@ import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest.ActionCandidate;
 import com.careerform.formanalysis.dto.PreparationAnalysisResponse;
 import com.careerform.formanalysis.dto.PreparationAnalysisResponse.AddRepeatableGroupPlan;
+import com.careerform.formanalysis.infrastructure.AnalysisProviderSelection;
 
 /** Hplace v1 resume-form step 3 (어학/자격/기타: 자격증 and 외국어활용능력 rows): section {@code hplace-v1-extra}. */
 class HplaceV1ExtraPolicyTest {
@@ -112,7 +113,8 @@ class HplaceV1ExtraPolicyTest {
         })));
         assertThat(fields).hasSize(10);
         var response = new FieldsAnalysisService(Optional.empty(), router, new FieldInteractionPolicy(),
-            new SupportedProfileFields()).analyze(request(fields));
+            new SupportedProfileFields(),
+            AnalysisProviderSelection.alwaysEnabled()).analyze(request(fields));
         assertThat(response.mode()).isEqualTo(FieldsAnalysisResponse.Mode.ADAPTER);
         assertThat(response.analysisStatus()).isEqualTo(FieldsAnalysisResponse.AnalysisStatus.COMPLETE);
         Map<String, MatchedFieldAnalysis> mapped = response.fields().stream().filter(MatchedFieldAnalysis.class::isInstance)
@@ -218,7 +220,8 @@ class HplaceV1ExtraPolicyTest {
         var actions = names.stream().map(name -> action("c-" + name, name)).toList();
         var request = preparation(List.of(new PreparationAnalysisRequest.Section(SECTION, null, null, actions, null)));
         assertThat(router.route(request).kind()).isEqualTo(RouteKind.ADAPTER);
-        var response = new PreparationAnalysisService(Optional.empty(), router).analyze(request);
+        var response = new PreparationAnalysisService(Optional.empty(), router,
+            AnalysisProviderSelection.alwaysEnabled()).analyze(request);
         assertThat(response.mode()).isEqualTo(PreparationAnalysisResponse.Mode.ADAPTER);
         assertThat(response.preparationPlans()).hasSize(2);
         for (int i = 0; i < names.size(); i++) {
@@ -229,7 +232,8 @@ class HplaceV1ExtraPolicyTest {
         }
         var empty = preparation(List.of(new PreparationAnalysisRequest.Section(SECTION, null, null, List.of(), null)));
         assertThat(router.route(empty).kind()).isEqualTo(RouteKind.ADAPTER);
-        assertThat(new PreparationAnalysisService(Optional.empty(), router).analyze(empty).preparationPlans()).isEmpty();
+        assertThat(new PreparationAnalysisService(Optional.empty(), router,
+            AnalysisProviderSelection.alwaysEnabled()).analyze(empty).preparationPlans()).isEmpty();
         verifyNoInteractions(policies);
     }
 

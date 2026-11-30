@@ -1,274 +1,80 @@
 package com.careerform.formanalysis.application;
 
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
+import lombok.RequiredArgsConstructor;
 
 import com.careerform.formanalysis.application.FormAnalysisRouter.ActionRoute;
 import com.careerform.formanalysis.application.port.ActionResolver;
-import com.careerform.formanalysis.application.port.ActionResolver.AddAction;
-import com.careerform.formanalysis.application.port.ActionResolver.NoAction;
 import com.careerform.formanalysis.application.port.ActionResolver.Resolution;
-import com.careerform.formanalysis.application.port.ActionResolver.Result;
-import com.careerform.formanalysis.application.port.ActionResolver.RevealAction;
-import com.careerform.formanalysis.application.port.ActionResolver.SearchAddressAction;
-import com.careerform.formanalysis.application.port.ActionResolver.SelectOptionAction;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
-import com.careerform.formanalysis.dto.PreparationAnalysisRequest.ActionCandidate;
-import com.careerform.formanalysis.dto.PreparationAnalysisRequest.Section;
-import com.careerform.formanalysis.dto.PreparationAnalysisRequest.Visibility;
 import com.careerform.formanalysis.dto.PreparationAnalysisResponse;
-import com.careerform.formanalysis.dto.PreparationAnalysisResponse.AddRepeatableGroupPlan;
-import com.careerform.formanalysis.dto.PreparationAnalysisResponse.Command;
-import com.careerform.formanalysis.dto.PreparationAnalysisResponse.ExpectedEffect;
 import com.careerform.formanalysis.dto.PreparationAnalysisResponse.Mode;
-import com.careerform.formanalysis.dto.PreparationAnalysisResponse.PreparationPlan;
-import com.careerform.formanalysis.dto.PreparationAnalysisResponse.RevealSectionPlan;
-import com.careerform.formanalysis.dto.PreparationAnalysisResponse.SearchAddressPlan;
-import com.careerform.formanalysis.dto.PreparationAnalysisResponse.SelectOptionToRevealPlan;
-import com.careerform.formanalysis.exception.InvalidSnapshotException;
 import com.careerform.formanalysis.exception.ResolverException;
 import com.careerform.formanalysis.infrastructure.AnalysisProviderSelection;
 
 @Service
+@RequiredArgsConstructor
 public final class PreparationAnalysisService {
-
-    private static final int SCHEMA_VERSION = 2;
-    private static final String INVALID_SNAPSHOT_MESSAGE =
-        "지원서 snapshot 관계를 확인할 수 없습니다";
-    private static final String INVALID_RESOLUTION_MESSAGE =
-        "Resolver 출력 계약을 확인할 수 없습니다";
 
     private final Optional<ActionResolver> resolver;
     private final FormAnalysisRouter router;
-    private final boolean analysisEnabled;
-
-    public PreparationAnalysisService(Optional<ActionResolver> resolver, FormAnalysisRouter router) {
-        this(resolver, router, new AnalysisProviderSelection(true, "openai"));
-    }
-
-    @Autowired
-    public PreparationAnalysisService(
-        Optional<ActionResolver> resolver,
-        FormAnalysisRouter router,
-        AnalysisProviderSelection selection
-    ) {
-        this.resolver = resolver;
-        this.router = router;
-        this.analysisEnabled = selection.enabled();
-    }
+    private final AnalysisProviderSelection selection;
 
     public PreparationAnalysisResponse analyze(PreparationAnalysisRequest request) {
         return analyze(request, false);
     }
 
     public PreparationAnalysisResponse analyze(PreparationAnalysisRequest request, boolean addressSearch) {
-        validateSnapshot(request);
+        PreparationRequestValidator.validate(request);
         ActionRoute route = router.route(request);
         if (route.kind() == RouteKind.STRUCTURE_MISMATCH) {
-            return PreparationAnalysisResponse.adapterStructureMismatch(
-                request.snapshotId()
-            );
+            return PreparationAnalysisResponse.adapterStructureMismatch(request.snapshotId());
         }
         if (route.kind() == RouteKind.POLICY_UNAVAILABLE) {
-            return PreparationAnalysisResponse.adapterPolicyUnavailable(
-                request.snapshotId()
-            );
+            return PreparationAnalysisResponse.adapterPolicyUnavailable(request.snapshotId());
         }
-        Mode mode = route.kind() == RouteKind.ADAPTER
-            ? Mode.ADAPTER
-            : Mode.GENERIC;
-        Optional<ActionResolver> selectedResolver = route.kind() == RouteKind.ADAPTER
-            ? Optional.of(route.resolver())
-            : analysisEnabled ? resolver : Optional.empty();
-        if (selectedResolver.isEmpty()) {
+        Optional<ActionResolver> selected = selectResolver(route);
+        if (selected.isEmpty()) {
             return PreparationAnalysisResponse.llmUnavailable(request.snapshotId());
         }
+        Mode mode = route.kind() == RouteKind.ADAPTER ? Mode.ADAPTER : Mode.GENERIC;
         if (request.actionCandidatesInTraversalOrder().isEmpty()) {
-            return PreparationAnalysisResponse.complete(
-                request.snapshotId(),
-                mode,
-                List.of()
-            );
+            return PreparationAnalysisResponse.complete(request.snapshotId(), mode, List.of());
         }
-        try {
-            Resolution resolution = selectedResolver.orElseThrow()
-                .resolve(request);
-            validateResolution(request, resolution);
-            return PreparationAnalysisResponse.complete(
-                request.snapshotId(),
-                mode,
-                mapPlansInRequestOrder(
-                    request,
-                    resolution,
-                    addressSearch && mode == Mode.ADAPTER
-                )
-            );
-        }
-        catch (ResolverException exception) {
-            return mode == Mode.ADAPTER
-                ? PreparationAnalysisResponse.adapterStructureMismatch(
-                    request.snapshotId()
-                )
-                : PreparationAnalysisResponse.llmUnavailable(request.snapshotId());
-        }
+        return resolve(request, selected.get(), mode, addressSearch && mode == Mode.ADAPTER);
     }
 
-    private static void validateSnapshot(PreparationAnalysisRequest request) {
-        if (request == null
-            || request.schemaVersion() != SCHEMA_VERSION
-            || isBlank(request.snapshotId())
-            || request.sections() == null
-            || request.sections().isEmpty()) {
-            invalidSnapshot();
+    private Optional<ActionResolver> selectResolver(ActionRoute route) {
+        if (route.kind() == RouteKind.ADAPTER) {
+            return Optional.of(route.resolver());
         }
-
-        Set<String> sectionIds = new HashSet<>();
-        Set<String> candidateIds = new HashSet<>();
-        for (Section section : request.sections()) {
-            if (section == null
-                || isBlank(section.sectionId())
-                || !sectionIds.add(section.sectionId())
-                || section.actionCandidates() == null) {
-                invalidSnapshot();
-            }
+        if (!selection.enabled()) {
+            return Optional.empty();
         }
-        for (ActionCandidate candidate : request.actionCandidatesInTraversalOrder()) {
-            if (candidate == null
-                || isBlank(candidate.candidateId())
-                || !candidateIds.add(candidate.candidateId())) {
-                invalidSnapshot();
-            }
-        }
+        return resolver;
     }
 
-    private static void validateResolution(
+    private PreparationAnalysisResponse resolve(
         PreparationAnalysisRequest request,
-        Resolution resolution
-    ) {
-        if (resolution == null
-            || resolution.schemaVersion() != SCHEMA_VERSION
-            || !request.snapshotId().equals(resolution.snapshotId())
-            || resolution.results() == null) {
-            invalidResolution();
-        }
-
-        Map<String, ActionCandidate> candidates = new LinkedHashMap<>();
-        for (ActionCandidate candidate : request.actionCandidatesInTraversalOrder()) {
-            candidates.put(candidate.candidateId(), candidate);
-        }
-        Set<String> sectionIds = new HashSet<>();
-        for (Section section : request.sections()) {
-            sectionIds.add(section.sectionId());
-        }
-
-        Set<String> resultIds = new HashSet<>();
-        for (Result result : resolution.results()) {
-            if (result == null
-                || isBlank(result.candidateId())
-                || !resultIds.add(result.candidateId())) {
-                invalidResolution();
-            }
-            ActionCandidate candidate = candidates.get(result.candidateId());
-            if (candidate == null) {
-                invalidResolution();
-            }
-            validateAction(result, candidate, sectionIds);
-        }
-        if (!resultIds.equals(candidates.keySet())) {
-            invalidResolution();
-        }
-    }
-
-    private static void validateAction(
-        Result result,
-        ActionCandidate candidate,
-        Set<String> sectionIds
-    ) {
-        if (result instanceof NoAction) {
-            return;
-        }
-        if (candidate.visibility() != Visibility.VISIBLE
-            || Boolean.TRUE.equals(candidate.disabled())
-            || Boolean.TRUE.equals(candidate.readonly())
-            || Boolean.TRUE.equals(candidate.inert())) {
-            invalidResolution();
-        }
-        if (result instanceof RevealAction reveal
-            && (isBlank(reveal.targetSectionId())
-                || !sectionIds.contains(reveal.targetSectionId()))) {
-            invalidResolution();
-        }
-        if (result instanceof SelectOptionAction select
-            && (isBlank(select.profileFieldKey()) || isBlank(select.targetSectionId())
-                || !sectionIds.contains(select.targetSectionId()))) {
-            invalidResolution();
-        }
-    }
-
-    private static List<PreparationPlan> mapPlansInRequestOrder(
-        PreparationAnalysisRequest request,
-        Resolution resolution,
+        ActionResolver selected,
+        Mode mode,
         boolean addressSearch
     ) {
-        Map<String, Result> byCandidate = new HashMap<>();
-        for (Result result : resolution.results()) {
-            byCandidate.put(result.candidateId(), result);
+        try {
+            Resolution resolution = selected.resolve(request);
+            PreparationResolutionValidator.validate(request, resolution);
+            return PreparationAnalysisResponse.complete(
+                request.snapshotId(), mode, PreparationPlanMapper.inRequestOrder(request, resolution, addressSearch));
         }
-        return request.actionCandidateIdsInTraversalOrder().stream()
-            .map(byCandidate::get)
-            .filter(result -> !(result instanceof NoAction))
-            .filter(result -> addressSearch || !(result instanceof SearchAddressAction))
-            .map(PreparationAnalysisService::toPlan)
-            .toList();
-    }
-
-    private static PreparationPlan toPlan(Result result) {
-        if (result instanceof RevealAction reveal) {
-            return new RevealSectionPlan(
-                reveal.candidateId(),
-                Command.REVEAL_SECTION,
-                ExpectedEffect.TARGET_VISIBLE,
-                reveal.targetSectionId()
-            );
+        catch (ResolverException exception) {
+            if (mode == Mode.ADAPTER) {
+                return PreparationAnalysisResponse.adapterStructureMismatch(request.snapshotId());
+            }
+            return PreparationAnalysisResponse.llmUnavailable(request.snapshotId());
         }
-        if (result instanceof SelectOptionAction select) {
-            return SelectOptionToRevealPlan.of(
-                select.candidateId(), Command.SELECT_OPTION_TO_REVEAL,
-                ExpectedEffect.TARGET_FIELDS_VISIBLE, select.profileFieldKey(),
-                select.optionDisplayName(),
-                select.targetSectionId(), select.expectedFieldNames(),
-                select.selectableProfileValues(), select.revealedFieldBindings());
-        }
-        if (result instanceof SearchAddressAction search) {
-            return SearchAddressPlan.of(search.candidateId(),
-                Command.SEARCH_ADDRESS, ExpectedEffect.ADDRESS_SELECTED);
-        }
-        AddAction add = (AddAction) result;
-        return new AddRepeatableGroupPlan(
-            add.candidateId(),
-            Command.ADD_REPEATABLE_GROUP,
-            ExpectedEffect.GROUP_COUNT_INCREMENT,
-            add.expectedFieldNames()
-        );
-    }
-
-    private static boolean isBlank(String value) {
-        return value == null || value.isBlank();
-    }
-
-    private static void invalidSnapshot() {
-        throw new InvalidSnapshotException(INVALID_SNAPSHOT_MESSAGE);
-    }
-
-    private static void invalidResolution() {
-        throw new ResolverException(INVALID_RESOLUTION_MESSAGE);
     }
 }

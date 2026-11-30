@@ -49,6 +49,7 @@ import com.careerform.formanalysis.dto.FieldsAnalysisResponse.WriteCommand;
 import com.careerform.formanalysis.dto.FieldsAnalysisResponse.WritePlan;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
 import com.careerform.formanalysis.dto.PreparationAnalysisResponse;
+import com.careerform.formanalysis.infrastructure.AnalysisProviderSelection;
 
 class HplacePolicyTest {
     @Test
@@ -61,14 +62,16 @@ class HplacePolicyTest {
         var provider = new MongoHplacePolicyProvider(policies, new SupportedProfileFields(), 3);
         var router = TestRouters.router((host, path) -> new NotRegistered(),
             (host, path) -> Decision.NO_POSITIVE_EVIDENCE, Unavailable::new, provider);
-        var prep = new PreparationAnalysisService(Optional.empty(), router).analyze(
+        var prep = new PreparationAnalysisService(Optional.empty(), router,
+            AnalysisProviderSelection.alwaysEnabled()).analyze(
             new PreparationAnalysisRequest(2, "prep", new PreparationAnalysisRequest.Site(
                 "ahnlab.recruiter.co.kr", "/app/applicant/registResume"), List.of(
                     new PreparationAnalysisRequest.Section("hplace-registration", null, null, List.of(), null))));
         assertThat(prep.mode()).isEqualTo(PreparationAnalysisResponse.Mode.ADAPTER);
         assertThat(prep.preparationPlans()).isEmpty();
         var response = new FieldsAnalysisService(Optional.empty(), router,
-            new FieldInteractionPolicy(), new SupportedProfileFields()).analyze(request());
+            new FieldInteractionPolicy(), new SupportedProfileFields(),
+            AnalysisProviderSelection.alwaysEnabled()).analyze(request());
         assertThat(response.mode()).isEqualTo(FieldsAnalysisResponse.Mode.ADAPTER);
         assertThat(response.analysisStatus()).isEqualTo(FieldsAnalysisResponse.AnalysisStatus.COMPLETE);
         assertThat(response.fields()).containsExactly(
@@ -149,7 +152,8 @@ class HplacePolicyTest {
     void detailedBasicPolicyMapsOnlyVerifiedTextFields(boolean emergency) {
         var router = router(new Available(policy()));
         var response = new FieldsAnalysisService(Optional.empty(), router,
-            new FieldInteractionPolicy(), new SupportedProfileFields()).analyze(detailRequest(emergency));
+            new FieldInteractionPolicy(), new SupportedProfileFields(),
+            AnalysisProviderSelection.alwaysEnabled()).analyze(detailRequest(emergency));
         assertThat(response.mode()).isEqualTo(FieldsAnalysisResponse.Mode.ADAPTER);
         assertThat(response.analysisStatus()).isEqualTo(FieldsAnalysisResponse.AnalysisStatus.COMPLETE);
         var expected = new java.util.ArrayList<FieldsAnalysisResponse.FieldAnalysis>(List.of(
@@ -164,7 +168,8 @@ class HplacePolicyTest {
             MappingStatus.ADAPTER_VERIFIED, InteractionStatus.READY, new WritePlan(WriteCommand.SET_TEXT)));
         assertThat(response.fields()).containsExactlyElementsOf(expected);
         assertThat(HplaceCompanyFormPolicyFactory.create().fieldRules()).hasSize(20);
-        var prep = new PreparationAnalysisService(Optional.empty(), router).analyze(
+        var prep = new PreparationAnalysisService(Optional.empty(), router,
+            AnalysisProviderSelection.alwaysEnabled()).analyze(
             new PreparationAnalysisRequest(2, "prep", new PreparationAnalysisRequest.Site(
                 "hi.recruiter.co.kr", "/mrs2/applicant/resume/writeResume"), List.of(
                     new PreparationAnalysisRequest.Section("hplace-detail-basic", null, null, List.of(), null))));
@@ -233,7 +238,8 @@ class HplacePolicyTest {
         var request = new FieldsAnalysisRequest(2, "fields", detailRequest(false).site(),
             List.of(new Section("hplace-detail-basic", null, null, fields, null)));
         var response = new FieldsAnalysisService(Optional.empty(), router(new Available(policy())),
-            new FieldInteractionPolicy(), new SupportedProfileFields()).analyze(request);
+            new FieldInteractionPolicy(), new SupportedProfileFields(),
+            AnalysisProviderSelection.alwaysEnabled()).analyze(request);
         assertThat(response.analysisStatus()).isEqualTo(FieldsAnalysisResponse.AnalysisStatus.COMPLETE);
         var mapped = response.fields().stream().filter(MatchedFieldAnalysis.class::isInstance)
             .map(MatchedFieldAnalysis.class::cast).collect(java.util.stream.Collectors.toMap(MatchedFieldAnalysis::candidateId, x -> x));
