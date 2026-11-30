@@ -20,7 +20,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
 
 import lombok.RequiredArgsConstructor;
 
-import com.careerform.formanalysis.application.RouteKind;
+import com.careerform.formanalysis.domain.RouteKind;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
 import com.careerform.formanalysis.dto.FieldsAnalysisResponse;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest;

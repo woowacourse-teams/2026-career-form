@@ -29,7 +29,7 @@ import com.careerform.evaluation.domain.EndpointPolicy;
 import com.careerform.evaluation.repository.InMemoryProviderRegistrationStore;
 import com.careerform.evaluation.service.ProviderKeys;
 import com.careerform.evaluation.service.ProviderRegistry;
-import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiChoiceModel;
+import com.careerform.formanalysis.client.openai.OpenAiChoiceModel;
 import com.careerform.quality.service.QualityAccess;
 import com.careerform.quality.controller.QualityApiFilter;
 

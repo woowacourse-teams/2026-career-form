@@ -1,0 +1,136 @@
+package com.careerform.formanalysis.service;
+
+import java.util.Optional;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+
+import lombok.RequiredArgsConstructor;
+
+import com.careerform.formanalysis.domain.GenericRouteKind;
+import com.careerform.formanalysis.domain.RouteKind;
+import com.careerform.formanalysis.service.CompanyPolicyLocator.Located;
+import com.careerform.formanalysis.domain.CompanyFormPolicy;
+import com.careerform.formanalysis.domain.GreetingActionResolver;
+import com.careerform.formanalysis.domain.GreetingFieldMappingResolver;
+import com.careerform.formanalysis.domain.HplaceApplicantSite;
+import com.careerform.formanalysis.domain.StoredPolicyActionResolver;
+import com.careerform.formanalysis.domain.StoredPolicyFieldMappingResolver;
+import com.careerform.formanalysis.client.ActionResolver;
+import com.careerform.formanalysis.service.AnalysisRouteObserver.Operation;
+import com.careerform.formanalysis.application.port.FieldMappingResolver;
+import com.careerform.formanalysis.dto.ExecutionPolicy;
+import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
+import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
+
+@Component
+@RequiredArgsConstructor
+public final class FormAnalysisRouter {
+
+    private static final Logger log = LoggerFactory.getLogger(FormAnalysisRouter.class);
+
+    private final CompanyPolicyLocator locator;
+    private final Optional<AnalysisRouteObserver> observer;
+
+    public ActionRoute route(PreparationAnalysisRequest request) {
+        Located located = locator.locate(request.site().host(), request.site().pathPattern())
+            .verify(policy -> policy.matches(request));
+        CompanyFormPolicy policy = located.policy();
+        if (located.kind() != RouteKind.ADAPTER) {
+            return observed(new ActionRoute(located.kind(), null, located.greetingCandidate()), policy);
+        }
+        return observed(new ActionRoute(RouteKind.ADAPTER, actionResolver(policy), policy.greeting()), policy);
+    }
+
+    public FieldRoute route(FieldsAnalysisRequest request) {
+        Located located = locator.locate(request.site().host(), request.site().pathPattern())
+            .verify(policy -> policy.matches(request));
+        CompanyFormPolicy policy = located.policy();
+        if (located.kind() != RouteKind.ADAPTER) {
+            boolean greeting = policy == null ? located.greetingCandidate() : policy.greeting();
+            return observed(new FieldRoute(located.kind(), null), policy, greeting);
+        }
+        FieldRoute route = new FieldRoute(
+            RouteKind.ADAPTER, fieldResolver(policy), policy.greeting(), executionPolicy(policy, request));
+        return observed(route, policy, policy.greeting());
+    }
+
+    public GenericRouteKind routeGeneric(String host, String pathPattern) {
+        Located located = locator.locate(host, pathPattern);
+        CompanyFormPolicy policy = located.policy();
+        if (policy != null) {
+            observe(Operation.INTERACTION, located.kind(), policy.greeting(), policy);
+            return GenericRouteKind.STATIC_POLICY_PRESENT;
+        }
+        observe(Operation.INTERACTION, located.kind(), located.greetingCandidate(), null);
+        if (located.kind() == RouteKind.GENERIC) {
+            return GenericRouteKind.GENERIC;
+        }
+        return GenericRouteKind.POLICY_UNAVAILABLE;
+    }
+
+    private static ActionResolver actionResolver(CompanyFormPolicy policy) {
+        if (policy.greeting()) {
+            return new GreetingActionResolver();
+        }
+        return new StoredPolicyActionResolver(policy);
+    }
+
+    private static FieldMappingResolver fieldResolver(CompanyFormPolicy policy) {
+        if (policy.greeting()) {
+            return new GreetingFieldMappingResolver(policy);
+        }
+        return new StoredPolicyFieldMappingResolver(policy, policy.hplace());
+    }
+
+    /** router가 직접 담는 것은 Hplace 상세 입력 경로뿐이다. 나머지는 컨트롤러가 ExecutionPolicyLookup으로 채운다. */
+    private static ExecutionPolicy executionPolicy(CompanyFormPolicy policy, FieldsAnalysisRequest request) {
+        if (policy.hplace() && HplaceApplicantSite.DETAIL_PATH.equals(request.site().pathPattern())) {
+            return policy.executionPolicy();
+        }
+        return null;
+    }
+
+    private ActionRoute observed(ActionRoute route, CompanyFormPolicy policy) {
+        boolean greeting = route.greeting() || (policy != null && policy.greeting());
+        observe(Operation.PREPARATION, route.kind(), greeting, policy);
+        return route;
+    }
+
+    private FieldRoute observed(FieldRoute route, CompanyFormPolicy policy, boolean greeting) {
+        observe(Operation.FIELDS, route.kind(), greeting, policy);
+        return route;
+    }
+
+    private void observe(Operation operation, RouteKind kind, boolean greeting, CompanyFormPolicy policy) {
+        try {
+            observer.ifPresent(value -> value.selected(AnalysisRouteObserver.Decision.of(
+                operation, kind, greeting, policy == null ? null : policy.companyKey(),
+                policy == null ? null : policy.version())));
+        } catch (RuntimeException exception) {
+            log.warn("QUALITY_ROUTE_OBSERVATION_UNAVAILABLE operation={}", operation);
+        }
+    }
+
+    public record ActionRoute(RouteKind kind, ActionResolver resolver, boolean greeting) {
+
+        public ActionRoute(RouteKind kind, ActionResolver resolver) {
+            this(kind, resolver, false);
+        }
+    }
+
+    public record FieldRoute(
+        RouteKind kind,
+        FieldMappingResolver resolver,
+        boolean greeting,
+        ExecutionPolicy executionPolicy
+    ) {
+        public FieldRoute(RouteKind kind, FieldMappingResolver resolver, boolean greeting) {
+            this(kind, resolver, greeting, null);
+        }
+        public FieldRoute(RouteKind kind, FieldMappingResolver resolver) {
+            this(kind, resolver, false);
+        }
+    }
+}

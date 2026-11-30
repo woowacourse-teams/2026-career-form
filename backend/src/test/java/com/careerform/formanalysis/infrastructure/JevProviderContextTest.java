@@ -8,10 +8,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 
-import com.careerform.formanalysis.application.port.ActionResolver;
+import com.careerform.formanalysis.client.ActionResolver;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
-import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
-import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiClient;
+import com.careerform.formanalysis.client.InteractionDecisionProvider;
+import com.careerform.formanalysis.client.openai.OpenAiClient;
 
 @SpringBootTest(properties = {
     "spring.mongodb.uri=mongodb://localhost/career-form-test",
@@ -39,6 +39,6 @@ class JevProviderContextTest {
         var beans = context.getBeansOfType(port);
         assertThat(beans).hasSize(1);
         assertThat(beans.values().iterator().next().getClass().getPackageName())
-            .endsWith(".adapter.jev");
+            .endsWith(".client.jev");
     }
 }

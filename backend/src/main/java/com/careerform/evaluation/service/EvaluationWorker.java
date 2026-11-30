@@ -23,7 +23,7 @@ import com.careerform.evaluation.domain.LoadedDataset;
 import com.careerform.evaluation.repository.ResultStore;
 import com.careerform.evaluation.repository.RunStore;
 import com.careerform.evaluation.service.EvaluationProviders.Provider;
-import com.careerform.formanalysis.application.PromptSource;
+import com.careerform.formanalysis.domain.PromptSource;
 
 /**
  * 진행 중 실행 하나를 임대로 가져와 사례의 호출을 반복마다 기록 순서대로 실행한다. 호출마다 결과를 추가

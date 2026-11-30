@@ -12,9 +12,9 @@ import com.careerform.evaluation.config.EvaluationConfiguration;
 import com.careerform.evaluation.dto.ProviderRegistrationRequest;
 import com.careerform.evaluation.domain.EndpointPolicy;
 import com.careerform.evaluation.repository.InMemoryProviderRegistrationStore;
-import com.careerform.formanalysis.infrastructure.adapter.jev.JevChoiceModel;
-import com.careerform.formanalysis.infrastructure.adapter.jev.JevClient;
-import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiChoiceModel;
+import com.careerform.formanalysis.client.jev.JevChoiceModel;
+import com.careerform.formanalysis.client.jev.JevClient;
+import com.careerform.formanalysis.client.openai.OpenAiChoiceModel;
 
 @DisplayName("평가 공급자 목록 조립")
 class EvaluationProvidersConfigurationTest {

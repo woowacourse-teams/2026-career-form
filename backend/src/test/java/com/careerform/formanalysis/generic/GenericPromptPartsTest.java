@@ -13,9 +13,11 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import com.careerform.formanalysis.application.PromptSource;
+import com.careerform.formanalysis.client.ChoiceFieldResolver;
+import com.careerform.formanalysis.client.ChoiceSectionClassifier;
+import com.careerform.formanalysis.domain.PromptSource;
 import com.careerform.formanalysis.generic.GenericFieldsJevHttp.Call;
-import com.careerform.formanalysis.generic.SectionClassifier.SectionShape;
+import com.careerform.formanalysis.client.SectionClassifier.SectionShape;
 import com.careerform.formanalysis.dto.SectionClassificationRequest.ControlKind;
 import tools.jackson.databind.JsonNode;
 

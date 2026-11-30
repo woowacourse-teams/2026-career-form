@@ -7,7 +7,19 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 
-@RestControllerAdvice(basePackages = "com.careerform.formanalysis.api")
+import com.careerform.formanalysis.controller.ExecutionPolicyController;
+import com.careerform.formanalysis.controller.FieldsAnalysisController;
+import com.careerform.formanalysis.controller.InteractionDecisionController;
+import com.careerform.formanalysis.controller.PolicyVersionsController;
+import com.careerform.formanalysis.controller.PreparationAnalysisController;
+
+@RestControllerAdvice(assignableTypes = {
+    ExecutionPolicyController.class,
+    FieldsAnalysisController.class,
+    InteractionDecisionController.class,
+    PolicyVersionsController.class,
+    PreparationAnalysisController.class
+})
 public final class FormAnalysisExceptionHandler {
 
     @ExceptionHandler({

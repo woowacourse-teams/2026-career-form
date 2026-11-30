@@ -15,6 +15,7 @@ import org.junit.jupiter.api.DisplayName;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
 import com.careerform.formanalysis.dto.FieldsAnalysisResponse;
 import com.careerform.formanalysis.dto.GenericFieldsRequest;
+import com.careerform.formanalysis.dto.GenericFieldsResponse;
 
 @DisplayName("범용 열거형과 공유 열거형의 상수 집합")
 class GenericEnumParityTest {

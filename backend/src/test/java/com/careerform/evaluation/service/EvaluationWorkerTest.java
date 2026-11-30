@@ -31,7 +31,7 @@ import com.careerform.evaluation.domain.CallKind;
 import com.careerform.evaluation.domain.FailureKind;
 import com.careerform.evaluation.repository.InMemoryResultStore;
 import com.careerform.evaluation.repository.InMemoryRunStore;
-import com.careerform.formanalysis.application.PromptSource;
+import com.careerform.formanalysis.domain.PromptSource;
 import com.careerform.monitoring.ModelCallRecording;
 import com.careerform.monitoring.ModelCallRecording.Attempt;
 import com.careerform.monitoring.ModelCallRecording.Outcome;

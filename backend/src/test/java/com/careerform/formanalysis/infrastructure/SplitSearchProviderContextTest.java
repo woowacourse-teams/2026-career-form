@@ -15,15 +15,15 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import tools.jackson.databind.json.JsonMapper;
-import com.careerform.formanalysis.application.port.ActionResolver;
+import com.careerform.formanalysis.client.ActionResolver;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
-import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
+import com.careerform.formanalysis.client.InteractionDecisionProvider;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest.Role;
 import com.careerform.formanalysis.exception.ResolverException;
-import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiClient;
-import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiActionResolver;
-import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiFieldMappingResolver;
-import com.careerform.formanalysis.infrastructure.adapter.jev.JevClient;
+import com.careerform.formanalysis.client.openai.OpenAiClient;
+import com.careerform.formanalysis.client.openai.OpenAiActionResolver;
+import com.careerform.formanalysis.client.openai.OpenAiFieldMappingResolver;
+import com.careerform.formanalysis.client.jev.JevClient;
 
 @SpringBootTest(properties = {
     "spring.mongodb.uri=mongodb://localhost/career-form-test",

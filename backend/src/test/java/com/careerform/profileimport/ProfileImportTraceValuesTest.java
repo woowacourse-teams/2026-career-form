@@ -19,7 +19,7 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.core.io.ClassPathResource;
 
-import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiChoiceModel;
+import com.careerform.formanalysis.client.openai.OpenAiChoiceModel;
 import com.careerform.monitoring.tracing.LangSmithTraceRecorder;
 import com.careerform.profileimport.client.ResumeExtractionModel;
 import com.careerform.profileimport.config.ProfileImportConfiguration;

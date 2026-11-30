@@ -3,7 +3,7 @@ package com.careerform.formanalysis.application;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.charset.StandardCharsets;
-import com.careerform.formanalysis.application.port.GreetingDomainEvidence.Decision;
+import com.careerform.formanalysis.client.GreetingDomainEvidence.Decision;
 import java.util.List;
 import java.util.Optional;
 
@@ -12,9 +12,11 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.core.io.ClassPathResource;
 
-import com.careerform.formanalysis.application.policy.CompanyFormPolicyFixture;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Available;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.NotRegistered;
+import com.careerform.formanalysis.domain.CompanyFormPolicyFixture;
+import com.careerform.formanalysis.domain.FieldInteractionPolicy;
+import com.careerform.formanalysis.domain.SupportedProfileFields;
+import com.careerform.formanalysis.repository.CompanyFormPolicyProvider.Available;
+import com.careerform.formanalysis.repository.CompanyFormPolicyProvider.NotRegistered;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DirectBinding;
@@ -31,7 +33,11 @@ import com.careerform.formanalysis.dto.FieldsAnalysisResponse.WriteCommand;
 import com.careerform.formanalysis.dto.FieldsAnalysisResponse.WritePlan;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
 import com.careerform.formanalysis.dto.PreparationAnalysisResponse;
-import com.careerform.formanalysis.infrastructure.AnalysisProviderSelection;
+import com.careerform.formanalysis.config.AnalysisProviderSelection;
+import com.careerform.formanalysis.service.FieldsAnalysisService;
+import com.careerform.formanalysis.service.FormAnalysisRouter;
+import com.careerform.formanalysis.service.PreparationAnalysisService;
+import com.careerform.formanalysis.service.TestRouters;
 
 import tools.jackson.databind.ObjectMapper;
 

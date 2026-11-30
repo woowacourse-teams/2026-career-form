@@ -1,0 +1,62 @@
+package com.careerform.formanalysis.service;
+
+import java.util.Optional;
+
+import com.careerform.formanalysis.repository.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.repository.CompanyFormPolicyProvider.Unavailable;
+import com.careerform.formanalysis.client.GreetingDomainEvidence;
+import com.careerform.formanalysis.repository.GreetingPolicyProvider;
+import com.careerform.formanalysis.repository.HplacePolicyProvider;
+
+/** 테스트에서 필요한 협력 객체만 넘겨 router를 만든다. 나머지는 사용 불가나 없음이다. */
+public final class TestRouters {
+
+    private TestRouters() {
+    }
+
+    public static FormAnalysisRouter router(CompanyFormPolicyProvider policyProvider) {
+        return router(policyProvider, (host, path) -> GreetingDomainEvidence.Decision.NO_POSITIVE_EVIDENCE,
+            Unavailable::new);
+    }
+
+    public static FormAnalysisRouter router(
+        CompanyFormPolicyProvider policyProvider,
+        GreetingDomainEvidence greetingDomainEvidence,
+        GreetingPolicyProvider greetingPolicyProvider
+    ) {
+        return router(policyProvider, greetingDomainEvidence, greetingPolicyProvider,
+            Unavailable::new, Optional.empty());
+    }
+
+    public static FormAnalysisRouter router(
+        CompanyFormPolicyProvider policyProvider,
+        GreetingDomainEvidence greetingDomainEvidence,
+        GreetingPolicyProvider greetingPolicyProvider,
+        HplacePolicyProvider hplacePolicyProvider
+    ) {
+        return router(policyProvider, greetingDomainEvidence, greetingPolicyProvider,
+            hplacePolicyProvider, Optional.empty());
+    }
+
+    public static FormAnalysisRouter router(
+        CompanyFormPolicyProvider policyProvider,
+        GreetingDomainEvidence greetingDomainEvidence,
+        GreetingPolicyProvider greetingPolicyProvider,
+        Optional<AnalysisRouteObserver> observer
+    ) {
+        return router(policyProvider, greetingDomainEvidence, greetingPolicyProvider,
+            Unavailable::new, observer);
+    }
+
+    public static FormAnalysisRouter router(
+        CompanyFormPolicyProvider policyProvider,
+        GreetingDomainEvidence greetingDomainEvidence,
+        GreetingPolicyProvider greetingPolicyProvider,
+        HplacePolicyProvider hplacePolicyProvider,
+        Optional<AnalysisRouteObserver> observer
+    ) {
+        CompanyPolicyLocator locator = new CompanyPolicyLocator(
+            policyProvider, greetingDomainEvidence, greetingPolicyProvider, hplacePolicyProvider);
+        return new FormAnalysisRouter(locator, observer);
+    }
+}

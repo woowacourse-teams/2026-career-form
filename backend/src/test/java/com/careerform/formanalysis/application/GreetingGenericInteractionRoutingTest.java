@@ -3,14 +3,16 @@ package com.careerform.formanalysis.application;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
-import com.careerform.formanalysis.application.port.GreetingDomainEvidence.Decision;
+import com.careerform.formanalysis.client.GreetingDomainEvidence.Decision;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import com.careerform.formanalysis.application.policy.CompanyFormPolicyFixture;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Available;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.NotRegistered;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Unavailable;
+import com.careerform.formanalysis.domain.CompanyFormPolicyFixture;
+import com.careerform.formanalysis.domain.GenericRouteKind;
+import com.careerform.formanalysis.repository.CompanyFormPolicyProvider.Available;
+import com.careerform.formanalysis.repository.CompanyFormPolicyProvider.NotRegistered;
+import com.careerform.formanalysis.repository.CompanyFormPolicyProvider.Unavailable;
+import com.careerform.formanalysis.service.TestRouters;
 
 class GreetingGenericInteractionRoutingTest {
     private static final String APPLY_PATH = "/ko/o/*/apply";

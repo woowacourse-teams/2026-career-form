@@ -17,22 +17,22 @@ import lombok.RequiredArgsConstructor;
 import com.careerform.evaluation.domain.CallTarget;
 import com.careerform.evaluation.service.EvaluationProviders.Provider;
 import com.careerform.evaluation.domain.CallKind;
-import com.careerform.formanalysis.application.FieldInteractionPolicy;
-import com.careerform.formanalysis.application.FormAnalysisRouter;
-import com.careerform.formanalysis.application.InteractionDecisionService;
-import com.careerform.formanalysis.application.InteractionObservationProjector;
-import com.careerform.formanalysis.application.SupportedProfileFields;
-import com.careerform.formanalysis.application.port.ChoiceModel;
+import com.careerform.formanalysis.domain.FieldInteractionPolicy;
+import com.careerform.formanalysis.service.FormAnalysisRouter;
+import com.careerform.formanalysis.service.InteractionDecisionService;
+import com.careerform.formanalysis.service.InteractionObservationProjector;
+import com.careerform.formanalysis.domain.SupportedProfileFields;
+import com.careerform.formanalysis.client.ChoiceModel;
 import com.careerform.formanalysis.dto.GenericFieldsRequest;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest;
 import com.careerform.formanalysis.dto.SectionClassificationRequest;
-import com.careerform.formanalysis.generic.ChoiceFieldResolver;
-import com.careerform.formanalysis.generic.ChoiceInteractionDecisions;
-import com.careerform.formanalysis.generic.ChoiceSectionClassifier;
-import com.careerform.formanalysis.generic.GenericFieldsService;
-import com.careerform.formanalysis.generic.SectionCategories;
-import com.careerform.formanalysis.generic.SectionClassificationService;
-import com.careerform.formanalysis.infrastructure.AnalysisProviderSelection;
+import com.careerform.formanalysis.client.ChoiceFieldResolver;
+import com.careerform.formanalysis.client.ChoiceInteractionDecisions;
+import com.careerform.formanalysis.client.ChoiceSectionClassifier;
+import com.careerform.formanalysis.service.GenericFieldsService;
+import com.careerform.formanalysis.domain.SectionCategories;
+import com.careerform.formanalysis.service.SectionClassificationService;
+import com.careerform.formanalysis.config.AnalysisProviderSelection;
 
 /**
  * 저장한 요청을 제품 컨트롤러와 같은 방식으로 읽고(엄격 JSON 매퍼, Bean Validation) 제품 서비스에 넣는다.

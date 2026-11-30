@@ -16,10 +16,13 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import com.careerform.formanalysis.application.FieldInteractionPolicy;
-import com.careerform.formanalysis.application.FormAnalysisRouter;
-import com.careerform.formanalysis.application.TestRouters;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.client.ChoiceFieldResolver;
+import com.careerform.formanalysis.domain.FieldInteractionPolicy;
+import com.careerform.formanalysis.domain.GenericProfileSemantics;
+import com.careerform.formanalysis.service.FormAnalysisRouter;
+import com.careerform.formanalysis.service.GenericFieldsService;
+import com.careerform.formanalysis.service.TestRouters;
+import com.careerform.formanalysis.repository.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.dto.GenericFieldsRequest.FieldCandidate;
 import com.careerform.formanalysis.dto.GenericFieldsRequest.FormControl;
 import com.careerform.formanalysis.dto.GenericFieldsRequest.FormElement;

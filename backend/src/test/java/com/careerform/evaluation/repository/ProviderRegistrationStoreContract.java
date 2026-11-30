@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import com.careerform.evaluation.domain.ProviderChange;
 import com.careerform.evaluation.domain.ProviderRegistration;
-import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiChoiceModel;
+import com.careerform.formanalysis.client.openai.OpenAiChoiceModel;
 
 public abstract class ProviderRegistrationStoreContract {
 

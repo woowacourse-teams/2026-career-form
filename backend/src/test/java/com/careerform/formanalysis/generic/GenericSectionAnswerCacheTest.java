@@ -23,8 +23,10 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.careerform.formanalysis.application.port.ChoiceModel;
-import com.careerform.formanalysis.generic.ChoiceFieldResolver.Mapping;
+import com.careerform.formanalysis.client.ChoiceFieldResolver;
+import com.careerform.formanalysis.client.ChoiceModel;
+import com.careerform.formanalysis.client.ChoiceFieldResolver.Mapping;
+import com.careerform.formanalysis.client.SectionAnswerCache;
 import com.careerform.formanalysis.dto.GenericFieldsRequest.FieldCandidate;
 import com.careerform.formanalysis.dto.GenericFieldsRequest.FormControl;
 import com.careerform.formanalysis.dto.GenericFieldsRequest.FormElement;
@@ -33,7 +35,7 @@ import com.careerform.formanalysis.dto.GenericFieldsRequest.Option;
 import com.careerform.formanalysis.dto.GenericFieldsRequest.Section;
 import com.careerform.formanalysis.dto.GenericFieldsRequest.Visibility;
 import com.careerform.formanalysis.dto.GenericFieldsRequest;
-import com.careerform.formanalysis.generic.GenericFieldsResponse.Reason;
+import com.careerform.formanalysis.dto.GenericFieldsResponse.Reason;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 

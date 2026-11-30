@@ -3,7 +3,7 @@ package com.careerform.quality.service;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
-import com.careerform.formanalysis.application.port.AnalysisRouteObserver;
+import com.careerform.formanalysis.service.AnalysisRouteObserver;
 import com.careerform.quality.domain.QualityScope;
 
 @Component

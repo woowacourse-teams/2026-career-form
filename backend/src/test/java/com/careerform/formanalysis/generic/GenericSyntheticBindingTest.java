@@ -20,12 +20,16 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import com.careerform.formanalysis.application.FieldInteractionPolicy;
-import com.careerform.formanalysis.application.FieldsAnalysisService;
-import com.careerform.formanalysis.application.FormAnalysisRouter;
-import com.careerform.formanalysis.application.SupportedProfileFields;
-import com.careerform.formanalysis.application.TestRouters;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.client.ChoiceFieldResolver;
+import com.careerform.formanalysis.domain.FieldInteractionPolicy;
+import com.careerform.formanalysis.domain.GenericFieldPolicy;
+import com.careerform.formanalysis.dto.GenericFieldsResponse;
+import com.careerform.formanalysis.service.FieldsAnalysisService;
+import com.careerform.formanalysis.service.FormAnalysisRouter;
+import com.careerform.formanalysis.domain.SupportedProfileFields;
+import com.careerform.formanalysis.service.GenericFieldsService;
+import com.careerform.formanalysis.service.TestRouters;
+import com.careerform.formanalysis.repository.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe;
@@ -36,7 +40,7 @@ import com.careerform.formanalysis.dto.GenericFieldsRequest.FormControl;
 import com.careerform.formanalysis.dto.GenericFieldsRequest.FormElement;
 import com.careerform.formanalysis.dto.GenericFieldsRequest.Option;
 import com.careerform.formanalysis.dto.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.infrastructure.AnalysisProviderSelection;
+import com.careerform.formanalysis.config.AnalysisProviderSelection;
 
 class GenericSyntheticBindingTest {
 

@@ -19,7 +19,7 @@ import com.careerform.evaluation.controller.EvaluationPageController;
 import com.careerform.evaluation.controller.EvaluationRunController;
 import com.careerform.evaluation.service.EvaluationWorker;
 import com.careerform.evaluation.service.RunService;
-import com.careerform.formanalysis.infrastructure.persistence.mongo.FormAnalysisCompanyMongoRepository;
+import com.careerform.formanalysis.repository.FormAnalysisCompanyMongoRepository;
 
 @SpringBootTest(properties = {
     "spring.mongodb.uri=mongodb://localhost/career-form-test?serverSelectionTimeoutMS=200",

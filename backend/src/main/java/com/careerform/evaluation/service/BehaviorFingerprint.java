@@ -21,7 +21,7 @@ import com.careerform.evaluation.domain.EvaluationCase;
 import com.careerform.evaluation.domain.LoadedDataset;
 import com.careerform.evaluation.service.EvaluationProviders.Provider;
 import com.careerform.evaluation.service.ServiceProductCallGateway.ProductParts;
-import com.careerform.formanalysis.application.port.ChoiceModel;
+import com.careerform.formanalysis.client.ChoiceModel;
 
 /**
  * 평가 결과에 영향을 주는 제품 동작의 지문. 데이터셋 요청을 실제 제품 코드에 넣되 모델 자리에 가짜 모델을 끼워, 모델에 간

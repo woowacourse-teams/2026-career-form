@@ -48,7 +48,7 @@ public class NotificationApiTest {
 
     @Test
     @DisplayName("확장이 구독을 만들 때 쓸 VAPID 공개키를 돌려준다")
-    void servesVapidPublicKey() throws Exception {
+    public void servesVapidPublicKey() throws Exception {
         mvc.perform(get("/api/v1/notifications/vapid-public-key"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.publicKey").value(keys.publicKey));
@@ -56,7 +56,7 @@ public class NotificationApiTest {
 
     @Test
     @DisplayName("같은 endpoint의 구독 등록은 두 번 보내도 하나이고 해지는 204로 끝난다")
-    void registersSubscriptionOnceAndUnsubscribes(CapturedOutput output) throws Exception {
+    public void registersSubscriptionOnceAndUnsubscribes(CapturedOutput output) throws Exception {
         var p256dh = VapidTestKeys.generate().publicKey;
         var auth = randomAuth();
         var body = subscriptionJson(ENDPOINT, p256dh, auth);
@@ -80,7 +80,7 @@ public class NotificationApiTest {
 
     @Test
     @DisplayName("허용되지 않은 endpoint나 잘못된 키, 읽을 수 없는 본문은 400이다")
-    void rejectsInvalidSubscriptionInput() throws Exception {
+    public void rejectsInvalidSubscriptionInput() throws Exception {
         mvc.perform(post("/api/v1/notifications/subscriptions").contentType(MediaType.APPLICATION_JSON)
                 .content(subscriptionJson("https://push.example.test/send/x", VapidTestKeys.generate().publicKey, randomAuth())))
             .andExpect(status().isBadRequest()).andExpect(jsonPath("$.error").value("INVALID_SUBSCRIPTION"));
@@ -98,7 +98,7 @@ public class NotificationApiTest {
 
     @Test
     @DisplayName("구독 등록의 roles는 저장되고, 재등록에 roles가 있으면 덮어쓰고 없거나 null이면 유지하며 빈 배열은 미선택이고, 모르는 코드는 400 INVALID_SUBSCRIPTION이다")
-    void storesAndUpdatesSubscriptionRoles(CapturedOutput output) throws Exception {
+    public void storesAndUpdatesSubscriptionRoles(CapturedOutput output) throws Exception {
         var p256dh = VapidTestKeys.generate().publicKey;
         var auth = randomAuth();
         mvc.perform(post("/api/v1/notifications/subscriptions").contentType(MediaType.APPLICATION_JSON)
@@ -141,7 +141,7 @@ public class NotificationApiTest {
 
     @Test
     @DisplayName("진행 중 공고 목록은 접수 시작 이후 마감 전인 공고만 마감순으로 주고 직무 코드 배열을 싣되 레거시 공고는 생략하며 등록 시각은 숨긴다")
-    void listsOpenPostingsForExtension() throws Exception {
+    public void listsOpenPostingsForExtension() throws Exception {
         postings.register(new JobPostingService.Draft("합성 회사 A", List.of("IT.BACKEND"), "https://careers.example.test/jobs/a", NOW.minusSeconds(60), NOW.plusSeconds(7200)));
         postings.register(new JobPostingService.Draft("합성 회사 B", List.of("IT.FRONTEND", "IT.MOBILE"), "https://careers.example.test/jobs/b", NOW, NOW.plusSeconds(3600)));
         postings.register(new JobPostingService.Draft("합성 회사 C", List.of("IT.DATA"), "https://careers.example.test/jobs/c", NOW.plusSeconds(1), NOW.plusSeconds(3600)));
@@ -170,7 +170,7 @@ public class NotificationApiTest {
 
     @Test
     @DisplayName("roles 없이 자유 글자 role만 있는 레거시 공고는 진행 중 목록 항목에 role을 그대로 싣고 roles만 생략한다")
-    void keepsLegacyFreeTextRoleInOpenPostings() throws Exception {
+    public void keepsLegacyFreeTextRoleInOpenPostings() throws Exception {
         store.insertPosting(new JobPosting("0123456789abcdef0123456789abcdef", "합성 회사 E", "합성 직무", null, "https://careers.example.test/jobs/e",
             NOW.minusSeconds(60), NOW.plusSeconds(1800), NOW.minusSeconds(60)));
         mvc.perform(get("/api/v1/notifications/postings"))
@@ -184,7 +184,7 @@ public class NotificationApiTest {
 
     @Test
     @DisplayName("직무 분류는 버전과 대분류·소분류의 코드·라벨을 돌려준다")
-    void servesJobCategories() throws Exception {
+    public void servesJobCategories() throws Exception {
         mvc.perform(get("/api/v1/notifications/job-categories"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.version").value(1))
