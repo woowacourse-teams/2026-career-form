@@ -6,7 +6,6 @@ import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
 
-import com.careerform.formanalysis.application.FormAnalysisRouter.RouteKind;
 import com.careerform.formanalysis.application.policy.CompanyFormPolicy;
 import com.careerform.formanalysis.application.policy.HplaceApplicantSite;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;

@@ -33,7 +33,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.careerform.formanalysis.application.FormAnalysisRouter.RouteKind;
+import com.careerform.formanalysis.application.RouteKind;
 import com.careerform.formanalysis.application.port.AnalysisRouteObserver;
 import com.careerform.formanalysis.dto.GenericFieldsRequest;
 import com.careerform.formanalysis.generic.GenericFieldsResponse;

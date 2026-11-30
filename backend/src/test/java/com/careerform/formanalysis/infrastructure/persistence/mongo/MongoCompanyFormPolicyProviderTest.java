@@ -74,9 +74,9 @@ class MongoCompanyFormPolicyProviderTest {
             String path = "/mrs2/applicant/resume/writeResume";
             assertThat(router.routeGeneric(host, path)).isEqualTo(com.careerform.formanalysis.application.FormAnalysisRouter.GenericRouteKind.GENERIC);
             assertThat(router.route(new FieldsAnalysisRequest(2, "synthetic", new FieldsAnalysisRequest.Site(host, path), List.of())).kind())
-                .isEqualTo(com.careerform.formanalysis.application.FormAnalysisRouter.RouteKind.GENERIC);
+                .isEqualTo(com.careerform.formanalysis.application.RouteKind.GENERIC);
             assertThat(router.route(new PreparationAnalysisRequest(2, "synthetic", new PreparationAnalysisRequest.Site(host, path), List.of())).kind())
-                .isEqualTo(com.careerform.formanalysis.application.FormAnalysisRouter.RouteKind.GENERIC);
+                .isEqualTo(com.careerform.formanalysis.application.RouteKind.GENERIC);
         }
     }
 
@@ -97,8 +97,8 @@ class MongoCompanyFormPolicyProviderTest {
             when(companies.findByHost(host)).thenReturn(Optional.of(new FormAnalysisCompanyDocument("synthetic","synthetic",host,List.of("/registered/"),2)));
             for(String path:List.of("/mrs2/applicant/resume/other","/outside")) {
                 assertThat(router.routeGeneric(host,path)).isEqualTo(com.careerform.formanalysis.application.FormAnalysisRouter.GenericRouteKind.POLICY_UNAVAILABLE);
-                assertThat(router.route(new FieldsAnalysisRequest(2,"synthetic",new FieldsAnalysisRequest.Site(host,path),List.of())).kind()).isEqualTo(com.careerform.formanalysis.application.FormAnalysisRouter.RouteKind.POLICY_UNAVAILABLE);
-                assertThat(router.route(new PreparationAnalysisRequest(2,"synthetic",new PreparationAnalysisRequest.Site(host,path),List.of())).kind()).isEqualTo(com.careerform.formanalysis.application.FormAnalysisRouter.RouteKind.POLICY_UNAVAILABLE);
+                assertThat(router.route(new FieldsAnalysisRequest(2,"synthetic",new FieldsAnalysisRequest.Site(host,path),List.of())).kind()).isEqualTo(com.careerform.formanalysis.application.RouteKind.POLICY_UNAVAILABLE);
+                assertThat(router.route(new PreparationAnalysisRequest(2,"synthetic",new PreparationAnalysisRequest.Site(host,path),List.of())).kind()).isEqualTo(com.careerform.formanalysis.application.RouteKind.POLICY_UNAVAILABLE);
             }
         }
     }

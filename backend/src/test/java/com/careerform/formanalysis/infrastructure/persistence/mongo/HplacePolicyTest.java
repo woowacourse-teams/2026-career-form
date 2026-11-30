@@ -18,6 +18,7 @@ import com.careerform.formanalysis.application.FieldInteractionPolicy;
 import com.careerform.formanalysis.application.FieldsAnalysisService;
 import com.careerform.formanalysis.application.FormAnalysisRouter;
 import com.careerform.formanalysis.application.PreparationAnalysisService;
+import com.careerform.formanalysis.application.RouteKind;
 import com.careerform.formanalysis.application.SupportedProfileFields;
 import com.careerform.formanalysis.application.TestRouters;
 import com.careerform.formanalysis.application.policy.CompanyFormPolicy;
@@ -120,7 +121,7 @@ class HplacePolicyTest {
             (host, path) -> { throw new AssertionError("must not use greeting fallback"); },
             () -> { throw new AssertionError("must not use greeting policy"); },
             () -> { throw new AssertionError("must not use hplace fallback"); });
-        assertThat(router.route(request()).kind()).isEqualTo(FormAnalysisRouter.RouteKind.ADAPTER);
+        assertThat(router.route(request()).kind()).isEqualTo(RouteKind.ADAPTER);
         assertThat(router.routeGeneric("ahnlab.recruiter.co.kr", "/app/applicant/registResume"))
             .isEqualTo(FormAnalysisRouter.GenericRouteKind.STATIC_POLICY_PRESENT);
     }
@@ -128,7 +129,7 @@ class HplacePolicyTest {
     @Test
     void sharedProviderNotRegisteredIsStillUnavailable() {
         assertThat(router(new NotRegistered()).route(request()).kind())
-            .isEqualTo(FormAnalysisRouter.RouteKind.POLICY_UNAVAILABLE);
+            .isEqualTo(RouteKind.POLICY_UNAVAILABLE);
         assertThat(router(new NotRegistered()).routeGeneric("ahnlab.recruiter.co.kr", "/app/applicant/registResume"))
             .isEqualTo(FormAnalysisRouter.GenericRouteKind.POLICY_UNAVAILABLE);
     }
@@ -139,7 +140,7 @@ class HplacePolicyTest {
         var invalid = new FieldsAnalysisRequest(2, "fields", request.site(),
             List.of(new Section("other", null, null, request.sections().getFirst().fields(), null)));
         assertThat(router(new Available(policy())).route(invalid).kind())
-            .isEqualTo(FormAnalysisRouter.RouteKind.STRUCTURE_MISMATCH);
+            .isEqualTo(RouteKind.STRUCTURE_MISMATCH);
     }
 
     @ParameterizedTest
@@ -176,13 +177,13 @@ class HplacePolicyTest {
         var router = router(new Available(policy()));
         var request = detailRequest(false);
         assertThat(router.route(new FieldsAnalysisRequest(2, "fields", new Site("hi.recruiter.co.kr", path), request.sections())).kind())
-            .isEqualTo(FormAnalysisRouter.RouteKind.POLICY_UNAVAILABLE);
+            .isEqualTo(RouteKind.POLICY_UNAVAILABLE);
         assertThat(router.routeGeneric("hi.recruiter.co.kr", path))
             .isEqualTo(FormAnalysisRouter.GenericRouteKind.POLICY_UNAVAILABLE);
         assertThat(router.route(new PreparationAnalysisRequest(2, "prep", new PreparationAnalysisRequest.Site(
             "hi.recruiter.co.kr", path), List.of(new PreparationAnalysisRequest.Section(
                 "hplace-detail-basic", null, null, List.of(), null)))).kind())
-            .isEqualTo(FormAnalysisRouter.RouteKind.POLICY_UNAVAILABLE);
+            .isEqualTo(RouteKind.POLICY_UNAVAILABLE);
     }
 
     @Test
@@ -190,10 +191,10 @@ class HplacePolicyTest {
         var detail = detailRequest(false);
         var router = router(new Available(policy()));
         assertThat(router.route(new FieldsAnalysisRequest(2, "fields", detail.site(), request().sections())).kind())
-            .isEqualTo(FormAnalysisRouter.RouteKind.STRUCTURE_MISMATCH);
+            .isEqualTo(RouteKind.STRUCTURE_MISMATCH);
         assertThat(router.route(new FieldsAnalysisRequest(2, "fields", request().site(), detail.sections())).kind())
-            .isEqualTo(FormAnalysisRouter.RouteKind.STRUCTURE_MISMATCH);
-        assertThat(router(new Unavailable()).route(detail).kind()).isEqualTo(FormAnalysisRouter.RouteKind.POLICY_UNAVAILABLE);
+            .isEqualTo(RouteKind.STRUCTURE_MISMATCH);
+        assertThat(router(new Unavailable()).route(detail).kind()).isEqualTo(RouteKind.POLICY_UNAVAILABLE);
         assertThat(router.routeGeneric("hi.recruiter.co.kr", detail.site().pathPattern()))
             .isEqualTo(FormAnalysisRouter.GenericRouteKind.STATIC_POLICY_PRESENT);
     }
@@ -204,7 +205,7 @@ class HplacePolicyTest {
         var detail = detailRequest(false);
         assertThat(router(new Available(policy())).route(new FieldsAnalysisRequest(2, "fields",
             new Site(host, detail.site().pathPattern()), detail.sections())).kind())
-            .isEqualTo(FormAnalysisRouter.RouteKind.GENERIC);
+            .isEqualTo(RouteKind.GENERIC);
     }
 
     @Test
@@ -216,7 +217,7 @@ class HplacePolicyTest {
             "hi.recruiter.co.kr", "/mrs2/applicant/resume/writeResume"), List.of(
                 new PreparationAnalysisRequest.Section("hplace-detail-basic", null, null, List.of(action), null)));
         assertThat(router(new Available(policy())).route(request).kind())
-            .isEqualTo(FormAnalysisRouter.RouteKind.STRUCTURE_MISMATCH);
+            .isEqualTo(RouteKind.STRUCTURE_MISMATCH);
     }
 
     @Test

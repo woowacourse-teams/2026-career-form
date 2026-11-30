@@ -13,7 +13,6 @@ import org.springframework.stereotype.Service;
 
 import com.careerform.formanalysis.application.FieldInteractionPolicy.Decision;
 import com.careerform.formanalysis.application.FormAnalysisRouter.FieldRoute;
-import com.careerform.formanalysis.application.FormAnalysisRouter.RouteKind;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.ButtonOptionBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedBinding;

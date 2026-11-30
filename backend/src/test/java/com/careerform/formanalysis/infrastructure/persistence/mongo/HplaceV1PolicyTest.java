@@ -18,7 +18,7 @@ import com.careerform.formanalysis.application.FieldInteractionPolicy;
 import com.careerform.formanalysis.application.FieldsAnalysisService;
 import com.careerform.formanalysis.application.FormAnalysisRouter;
 import com.careerform.formanalysis.application.FormAnalysisRouter.GenericRouteKind;
-import com.careerform.formanalysis.application.FormAnalysisRouter.RouteKind;
+import com.careerform.formanalysis.application.RouteKind;
 import com.careerform.formanalysis.application.PreparationAnalysisService;
 import com.careerform.formanalysis.application.SupportedProfileFields;
 import com.careerform.formanalysis.application.TestRouters;

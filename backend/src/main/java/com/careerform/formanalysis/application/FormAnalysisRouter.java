@@ -117,13 +117,6 @@ public final class FormAnalysisRouter {
         }
     }
 
-    public enum RouteKind {
-        GENERIC,
-        ADAPTER,
-        STRUCTURE_MISMATCH,
-        POLICY_UNAVAILABLE
-    }
-
     public enum GenericRouteKind {
         GENERIC,
         STATIC_POLICY_PRESENT,

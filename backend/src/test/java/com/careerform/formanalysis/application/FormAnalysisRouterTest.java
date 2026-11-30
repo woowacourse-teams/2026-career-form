@@ -26,7 +26,7 @@ class FormAnalysisRouterTest {
         var router = TestRouters.router((host, route) -> new CompanyFormPolicyProvider.NotRegistered());
         assertThat(router.routeGeneric("ahnlab.recruiter.co.kr", "/v1/applicant/resume-form/*"))
             .isEqualTo(FormAnalysisRouter.GenericRouteKind.POLICY_UNAVAILABLE);
-        assertThat(router.route(resumeForm("hplace-v1-basic")).kind()).isEqualTo(FormAnalysisRouter.RouteKind.POLICY_UNAVAILABLE);
+        assertThat(router.route(resumeForm("hplace-v1-basic")).kind()).isEqualTo(RouteKind.POLICY_UNAVAILABLE);
     }
 
     @Test
@@ -39,8 +39,8 @@ class FormAnalysisRouterTest {
                 new SupportedProfileFields(), 4));
         assertThat(router.routeGeneric("ahnlab.recruiter.co.kr", "/v1/applicant/resume-form/*"))
             .isEqualTo(FormAnalysisRouter.GenericRouteKind.STATIC_POLICY_PRESENT);
-        assertThat(router.route(resumeForm("hplace-detail-basic")).kind()).isEqualTo(FormAnalysisRouter.RouteKind.STRUCTURE_MISMATCH);
-        assertThat(router.route(resumeForm("hplace-v1-basic")).kind()).isEqualTo(FormAnalysisRouter.RouteKind.ADAPTER);
+        assertThat(router.route(resumeForm("hplace-detail-basic")).kind()).isEqualTo(RouteKind.STRUCTURE_MISMATCH);
+        assertThat(router.route(resumeForm("hplace-v1-basic")).kind()).isEqualTo(RouteKind.ADAPTER);
     }
 
     private static com.careerform.formanalysis.dto.FieldsAnalysisRequest resumeForm(String section) {

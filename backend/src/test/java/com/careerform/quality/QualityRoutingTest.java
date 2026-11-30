@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 
 import com.careerform.formanalysis.application.FormAnalysisRouter;
+import com.careerform.formanalysis.application.RouteKind;
 import com.careerform.formanalysis.application.TestRouters;
 import com.careerform.formanalysis.application.policy.CompanyFormPolicyFixture;
 import com.careerform.formanalysis.application.port.AnalysisRouteObserver;
@@ -28,7 +29,7 @@ class QualityRoutingTest {
             var router = router((host, path) -> new CompanyFormPolicyProvider.Available(CompanyFormPolicyFixture.sk()),
                 GreetingDomainEvidence.Decision.NO_POSITIVE_EVIDENCE);
             assertThat(router.route(request("sk-fields-current-v2.json")).kind())
-                .isEqualTo(FormAnalysisRouter.RouteKind.ADAPTER);
+                .isEqualTo(RouteKind.ADAPTER);
             var decision = scope.decision().orElseThrow();
             assertThat(decision.greeting()).isFalse();
             assertThat(decision.companyKey()).isEqualTo("sk");
@@ -38,7 +39,7 @@ class QualityRoutingTest {
             var router = router((host, path) -> new CompanyFormPolicyProvider.NotRegistered(),
                 GreetingDomainEvidence.Decision.POSITIVE);
             assertThat(router.route(request("greeting-fields-current-v2.json")).kind())
-                .isEqualTo(FormAnalysisRouter.RouteKind.ADAPTER);
+                .isEqualTo(RouteKind.ADAPTER);
             assertThat(scope.decision().orElseThrow().greeting()).isTrue();
             assertThat(scope.decision().orElseThrow().companyKey()).isEqualTo("greeting");
         }
@@ -51,14 +52,14 @@ class QualityRoutingTest {
             var generic = router((host, path) -> new CompanyFormPolicyProvider.NotRegistered(),
                 GreetingDomainEvidence.Decision.NO_POSITIVE_EVIDENCE);
             generic.route(request("sk-fields-current-v2.json"));
-            assertThat(scope.decision().orElseThrow().kind()).isEqualTo(FormAnalysisRouter.RouteKind.GENERIC);
+            assertThat(scope.decision().orElseThrow().kind()).isEqualTo(RouteKind.GENERIC);
             assertThat(scope.decision().orElseThrow().policyVersion()).isNull();
         }
         try (var scope = QualityScope.open()) {
             var registered = router((host, path) -> new CompanyFormPolicyProvider.Available(CompanyFormPolicyFixture.sk()),
                 GreetingDomainEvidence.Decision.NO_POSITIVE_EVIDENCE);
             var routed = registered.route(request("sk-fields-structure-mismatch-v2.json"));
-            assertThat(routed.kind()).isEqualTo(FormAnalysisRouter.RouteKind.STRUCTURE_MISMATCH);
+            assertThat(routed.kind()).isEqualTo(RouteKind.STRUCTURE_MISMATCH);
             assertThat(scope.decision().orElseThrow().kind()).isEqualTo(routed.kind());
         }
         assertThat(QualityScope.current()).isEmpty();
@@ -73,7 +74,7 @@ class QualityRoutingTest {
             Optional.of((AnalysisRouteObserver) decision -> { throw new IllegalStateException("synthetic-only"); }));
 
         assertThat(router.route(request("sk-fields-current-v2.json")).kind())
-            .isEqualTo(FormAnalysisRouter.RouteKind.GENERIC);
+            .isEqualTo(RouteKind.GENERIC);
         try (var outer = QualityScope.open()) {
             router((host, path) -> new CompanyFormPolicyProvider.NotRegistered(),
                 GreetingDomainEvidence.Decision.NO_POSITIVE_EVIDENCE).route(request("sk-fields-current-v2.json"));

@@ -12,7 +12,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import com.careerform.formanalysis.application.FormAnalysisRouter.ActionRoute;
-import com.careerform.formanalysis.application.FormAnalysisRouter.RouteKind;
 import com.careerform.formanalysis.application.port.ActionResolver;
 import com.careerform.formanalysis.application.port.ActionResolver.AddAction;
 import com.careerform.formanalysis.application.port.ActionResolver.NoAction;

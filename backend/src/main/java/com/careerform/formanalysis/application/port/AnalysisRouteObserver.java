@@ -1,6 +1,6 @@
 package com.careerform.formanalysis.application.port;
 
-import com.careerform.formanalysis.application.FormAnalysisRouter.RouteKind;
+import com.careerform.formanalysis.application.RouteKind;
 
 @FunctionalInterface
 public interface AnalysisRouteObserver {
