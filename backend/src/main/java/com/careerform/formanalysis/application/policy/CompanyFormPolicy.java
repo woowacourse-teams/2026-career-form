@@ -22,6 +22,10 @@ import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
 
 public final class CompanyFormPolicy {
 
+    private static final HplaceFormFingerprint HPLACE_FINGERPRINT = new HplaceFormFingerprint();
+    private static final GreetingFormFingerprint GREETING_FINGERPRINT = new GreetingFormFingerprint();
+    private static final StoredPolicyFingerprint STORED_FINGERPRINT = new StoredPolicyFingerprint();
+
     private final List<SectionContract> sectionContracts;
     private final ExecutionPolicy executionPolicy;
     private final String companyKey;
@@ -141,6 +145,33 @@ public final class CompanyFormPolicy {
 
     public String companyKey() {
         return companyKey;
+    }
+
+    public boolean greeting() {
+        return "greeting".equals(companyKey);
+    }
+
+    public boolean hplace() {
+        return "hplace".equals(companyKey);
+    }
+
+    /** 준비 분석 요청의 화면 구조가 이 정책의 지문과 맞는지 본다. 그리팅도 저장 정책 지문을 쓴다. */
+    public boolean matches(PreparationAnalysisRequest request) {
+        if (hplace()) {
+            return HPLACE_FINGERPRINT.matches(this, request);
+        }
+        return STORED_FINGERPRINT.matches(this, request);
+    }
+
+    /** 필드 분석 요청의 화면 구조가 이 정책의 지문과 맞는지 본다. */
+    public boolean matches(FieldsAnalysisRequest request) {
+        if (hplace()) {
+            return HPLACE_FINGERPRINT.matches(this, request);
+        }
+        if (greeting()) {
+            return GREETING_FINGERPRINT.matches(request);
+        }
+        return STORED_FINGERPRINT.matches(this, request);
     }
 
     public long version() {

@@ -12,12 +12,9 @@ import com.careerform.formanalysis.application.CompanyPolicyLocator.Located;
 import com.careerform.formanalysis.application.policy.CompanyFormPolicy;
 import com.careerform.formanalysis.application.policy.GreetingActionResolver;
 import com.careerform.formanalysis.application.policy.GreetingFieldMappingResolver;
-import com.careerform.formanalysis.application.policy.GreetingFormFingerprint;
 import com.careerform.formanalysis.application.policy.HplaceApplicantSite;
-import com.careerform.formanalysis.application.policy.HplaceFormFingerprint;
 import com.careerform.formanalysis.application.policy.StoredPolicyActionResolver;
 import com.careerform.formanalysis.application.policy.StoredPolicyFieldMappingResolver;
-import com.careerform.formanalysis.application.policy.StoredPolicyFingerprint;
 import com.careerform.formanalysis.application.port.ActionResolver;
 import com.careerform.formanalysis.application.port.AnalysisRouteObserver;
 import com.careerform.formanalysis.application.port.AnalysisRouteObserver.Operation;
@@ -34,9 +31,6 @@ public final class FormAnalysisRouter {
 
     private final CompanyPolicyLocator locator;
     private final Optional<AnalysisRouteObserver> observer;
-    private final HplaceFormFingerprint hplaceFingerprint = new HplaceFormFingerprint();
-    private final StoredPolicyFingerprint fingerprint = new StoredPolicyFingerprint();
-    private final GreetingFormFingerprint greetingFingerprint = new GreetingFormFingerprint();
 
     public ActionRoute route(PreparationAnalysisRequest request) {
         Located located = locator.locate(request.site().host(), request.site().pathPattern());
@@ -44,11 +38,11 @@ public final class FormAnalysisRouter {
         if (policy == null) {
             return observed(new ActionRoute(located.kind(), null, located.greetingCandidate()), null);
         }
-        if (!matches(policy, request)) {
+        if (!policy.matches(request)) {
             return observed(
                 new ActionRoute(RouteKind.STRUCTURE_MISMATCH, null, located.greetingCandidate()), policy);
         }
-        return observed(new ActionRoute(RouteKind.ADAPTER, actionResolver(policy), isGreeting(policy)), policy);
+        return observed(new ActionRoute(RouteKind.ADAPTER, actionResolver(policy), policy.greeting()), policy);
     }
 
     public FieldRoute route(FieldsAnalysisRequest request) {
@@ -57,8 +51,8 @@ public final class FormAnalysisRouter {
         if (policy == null) {
             return observed(new FieldRoute(located.kind(), null), null, located.greetingCandidate());
         }
-        boolean greeting = isGreeting(policy);
-        if (!matches(policy, request)) {
+        boolean greeting = policy.greeting();
+        if (!policy.matches(request)) {
             return observed(new FieldRoute(RouteKind.STRUCTURE_MISMATCH, null), policy, greeting);
         }
         FieldRoute route = new FieldRoute(
@@ -70,7 +64,7 @@ public final class FormAnalysisRouter {
         Located located = locator.locate(host, pathPattern);
         CompanyFormPolicy policy = located.policy();
         if (policy != null) {
-            observe(Operation.INTERACTION, located.kind(), isGreeting(policy), policy);
+            observe(Operation.INTERACTION, located.kind(), policy.greeting(), policy);
             return GenericRouteKind.STATIC_POLICY_PRESENT;
         }
         observe(Operation.INTERACTION, located.kind(), located.greetingCandidate(), null);
@@ -80,55 +74,30 @@ public final class FormAnalysisRouter {
         return GenericRouteKind.POLICY_UNAVAILABLE;
     }
 
-    private boolean matches(CompanyFormPolicy policy, PreparationAnalysisRequest request) {
-        if (isHplace(policy)) {
-            return hplaceFingerprint.matches(policy, request);
-        }
-        return fingerprint.matches(policy, request);
-    }
-
-    private boolean matches(CompanyFormPolicy policy, FieldsAnalysisRequest request) {
-        if (isHplace(policy)) {
-            return hplaceFingerprint.matches(policy, request);
-        }
-        if (isGreeting(policy)) {
-            return greetingFingerprint.matches(request);
-        }
-        return fingerprint.matches(policy, request);
-    }
-
     private static ActionResolver actionResolver(CompanyFormPolicy policy) {
-        if (isGreeting(policy)) {
+        if (policy.greeting()) {
             return new GreetingActionResolver();
         }
         return new StoredPolicyActionResolver(policy);
     }
 
     private static FieldMappingResolver fieldResolver(CompanyFormPolicy policy) {
-        if (isGreeting(policy)) {
+        if (policy.greeting()) {
             return new GreetingFieldMappingResolver(policy);
         }
-        return new StoredPolicyFieldMappingResolver(policy, isHplace(policy));
+        return new StoredPolicyFieldMappingResolver(policy, policy.hplace());
     }
 
     /** 실행 정책은 Hplace 상세 입력 경로에만 내려준다. */
     private static ExecutionPolicy executionPolicy(CompanyFormPolicy policy, FieldsAnalysisRequest request) {
-        if (isHplace(policy) && HplaceApplicantSite.DETAIL_PATH.equals(request.site().pathPattern())) {
+        if (policy.hplace() && HplaceApplicantSite.DETAIL_PATH.equals(request.site().pathPattern())) {
             return policy.executionPolicy();
         }
         return null;
     }
 
-    private static boolean isGreeting(CompanyFormPolicy policy) {
-        return "greeting".equals(policy.companyKey());
-    }
-
-    private static boolean isHplace(CompanyFormPolicy policy) {
-        return "hplace".equals(policy.companyKey());
-    }
-
     private ActionRoute observed(ActionRoute route, CompanyFormPolicy policy) {
-        boolean greeting = route.greeting() || (policy != null && isGreeting(policy));
+        boolean greeting = route.greeting() || (policy != null && policy.greeting());
         observe(Operation.PREPARATION, route.kind(), greeting, policy);
         return route;
     }
