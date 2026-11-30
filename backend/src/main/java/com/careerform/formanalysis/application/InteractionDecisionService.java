@@ -1,12 +1,7 @@
 package com.careerform.formanalysis.application;
 
 import static com.careerform.formanalysis.application.InteractionCandidatePolicy.eligible;
-import static com.careerform.formanalysis.application.InteractionCandidatePolicy.isCalendarRole;
-import static com.careerform.formanalysis.application.InteractionCandidatePolicy.isSelectOption;
-import static com.careerform.formanalysis.application.InteractionCandidatePolicy.isStructureActionRole;
-import static com.careerform.formanalysis.application.InteractionCandidatePolicy.validCalendarCandidate;
-import static com.careerform.formanalysis.application.InteractionCandidatePolicy.validStructure;
-import static com.careerform.formanalysis.application.InteractionCandidatePolicy.validStructureAction;
+import static com.careerform.formanalysis.application.InteractionRequestValidator.SCHEMA_VERSION;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -30,10 +25,7 @@ import com.careerform.formanalysis.application.port.InteractionDecisionProvider.
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Selected;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest.Candidate;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.Control;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest.Decision;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.Element;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.Role;
 import com.careerform.formanalysis.dto.InteractionDecisionResponse;
 import com.careerform.formanalysis.exception.InvalidSnapshotException;
 import com.careerform.formanalysis.exception.ResolverException;
@@ -43,14 +35,6 @@ import com.careerform.formanalysis.infrastructure.AnalysisProviderSelection;
 @RequiredArgsConstructor
 public final class InteractionDecisionService {
 
-    private static final int SCHEMA_VERSION = 2;
-    private static final int MAX_DECISIONS = 8;
-    private static final int MAX_CANDIDATES_PER_DECISION = 24;
-    private static final int MAX_CALENDAR_CANDIDATES_PER_DECISION = 8;
-    private static final int MAX_TOTAL_CANDIDATES = 96;
-    private static final int MAX_TOTAL_CALENDAR_CANDIDATES = 32;
-    private static final Set<String> CANONICAL_FIELDS = new SupportedProfileFields().keys();
-    private static final String INVALID_SNAPSHOT_MESSAGE = "동적 관찰 snapshot 관계를 확인할 수 없습니다";
     private static final String INVALID_RESOLUTION_MESSAGE = "동적 판단 출력 계약을 확인할 수 없습니다";
 
     private final Optional<InteractionDecisionProvider> provider;
@@ -67,7 +51,7 @@ public final class InteractionDecisionService {
      * @throws InvalidSnapshotException 요청의 문제와 후보 관계가 올바르지 않은 경우
      */
     public InteractionDecisionResponse decide(InteractionDecisionRequest request) {
-        validateSnapshot(request);
+        InteractionRequestValidator.validate(request);
         GenericRouteKind route = router.routeGeneric(
             request.site().host(),
             request.site().pathPattern()
@@ -152,78 +136,6 @@ public final class InteractionDecisionService {
         }
     }
 
-    private static void validateSnapshot(InteractionDecisionRequest request) {
-        if (request == null
-            || request.schemaVersion() != SCHEMA_VERSION
-            || request.site() == null
-            || isBlank(request.snapshotId())
-            || request.decisions() == null
-            || request.decisions().isEmpty()
-            || request.decisions().size() > MAX_DECISIONS) {
-            invalidSnapshot();
-        }
-        Set<String> decisionIds = new HashSet<>();
-        Set<String> candidateIds = new HashSet<>();
-        int candidateCount = 0;
-        int calendarCandidateCount = 0;
-        for (Decision decision : request.decisions()) {
-            if (decision == null
-                || isBlank(decision.decisionId())
-                || !isOpaqueId(decision.decisionId())
-                || !decisionIds.add(decision.decisionId())
-                || decision.role() == null
-                || isBlank(decision.canonicalFieldKey())
-                || !CANONICAL_FIELDS.contains(decision.canonicalFieldKey())
-                || decision.candidates() == null
-                || decision.candidates().isEmpty()
-                || decision.candidates().size() > MAX_CANDIDATES_PER_DECISION
-                || isCalendarRole(decision.role())
-                    && decision.candidates().size() > MAX_CALENDAR_CANDIDATES_PER_DECISION
-                || (decision.role() == Role.ROW_KIND_OPTION) != (decision.targetKind() != null)) {
-                invalidSnapshot();
-            }
-            for (Candidate candidate : decision.candidates()) {
-                if (candidate == null
-                    || isBlank(candidate.candidateId())
-                    || !isOpaqueId(candidate.candidateId())
-                    || !candidateIds.add(candidate.candidateId())
-                    || candidate.element() == null
-                    || candidate.control() == null
-                    || candidate.visibility() == null
-                    || candidate.relationToTarget() == null) {
-                    invalidSnapshot();
-                }
-                candidateCount++;
-                boolean resultRole = decision.role().name().startsWith("SEARCH_RESULT_");
-                boolean calendarRole = isCalendarRole(decision.role());
-                if (resultRole
-                    && (candidate.semanticContext() != null || !validStructure(candidate.structure()))) {
-                    invalidSnapshot();
-                }
-                if (calendarRole) {
-                    calendarCandidateCount++;
-                    if (candidate.semanticContext() != null || candidate.structure() != null
-                        || !validCalendarCandidate(decision.role(), candidate)) {
-                        invalidSnapshot();
-                    }
-                }
-                else if (candidate.calendarStructure() != null) {
-                    invalidSnapshot();
-                }
-                if (isStructureActionRole(decision.role()) && !validStructureAction(candidate)
-                    || decision.role() == Role.ROW_KIND_OPTION && !isSelectOption(candidate)
-                    || decision.role() != Role.ROW_KIND_OPTION
-                        && (candidate.element() == Element.SELECT || candidate.control() == Control.OPTION)) {
-                    invalidSnapshot();
-                }
-            }
-        }
-        if (candidateCount > MAX_TOTAL_CANDIDATES
-            || calendarCandidateCount > MAX_TOTAL_CALENDAR_CANDIDATES) {
-            invalidSnapshot();
-        }
-    }
-
     private static void validateResolution(
         InteractionDecisionRequest request,
         Resolution resolution
@@ -302,15 +214,6 @@ public final class InteractionDecisionService {
 
     private static boolean isBlank(String value) {
         return value == null || value.isBlank();
-    }
-
-    private static boolean isOpaqueId(String value) {
-        return value != null
-            && value.matches("[A-Za-z][A-Za-z0-9_-]{0,63}");
-    }
-
-    private static void invalidSnapshot() {
-        throw new InvalidSnapshotException(INVALID_SNAPSHOT_MESSAGE);
     }
 
     private static void invalidResolution() {
