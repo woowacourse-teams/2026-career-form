@@ -112,12 +112,6 @@ public final class FormAnalysisRouter {
         }
     }
 
-    public enum GenericRouteKind {
-        GENERIC,
-        STATIC_POLICY_PRESENT,
-        POLICY_UNAVAILABLE
-    }
-
     public record ActionRoute(RouteKind kind, ActionResolver resolver, boolean greeting) {
 
         public ActionRoute(RouteKind kind, ActionResolver resolver) {

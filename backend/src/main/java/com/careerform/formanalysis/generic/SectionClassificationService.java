@@ -16,7 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 import lombok.RequiredArgsConstructor;
 
 import com.careerform.formanalysis.application.FormAnalysisRouter;
-import com.careerform.formanalysis.application.FormAnalysisRouter.GenericRouteKind;
+import com.careerform.formanalysis.application.GenericRouteKind;
 import com.careerform.formanalysis.dto.SectionClassificationRequest;
 import com.careerform.formanalysis.dto.SectionClassificationRequest.Section;
 import com.careerform.formanalysis.exception.ResolverException;

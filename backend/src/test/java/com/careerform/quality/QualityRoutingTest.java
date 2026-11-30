@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 
 import com.careerform.formanalysis.application.FormAnalysisRouter;
+import com.careerform.formanalysis.application.GenericRouteKind;
 import com.careerform.formanalysis.application.RouteKind;
 import com.careerform.formanalysis.application.TestRouters;
 import com.careerform.formanalysis.application.policy.CompanyFormPolicyFixture;
@@ -93,7 +94,7 @@ class QualityRoutingTest {
             Optional.of((AnalysisRouteObserver) QualityScope::record));
         try (var scope = QualityScope.open()) {
             assertThat(router.routeGeneric("sample.career.greetinghr.com", "/apply"))
-                .isEqualTo(FormAnalysisRouter.GenericRouteKind.POLICY_UNAVAILABLE);
+                .isEqualTo(GenericRouteKind.POLICY_UNAVAILABLE);
             assertThat(scope.decision().orElseThrow().greeting()).isTrue();
         }
     }

@@ -19,7 +19,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.careerform.formanalysis.application.FieldInteractionPolicy;
 import com.careerform.formanalysis.application.FormAnalysisRouter;
-import com.careerform.formanalysis.application.FormAnalysisRouter.GenericRouteKind;
+import com.careerform.formanalysis.application.GenericRouteKind;
 import com.careerform.formanalysis.application.SupportedProfileFields;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe;

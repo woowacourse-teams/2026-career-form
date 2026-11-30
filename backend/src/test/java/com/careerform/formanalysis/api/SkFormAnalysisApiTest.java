@@ -52,7 +52,6 @@ class SkFormAnalysisApiTest {
             .thenReturn(com.careerform.formanalysis.dto.ExecutionPolicy.sk());
     }
 
-
     @Test
     @DisplayName("정상 Snapshot A/B는 generic Resolver 없이 ADAPTER COMPLETE로 처리한다")
     void analyzesVerifiedSnapshotsExclusivelyWithTheAdapter() throws Exception {

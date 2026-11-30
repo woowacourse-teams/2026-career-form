@@ -30,7 +30,6 @@ class AddressAnalysisServiceTest {
         return policy("sk");
     }
 
-
     private PreparationAnalysisRequest request(String host, String domId, boolean disabled) {
         var action = new PreparationAnalysisRequest.ActionCandidate("address-action",
             PreparationAnalysisRequest.FormElement.BUTTON, PreparationAnalysisRequest.FormControl.BUTTON,

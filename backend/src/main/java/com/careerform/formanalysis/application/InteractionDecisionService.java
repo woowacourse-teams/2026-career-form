@@ -9,7 +9,6 @@ import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
 
-import com.careerform.formanalysis.application.FormAnalysisRouter.GenericRouteKind;
 import com.careerform.formanalysis.application.InteractionObservationProjector.Projection;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Resolution;

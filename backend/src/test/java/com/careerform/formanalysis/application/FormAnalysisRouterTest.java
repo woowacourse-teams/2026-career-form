@@ -11,21 +11,21 @@ class FormAnalysisRouterTest {
     void registrationWithoutItsSharedPolicyCannotUseGenericAnalysis() {
         var router = TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered());
         assertThat(router.routeGeneric("ahnlab.recruiter.co.kr", "/app/applicant/registResume"))
-            .isEqualTo(FormAnalysisRouter.GenericRouteKind.POLICY_UNAVAILABLE);
+            .isEqualTo(GenericRouteKind.POLICY_UNAVAILABLE);
     }
     @ParameterizedTest
     @ValueSource(strings = {"/app/applicant/login", "/app/applicant/writeResume", "/app/applicant/registResume/"})
     void otherApplicantPagesStayClosed(String path) {
         var router = TestRouters.router((host, route) -> new CompanyFormPolicyProvider.NotRegistered());
         assertThat(router.routeGeneric("ahnlab.recruiter.co.kr", path))
-            .isEqualTo(FormAnalysisRouter.GenericRouteKind.POLICY_UNAVAILABLE);
+            .isEqualTo(GenericRouteKind.POLICY_UNAVAILABLE);
     }
 
     @Test
     void resumeFormStaysClosedWithoutTheV1Policy() {
         var router = TestRouters.router((host, route) -> new CompanyFormPolicyProvider.NotRegistered());
         assertThat(router.routeGeneric("ahnlab.recruiter.co.kr", "/v1/applicant/resume-form/*"))
-            .isEqualTo(FormAnalysisRouter.GenericRouteKind.POLICY_UNAVAILABLE);
+            .isEqualTo(GenericRouteKind.POLICY_UNAVAILABLE);
         assertThat(router.route(resumeForm("hplace-v1-basic")).kind()).isEqualTo(RouteKind.POLICY_UNAVAILABLE);
     }
 
@@ -38,7 +38,7 @@ class FormAnalysisRouterTest {
                 org.mockito.Mockito.mock(com.careerform.formanalysis.infrastructure.persistence.mongo.FormAnalysisPolicyMongoRepository.class),
                 new SupportedProfileFields(), 4));
         assertThat(router.routeGeneric("ahnlab.recruiter.co.kr", "/v1/applicant/resume-form/*"))
-            .isEqualTo(FormAnalysisRouter.GenericRouteKind.STATIC_POLICY_PRESENT);
+            .isEqualTo(GenericRouteKind.STATIC_POLICY_PRESENT);
         assertThat(router.route(resumeForm("hplace-detail-basic")).kind()).isEqualTo(RouteKind.STRUCTURE_MISMATCH);
         assertThat(router.route(resumeForm("hplace-v1-basic")).kind()).isEqualTo(RouteKind.ADAPTER);
     }
@@ -60,13 +60,13 @@ class FormAnalysisRouterTest {
     void doesNotClassifySpoofedHosts(String host) {
         var router = TestRouters.router((candidate, path) -> new CompanyFormPolicyProvider.NotRegistered());
         assertThat(router.routeGeneric(host, "/app/applicant/registResume"))
-            .isEqualTo(FormAnalysisRouter.GenericRouteKind.GENERIC);
+            .isEqualTo(GenericRouteKind.GENERIC);
     }
 
     @Test
     void publicHomeRetainsItsExistingRoute() {
         var router = TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered());
         assertThat(router.routeGeneric("ahnlab.recruiter.co.kr", "/career/jobs/*"))
-            .isEqualTo(FormAnalysisRouter.GenericRouteKind.GENERIC);
+            .isEqualTo(GenericRouteKind.GENERIC);
     }
 }

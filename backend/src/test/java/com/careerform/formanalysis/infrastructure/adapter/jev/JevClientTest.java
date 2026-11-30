@@ -405,7 +405,6 @@ class JevClientTest {
         field.set(client, http);
     }
 
-
     @Test
     void rejectsDuplicateAndMissingChoiceResponsesWithoutMakingNetworkCalls() throws Exception {
         for (String body : List.of(
