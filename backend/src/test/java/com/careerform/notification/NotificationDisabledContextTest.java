@@ -16,6 +16,10 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.careerform.formanalysis.infrastructure.persistence.mongo.FormAnalysisCompanyMongoRepository;
+import com.careerform.notification.client.VapidKeys;
+import com.careerform.notification.domain.JobCategories;
+import com.careerform.notification.repository.NotificationStore;
+import com.careerform.notification.service.JobPostingService;
 
 @SpringBootTest(properties = {
     "spring.mongodb.uri=mongodb://localhost/career-form-test",

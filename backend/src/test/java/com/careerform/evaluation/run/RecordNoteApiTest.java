@@ -13,7 +13,14 @@ import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import com.careerform.evaluation.api.RecordNoteController;
+import com.careerform.evaluation.controller.RecordNoteController;
+import com.careerform.evaluation.domain.RunStatus;
+import com.careerform.evaluation.repository.InMemoryRecordNoteStore;
+import com.careerform.evaluation.repository.InMemoryResultStore;
+import com.careerform.evaluation.repository.InMemoryRunStore;
+import com.careerform.evaluation.repository.InMemoryScoringStore;
+import com.careerform.evaluation.repository.RunStoreContract;
+import com.careerform.evaluation.service.RunDeletionService;
 
 @DisplayName("평가 기록 메모 API")
 class RecordNoteApiTest {

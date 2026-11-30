@@ -24,6 +24,14 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import tools.jackson.databind.json.JsonMapper;
 
+import com.careerform.notification.client.VapidKeys;
+import com.careerform.notification.controller.NotificationController;
+import com.careerform.notification.controller.NotificationInputErrors;
+import com.careerform.notification.domain.JobCategories;
+import com.careerform.notification.domain.JobPosting;
+import com.careerform.notification.service.JobPostingService;
+import com.careerform.notification.service.PushSubscriptionService;
+
 @DisplayName("확장용 알림 API")
 @ExtendWith(OutputCaptureExtension.class)
 class NotificationApiTest {

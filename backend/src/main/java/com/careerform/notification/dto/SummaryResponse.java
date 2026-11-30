@@ -2,8 +2,8 @@ package com.careerform.notification.dto;
 
 import java.time.Instant;
 
-import com.careerform.notification.DeliverySummary;
-import com.careerform.notification.JobPostingService.Summary;
+import com.careerform.notification.domain.DeliverySummary;
+import com.careerform.notification.service.JobPostingService.Summary;
 
 /** 요약 응답. roleSelectedSubscriptions는 받을 직무를 1개 이상 고른 구독 수다. */
 public record SummaryResponse(

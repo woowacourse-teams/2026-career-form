@@ -7,6 +7,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 
+import com.careerform.evaluation.controller.EvaluationPageController;
+
 @DisplayName("AI 평가 화면 정적 자원")
 class EvaluationPageTest {
 

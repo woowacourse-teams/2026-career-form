@@ -12,6 +12,13 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.careerform.notification.domain.DeliverySummary;
+import com.careerform.notification.domain.JobCategories;
+import com.careerform.notification.domain.JobPosting;
+import com.careerform.notification.domain.PushDelivery;
+import com.careerform.notification.domain.PushSubscription;
+import com.careerform.notification.service.JobPostingService;
+
 @DisplayName("기간별 발송 요약")
 class AdminSummaryTest {
     private static final Instant NOW = Instant.parse("2030-01-01T00:00:00Z");

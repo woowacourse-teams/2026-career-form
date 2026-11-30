@@ -15,8 +15,10 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
-import com.careerform.evaluation.run.EvaluationWorker;
-import com.careerform.evaluation.run.RunService;
+import com.careerform.evaluation.controller.EvaluationPageController;
+import com.careerform.evaluation.controller.EvaluationRunController;
+import com.careerform.evaluation.service.EvaluationWorker;
+import com.careerform.evaluation.service.RunService;
 import com.careerform.formanalysis.infrastructure.persistence.mongo.FormAnalysisCompanyMongoRepository;
 
 @SpringBootTest(properties = {

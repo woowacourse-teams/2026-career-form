@@ -37,6 +37,15 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.careerform.formanalysis.infrastructure.persistence.mongo.FormAnalysisCompanyMongoRepository;
+import com.careerform.notification.client.WebPushClient;
+import com.careerform.notification.config.PushSettings;
+import com.careerform.notification.domain.JobCategories;
+import com.careerform.notification.domain.PushDelivery;
+import com.careerform.notification.domain.PushSubscription;
+import com.careerform.notification.repository.NotificationStore;
+import com.careerform.notification.service.JobPostingService;
+import com.careerform.notification.service.PushDispatchSchedule;
+import com.careerform.notification.service.PushDispatcher;
 
 @SpringBootTest(properties = {
     "spring.mongodb.uri=mongodb://localhost/career-form-test?serverSelectionTimeoutMS=200",

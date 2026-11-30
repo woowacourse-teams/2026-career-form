@@ -15,8 +15,8 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.careerform.evaluation.dataset.DatasetLoader;
-import com.careerform.evaluation.scoring.CallKind;
+import com.careerform.evaluation.service.DatasetLoader;
+import com.careerform.evaluation.domain.CallKind;
 import com.careerform.formanalysis.application.port.ChoiceModel;
 import com.careerform.formanalysis.dto.GenericFieldsRequest;
 

@@ -2,7 +2,7 @@ package com.careerform.notification.dto;
 
 import java.util.List;
 
-import com.careerform.notification.JobPosting.View;
+import com.careerform.notification.domain.JobPosting.View;
 
 public record PostingsResponse(List<View> postings) {
     public PostingsResponse {
