@@ -7,7 +7,6 @@ import com.careerform.formanalysis.dto.InteractionDecisionRequest.Element;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest.RelationToTarget;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest.ResultStructure;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest.Role;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.Visibility;
 
 /** 상호작용 후보가 역할에 맞는 요소인지 판정한다. 요청 검증과 답 검증이 함께 쓴다. */
 final class InteractionCandidatePolicy {
@@ -16,86 +15,59 @@ final class InteractionCandidatePolicy {
     }
 
     static boolean eligible(Role role, Candidate candidate) {
-        if (candidate.visibility() != Visibility.VISIBLE
-            || Boolean.TRUE.equals(candidate.disabled())
-            || Boolean.TRUE.equals(candidate.inert())) {
+        if (!candidate.usable()) {
             return false;
         }
         return switch (role) {
             case SEARCH_RESULT_CONTAINER, SEARCH_RESULT_ITEM, SEARCH_RESULT_ACTION ->
-                !Boolean.TRUE.equals(candidate.readonly())
+                candidate.writable()
                     && validStructure(candidate.structure())
                     && candidate.semanticContext() == null
-                    && (candidate.relationToTarget() == RelationToTarget.DIALOG_CONTROL
-                        || candidate.relationToTarget() == RelationToTarget.SAME_CONTAINER)
+                    && candidate.inDialog()
                     && (role == Role.SEARCH_RESULT_CONTAINER ? candidate.control() == Control.CONTAINER
                         : role == Role.SEARCH_RESULT_ITEM ? candidate.control() == Control.ITEM
                         : candidate.control() == Control.BUTTON && !candidate.structure().activation().equals("none"));
-            case SEARCH_POPUP_OPENER -> !Boolean.TRUE.equals(candidate.readonly())
+            case SEARCH_POPUP_OPENER -> candidate.writable()
                 && (candidate.element() == Element.BUTTON
                     || candidate.element() == Element.LINK
                     || candidate.element() == Element.INPUT)
                 && candidate.control() == Control.BUTTON
-                && (candidate.relationToTarget()
-                    == RelationToTarget.SAME_FIELD_GROUP
-                    || candidate.relationToTarget()
-                        == RelationToTarget.SAME_REPEAT_ROW);
-            case SEARCH_QUERY_INPUT -> !Boolean.TRUE.equals(candidate.readonly())
+                && candidate.besideTarget();
+            case SEARCH_QUERY_INPUT -> candidate.writable()
                 && candidate.element() == Element.INPUT
                 && (candidate.control() == Control.TEXT
                     || candidate.control() == Control.SEARCH)
-                && (candidate.relationToTarget()
-                    == RelationToTarget.DIALOG_CONTROL
-                    || candidate.relationToTarget()
-                        == RelationToTarget.SAME_CONTAINER);
-            case SEARCH_SUBMIT -> !Boolean.TRUE.equals(candidate.readonly())
+                && candidate.inDialog();
+            case SEARCH_SUBMIT -> candidate.writable()
                 && (candidate.element() == Element.BUTTON
                     || candidate.element() == Element.INPUT
                     || candidate.element() == Element.LINK)
                 && (candidate.control() == Control.BUTTON
                     || candidate.control() == Control.SUBMIT)
-                && (candidate.relationToTarget()
-                    == RelationToTarget.DIALOG_CONTROL
-                    || candidate.relationToTarget()
-                        == RelationToTarget.SAME_CONTAINER);
+                && candidate.inDialog();
             case CALENDAR_OPENER, CALENDAR_YEAR_TRIGGER, CALENDAR_YEAR_CONTROL,
                 CALENDAR_MONTH_CONTROL, CALENDAR_DAY_CONTROL, CALENDAR_NAVIGATION, CALENDAR_APPLY ->
                     eligibleCalendar(role, candidate);
             case REPEAT_ADD, SECTION_REVEAL -> validStructureAction(candidate);
-            case ROW_KIND_OPTION -> !Boolean.TRUE.equals(candidate.readonly()) && isSelectOption(candidate);
+            case ROW_KIND_OPTION -> candidate.writable() && candidate.selectOption();
         };
     }
 
     private static boolean eligibleCalendar(Role role, Candidate candidate) {
-        if (Boolean.TRUE.equals(candidate.readonly()) || !validCalendarCandidate(role, candidate)) return false;
+        if (!candidate.writable() || !validCalendarCandidate(role, candidate)) return false;
         if (role == Role.CALENDAR_OPENER) {
             return "bound-target".equals(candidate.calendarStructure().ownership())
                 ? candidate.relationToTarget() == RelationToTarget.TARGET_CONTROL
                 : candidate.relationToTarget() == RelationToTarget.SAME_FIELD_GROUP;
         }
-        return candidate.relationToTarget() == RelationToTarget.DIALOG_CONTROL
-            || candidate.relationToTarget() == RelationToTarget.SAME_CONTAINER;
-    }
-
-    static boolean isStructureActionRole(Role role) {
-        return role == Role.REPEAT_ADD || role == Role.SECTION_REVEAL;
+        return candidate.inDialog();
     }
 
     static boolean validStructureAction(Candidate candidate) {
-        return candidate.visibility() == Visibility.VISIBLE
-            && !Boolean.TRUE.equals(candidate.disabled())
-            && !Boolean.TRUE.equals(candidate.readonly())
-            && !Boolean.TRUE.equals(candidate.inert())
+        return candidate.usable()
+            && candidate.writable()
             && candidate.element() != Element.SELECT
             && candidate.control() == Control.BUTTON;
-    }
-
-    static boolean isSelectOption(Candidate candidate) {
-        return candidate.element() == Element.SELECT && candidate.control() == Control.OPTION;
-    }
-
-    static boolean isCalendarRole(Role role) {
-        return role.name().startsWith("CALENDAR_");
     }
 
     static boolean validStructure(ResultStructure structure) {

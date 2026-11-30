@@ -1,8 +1,5 @@
 package com.careerform.formanalysis.application;
 
-import static com.careerform.formanalysis.application.InteractionCandidatePolicy.isCalendarRole;
-import static com.careerform.formanalysis.application.InteractionCandidatePolicy.isSelectOption;
-import static com.careerform.formanalysis.application.InteractionCandidatePolicy.isStructureActionRole;
 import static com.careerform.formanalysis.application.InteractionCandidatePolicy.validCalendarCandidate;
 import static com.careerform.formanalysis.application.InteractionCandidatePolicy.validStructure;
 import static com.careerform.formanalysis.application.InteractionCandidatePolicy.validStructureAction;
@@ -60,7 +57,7 @@ final class InteractionRequestValidator {
                 || decision.candidates() == null
                 || decision.candidates().isEmpty()
                 || decision.candidates().size() > MAX_CANDIDATES_PER_DECISION
-                || isCalendarRole(decision.role())
+                || decision.role().calendar()
                     && decision.candidates().size() > MAX_CALENDAR_CANDIDATES_PER_DECISION
                 || (decision.role() == Role.ROW_KIND_OPTION) != (decision.targetKind() != null)) {
                 invalidSnapshot();
@@ -77,8 +74,8 @@ final class InteractionRequestValidator {
                     invalidSnapshot();
                 }
                 candidateCount++;
-                boolean resultRole = decision.role().name().startsWith("SEARCH_RESULT_");
-                boolean calendarRole = isCalendarRole(decision.role());
+                boolean resultRole = decision.role().searchResult();
+                boolean calendarRole = decision.role().calendar();
                 if (resultRole
                     && (candidate.semanticContext() != null || !validStructure(candidate.structure()))) {
                     invalidSnapshot();
@@ -93,8 +90,8 @@ final class InteractionRequestValidator {
                 else if (candidate.calendarStructure() != null) {
                     invalidSnapshot();
                 }
-                if (isStructureActionRole(decision.role()) && !validStructureAction(candidate)
-                    || decision.role() == Role.ROW_KIND_OPTION && !isSelectOption(candidate)
+                if (decision.role().structureAction() && !validStructureAction(candidate)
+                    || decision.role() == Role.ROW_KIND_OPTION && !candidate.selectOption()
                     || decision.role() != Role.ROW_KIND_OPTION
                         && (candidate.element() == Element.SELECT || candidate.control() == Control.OPTION)) {
                     invalidSnapshot();

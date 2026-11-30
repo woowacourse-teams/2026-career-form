@@ -40,8 +40,8 @@ public final class InteractionObservationProjector {
                 String candidateAlias = "c" + (decisionIndex + 1)
                     + "_" + (candidateIndex + 1);
                 candidates.add(project(candidateAlias, candidate,
-                    decision.role().name().startsWith("SEARCH_RESULT_"),
-                    decision.role().name().startsWith("CALENDAR_")));
+                    decision.role().searchResult(),
+                    decision.role().calendar()));
                 candidateIds.put(candidateAlias, candidate.candidateId());
             }
             decisions.add(InteractionDecisionProvider.Decision.of(

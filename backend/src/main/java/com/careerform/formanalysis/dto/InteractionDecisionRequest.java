@@ -66,6 +66,32 @@ public record InteractionDecisionRequest(
         @Valid ResultStructure structure,
         @Valid CalendarStructure calendarStructure
     ) {
+        /** 화면에 보이고 막혀 있지 않다. */
+        public boolean usable() {
+            return visibility == Visibility.VISIBLE
+                && !Boolean.TRUE.equals(disabled)
+                && !Boolean.TRUE.equals(inert);
+        }
+
+        public boolean writable() {
+            return !Boolean.TRUE.equals(readonly);
+        }
+
+        public boolean selectOption() {
+            return element == Element.SELECT && control == Control.OPTION;
+        }
+
+        /** 열린 팝업이나 같은 영역 안에 있다. */
+        public boolean inDialog() {
+            return relationToTarget == RelationToTarget.DIALOG_CONTROL
+                || relationToTarget == RelationToTarget.SAME_CONTAINER;
+        }
+
+        /** 채우려는 칸과 같은 묶음이나 같은 행에 있다. */
+        public boolean besideTarget() {
+            return relationToTarget == RelationToTarget.SAME_FIELD_GROUP
+                || relationToTarget == RelationToTarget.SAME_REPEAT_ROW;
+        }
     }
 
     public record ResultStructure(
@@ -116,7 +142,19 @@ public record InteractionDecisionRequest(
         CALENDAR_APPLY,
         REPEAT_ADD,
         SECTION_REVEAL,
-        ROW_KIND_OPTION
+        ROW_KIND_OPTION;
+
+        public boolean searchResult() {
+            return name().startsWith("SEARCH_RESULT_");
+        }
+
+        public boolean calendar() {
+            return name().startsWith("CALENDAR_");
+        }
+
+        public boolean structureAction() {
+            return this == REPEAT_ADD || this == SECTION_REVEAL;
+        }
     }
 
     public enum TargetKind {
