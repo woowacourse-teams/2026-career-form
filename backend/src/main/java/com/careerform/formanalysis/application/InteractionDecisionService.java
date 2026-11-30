@@ -66,15 +66,10 @@ public final class InteractionDecisionService {
             InteractionResolutionValidator.validateProjected(projection.batch(), providerResolution);
             Resolution resolution = projection.restore(providerResolution);
             InteractionResolutionValidator.validate(request, resolution);
-            return InteractionDecisionResponse.complete(
-                request.snapshotId(),
-                responseDecisions(request, resolution)
-            );
+            return InteractionDecisionResponse.complete(request.snapshotId(), responseDecisions(request, resolution));
         }
         catch (ResolverException exception) {
-            return InteractionDecisionResponse.llmUnavailable(
-                request.snapshotId()
-            );
+            return InteractionDecisionResponse.llmUnavailable(request.snapshotId());
         }
     }
 
