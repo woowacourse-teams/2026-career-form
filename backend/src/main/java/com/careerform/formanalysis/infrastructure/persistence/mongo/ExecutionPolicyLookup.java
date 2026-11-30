@@ -11,11 +11,12 @@ import org.springframework.stereotype.Component;
 
 import com.careerform.formanalysis.application.SupportedProfileFields;
 import com.careerform.formanalysis.application.policy.HplaceApplicantSite;
+import com.careerform.formanalysis.application.port.ExecutionPolicySource;
 import com.careerform.formanalysis.application.port.GreetingDomainEvidence;
 import com.careerform.formanalysis.dto.ExecutionPolicy;
 
 @Component
-public final class ExecutionPolicyLookup {
+public final class ExecutionPolicyLookup implements ExecutionPolicySource {
     private final MongoHplacePolicyProvider hplace;
     private final FormAnalysisCompanyMongoRepository companies;
     private final FormAnalysisPolicyMongoRepository policies;
@@ -51,6 +52,7 @@ public final class ExecutionPolicyLookup {
         this.greeting = greeting;
     }
 
+    @Override
     public ExecutionPolicy find(String host, String path) {
         var policy = findSite(host, path);
         var provider = mongo.findById("address-provider-v1", Document.class, "execution_provider_policies");

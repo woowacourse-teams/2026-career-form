@@ -57,7 +57,8 @@ class GreetingAnalysisIntegrationTest {
         );
         FieldsAnalysisService fieldsService = new FieldsAnalysisService(
             Optional.empty(), router, new FieldInteractionPolicy(), new SupportedProfileFields(),
-            AnalysisProviderSelection.alwaysEnabled()
+            AnalysisProviderSelection.alwaysEnabled(),
+            (siteHost, sitePath) -> null
         );
         ObjectMapper mapper = new ObjectMapper();
         PreparationAnalysisRequest preparationFixture = mapper.readValue(

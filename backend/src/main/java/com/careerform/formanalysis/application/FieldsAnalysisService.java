@@ -8,9 +8,11 @@ import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
 
 import com.careerform.formanalysis.application.FormAnalysisRouter.FieldRoute;
+import com.careerform.formanalysis.application.port.ExecutionPolicySource;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.Resolution;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
+import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Site;
 import com.careerform.formanalysis.dto.FieldsAnalysisResponse;
 import com.careerform.formanalysis.dto.FieldsAnalysisResponse.FieldAnalysis;
 import com.careerform.formanalysis.dto.FieldsAnalysisResponse.MappingStatus;
@@ -27,9 +29,23 @@ public final class FieldsAnalysisService {
     private final FieldInteractionPolicy interactionPolicy;
     private final SupportedProfileFields supportedProfileFields;
     private final AnalysisProviderSelection selection;
+    private final ExecutionPolicySource executionPolicies;
 
     public FieldsAnalysisResponse analyze(FieldsAnalysisRequest request) {
         FieldsRequestValidator.validate(request);
+        return withExecutionPolicy(request, analyzeFields(request));
+    }
+
+    /** router가 담지 않은 회사 전용 응답에만 실행 정책을 찾아 붙인다. */
+    private FieldsAnalysisResponse withExecutionPolicy(FieldsAnalysisRequest request, FieldsAnalysisResponse response) {
+        if (!response.needsExecutionPolicy()) {
+            return response;
+        }
+        Site site = request.site();
+        return response.withExecutionPolicy(executionPolicies.find(site.host(), site.pathPattern()));
+    }
+
+    private FieldsAnalysisResponse analyzeFields(FieldsAnalysisRequest request) {
         FieldRoute route = router.route(request);
         if (route.kind() == RouteKind.STRUCTURE_MISMATCH) {
             return FieldsAnalysisResponse.adapterStructureMismatch(request.snapshotId());

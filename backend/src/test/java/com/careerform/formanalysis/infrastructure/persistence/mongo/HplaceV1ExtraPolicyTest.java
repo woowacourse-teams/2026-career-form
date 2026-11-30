@@ -114,7 +114,8 @@ class HplaceV1ExtraPolicyTest {
         assertThat(fields).hasSize(10);
         var response = new FieldsAnalysisService(Optional.empty(), router, new FieldInteractionPolicy(),
             new SupportedProfileFields(),
-            AnalysisProviderSelection.alwaysEnabled()).analyze(request(fields));
+            AnalysisProviderSelection.alwaysEnabled(),
+            (siteHost, sitePath) -> null).analyze(request(fields));
         assertThat(response.mode()).isEqualTo(FieldsAnalysisResponse.Mode.ADAPTER);
         assertThat(response.analysisStatus()).isEqualTo(FieldsAnalysisResponse.AnalysisStatus.COMPLETE);
         Map<String, MatchedFieldAnalysis> mapped = response.fields().stream().filter(MatchedFieldAnalysis.class::isInstance)

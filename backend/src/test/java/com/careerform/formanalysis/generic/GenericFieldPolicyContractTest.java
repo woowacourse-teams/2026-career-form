@@ -175,7 +175,8 @@ class GenericFieldPolicyContractTest {
         };
         var service = new FieldsAnalysisService(Optional.of(resolver), TestRouters.router(notRegistered()),
             new FieldInteractionPolicy(), new SupportedProfileFields(),
-            AnalysisProviderSelection.alwaysEnabled());
+            AnalysisProviderSelection.alwaysEnabled(),
+            (siteHost, sitePath) -> null);
 
         var response = service.analyze(request);
 

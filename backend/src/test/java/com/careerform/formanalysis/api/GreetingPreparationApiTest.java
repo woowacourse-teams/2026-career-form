@@ -1,6 +1,5 @@
 package com.careerform.formanalysis.api;
 
-import static org.mockito.Mockito.mock;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -28,7 +27,6 @@ import com.careerform.formanalysis.application.policy.CompanyFormPolicyFixture;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.exception.FormAnalysisExceptionHandler;
 import com.careerform.formanalysis.infrastructure.AnalysisProviderSelection;
-import com.careerform.formanalysis.infrastructure.persistence.mongo.ExecutionPolicyLookup;
 
 @DisplayName("Greeting 준비 API의 클라이언트 기능 계약")
 class GreetingPreparationApiTest {
@@ -140,8 +138,8 @@ class GreetingPreparationApiTest {
             AnalysisProviderSelection.alwaysEnabled())),
                 new FieldsAnalysisController(new FieldsAnalysisService(Optional.empty(), router,
                     new FieldInteractionPolicy(), new SupportedProfileFields(),
-            AnalysisProviderSelection.alwaysEnabled()),
-                    mock(ExecutionPolicyLookup.class)))
+            AnalysisProviderSelection.alwaysEnabled(),
+            (siteHost, sitePath) -> null)))
             .setControllerAdvice(new FormAnalysisExceptionHandler()).build();
     }
 

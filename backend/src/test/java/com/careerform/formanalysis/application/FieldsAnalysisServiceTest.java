@@ -501,7 +501,8 @@ class FieldsAnalysisServiceTest {
                     .CompanyFormPolicyProvider.NotRegistered()),
             new FieldInteractionPolicy(),
             new SupportedProfileFields(),
-            AnalysisProviderSelection.alwaysEnabled()
+            AnalysisProviderSelection.alwaysEnabled(),
+            (siteHost, sitePath) -> null
         );
     }
 

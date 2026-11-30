@@ -178,7 +178,8 @@ class GreetingExpandedMappingTest {
             new com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Available(policy));
         var service = new com.careerform.formanalysis.application.FieldsAnalysisService(java.util.Optional.empty(),
             router, new com.careerform.formanalysis.application.FieldInteractionPolicy(), new SupportedProfileFields(),
-            com.careerform.formanalysis.infrastructure.AnalysisProviderSelection.alwaysEnabled());
+            com.careerform.formanalysis.infrastructure.AnalysisProviderSelection.alwaysEnabled(),
+            (siteHost, sitePath) -> null);
         var request = new FieldsAnalysisRequest(2, "snapshot", new Site("a.career.greetinghr.com", "/ko/o/*/apply"),
             List.of(new Section("root", null, null, List.of(
                 field("name", "basicInformation.name", FormControl.TEXT, null),

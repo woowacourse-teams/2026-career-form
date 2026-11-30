@@ -46,7 +46,8 @@ class GreetingDnsRoutingIntegrationTest {
         var service = new FieldsAnalysisService(Optional.of(request -> {
             throw new AssertionError("known Greeting mismatch must not invoke LLM");
         }), router, new FieldInteractionPolicy(), new SupportedProfileFields(),
-            AnalysisProviderSelection.alwaysEnabled());
+            AnalysisProviderSelection.alwaysEnabled(),
+            (siteHost, sitePath) -> null);
         assertThat(service.analyze(changed).blockCode())
             .isEqualTo(FieldsAnalysisResponse.BlockCode.ADAPTER_STRUCTURE_MISMATCH);
     }
@@ -68,7 +69,8 @@ class GreetingDnsRoutingIntegrationTest {
 
     private static FieldsAnalysisService service(FormAnalysisRouter router) {
         return new FieldsAnalysisService(Optional.empty(), router, new FieldInteractionPolicy(), new SupportedProfileFields(),
-            AnalysisProviderSelection.alwaysEnabled());
+            AnalysisProviderSelection.alwaysEnabled(),
+            (siteHost, sitePath) -> null);
     }
 
     private static PreparationAnalysisRequest preparation() throws Exception {

@@ -179,7 +179,8 @@ class SkCareerFieldsAnalysisTest {
                 new CompanyFormPolicyProvider.Available(policy)),
             new FieldInteractionPolicy(),
             supportedProfileFields,
-            AnalysisProviderSelection.alwaysEnabled()
+            AnalysisProviderSelection.alwaysEnabled(),
+            (siteHost, sitePath) -> null
         );
     }
 

@@ -172,7 +172,8 @@ class HplaceV1HistoryPolicyTest {
         })));
         var response = new FieldsAnalysisService(Optional.empty(), router, new FieldInteractionPolicy(),
             new SupportedProfileFields(),
-            AnalysisProviderSelection.alwaysEnabled()).analyze(request(fields));
+            AnalysisProviderSelection.alwaysEnabled(),
+            (siteHost, sitePath) -> null).analyze(request(fields));
         assertThat(response.mode()).isEqualTo(FieldsAnalysisResponse.Mode.ADAPTER);
         assertThat(response.analysisStatus()).isEqualTo(FieldsAnalysisResponse.AnalysisStatus.COMPLETE);
         Map<String, MatchedFieldAnalysis> mapped = response.fields().stream().filter(MatchedFieldAnalysis.class::isInstance)
@@ -197,7 +198,8 @@ class HplaceV1HistoryPolicyTest {
     void campusTypeIsAcceptedForCollegeAndGraduateSchoolAndBoundToTheSchoolName() {
         var response = new FieldsAnalysisService(Optional.empty(), router, new FieldInteractionPolicy(),
             new SupportedProfileFields(),
-            AnalysisProviderSelection.alwaysEnabled()).analyze(request(List.of(
+            AnalysisProviderSelection.alwaysEnabled(),
+            (siteHost, sitePath) -> null).analyze(request(List.of(
                 candidate("college.0.campusType", RADIO), candidate("graduateSchool.0.campusType", RADIO))));
         assertThat(response.analysisStatus()).isEqualTo(FieldsAnalysisResponse.AnalysisStatus.COMPLETE);
         var mapped = response.fields().stream().filter(MatchedFieldAnalysis.class::isInstance)

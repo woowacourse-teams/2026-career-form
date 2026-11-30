@@ -29,6 +29,11 @@ public record FieldsAnalysisResponse(
         this(snapshotId, mode, analysisStatus, fields, warningCodes, blockCode, null);
     }
 
+    /** 회사 전용 분석에 성공했는데 아직 실행 정책이 없다. */
+    public boolean needsExecutionPolicy() {
+        return executionPolicy == null && mode == Mode.ADAPTER && blockCode == null;
+    }
+
     public FieldsAnalysisResponse withExecutionPolicy(ExecutionPolicy policy) {
         return new FieldsAnalysisResponse(snapshotId, mode, analysisStatus, fields, warningCodes, blockCode, policy);
     }

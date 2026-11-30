@@ -30,7 +30,8 @@ class HplaceNativePolicyTest {
             new MongoHplacePolicyProvider(repository,new SupportedProfileFields(),4));
         return new com.careerform.formanalysis.application.FieldsAnalysisService(Optional.empty(),router,
             new com.careerform.formanalysis.application.FieldInteractionPolicy(),new SupportedProfileFields(),
-            com.careerform.formanalysis.infrastructure.AnalysisProviderSelection.alwaysEnabled());
+            com.careerform.formanalysis.infrastructure.AnalysisProviderSelection.alwaysEnabled(),
+            (siteHost, sitePath) -> null);
     }
     private com.careerform.formanalysis.dto.FieldsAnalysisRequest career(String group, int index, int count) throws Exception {
         return new ObjectMapper().readValue("""

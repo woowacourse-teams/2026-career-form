@@ -71,7 +71,8 @@ class HplacePolicyTest {
         assertThat(prep.preparationPlans()).isEmpty();
         var response = new FieldsAnalysisService(Optional.empty(), router,
             new FieldInteractionPolicy(), new SupportedProfileFields(),
-            AnalysisProviderSelection.alwaysEnabled()).analyze(request());
+            AnalysisProviderSelection.alwaysEnabled(),
+            (siteHost, sitePath) -> null).analyze(request());
         assertThat(response.mode()).isEqualTo(FieldsAnalysisResponse.Mode.ADAPTER);
         assertThat(response.analysisStatus()).isEqualTo(FieldsAnalysisResponse.AnalysisStatus.COMPLETE);
         assertThat(response.fields()).containsExactly(
@@ -153,7 +154,8 @@ class HplacePolicyTest {
         var router = router(new Available(policy()));
         var response = new FieldsAnalysisService(Optional.empty(), router,
             new FieldInteractionPolicy(), new SupportedProfileFields(),
-            AnalysisProviderSelection.alwaysEnabled()).analyze(detailRequest(emergency));
+            AnalysisProviderSelection.alwaysEnabled(),
+            (siteHost, sitePath) -> null).analyze(detailRequest(emergency));
         assertThat(response.mode()).isEqualTo(FieldsAnalysisResponse.Mode.ADAPTER);
         assertThat(response.analysisStatus()).isEqualTo(FieldsAnalysisResponse.AnalysisStatus.COMPLETE);
         var expected = new java.util.ArrayList<FieldsAnalysisResponse.FieldAnalysis>(List.of(
@@ -239,7 +241,8 @@ class HplacePolicyTest {
             List.of(new Section("hplace-detail-basic", null, null, fields, null)));
         var response = new FieldsAnalysisService(Optional.empty(), router(new Available(policy())),
             new FieldInteractionPolicy(), new SupportedProfileFields(),
-            AnalysisProviderSelection.alwaysEnabled()).analyze(request);
+            AnalysisProviderSelection.alwaysEnabled(),
+            (siteHost, sitePath) -> null).analyze(request);
         assertThat(response.analysisStatus()).isEqualTo(FieldsAnalysisResponse.AnalysisStatus.COMPLETE);
         var mapped = response.fields().stream().filter(MatchedFieldAnalysis.class::isInstance)
             .map(MatchedFieldAnalysis.class::cast).collect(java.util.stream.Collectors.toMap(MatchedFieldAnalysis::candidateId, x -> x));
