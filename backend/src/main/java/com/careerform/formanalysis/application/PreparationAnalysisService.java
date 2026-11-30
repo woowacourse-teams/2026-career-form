@@ -25,10 +25,10 @@ public final class PreparationAnalysisService {
     private final AnalysisProviderSelection selection;
 
     public PreparationAnalysisResponse analyze(PreparationAnalysisRequest request) {
-        return analyze(request, false);
+        return analyze(request, ClientCapabilities.none());
     }
 
-    public PreparationAnalysisResponse analyze(PreparationAnalysisRequest request, boolean addressSearch) {
+    public PreparationAnalysisResponse analyze(PreparationAnalysisRequest request, ClientCapabilities capabilities) {
         PreparationRequestValidator.validate(request);
         ActionRoute route = router.route(request);
         if (route.kind() == RouteKind.STRUCTURE_MISMATCH) {
@@ -45,7 +45,8 @@ public final class PreparationAnalysisService {
         if (request.actionCandidatesInTraversalOrder().isEmpty()) {
             return PreparationAnalysisResponse.complete(request.snapshotId(), mode, List.of());
         }
-        return resolve(request, selected.get(), mode, addressSearch && mode == Mode.ADAPTER);
+        boolean addressSearch = capabilities.addressSearch() && mode == Mode.ADAPTER;
+        return resolve(request, selected.get(), mode, addressSearch);
     }
 
     private Optional<ActionResolver> selectResolver(ActionRoute route) {

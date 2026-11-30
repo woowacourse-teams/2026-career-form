@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import com.careerform.formanalysis.application.ClientCapabilities;
 import com.careerform.formanalysis.application.FormAnalysisRouter;
 import com.careerform.formanalysis.application.PreparationAnalysisService;
 import com.careerform.formanalysis.application.TestRouters;
@@ -52,7 +53,8 @@ class AddressAnalysisServiceTest {
         var request = request("www.skcareers.com", "btnSearchAddress", false);
         assertThat(new ObjectMapper().writeValueAsString(service.analyze(request)))
             .doesNotContain("SEARCH_ADDRESS");
-        assertThat(new ObjectMapper().writeValueAsString(service.analyze(request, true)))
+        assertThat(new ObjectMapper().writeValueAsString(
+            service.analyze(request, ClientCapabilities.from("address-search-v1"))))
             .contains("\"command\":\"SEARCH_ADDRESS\"").contains("\"expectedEffect\":\"ADDRESS_SELECTED\"");
     }
     @Test
@@ -67,7 +69,8 @@ class AddressAnalysisServiceTest {
         for (var request : List.of(request("example.test", "btnSearchAddress", false),
             request("www.skcareers.com", "btnSearchAddress", true),
             request("www.skcareers.com", "btnSearchAddress_1", false))) {
-            assertThat(new ObjectMapper().writeValueAsString(service.analyze(request, true)))
+            assertThat(new ObjectMapper().writeValueAsString(
+                service.analyze(request, ClientCapabilities.from("address-search-v1"))))
                 .doesNotContain("SEARCH_ADDRESS");
         }
     }
@@ -111,7 +114,8 @@ class AddressAnalysisServiceTest {
 
         assertThat(new ObjectMapper().writeValueAsString(service.analyze(request)))
             .doesNotContain("SEARCH_ADDRESS");
-        assertThat(new ObjectMapper().writeValueAsString(service.analyze(request, true)))
+        assertThat(new ObjectMapper().writeValueAsString(
+            service.analyze(request, ClientCapabilities.from("address-search-v1"))))
             .contains("\"command\":\"SEARCH_ADDRESS\"")
             .contains("\"expectedEffect\":\"ADDRESS_SELECTED\"");
     }

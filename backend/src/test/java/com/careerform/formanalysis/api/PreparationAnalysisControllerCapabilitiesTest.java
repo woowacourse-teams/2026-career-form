@@ -1,10 +1,13 @@
 package com.careerform.formanalysis.api;
 
+import static org.mockito.ArgumentMatchers.argThat;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 
 import org.junit.jupiter.api.Test;
 
+import com.careerform.formanalysis.application.ClientCapabilities;
 import com.careerform.formanalysis.application.PreparationAnalysisService;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
 
@@ -18,7 +21,7 @@ class PreparationAnalysisControllerCapabilitiesTest {
 
         controller.analyze(request, "address-search-v1");
 
-        verify(service).analyze(request, true);
+        verify(service).analyze(request, ClientCapabilities.from("address-search-v1"));
     }
 
     @Test
@@ -30,6 +33,6 @@ class PreparationAnalysisControllerCapabilitiesTest {
             request, "address-search-v1-extra"
         );
 
-        verify(service).analyze(request, false);
+        verify(service).analyze(eq(request), argThat(capabilities -> !capabilities.addressSearch()));
     }
 }
