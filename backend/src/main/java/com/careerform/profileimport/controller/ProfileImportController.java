@@ -1,4 +1,4 @@
-package com.careerform.profileimport;
+package com.careerform.profileimport.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Duration;
@@ -15,8 +15,9 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.careerform.address.AddressRateLimiter;
-import com.careerform.profileimport.ProfileImportService.Result;
+import com.careerform.address.service.AddressRateLimiter;
+import com.careerform.profileimport.service.ProfileImportService;
+import com.careerform.profileimport.service.ProfileImportService.Result;
 import com.careerform.profileimport.dto.DraftResponse;
 import com.careerform.profileimport.dto.ProfileImportRequest;
 
@@ -28,7 +29,7 @@ public final class ProfileImportController {
     private final AddressRateLimiter limiter;
 
     @Autowired
-    ProfileImportController(
+    public ProfileImportController(
         ProfileImportService service,
         @Value("${career-form.profile-import.rate-limit.max-requests:10}") int maxRequests,
         @Value("${career-form.profile-import.rate-limit.window:60s}") Duration window,
@@ -37,7 +38,7 @@ public final class ProfileImportController {
         this(service, new AddressRateLimiter(maxRequests, window, maxClients));
     }
 
-    ProfileImportController(ProfileImportService service, AddressRateLimiter limiter) {
+    public ProfileImportController(ProfileImportService service, AddressRateLimiter limiter) {
         this.service = service;
         this.limiter = limiter;
     }

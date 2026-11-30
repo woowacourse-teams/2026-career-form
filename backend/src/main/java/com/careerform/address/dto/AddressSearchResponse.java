@@ -1,4 +1,4 @@
-package com.careerform.address;
+package com.careerform.address.dto;
 
 import java.util.List;
 

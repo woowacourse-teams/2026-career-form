@@ -1,4 +1,4 @@
-package com.careerform.address;
+package com.careerform.address.client;
 
 import java.net.URI;
 import java.net.URLEncoder;
@@ -21,7 +21,8 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-import com.careerform.address.AddressSearchResponse.Address;
+import com.careerform.address.dto.AddressSearchResponse;
+import com.careerform.address.dto.AddressSearchResponse.Address;
 import com.careerform.monitoring.ExternalCallMetrics;
 
 /**
@@ -29,7 +30,7 @@ import com.careerform.monitoring.ExternalCallMetrics;
  * 외부 응답 원문과 예외 메시지는 호출자와 로그로 넘기지 않는다.
  */
 @Component
-final class AddressSearchClient {
+public final class AddressSearchClient {
     static final int PAGE_SIZE = 10;
     private static final Logger log = LoggerFactory.getLogger(AddressSearchClient.class);
     private static final int MAX_RESPONSE_LENGTH = 1_000_000;
@@ -42,7 +43,7 @@ final class AddressSearchClient {
     private final HttpClient http;
     private final JsonMapper mapper = JsonMapper.builder().build();
 
-    AddressSearchClient(
+    public AddressSearchClient(
         @Value("${career-form.address.juso.api-key:}") String apiKey,
         @Value("${career-form.address.juso.base-url:https://business.juso.go.kr/addrlink/addrLinkApi.do}") String baseUrl,
         @Value("${career-form.address.juso.timeout-ms:5000}") int timeoutMs,
@@ -57,7 +58,7 @@ final class AddressSearchClient {
             .followRedirects(HttpClient.Redirect.NEVER).build();
     }
 
-    AddressSearchResponse search(String query, int page) {
+    public AddressSearchResponse search(String query, int page) {
         if (apiKey.isBlank()) { throw new NotConfigured(); }
         var startedAt = System.nanoTime();
         try {
@@ -156,13 +157,13 @@ final class AddressSearchClient {
         return URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 
-    static final class NotConfigured extends RuntimeException {
+    public static final class NotConfigured extends RuntimeException {
         NotConfigured() {
             super("Address search is not configured");
         }
     }
 
-    static final class Unavailable extends RuntimeException {
+    public static final class Unavailable extends RuntimeException {
         Unavailable() {
             super("Address search is unavailable");
         }

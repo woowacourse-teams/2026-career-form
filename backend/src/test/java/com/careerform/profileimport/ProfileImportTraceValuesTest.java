@@ -21,6 +21,10 @@ import org.springframework.core.io.ClassPathResource;
 
 import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiChoiceModel;
 import com.careerform.monitoring.tracing.LangSmithTraceRecorder;
+import com.careerform.profileimport.client.ResumeExtractionModel;
+import com.careerform.profileimport.config.ProfileImportConfiguration;
+import com.careerform.profileimport.domain.ProfileDraftSchema;
+import com.careerform.profileimport.service.ProfileImportService;
 import com.sun.net.httpserver.HttpServer;
 
 import tools.jackson.databind.JsonNode;

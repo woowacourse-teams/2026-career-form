@@ -1,4 +1,4 @@
-package com.careerform.address;
+package com.careerform.address.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

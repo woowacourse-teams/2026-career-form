@@ -1,4 +1,4 @@
-package com.careerform.profileimport;
+package com.careerform.profileimport.domain;
 
 import java.text.Normalizer;
 import java.time.DateTimeException;
@@ -18,7 +18,7 @@ import tools.jackson.databind.JsonNode;
  * 모델 응답에서 이 목록에 없는 키는 버리고, 형식이 틀리거나 원문에서 찾을 수 없는 값은 버린다.
  * 최종학력(topLevelFields)은 항목 밖에 저장되고 증빙 서류 위치는 사용자 기기 경로라 이력서에서 가져오지 않는다.
  */
-final class ProfileDraftSchema {
+public final class ProfileDraftSchema {
     static final int MAX_ENTRIES = 20;
     private static final int MAX_TEXT = 200;
     private static final int MAX_TEXTAREA = 4000;
@@ -29,14 +29,14 @@ final class ProfileDraftSchema {
     private static final Pattern TEL_SEPARATORS = Pattern.compile("[\\s().-]");
     private static final Pattern WHITESPACE = Pattern.compile("\\s+");
 
-    enum Kind { TEXT, TEXTAREA, DATE, EMAIL, TEL, SELECT }
+    public enum Kind { TEXT, TEXTAREA, DATE, EMAIL, TEL, SELECT }
 
-    record Field(String id, Kind kind, Map<String, String> options) {}
+    public record Field(String id, Kind kind, Map<String, String> options) {}
 
-    record Category(String id, boolean repeated, Map<String, Map<String, Field>> sections) {}
+    public record Category(String id, boolean repeated, Map<String, Map<String, Field>> sections) {}
 
     /** profile은 응답 본문, counts는 범주별 추출 건수(단일 범주는 값 수, 반복 범주는 항목 수)다. */
-    record Draft(Map<String, Object> profile, Map<String, Integer> counts, int droppedKeys, int droppedValues) {
+    public record Draft(Map<String, Object> profile, Map<String, Integer> counts, int droppedKeys, int droppedValues) {
         @Override public String toString() { return "Draft[redacted]"; }
     }
 
@@ -144,15 +144,15 @@ final class ProfileDraftSchema {
                 textarea("healthDetails")))
     );
 
-    static List<String> categoryIds() {
+    public static List<String> categoryIds() {
         return CATEGORIES.stream().map(Category::id).toList();
     }
 
-    boolean isDraftShape(JsonNode output) {
+    public boolean isDraftShape(JsonNode output) {
         return output != null && output.isObject();
     }
 
-    Draft validate(JsonNode output, String source) {
+    public Draft validate(JsonNode output, String source) {
         var ground = new Ground(source);
         var counter = new int[2];
         Map<String, JsonNode> byCategory = new LinkedHashMap<>();
@@ -269,7 +269,7 @@ final class ProfileDraftSchema {
     }
 
     /** 모델에 알려 줄 키 목록. 키는 `범주.섹션.필드`, 단일 범주는 섹션과 범주가 같다. */
-    String promptCatalog() {
+    public String promptCatalog() {
         var lines = new ArrayList<String>();
         for (var category : CATEGORIES) {
             for (var section : category.sections().entrySet()) {
@@ -282,7 +282,7 @@ final class ProfileDraftSchema {
         return String.join("\n", lines);
     }
 
-    String promptShape() {
+    public String promptShape() {
         var single = new ArrayList<String>();
         var repeated = new ArrayList<String>();
         for (var category : CATEGORIES) {

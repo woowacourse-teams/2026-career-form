@@ -1,4 +1,4 @@
-package com.careerform.profileimport;
+package com.careerform.profileimport.service;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -13,10 +13,12 @@ import com.careerform.monitoring.ExternalCallObserver;
 import com.careerform.monitoring.ExternalCallObserver.Context;
 import com.careerform.monitoring.tracing.LangSmithTraceRecorder;
 import com.careerform.monitoring.tracing.LangSmithTraceRecorder.Trace;
-import com.careerform.profileimport.ProfileDraftSchema.Draft;
-import com.careerform.profileimport.ResumeExtractionModel.Completion;
-import com.careerform.profileimport.ResumeExtractionModel.ExtractionFailed;
-import com.careerform.profileimport.ResumeExtractionModel.Failure;
+import com.careerform.profileimport.client.ResumeExtractionModel;
+import com.careerform.profileimport.domain.ProfileDraftSchema;
+import com.careerform.profileimport.domain.ProfileDraftSchema.Draft;
+import com.careerform.profileimport.client.ResumeExtractionModel.Completion;
+import com.careerform.profileimport.client.ResumeExtractionModel.ExtractionFailed;
+import com.careerform.profileimport.client.ResumeExtractionModel.Failure;
 
 /**
  * 이력서 글자를 받아 프로필 초안을 만든다. 원문과 추출 값은 저장하지 않고 요청이 끝나면 버린다.
@@ -25,14 +27,14 @@ import com.careerform.profileimport.ResumeExtractionModel.Failure;
  * traceValues는 로컬과 스테이징의 품질 확인용이며 켜졌을 때만 LangSmith run에 입력 글자와 추출 값을 더한다.
  * 애플리케이션 로그에는 어떤 설정에서도 원문과 추출 값을 쓰지 않는다.
  */
-final class ProfileImportService {
+public final class ProfileImportService {
     private static final Logger log = LoggerFactory.getLogger(ProfileImportService.class);
-    static final String STAGE = "PROFILE_IMPORT";
-    static final String OPERATION = "profile-import";
+    public static final String STAGE = "PROFILE_IMPORT";
+    public static final String OPERATION = "profile-import";
 
-    enum Result { OK, EMPTY_INPUT, TOO_LONG, INVALID_INPUT, RATE_LIMITED, NOT_CONFIGURED, LLM_FAILED }
+    public enum Result { OK, EMPTY_INPUT, TOO_LONG, INVALID_INPUT, RATE_LIMITED, NOT_CONFIGURED, LLM_FAILED }
 
-    record Outcome(Result result, Map<String, Object> profile) {
+    public record Outcome(Result result, Map<String, Object> profile) {
         @Override public String toString() { return "Outcome[" + result + ", redacted]"; }
     }
 
@@ -44,7 +46,7 @@ final class ProfileImportService {
     private final LangSmithTraceRecorder traces;
     private final boolean traceValues;
 
-    ProfileImportService(
+    public ProfileImportService(
         ResumeExtractionModel model,
         ProfileDraftSchema schema,
         int maxChars,
@@ -63,19 +65,19 @@ final class ProfileImportService {
         this.traceValues = traceValues;
     }
 
-    boolean tracesValues() {
+    public boolean tracesValues() {
         return traceValues;
     }
 
-    int maxChars() {
+    public int maxChars() {
         return maxChars;
     }
 
-    static int inputChars(String text) {
+    public static int inputChars(String text) {
         return text == null ? 0 : text.strip().length();
     }
 
-    Outcome importResume(String raw) {
+    public Outcome importResume(String raw) {
         long started = System.nanoTime();
         String text = raw == null ? "" : raw.strip();
         var observation = new Observation(text, started);
@@ -101,7 +103,7 @@ final class ProfileImportService {
     }
 
     /** 컨트롤러가 서비스에 넘기기 전에 거절한 요청(요청 제한, 읽을 수 없는 본문)도 같은 로그 한 줄을 남긴다. */
-    void rejected(Result result, int inputChars) {
+    public void rejected(Result result, int inputChars) {
         logLine(result, inputChars, zeroCounts(), 0, 0, System.nanoTime(), "NONE", null);
     }
 

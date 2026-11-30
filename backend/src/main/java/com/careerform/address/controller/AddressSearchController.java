@@ -1,4 +1,4 @@
-package com.careerform.address;
+package com.careerform.address.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
@@ -12,16 +12,17 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 
-import com.careerform.address.AddressSearchClient.NotConfigured;
-import com.careerform.address.AddressSearchClient.Unavailable;
+import com.careerform.address.client.AddressSearchClient;
+import com.careerform.address.client.AddressSearchClient.NotConfigured;
+import com.careerform.address.client.AddressSearchClient.Unavailable;
 import com.careerform.address.dto.AddressSearchRequest;
+import com.careerform.address.service.AddressRateLimiter;
 
 /** 확장용 API. 검색어는 개인정보이므로 URL에 실리지 않게 POST 본문으로만 받는다. */
 @RestController
-@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
+@RequiredArgsConstructor
 public final class AddressSearchController {
     private static final int MAX_QUERY_LENGTH = 80;
     private static final int MAX_PAGE = 100;

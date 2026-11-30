@@ -1,4 +1,4 @@
-package com.careerform.profileimport;
+package com.careerform.profileimport.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

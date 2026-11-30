@@ -1,4 +1,4 @@
-package com.careerform.profileimport;
+package com.careerform.profileimport.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -13,10 +13,13 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.mock.web.MockHttpServletRequest;
 
-import com.careerform.address.AddressRateLimiter;
+import com.careerform.address.service.AddressRateLimiter;
 import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiChoiceModel;
+import com.careerform.profileimport.client.ResumeExtractionModel;
+import com.careerform.profileimport.domain.ProfileDraftSchema;
 import com.careerform.profileimport.dto.ProfileImportRequest;
 import com.careerform.profileimport.dto.DraftResponse;
+import com.careerform.profileimport.service.ProfileImportService;
 
 @ExtendWith(OutputCaptureExtension.class)
 @DisplayName("이력서 글자 프로필 초안 API 요청 제한과 미구성")

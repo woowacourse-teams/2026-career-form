@@ -1,4 +1,4 @@
-package com.careerform.profileimport;
+package com.careerform.profileimport.config;
 
 import java.net.URI;
 
@@ -12,6 +12,9 @@ import org.springframework.core.env.Profiles;
 import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiChoiceModel;
 import com.careerform.monitoring.ExternalCallMetrics;
 import com.careerform.monitoring.tracing.LangSmithTraceRecorder;
+import com.careerform.profileimport.client.ResumeExtractionModel;
+import com.careerform.profileimport.domain.ProfileDraftSchema;
+import com.careerform.profileimport.service.ProfileImportService;
 
 /**
  * 폼 분석 공급자 선택(career-form.analysis.*)과 무관하게 OpenAI 키가 있으면 켜진다. 키가 없으면 API는
@@ -20,11 +23,11 @@ import com.careerform.monitoring.tracing.LangSmithTraceRecorder;
  * application-staging.yml에서만 켠다. prod 프로필이 활성이면 설정 값과 관계없이 끈다.
  */
 @Configuration(proxyBeanMethods = false)
-class ProfileImportConfiguration {
-    static final String PRODUCTION_PROFILE = "prod";
+public class ProfileImportConfiguration {
+    public static final String PRODUCTION_PROFILE = "prod";
 
     @Bean
-    ProfileImportService profileImportService(
+    public ProfileImportService profileImportService(
         @Value("${career-form.profile-import.openai.api-key:}") String apiKey,
         @Value("${career-form.profile-import.openai.endpoint:https://api.openai.com/v1/chat/completions}") URI endpoint,
         @Value("${career-form.profile-import.openai.model:gpt-5.6-luna}") String model,

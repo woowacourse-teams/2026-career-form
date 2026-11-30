@@ -1,4 +1,4 @@
-package com.careerform.address;
+package com.careerform.address.service;
 
 import java.time.Clock;
 import java.time.Duration;
@@ -32,7 +32,7 @@ public final class AddressRateLimiter {
         this(maxRequests, window, maxClients, Clock.systemUTC());
     }
 
-    AddressRateLimiter(int maxRequests, Duration window, int maxClients, Clock clock) {
+    public AddressRateLimiter(int maxRequests, Duration window, int maxClients, Clock clock) {
         if (maxRequests < 1 || window.isZero() || window.isNegative() || maxClients < 1) {
             throw new IllegalStateException("Invalid address rate limit configuration");
         }
@@ -62,7 +62,7 @@ public final class AddressRateLimiter {
         return Math.max(1, window.toSeconds());
     }
 
-    synchronized int trackedClients() {
+    public synchronized int trackedClients() {
         return requests.size();
     }
 }
