@@ -5,7 +5,9 @@ import static com.careerform.formanalysis.application.InteractionCandidatePolicy
 import static com.careerform.formanalysis.application.InteractionCandidatePolicy.validStructureAction;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import org.springframework.util.StringUtils;
 
@@ -33,75 +35,115 @@ final class InteractionRequestValidator {
     }
 
     static void validate(InteractionDecisionRequest request) {
-        if (request == null
-            || request.schemaVersion() != SCHEMA_VERSION
-            || request.site() == null
-            || !StringUtils.hasText(request.snapshotId())
-            || request.decisions() == null
-            || request.decisions().isEmpty()
-            || request.decisions().size() > MAX_DECISIONS) {
-            invalidSnapshot();
+        validateHeader(request);
+        request.decisions().forEach(InteractionRequestValidator::validateDecision);
+        validateUniqueIds(request.decisions());
+        validateTotalCounts(request.decisions());
+    }
+
+    private static void validateHeader(InteractionDecisionRequest request) {
+        require(request != null);
+        require(request.schemaVersion() == SCHEMA_VERSION);
+        require(request.site() != null);
+        require(StringUtils.hasText(request.snapshotId()));
+        require(request.decisions() != null);
+        require(!request.decisions().isEmpty());
+        require(request.decisions().size() <= MAX_DECISIONS);
+    }
+
+    private static void validateDecision(Decision decision) {
+        require(decision != null);
+        require(isOpaqueId(decision.decisionId()));
+        require(decision.role() != null);
+        require(StringUtils.hasText(decision.canonicalFieldKey()));
+        require(CANONICAL_FIELDS.contains(decision.canonicalFieldKey()));
+        validateCandidateCount(decision);
+        validateTargetKind(decision);
+        decision.candidates().forEach(candidate -> validateCandidate(decision.role(), candidate));
+    }
+
+    private static void validateCandidateCount(Decision decision) {
+        require(decision.candidates() != null);
+        require(!decision.candidates().isEmpty());
+        require(decision.candidates().size() <= MAX_CANDIDATES_PER_DECISION);
+        if (decision.role().calendar()) {
+            require(decision.candidates().size() <= MAX_CALENDAR_CANDIDATES_PER_DECISION);
         }
-        Set<String> decisionIds = new HashSet<>();
-        Set<String> candidateIds = new HashSet<>();
-        int candidateCount = 0;
-        int calendarCandidateCount = 0;
-        for (Decision decision : request.decisions()) {
-            if (decision == null
-                || !StringUtils.hasText(decision.decisionId())
-                || !isOpaqueId(decision.decisionId())
-                || !decisionIds.add(decision.decisionId())
-                || decision.role() == null
-                || !StringUtils.hasText(decision.canonicalFieldKey())
-                || !CANONICAL_FIELDS.contains(decision.canonicalFieldKey())
-                || decision.candidates() == null
-                || decision.candidates().isEmpty()
-                || decision.candidates().size() > MAX_CANDIDATES_PER_DECISION
-                || decision.role().calendar()
-                    && decision.candidates().size() > MAX_CALENDAR_CANDIDATES_PER_DECISION
-                || (decision.role() == Role.ROW_KIND_OPTION) != (decision.targetKind() != null)) {
-                invalidSnapshot();
-            }
-            for (Candidate candidate : decision.candidates()) {
-                if (candidate == null
-                    || !StringUtils.hasText(candidate.candidateId())
-                    || !isOpaqueId(candidate.candidateId())
-                    || !candidateIds.add(candidate.candidateId())
-                    || candidate.element() == null
-                    || candidate.control() == null
-                    || candidate.visibility() == null
-                    || candidate.relationToTarget() == null) {
-                    invalidSnapshot();
-                }
-                candidateCount++;
-                boolean resultRole = decision.role().searchResult();
-                boolean calendarRole = decision.role().calendar();
-                if (resultRole
-                    && (candidate.semanticContext() != null || !validStructure(candidate.structure()))) {
-                    invalidSnapshot();
-                }
-                if (calendarRole) {
-                    calendarCandidateCount++;
-                    if (candidate.semanticContext() != null || candidate.structure() != null
-                        || !validCalendarCandidate(decision.role(), candidate)) {
-                        invalidSnapshot();
-                    }
-                }
-                else if (candidate.calendarStructure() != null) {
-                    invalidSnapshot();
-                }
-                if (decision.role().structureAction() && !validStructureAction(candidate)
-                    || decision.role() == Role.ROW_KIND_OPTION && !candidate.selectOption()
-                    || decision.role() != Role.ROW_KIND_OPTION
-                        && (candidate.element() == Element.SELECT || candidate.control() == Control.OPTION)) {
-                    invalidSnapshot();
-                }
-            }
+    }
+
+    /** 학력 구분은 행 구분 선택 문제에만, 그리고 반드시 있어야 한다. */
+    private static void validateTargetKind(Decision decision) {
+        boolean rowKind = decision.role() == Role.ROW_KIND_OPTION;
+        require(rowKind == (decision.targetKind() != null));
+    }
+
+    private static void validateCandidate(Role role, Candidate candidate) {
+        validateRequiredValues(candidate);
+        if (role.searchResult()) {
+            validateSearchResult(candidate);
         }
-        if (candidateCount > MAX_TOTAL_CANDIDATES
-            || calendarCandidateCount > MAX_TOTAL_CALENDAR_CANDIDATES) {
-            invalidSnapshot();
+        if (role.calendar()) {
+            validateCalendar(role, candidate);
         }
+        else {
+            require(candidate.calendarStructure() == null);
+        }
+        validateElementKind(role, candidate);
+    }
+
+    private static void validateRequiredValues(Candidate candidate) {
+        require(candidate != null);
+        require(isOpaqueId(candidate.candidateId()));
+        require(candidate.element() != null);
+        require(candidate.control() != null);
+        require(candidate.visibility() != null);
+        require(candidate.relationToTarget() != null);
+    }
+
+    private static void validateSearchResult(Candidate candidate) {
+        require(candidate.semanticContext() == null);
+        require(validStructure(candidate.structure()));
+    }
+
+    private static void validateCalendar(Role role, Candidate candidate) {
+        require(candidate.semanticContext() == null);
+        require(candidate.structure() == null);
+        require(validCalendarCandidate(role, candidate));
+    }
+
+    /** 드롭다운 옵션은 행 구분 선택에만 쓰고, 추가·펼침 역할은 누를 수 있는 버튼이어야 한다. */
+    private static void validateElementKind(Role role, Candidate candidate) {
+        if (role == Role.ROW_KIND_OPTION) {
+            require(candidate.selectOption());
+            return;
+        }
+        require(candidate.element() != Element.SELECT);
+        require(candidate.control() != Control.OPTION);
+        if (role.structureAction()) {
+            require(validStructureAction(candidate));
+        }
+    }
+
+    private static void validateUniqueIds(List<Decision> decisions) {
+        requireUnique(decisions.stream().map(Decision::decisionId).toList());
+        requireUnique(decisions.stream()
+            .flatMap(decision -> decision.candidates().stream())
+            .map(Candidate::candidateId)
+            .toList());
+    }
+
+    private static void requireUnique(List<String> ids) {
+        require(new HashSet<>(ids).size() == ids.size());
+    }
+
+    private static void validateTotalCounts(List<Decision> decisions) {
+        require(countCandidates(decisions.stream()) <= MAX_TOTAL_CANDIDATES);
+        require(countCandidates(decisions.stream().filter(decision -> decision.role().calendar()))
+            <= MAX_TOTAL_CALENDAR_CANDIDATES);
+    }
+
+    private static int countCandidates(Stream<Decision> decisions) {
+        return decisions.mapToInt(decision -> decision.candidates().size()).sum();
     }
 
     private static boolean isOpaqueId(String value) {
@@ -109,7 +151,9 @@ final class InteractionRequestValidator {
             && value.matches("[A-Za-z][A-Za-z0-9_-]{0,63}");
     }
 
-    private static void invalidSnapshot() {
-        throw new InvalidSnapshotException(INVALID_SNAPSHOT_MESSAGE);
+    private static void require(boolean condition) {
+        if (!condition) {
+            throw new InvalidSnapshotException(INVALID_SNAPSHOT_MESSAGE);
+        }
     }
 }
