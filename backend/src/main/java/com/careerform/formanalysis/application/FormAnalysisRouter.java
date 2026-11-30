@@ -33,31 +33,26 @@ public final class FormAnalysisRouter {
     private final Optional<AnalysisRouteObserver> observer;
 
     public ActionRoute route(PreparationAnalysisRequest request) {
-        Located located = locator.locate(request.site().host(), request.site().pathPattern());
+        Located located = locator.locate(request.site().host(), request.site().pathPattern())
+            .verify(policy -> policy.matches(request));
         CompanyFormPolicy policy = located.policy();
-        if (policy == null) {
-            return observed(new ActionRoute(located.kind(), null, located.greetingCandidate()), null);
-        }
-        if (!policy.matches(request)) {
-            return observed(
-                new ActionRoute(RouteKind.STRUCTURE_MISMATCH, null, located.greetingCandidate()), policy);
+        if (located.kind() != RouteKind.ADAPTER) {
+            return observed(new ActionRoute(located.kind(), null, located.greetingCandidate()), policy);
         }
         return observed(new ActionRoute(RouteKind.ADAPTER, actionResolver(policy), policy.greeting()), policy);
     }
 
     public FieldRoute route(FieldsAnalysisRequest request) {
-        Located located = locator.locate(request.site().host(), request.site().pathPattern());
+        Located located = locator.locate(request.site().host(), request.site().pathPattern())
+            .verify(policy -> policy.matches(request));
         CompanyFormPolicy policy = located.policy();
-        if (policy == null) {
-            return observed(new FieldRoute(located.kind(), null), null, located.greetingCandidate());
-        }
-        boolean greeting = policy.greeting();
-        if (!policy.matches(request)) {
-            return observed(new FieldRoute(RouteKind.STRUCTURE_MISMATCH, null), policy, greeting);
+        if (located.kind() != RouteKind.ADAPTER) {
+            boolean greeting = policy == null ? located.greetingCandidate() : policy.greeting();
+            return observed(new FieldRoute(located.kind(), null), policy, greeting);
         }
         FieldRoute route = new FieldRoute(
-            RouteKind.ADAPTER, fieldResolver(policy), greeting, executionPolicy(policy, request));
-        return observed(route, policy, greeting);
+            RouteKind.ADAPTER, fieldResolver(policy), policy.greeting(), executionPolicy(policy, request));
+        return observed(route, policy, policy.greeting());
     }
 
     public GenericRouteKind routeGeneric(String host, String pathPattern) {

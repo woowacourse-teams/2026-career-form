@@ -1,6 +1,7 @@
 package com.careerform.formanalysis.application;
 
 import java.util.Locale;
+import java.util.function.Predicate;
 
 import org.springframework.stereotype.Component;
 
@@ -96,6 +97,14 @@ final class CompanyPolicyLocator {
 
         static Located without(RouteKind kind, boolean greetingCandidate) {
             return new Located(kind, null, greetingCandidate);
+        }
+
+        /** 정책이 있는데 화면 구조가 맞지 않으면 STRUCTURE_MISMATCH로 바꾼다. */
+        Located verify(Predicate<CompanyFormPolicy> matcher) {
+            if (policy == null || matcher.test(policy)) {
+                return this;
+            }
+            return new Located(RouteKind.STRUCTURE_MISMATCH, policy, greetingCandidate);
         }
     }
 }
