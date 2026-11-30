@@ -34,8 +34,8 @@ import com.careerform.evaluation.repository.InMemoryScoringStore;
 import com.careerform.evaluation.service.RescoringService;
 import com.careerform.evaluation.service.RunDeletionService;
 import com.careerform.evaluation.service.RunService;
-import com.careerform.quality.QualityAccess;
-import com.careerform.quality.QualityApiFilter;
+import com.careerform.quality.service.QualityAccess;
+import com.careerform.quality.controller.QualityApiFilter;
 import tools.jackson.databind.json.JsonMapper;
 
 @DisplayName("평가 실행 API와 품질 비밀번호 경계")

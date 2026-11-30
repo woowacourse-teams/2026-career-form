@@ -10,6 +10,9 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.careerform.quality.domain.QualityMetrics;
+import com.careerform.quality.service.QualitySelection;
+
 @DisplayName("필드 수 확인 후보 선정")
 class QualityCandidateTest {
 

@@ -6,9 +6,10 @@ import java.util.function.ToLongFunction;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import com.careerform.quality.QualityExecution.Status;
-import com.careerform.quality.QualityMetrics.Counts;
-import com.careerform.quality.QualityMetrics.CoverageStatus;
+import com.careerform.quality.domain.QualityExecution.Status;
+import com.careerform.quality.domain.QualityHistogram;
+import com.careerform.quality.domain.QualityMetrics.Counts;
+import com.careerform.quality.domain.QualityMetrics.CoverageStatus;
 
 public record QualityDailyAggregate(Map<String, Contribution> contributions) {
     private static final Counts ZERO = Counts.of(0, 0, 0, 0, 0, 0);

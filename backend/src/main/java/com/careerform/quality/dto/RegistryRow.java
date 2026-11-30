@@ -3,11 +3,11 @@ package com.careerform.quality.dto;
 import java.time.Instant;
 import java.util.List;
 
-import com.careerform.quality.QualityPublicLinks.Link;
+import com.careerform.quality.service.QualityPublicLinks.Link;
 import com.careerform.quality.QualityRegistry;
 import com.careerform.quality.QualityRegistry.Confirmation;
 import com.careerform.quality.QualityRegistry.DeferReason;
-import com.careerform.quality.QualitySite;
+import com.careerform.quality.domain.QualitySite;
 
 public record RegistryRow(
     String id,

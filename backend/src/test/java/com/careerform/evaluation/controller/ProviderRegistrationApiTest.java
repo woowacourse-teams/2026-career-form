@@ -30,8 +30,8 @@ import com.careerform.evaluation.repository.InMemoryProviderRegistrationStore;
 import com.careerform.evaluation.service.ProviderKeys;
 import com.careerform.evaluation.service.ProviderRegistry;
 import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiChoiceModel;
-import com.careerform.quality.QualityAccess;
-import com.careerform.quality.QualityApiFilter;
+import com.careerform.quality.service.QualityAccess;
+import com.careerform.quality.controller.QualityApiFilter;
 
 @DisplayName("평가 공급자 등록 API와 품질 비밀번호 경계")
 class ProviderRegistrationApiTest {

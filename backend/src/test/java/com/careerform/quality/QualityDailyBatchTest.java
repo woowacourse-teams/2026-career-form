@@ -12,6 +12,10 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
 
+import com.careerform.quality.client.QualityDiscord;
+import com.careerform.quality.domain.QualityRecord;
+import com.careerform.quality.repository.QualityStore;
+
 class QualityDailyBatchTest {
     private final Instant now = Instant.parse("2030-01-01T00:20:00Z");
     private final java.util.Map<String, QualityRecord> records = new HashMap<>();

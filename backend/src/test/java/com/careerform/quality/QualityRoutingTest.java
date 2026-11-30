@@ -17,6 +17,7 @@ import com.careerform.formanalysis.application.port.AnalysisRouteObserver;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.application.port.GreetingDomainEvidence;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
+import com.careerform.quality.domain.QualityScope;
 
 import tools.jackson.databind.ObjectMapper;
 

@@ -9,12 +9,18 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import com.careerform.quality.QualityDiscord.Sender;
-import com.careerform.quality.QualityMetrics.Counts;
-import com.careerform.quality.QualityRecord.Group;
-import com.careerform.quality.QualityRecord.Kind;
-import com.careerform.quality.QualitySelection.Route;
-import com.careerform.quality.QualityStore.Query;
+import com.careerform.quality.client.QualityDiscord;
+import com.careerform.quality.client.QualityDiscord.Sender;
+import com.careerform.quality.domain.QualityMetrics.Counts;
+import com.careerform.quality.domain.QualityProjection;
+import com.careerform.quality.domain.QualityRecord;
+import com.careerform.quality.domain.QualityRecord.Group;
+import com.careerform.quality.domain.QualityRecord.Kind;
+import com.careerform.quality.repository.QualityStore;
+import com.careerform.quality.service.QualityCandidateGroups;
+import com.careerform.quality.service.QualitySelection;
+import com.careerform.quality.service.QualitySelection.Route;
+import com.careerform.quality.repository.QualityStore.Query;
 
 public final class QualityDailyBatch {
     private static final ZoneId ZONE = ZoneId.of("Asia/Seoul");

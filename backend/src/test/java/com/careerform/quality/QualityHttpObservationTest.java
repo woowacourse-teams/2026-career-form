@@ -27,6 +27,15 @@ import com.careerform.formanalysis.dto.FieldsAnalysisResponse;
 import com.careerform.formanalysis.application.RouteKind;
 import com.careerform.formanalysis.application.port.AnalysisRouteObserver;
 import com.careerform.monitoring.ExternalCallMetrics;
+import com.careerform.quality.config.QualityTaskQueue;
+import com.careerform.quality.controller.QualityBodyAdvice;
+import com.careerform.quality.controller.QualityObservationFilter;
+import com.careerform.quality.domain.QualityRecord;
+import com.careerform.quality.domain.QualityScope;
+import com.careerform.quality.repository.QualityStore;
+import com.careerform.quality.service.QualityAiObserver;
+import com.careerform.quality.service.QualityAsyncService;
+import com.careerform.quality.service.QualityRegistration;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 

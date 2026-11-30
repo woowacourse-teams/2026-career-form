@@ -2,7 +2,7 @@ package com.careerform.quality.dto;
 
 import java.util.List;
 
-import com.careerform.quality.QualityPublicLinks.Link;
+import com.careerform.quality.service.QualityPublicLinks.Link;
 
 public record RegistrySiteRow(
     String id,

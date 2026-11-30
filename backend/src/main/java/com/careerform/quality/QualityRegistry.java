@@ -14,10 +14,17 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import com.careerform.quality.QualityCollectionService.SnapshotLink;
-import com.careerform.quality.QualityPublicLinks.Link;
-import com.careerform.quality.QualityRecord.Group;
-import com.careerform.quality.QualityRecord.Kind;
-import com.careerform.quality.QualityStore.Query;
+import com.careerform.quality.domain.QualityProjection;
+import com.careerform.quality.domain.QualityRecord;
+import com.careerform.quality.domain.QualitySite;
+import com.careerform.quality.repository.QualityStore;
+import com.careerform.quality.service.QualityAssignments;
+import com.careerform.quality.service.QualityPostings;
+import com.careerform.quality.service.QualityPublicLinks;
+import com.careerform.quality.service.QualityPublicLinks.Link;
+import com.careerform.quality.domain.QualityRecord.Group;
+import com.careerform.quality.domain.QualityRecord.Kind;
+import com.careerform.quality.repository.QualityStore.Query;
 
 public final class QualityRegistry {
     private final QualityStore store;
@@ -419,7 +426,7 @@ public final class QualityRegistry {
             shown);
     }
 
-    QualityRecord record(String id) {
+    public QualityRecord record(String id) {
         return store.find(id, clock.instant())
             .filter(record -> (record.kind() == Kind.CANDIDATE || record.kind() == Kind.POSTING)
                 && record.group().environment().equals(environment))

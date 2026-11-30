@@ -17,6 +17,13 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.careerform.quality.controller.QualityApiFilter;
+import com.careerform.quality.controller.QualityLoginController;
+import com.careerform.quality.controller.QualityRegistryController;
+import com.careerform.quality.domain.QualityRecord;
+import com.careerform.quality.repository.QualityStore;
+import com.careerform.quality.service.QualityAccess;
+
 class QualityHttpPasswordTest {
     private static final String HASH = "pbkdf2-sha256$600000$cXVhbGl0eS10ZXN0LXNhbHQ=$/lpJNQ22MGBxyHPYyp6YAZCUPj5Wxy6qAUnA421bHCk=";
 

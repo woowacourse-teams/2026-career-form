@@ -15,6 +15,11 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
 
+import com.careerform.quality.domain.QualityMetrics;
+import com.careerform.quality.domain.QualityRecord;
+import com.careerform.quality.repository.MongoQualityStore;
+import com.careerform.quality.repository.QualityStore;
+
 @EnabledIfEnvironmentVariable(named = "QUALITY_TEST_MONGO_URI", matches = "mongodb://127\\.0\\.0\\.1:[0-9]+")
 @DisplayName("격리 MongoDB의 품질 기록 저장")
 class QualityPersistenceTest {

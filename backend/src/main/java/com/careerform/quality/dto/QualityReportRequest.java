@@ -3,13 +3,13 @@ package com.careerform.quality.dto;
 import java.util.List;
 import java.util.Map;
 
-import com.careerform.quality.QualityAdmissionException;
+import com.careerform.quality.exception.QualityAdmissionException;
 import com.careerform.quality.QualityCollectionService;
 import com.careerform.quality.QualityCollectionService.Report;
-import com.careerform.quality.QualityExecution;
-import com.careerform.quality.QualityExecution.ClientState;
-import com.careerform.quality.QualityExecution.Status;
-import com.careerform.quality.QualityReports;
+import com.careerform.quality.domain.QualityExecution;
+import com.careerform.quality.domain.QualityExecution.ClientState;
+import com.careerform.quality.domain.QualityExecution.Status;
+import com.careerform.quality.service.QualityReports;
 
 public record QualityReportRequest(
     String eventId,
