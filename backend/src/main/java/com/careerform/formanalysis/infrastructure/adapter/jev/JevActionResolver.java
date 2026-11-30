@@ -8,6 +8,8 @@ import java.util.Map;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 
+import lombok.RequiredArgsConstructor;
+
 import com.careerform.formanalysis.application.port.ActionResolver;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
 import com.careerform.formanalysis.infrastructure.SelectedJev;
@@ -15,6 +17,7 @@ import com.careerform.formanalysis.infrastructure.adapter.ProviderSemanticSaniti
 
 @Component
 @Conditional(SelectedJev.class)
+@RequiredArgsConstructor
 public final class JevActionResolver implements ActionResolver {
     static final String ABSTAIN_CRITERION = "No safe preparation action; search/save/submit/reset/auth/file/selection are not preparation.";
     static final String ADD_CRITERION = "Explicit add-one-repeatable-entry button with a clear repeat-group relationship.";
@@ -24,10 +27,6 @@ public final class JevActionResolver implements ActionResolver {
     }
 
     private final JevClient client;
-
-    public JevActionResolver(JevClient client) {
-        this.client = client;
-    }
 
     @Override
     public Resolution resolve(PreparationAnalysisRequest request) {

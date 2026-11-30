@@ -14,18 +14,17 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import lombok.RequiredArgsConstructor;
+
 @Component
 @Order(-100)
 @ConditionalOnProperty(prefix = "career-form.quality", name = "enabled", havingValue = "true")
+@RequiredArgsConstructor
 public final class QualityObservationFilter extends OncePerRequestFilter {
     private static final Logger log = LoggerFactory.getLogger(QualityObservationFilter.class);
     private static final Set<String> PATHS = Set.of("/api/v1/fields/analyze", "/api/v1/preparation/analyze",
         "/api/v1/generic/interaction-decisions", "/api/v1/generic/sections/classify", "/api/v1/generic/fields/analyze");
     private final QualityAsyncService observations;
-
-    public QualityObservationFilter(QualityAsyncService observations) {
-        this.observations = observations;
-    }
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {

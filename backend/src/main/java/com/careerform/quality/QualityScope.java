@@ -5,8 +5,12 @@ import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.Stream;
 
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+
 import com.careerform.formanalysis.application.port.AnalysisRouteObserver.Decision;
 
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class QualityScope implements AutoCloseable {
 
     private static final ThreadLocal<QualityScope> CURRENT = new ThreadLocal<>();
@@ -16,10 +20,6 @@ public final class QualityScope implements AutoCloseable {
     private final long startedNanos = System.nanoTime();
     private Object request;
     private boolean observed;
-
-    private QualityScope(QualityScope previous) {
-        this.previous = previous;
-    }
 
     public static QualityScope open() {
         var scope = new QualityScope(CURRENT.get());

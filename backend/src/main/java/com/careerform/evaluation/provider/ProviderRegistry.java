@@ -12,6 +12,8 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 
+import lombok.RequiredArgsConstructor;
+
 import com.careerform.evaluation.dto.ProviderRegistrationRequest;
 import com.careerform.evaluation.run.EvaluationProviders;
 import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiChoiceModel;
@@ -20,6 +22,7 @@ import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiChoiceMod
  * 화면에서 등록한 OpenAI 호환 공급자를 검증해 저장하고 평가 공급자로 만든다. 주소는 저장할 때와 모델을 만들 때마다
  * {@link EndpointPolicy}로 확인하고, 키 원문은 키 묶음에서 전송부로만 넘긴다. 제품의 공급자 선택과는 무관하다.
  */
+@RequiredArgsConstructor
 public final class ProviderRegistry {
     static final int RATE_LIMIT_RETRIES = 2;
     private static final Set<String> RESERVED = Set.of("jev", "openai");
@@ -37,20 +40,6 @@ public final class ProviderRegistry {
     private final ProviderKeys keys;
     private final Clock clock;
     private final TransportFactory transports;
-
-    public ProviderRegistry(
-        ProviderRegistrationStore store,
-        EndpointPolicy policy,
-        ProviderKeys keys,
-        Clock clock,
-        TransportFactory transports
-    ) {
-        this.store = store;
-        this.policy = policy;
-        this.keys = keys;
-        this.clock = clock;
-        this.transports = transports;
-    }
 
     /** 키 묶음의 이름과 그 키를 보낼 수 있는 호스트. 화면에서 고를 수 있는 키다. 키 원문은 없다. */
     public Map<String, Set<String>> keyHosts() {

@@ -9,11 +9,14 @@ import java.net.UnknownHostException;
 import java.util.List;
 import java.util.Locale;
 
+import lombok.RequiredArgsConstructor;
+
 /**
  * 평가 공급자 주소 정책. 키를 쓰는 공급자는 https와 그 키에 허용된 호스트로만 보낸다. 키 없는 공급자도 https와 공인 주소만
  * 쓴다. 서버 설정으로 로컬을 허용하면 키 없는 자체 서빙(예: 로컬 Ollama)만 http와 내부 주소를 쓸 수 있다. 호스트는 주소를
  * 만들 때마다 다시 풀어 확인한다.
  */
+@RequiredArgsConstructor
 public final class EndpointPolicy {
 
     @FunctionalInterface
@@ -24,12 +27,6 @@ public final class EndpointPolicy {
     private final ProviderKeys keys;
     private final boolean allowLocal;
     private final Resolver resolver;
-
-    public EndpointPolicy(ProviderKeys keys, boolean allowLocal, Resolver resolver) {
-        this.keys = keys;
-        this.allowLocal = allowLocal;
-        this.resolver = resolver;
-    }
 
     public static Resolver systemResolver() {
         return host -> List.of(InetAddress.getAllByName(host));

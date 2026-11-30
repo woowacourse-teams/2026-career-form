@@ -6,17 +6,16 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import lombok.RequiredArgsConstructor;
+
 import com.careerform.formanalysis.dto.ExecutionPolicy;
 import com.careerform.formanalysis.dto.ExecutionPolicyRequest;
 import com.careerform.formanalysis.infrastructure.persistence.mongo.ExecutionPolicyLookup;
 
 @RestController
+@RequiredArgsConstructor
 public final class ExecutionPolicyController {
     private final ExecutionPolicyLookup policies;
-
-    public ExecutionPolicyController(ExecutionPolicyLookup policies) {
-        this.policies = policies;
-    }
 
     public record Response(ExecutionPolicy executionPolicy) {}
 

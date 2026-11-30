@@ -2,13 +2,12 @@ package com.careerform.quality;
 
 import java.util.List;
 
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor
 public final class QualityCaptureBudget {
     private final long limit;
     private long bytes = 4096;
-
-    public QualityCaptureBudget(long limit) {
-        this.limit = limit;
-    }
 
     public void retain(long amount) {
         if (amount < 0 || amount > limit - bytes) { throw new QualityAdmissionException(413); }

@@ -15,18 +15,16 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import lombok.RequiredArgsConstructor;
+
 import com.careerform.quality.dto.QualityRegistryChangeRequest;
 
 @RestController
 @ConditionalOnProperty(prefix = "career-form.quality", name = "enabled", havingValue = "true")
+@RequiredArgsConstructor
 public final class QualityRegistryController {
     private final QualityRegistry registry;
     private final QualityAccess access;
-
-    public QualityRegistryController(QualityRegistry registry, QualityAccess access) {
-        this.registry = registry;
-        this.access = access;
-    }
 
     public record Row(
         String id,

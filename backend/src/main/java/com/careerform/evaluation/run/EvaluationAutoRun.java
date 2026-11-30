@@ -9,6 +9,8 @@ import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import lombok.RequiredArgsConstructor;
+
 import com.careerform.evaluation.dto.RunRequest;
 
 /**
@@ -17,6 +19,7 @@ import com.careerform.evaluation.dto.RunRequest;
  * 공급자마다 기본 모델로 비교 하나를 등록하며 이름은 바뀐 입력과 커밋으로 짓는다. 코드 버전을 모르거나, 꺼져 있거나, 다른 평가가
  * 진행 중이면 등록하지 않는다. 비용이 드는 실제 모델 호출이다.
  */
+@RequiredArgsConstructor
 public final class EvaluationAutoRun {
 
     public static final String BEHAVIOR = "behavior";
@@ -39,22 +42,6 @@ public final class EvaluationAutoRun {
     private final Settings settings;
     private final String codeVersion;
     private final Supplier<Map<String, String>> inputs;
-
-    public EvaluationAutoRun(
-        RunService runs,
-        RunStore store,
-        EvaluationProviders providers,
-        Settings settings,
-        String codeVersion,
-        Supplier<Map<String, String>> inputs
-    ) {
-        this.runs = runs;
-        this.store = store;
-        this.providers = providers;
-        this.settings = settings;
-        this.codeVersion = codeVersion;
-        this.inputs = inputs;
-    }
 
     /** 등록했으면 true. */
     public boolean runIfChanged() {

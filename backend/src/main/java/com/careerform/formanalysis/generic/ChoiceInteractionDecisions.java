@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
+import lombok.RequiredArgsConstructor;
+
 import com.careerform.formanalysis.application.PromptSource;
 import com.careerform.formanalysis.application.port.ChoiceModel;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
@@ -16,6 +18,7 @@ import com.careerform.formanalysis.dto.InteractionDecisionRequest.TargetKind;
  * 버튼·선택지 결정 질문을 만들고 선택 모델 포트의 choose()로 묻는다(공급자 중립).
  * 확신도 컷은 공급자 구현이 choose()에서 적용한다.
  */
+@RequiredArgsConstructor
 public final class ChoiceInteractionDecisions implements InteractionDecisionProvider, PromptSource {
     public static final String ABSTAIN_CRITERION = "Cannot identify one safe, supported, unambiguous role.";
     public static final String CANDIDATE_CRITERION = "This observed candidate only; "
@@ -67,10 +70,6 @@ public final class ChoiceInteractionDecisions implements InteractionDecisionProv
     }
 
     private final ChoiceModel client;
-
-    public ChoiceInteractionDecisions(ChoiceModel client) {
-        this.client = client;
-    }
 
     @Override
     public String promptSourceId() { return "interaction-decisions"; }

@@ -11,14 +11,13 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import lombok.RequiredArgsConstructor;
+
 @RestController
 @ConditionalOnProperty(prefix = "career-form.quality", name = "enabled", havingValue = "true")
+@RequiredArgsConstructor
 public final class QualityStatsController {
     private final QualityStats stats;
-
-    public QualityStatsController(QualityStats stats) {
-        this.stats = stats;
-    }
 
     @GetMapping("/api/v1/quality/stats")
     public QualityStatsResponse stats(

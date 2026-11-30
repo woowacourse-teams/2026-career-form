@@ -11,29 +11,20 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import lombok.RequiredArgsConstructor;
+
 import com.careerform.notification.dto.SubscriptionRequest;
 import com.careerform.notification.dto.UnsubscribeRequest;
 
 /** 확장용 API. 토글이 꺼지면 bean이 없어 404가 되고 확장은 ENDPOINT_UNAVAILABLE로 처리한다. */
 @RestController
 @ConditionalOnProperty(prefix = "career-form.notification", name = "enabled", havingValue = "true")
+@RequiredArgsConstructor
 public final class NotificationController {
     private final VapidKeys keys;
     private final PushSubscriptionService subscriptions;
     private final JobPostingService postings;
     private final JobCategories categories;
-
-    public NotificationController(
-        VapidKeys keys,
-        PushSubscriptionService subscriptions,
-        JobPostingService postings,
-        JobCategories categories
-    ) {
-        this.keys = keys;
-        this.subscriptions = subscriptions;
-        this.postings = postings;
-        this.categories = categories;
-    }
 
     public record SubscriptionResponse(String subscriptionId, boolean created) { }
 

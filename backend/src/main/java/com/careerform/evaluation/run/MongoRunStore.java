@@ -23,12 +23,15 @@ import org.bson.Document;
 import org.bson.conversions.Bson;
 import org.springframework.data.mongodb.core.MongoTemplate;
 
+import lombok.RequiredArgsConstructor;
+
 import com.careerform.evaluation.prompt.PromptSnapshot;
 
 /**
  * Mongo 실행 저장소. 진행 중 실행만 {@code activeSlot} 필드를 가지며 그 필드의 부분 고유 색인으로
  * 진행 중 실행이 하나뿐임을 DB가 보장한다. 프롬프트 스냅샷은 해시를 키로 한 번만 저장한다.
  */
+@RequiredArgsConstructor
 public final class MongoRunStore implements RunStore {
 
     static final String RUNS = "evaluation_runs";
@@ -36,10 +39,6 @@ public final class MongoRunStore implements RunStore {
     private static final String ACTIVE = "ACTIVE";
 
     private final MongoTemplate mongo;
-
-    public MongoRunStore(MongoTemplate mongo) {
-        this.mongo = mongo;
-    }
 
     private final AtomicBoolean indexed = new AtomicBoolean();
 

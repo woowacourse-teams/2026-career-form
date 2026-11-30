@@ -9,16 +9,15 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import lombok.RequiredArgsConstructor;
+
 import com.careerform.quality.dto.QualityLoginRequest;
 
 @RestController
 @ConditionalOnProperty(prefix = "career-form.quality", name = "enabled", havingValue = "true")
+@RequiredArgsConstructor
 public final class QualityLoginController {
     private final QualityAccess access;
-
-    public QualityLoginController(QualityAccess access) {
-        this.access = access;
-    }
 
     @PostMapping("/api/v1/quality/login")
     public ResponseEntity<Map<String, String>> login(@RequestBody QualityLoginRequest credentials, HttpServletRequest request) {

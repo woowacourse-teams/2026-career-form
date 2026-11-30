@@ -14,18 +14,17 @@ import org.bson.Document;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import tools.jackson.databind.json.JsonMapper;
 
+import lombok.RequiredArgsConstructor;
+
 import com.careerform.evaluation.scoring.RunAggregate;
 
 /** Mongo 재채점 이력 저장소. 집계는 JSON 그대로 둔다. */
+@RequiredArgsConstructor
 public final class MongoScoringStore implements ScoringStore {
 
     static final String SCORINGS = "evaluation_scorings";
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private final MongoTemplate mongo;
-
-    public MongoScoringStore(MongoTemplate mongo) {
-        this.mongo = mongo;
-    }
 
     private final AtomicBoolean indexed = new AtomicBoolean();
 

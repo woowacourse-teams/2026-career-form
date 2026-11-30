@@ -6,27 +6,20 @@ import java.util.Optional;
 
 import org.springframework.stereotype.Component;
 
+import lombok.RequiredArgsConstructor;
+
 import com.careerform.formanalysis.application.SupportedProfileFields;
 import com.careerform.formanalysis.application.policy.CompanyFormPolicy;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
 
 @Component
+@RequiredArgsConstructor
 public final class MongoCompanyFormPolicyProvider
     implements CompanyFormPolicyProvider {
 
     private final FormAnalysisCompanyMongoRepository companies;
     private final FormAnalysisPolicyMongoRepository policies;
     private final SupportedProfileFields supportedProfileFields;
-
-    public MongoCompanyFormPolicyProvider(
-        FormAnalysisCompanyMongoRepository companies,
-        FormAnalysisPolicyMongoRepository policies,
-        SupportedProfileFields supportedProfileFields
-    ) {
-        this.companies = companies;
-        this.policies = policies;
-        this.supportedProfileFields = supportedProfileFields;
-    }
 
     @Override
     public LookupResult find(String host, String pathPattern) {

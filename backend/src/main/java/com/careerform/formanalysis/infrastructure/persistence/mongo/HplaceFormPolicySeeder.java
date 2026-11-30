@@ -8,6 +8,9 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Component;
 
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+
 /**
  * Insert-only bootstrap of the Hplace policy documents (legacy v3, native v4) in every
  * deployed profile, like {@link StartupPolicySeeder}. Existing versions are never modified:
@@ -17,14 +20,11 @@ import org.springframework.stereotype.Component;
  */
 @Component
 @Profile({"local", "dev", "staging", "prod"})
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class HplaceFormPolicySeeder implements ApplicationRunner {
     static final String[] PROFILES = {"local", "dev", "staging", "prod"};
 
     private final FormAnalysisPolicyMongoRepository policies;
-
-    HplaceFormPolicySeeder(FormAnalysisPolicyMongoRepository policies) {
-        this.policies = policies;
-    }
 
     @Override
     public void run(ApplicationArguments arguments) {

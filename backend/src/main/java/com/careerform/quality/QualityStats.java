@@ -12,18 +12,15 @@ import java.util.function.Predicate;
 import java.util.function.ToLongFunction;
 import java.util.stream.Collectors;
 
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor
 public final class QualityStats {
     private static final ZoneId ZONE = ZoneId.of("Asia/Seoul");
     private static final QualityMetrics.Counts ZERO = new QualityMetrics.Counts(0, 0, 0, 0, 0, 0);
     private final QualityStore store;
     private final Clock clock;
     private final String environment;
-
-    public QualityStats(QualityStore store, Clock clock, String environment) {
-        this.store = store;
-        this.clock = clock;
-        this.environment = environment;
-    }
 
     private record Source(String id, QualityDailyAggregate.Contribution value) {
     }

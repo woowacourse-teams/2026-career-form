@@ -7,14 +7,13 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import lombok.RequiredArgsConstructor;
+
 @RestController
 @ConditionalOnProperty(prefix = "career-form.quality", name = "enabled", havingValue = "true")
+@RequiredArgsConstructor
 public final class QualityNotificationController {
     private final QualityDailyBatch batches;
-
-    public QualityNotificationController(QualityDailyBatch batches) {
-        this.batches = batches;
-    }
 
     @GetMapping("/api/v1/quality/notifications")
     public Map<String, Object> latest() {

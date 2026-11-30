@@ -21,15 +21,14 @@ import com.mongodb.event.ConnectionPoolListener;
 import com.mongodb.event.ConnectionReadyEvent;
 import io.micrometer.core.instrument.Gauge;
 
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor
 public final class MongoPoolMetrics implements ConnectionPoolListener {
 
     private final MongoMetrics metrics;
     private final Map<ServerId, State> states = new ConcurrentHashMap<>();
     private final AtomicInteger sequence = new AtomicInteger();
-
-    public MongoPoolMetrics(MongoMetrics metrics) {
-        this.metrics = metrics;
-    }
 
     @Override
     public void connectionPoolCreated(ConnectionPoolCreatedEvent event) {

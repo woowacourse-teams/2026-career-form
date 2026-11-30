@@ -18,6 +18,8 @@ import com.mongodb.client.model.Sorts;
 import org.bson.Document;
 import org.springframework.data.mongodb.core.MongoTemplate;
 
+import lombok.RequiredArgsConstructor;
+
 import com.careerform.evaluation.scoring.AutofillCounts;
 import com.careerform.evaluation.scoring.CallKind;
 import com.careerform.evaluation.scoring.CallScore;
@@ -27,14 +29,11 @@ import com.careerform.monitoring.ModelCallRecording.Attempt;
 import com.careerform.monitoring.ModelCallRecording.Outcome;
 
 /** Mongo 결과 저장소. (실행, 반복, 사례, 순서) 고유 색인으로 같은 호출을 두 번 저장하지 않는다. */
+@RequiredArgsConstructor
 public final class MongoResultStore implements ResultStore {
 
     static final String RESULTS = "evaluation_call_results";
     private final MongoTemplate mongo;
-
-    public MongoResultStore(MongoTemplate mongo) {
-        this.mongo = mongo;
-    }
 
     private final AtomicBoolean indexed = new AtomicBoolean();
 

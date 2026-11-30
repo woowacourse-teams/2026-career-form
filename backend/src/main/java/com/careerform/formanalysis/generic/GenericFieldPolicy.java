@@ -2,6 +2,9 @@ package com.careerform.formanalysis.generic;
 
 import java.util.List;
 
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+
 import com.careerform.formanalysis.application.FieldInteractionPolicy;
 import com.careerform.formanalysis.application.SupportedProfileFields;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
@@ -20,15 +23,11 @@ import com.careerform.formanalysis.generic.GenericFieldsResponse.WritePlan;
  * 범용 칸을 공유 범용 경로와 같은 규칙으로 판정한다. 범용 요청을 공유 칸 후보로 상수 이름 기준 변환해
  * FieldInteractionPolicy와 SupportedProfileFields를 그대로 호출하고, 결과를 범용 열거형으로 되돌린다.
  */
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class GenericFieldPolicy {
 
     private final FieldInteractionPolicy interactionPolicy;
     private final SupportedProfileFields supportedProfileFields;
-
-    GenericFieldPolicy(FieldInteractionPolicy interactionPolicy, SupportedProfileFields supportedProfileFields) {
-        this.interactionPolicy = interactionPolicy;
-        this.supportedProfileFields = supportedProfileFields;
-    }
 
     record Assessment(AutofillPolicy autofillPolicy, InteractionStatus interactionStatus, WritePlan writePlan) {
     }

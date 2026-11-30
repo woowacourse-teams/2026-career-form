@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import lombok.RequiredArgsConstructor;
+
 import com.careerform.evaluation.dto.RecordNoteRequest;
 import com.careerform.evaluation.run.RecordNoteStore;
 import com.careerform.evaluation.run.RunStore;
@@ -26,6 +28,7 @@ import com.careerform.evaluation.run.RunStore;
 @RestController
 @ConditionalOnProtectedEvaluation
 @RequestMapping("/api/v1/evaluations")
+@RequiredArgsConstructor
 public final class RecordNoteController {
     static final int MAX_LENGTH = 300;
     private static final Pattern REQUESTER = Pattern.compile("[0-9A-Za-z가-힣._-]{1,32}");
@@ -33,11 +36,6 @@ public final class RecordNoteController {
 
     private final RunStore runs;
     private final RecordNoteStore notes;
-
-    public RecordNoteController(RunStore runs, RecordNoteStore notes) {
-        this.runs = runs;
-        this.notes = notes;
-    }
 
     @GetMapping("/notes")
     public Map<String, String> notes() {

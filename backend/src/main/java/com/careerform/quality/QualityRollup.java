@@ -6,18 +6,15 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor
 public final class QualityRollup {
     private static final QualityMetrics.Counts ZERO = new QualityMetrics.Counts(0, 0, 0, 0, 0, 0);
     private static final ZoneId ZONE = ZoneId.of("Asia/Seoul");
     private final QualityStore store;
     private final QualityRegistry registry;
     private final Clock clock;
-
-    public QualityRollup(QualityStore store, QualityRegistry registry, Clock clock) {
-        this.store = store;
-        this.registry = registry;
-        this.clock = clock;
-    }
 
     public void observe(QualityRecord record) {
         if (record.kind() == QualityRecord.Kind.REQUEST) {

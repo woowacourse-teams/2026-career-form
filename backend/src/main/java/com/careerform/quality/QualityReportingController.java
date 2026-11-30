@@ -11,17 +11,16 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import lombok.RequiredArgsConstructor;
+
 import com.careerform.quality.dto.QualityRegistrationRequest;
 import com.careerform.quality.dto.QualityReportRequest;
 
 @RestController
 @ConditionalOnProperty(prefix = "career-form.quality", name = "enabled", havingValue = "true")
+@RequiredArgsConstructor
 public final class QualityReportingController {
     private final QualityAsyncService observations;
-
-    public QualityReportingController(QualityAsyncService observations) {
-        this.observations = observations;
-    }
 
     @PostMapping("/api/v1/quality/executions")
     public ResponseEntity<QualityRegistration.Credentials> register(@RequestBody QualityRegistrationRequest input) {

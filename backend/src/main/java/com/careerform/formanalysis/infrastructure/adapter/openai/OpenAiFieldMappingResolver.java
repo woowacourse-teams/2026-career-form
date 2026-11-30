@@ -17,6 +17,8 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
+import lombok.RequiredArgsConstructor;
+
 import com.careerform.formanalysis.application.SupportedProfileFields;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
@@ -29,6 +31,7 @@ import com.careerform.formanalysis.infrastructure.SelectedOpenAi;
 
 @Component
 @Conditional(SelectedOpenAi.class)
+@RequiredArgsConstructor
 public final class OpenAiFieldMappingResolver implements FieldMappingResolver {
 
     private static final String INVALID_RESPONSE_MESSAGE =
@@ -53,14 +56,6 @@ public final class OpenAiFieldMappingResolver implements FieldMappingResolver {
 
     private final OpenAiClient client;
     private final SupportedProfileFields supportedProfileFields;
-
-    public OpenAiFieldMappingResolver(
-        OpenAiClient client,
-        SupportedProfileFields supportedProfileFields
-    ) {
-        this.client = client;
-        this.supportedProfileFields = supportedProfileFields;
-    }
 
     @Override
     public Resolution resolve(FieldsAnalysisRequest request) {

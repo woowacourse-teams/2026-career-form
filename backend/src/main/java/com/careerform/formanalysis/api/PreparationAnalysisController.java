@@ -10,18 +10,17 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
+import lombok.RequiredArgsConstructor;
+
 import com.careerform.formanalysis.application.PreparationAnalysisService;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
 import com.careerform.formanalysis.dto.PreparationAnalysisResponse;
 
 @RestController
+@RequiredArgsConstructor
 public final class PreparationAnalysisController {
 
     private final PreparationAnalysisService service;
-
-    public PreparationAnalysisController(PreparationAnalysisService service) {
-        this.service = service;
-    }
 
     @PostMapping("/api/v1/preparation/analyze")
     public PreparationAnalysisResponse analyze(

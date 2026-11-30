@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import lombok.RequiredArgsConstructor;
+
 import com.careerform.evaluation.dto.ProviderRegistrationRequest;
 import com.careerform.evaluation.provider.ProviderChange;
 import com.careerform.evaluation.provider.ProviderRegistration;
@@ -29,16 +31,13 @@ import com.careerform.evaluation.provider.ProviderRejected;
 @RestController
 @ConditionalOnProtectedEvaluation
 @RequestMapping("/api/v1/evaluations/provider-registrations")
+@RequiredArgsConstructor
 public final class ProviderRegistrationController {
 
     private static final Pattern REQUESTER = Pattern.compile("[0-9A-Za-z가-힣._-]{1,32}");
     private static final String DEFAULT_REQUESTER = "quality-admin";
 
     private final ProviderRegistry registry;
-
-    public ProviderRegistrationController(ProviderRegistry registry) {
-        this.registry = registry;
-    }
 
     public record KeyView(String name, List<String> hosts) {
     }

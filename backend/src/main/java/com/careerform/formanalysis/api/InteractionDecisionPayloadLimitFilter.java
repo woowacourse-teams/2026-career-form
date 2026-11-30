@@ -15,15 +15,15 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+
 @Component
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class InteractionDecisionPayloadLimitFilter extends OncePerRequestFilter {
     private static final int MAX_REQUEST_BYTES = 16 * 1024;
     private static final String PATH = "/api/v1/generic/interaction-decisions";
     private final ObjectMapper mapper;
-
-    InteractionDecisionPayloadLimitFilter(ObjectMapper mapper) {
-        this.mapper = mapper;
-    }
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {

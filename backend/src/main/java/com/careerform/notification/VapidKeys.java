@@ -18,10 +18,14 @@ import java.util.Arrays;
 import java.util.Base64;
 import java.util.Objects;
 
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+
 /**
  * VAPID(RFC 8292) 키 설정. 공개키는 base64url 65바이트 비압축 P-256 점, 비공개키는 base64url 32바이트 스칼라 또는 PKCS#8이다.
  * 오류 메시지에 키 값을 넣지 않는다.
  */
+@RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class VapidKeys {
     private static final int UNCOMPRESSED_POINT_LENGTH = 65;
     private static final int SCALAR_LENGTH = 32;
@@ -30,13 +34,6 @@ public final class VapidKeys {
     private final ECPrivateKey privateKey;
     private final String encodedPublicKey;
     private final String subject;
-
-    private VapidKeys(ECPublicKey publicKey, ECPrivateKey privateKey, String encodedPublicKey, String subject) {
-        this.publicKey = publicKey;
-        this.privateKey = privateKey;
-        this.encodedPublicKey = encodedPublicKey;
-        this.subject = subject;
-    }
 
     public static VapidKeys parse(String publicKey, String privateKey, String subject) {
         var publicBytes = decode(publicKey, "VAPID public key");

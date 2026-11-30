@@ -9,12 +9,11 @@ import org.springframework.data.mongodb.core.index.Index;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor
 public final class MongoQualitySessions implements QualityAccess.SessionStore {
     private final MongoTemplate mongo;
-
-    public MongoQualitySessions(MongoTemplate mongo) {
-        this.mongo = mongo;
-    }
 
     public void ensureIndexes() {
         mongo.indexOps(QualityAccess.Session.class).createIndex(new Index().on("expiresAt", Sort.Direction.ASC).expire(Duration.ZERO));

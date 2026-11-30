@@ -11,17 +11,15 @@ import com.mongodb.client.model.ReplaceOptions;
 import org.bson.Document;
 import org.springframework.data.mongodb.core.MongoTemplate;
 
+import lombok.RequiredArgsConstructor;
+
 /** Mongo 기록 메모 저장소. 문서 하나가 기록 하나의 메모이고 {@code _id}가 기록 키다. */
+@RequiredArgsConstructor
 public final class MongoRecordNoteStore implements RecordNoteStore {
 
     static final String NOTES = "evaluation_record_notes";
     private final MongoTemplate mongo;
     private final Clock clock;
-
-    public MongoRecordNoteStore(MongoTemplate mongo, Clock clock) {
-        this.mongo = mongo;
-        this.clock = clock;
-    }
 
     @Override
     public Map<String, String> all() {

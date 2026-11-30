@@ -12,6 +12,8 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
+import lombok.RequiredArgsConstructor;
+
 import com.careerform.evaluation.scoring.CallKind;
 import com.careerform.formanalysis.application.FieldInteractionPolicy;
 import com.careerform.formanalysis.application.FormAnalysisRouter;
@@ -34,6 +36,7 @@ import com.careerform.formanalysis.generic.SectionClassificationService;
  * 제품 서비스는 실행이 고른 공급자·모델의 선택 모델로 조립한 사본이다. 질문 구성과 응답 후처리는 제품 코드
  * 그대로이고 모델 호출만 고른 공급자로 간다. 필드 매핑 사본은 실행 설정의 배치 값을 쓴다.
  */
+@RequiredArgsConstructor
 public final class ServiceProductCallGateway implements ProductCallGateway {
 
     /** 공급자·모델·배치 설정으로 필드 매핑 resolver를 만든다. 제품 resolver가 있으면 서버 동시 호출 상한을 공유한다. */
@@ -68,18 +71,6 @@ public final class ServiceProductCallGateway implements ProductCallGateway {
     private final EvaluationProviders providers;
     private final ProductParts parts;
     private final Map<String, Services> services = new ConcurrentHashMap<>();
-
-    public ServiceProductCallGateway(
-        JsonMapper mapper,
-        Validator validator,
-        EvaluationProviders providers,
-        ProductParts parts
-    ) {
-        this.mapper = mapper;
-        this.validator = validator;
-        this.providers = providers;
-        this.parts = parts;
-    }
 
     @Override
     public JsonNode call(CallKind kind, JsonNode request, CallTarget target) {

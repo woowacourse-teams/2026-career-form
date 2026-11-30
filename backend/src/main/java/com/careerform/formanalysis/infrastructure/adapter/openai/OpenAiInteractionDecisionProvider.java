@@ -7,6 +7,8 @@ import java.util.Set;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 
+import lombok.RequiredArgsConstructor;
+
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest.Role;
 import com.careerform.formanalysis.exception.ResolverException;
@@ -14,6 +16,7 @@ import com.careerform.formanalysis.infrastructure.InteractionProviderConditions;
 
 @Component
 @Conditional(InteractionProviderConditions.OpenAiOnly.class)
+@RequiredArgsConstructor
 public final class OpenAiInteractionDecisionProvider
     implements InteractionDecisionProvider {
 
@@ -47,10 +50,6 @@ public final class OpenAiInteractionDecisionProvider
         """;
 
     private final OpenAiClient client;
-
-    public OpenAiInteractionDecisionProvider(OpenAiClient client) {
-        this.client = client;
-    }
 
     @Override
     public Resolution decide(Batch batch) {

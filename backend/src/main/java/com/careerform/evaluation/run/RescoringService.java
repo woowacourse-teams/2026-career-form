@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import lombok.RequiredArgsConstructor;
+
 import com.careerform.evaluation.dataset.CaseCall;
 import com.careerform.evaluation.dataset.EvaluationCase;
 import com.careerform.evaluation.dataset.LoadedDataset;
@@ -17,6 +19,7 @@ import com.careerform.evaluation.scoring.RunAggregator;
  * 저장한 답을 실행 때의 데이터셋 정답과 현재 채점 기준으로 다시 채점하고 새 기록으로 남긴다.
  * 호출 결과와 이전 채점 기록은 바꾸지 않는다. 실패한 호출은 실패로 남는다.
  */
+@RequiredArgsConstructor
 public final class RescoringService {
 
     @FunctionalInterface
@@ -31,20 +34,6 @@ public final class RescoringService {
     private final Clock clock;
     private final CallScorer scorer = new CallScorer();
     private final RunAggregator aggregator = new RunAggregator();
-
-    public RescoringService(
-        RunStore runs,
-        ResultStore results,
-        ScoringStore scorings,
-        DatasetSource datasets,
-        Clock clock
-    ) {
-        this.runs = runs;
-        this.results = results;
-        this.scorings = scorings;
-        this.datasets = datasets;
-        this.clock = clock;
-    }
 
     public Scoring rescore(String runId, String requestedBy) {
         EvaluationRun run = runs.find(runId).orElseThrow(() -> new RunRejected(RunRejected.Code.UNKNOWN_RUN));

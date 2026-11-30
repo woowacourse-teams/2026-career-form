@@ -13,6 +13,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import lombok.RequiredArgsConstructor;
+
 import com.careerform.formanalysis.application.FormAnalysisRouter;
 import com.careerform.formanalysis.application.FormAnalysisRouter.GenericRouteKind;
 import com.careerform.formanalysis.dto.SectionClassificationRequest;
@@ -24,6 +26,7 @@ import com.careerform.formanalysis.generic.SectionClassifier.SectionShape;
 import com.careerform.formanalysis.infrastructure.adapter.ProviderSemanticSanitizer;
 
 @Service
+@RequiredArgsConstructor
 public final class SectionClassificationService {
 
     private static final Logger log = LoggerFactory.getLogger(SectionClassificationService.class);
@@ -32,16 +35,6 @@ public final class SectionClassificationService {
     private final Optional<SectionClassifier> classifier;
     private final FormAnalysisRouter router;
     private final SectionCategories categories;
-
-    public SectionClassificationService(
-        Optional<SectionClassifier> classifier,
-        FormAnalysisRouter router,
-        SectionCategories categories
-    ) {
-        this.classifier = classifier;
-        this.router = router;
-        this.categories = categories;
-    }
 
     public SectionClassificationResponse classify(SectionClassificationRequest request) {
         validate(request);

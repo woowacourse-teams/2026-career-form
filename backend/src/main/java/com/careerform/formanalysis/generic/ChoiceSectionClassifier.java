@@ -10,6 +10,8 @@ import java.util.stream.Collectors;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 
+import lombok.RequiredArgsConstructor;
+
 import com.careerform.formanalysis.application.PromptSource;
 import com.careerform.formanalysis.application.port.ChoiceModel;
 import com.careerform.formanalysis.infrastructure.InteractionProviderConditions;
@@ -17,6 +19,7 @@ import com.careerform.formanalysis.infrastructure.InteractionProviderConditions;
 /** 섹션마다 선택 모델 포트의 answer() 질문 하나를 만든다(공급자 중립). 질문 분할과 토큰 초과 재시도는 하지 않는다. */
 @Component
 @Conditional(InteractionProviderConditions.JevClient.class)
+@RequiredArgsConstructor
 public final class ChoiceSectionClassifier implements SectionClassifier, PromptSource {
 
     static final String BOUNDARIES = "Boundaries: the applicant's own name, birth date and contact details are "
@@ -30,11 +33,6 @@ public final class ChoiceSectionClassifier implements SectionClassifier, PromptS
 
     private final ChoiceModel client;
     private final SectionCategories categories;
-
-    public ChoiceSectionClassifier(ChoiceModel client, SectionCategories categories) {
-        this.client = client;
-        this.categories = categories;
-    }
 
     static String instructions(String questionId) {
         return "Classify section " + questionId + " of a job application form into exactly one applicant "

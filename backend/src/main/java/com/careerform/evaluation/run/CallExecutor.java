@@ -10,6 +10,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tools.jackson.databind.JsonNode;
 
+import lombok.RequiredArgsConstructor;
+
 import com.careerform.evaluation.dataset.CaseCall;
 import com.careerform.evaluation.scoring.AutofillCounts;
 import com.careerform.evaluation.scoring.CallKind;
@@ -26,15 +28,12 @@ import com.careerform.monitoring.ModelCallRecording.Outcome;
  * 모델 시도가 있었는데 하나도 성공하지 못했으면 응답 내용과 무관하게 실패로 센다.
  * 제품 서비스는 공급자 오류를 기권으로 감싸 돌려주기 때문이다.
  */
+@RequiredArgsConstructor
 public final class CallExecutor {
 
     private static final Logger log = LoggerFactory.getLogger(CallExecutor.class);
     private final ProductCallGateway gateway;
     private final CallScorer scorer = new CallScorer();
-
-    public CallExecutor(ProductCallGateway gateway) {
-        this.gateway = gateway;
-    }
 
     public ExecutedCall execute(CaseCall call, CallTarget target) {
         List<Attempt> attempts = Collections.synchronizedList(new ArrayList<>());

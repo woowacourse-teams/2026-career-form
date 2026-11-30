@@ -14,19 +14,18 @@ import com.mongodb.client.model.Sorts;
 import org.bson.Document;
 import org.springframework.data.mongodb.core.MongoTemplate;
 
+import lombok.RequiredArgsConstructor;
+
 import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiChoiceModel;
 
 /** Mongo 평가 공급자 등록 저장소. 등록은 이름을 _id로, 변경 기록은 덧붙이기만 한다. 키 원문은 저장하지 않는다. */
+@RequiredArgsConstructor
 public final class MongoProviderRegistrationStore implements ProviderRegistrationStore {
 
     static final String REGISTRATIONS = "evaluation_provider_registrations";
     static final String CHANGES = "evaluation_provider_changes";
     private final MongoTemplate mongo;
     private final AtomicBoolean indexed = new AtomicBoolean();
-
-    public MongoProviderRegistrationStore(MongoTemplate mongo) {
-        this.mongo = mongo;
-    }
 
     @Override
     public Optional<ProviderRegistration> find(String name) {

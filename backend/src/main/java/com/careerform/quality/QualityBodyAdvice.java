@@ -18,6 +18,8 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.servlet.mvc.method.annotation.RequestBodyAdviceAdapter;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
 
+import lombok.RequiredArgsConstructor;
+
 import com.careerform.formanalysis.application.FormAnalysisRouter.RouteKind;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
 import com.careerform.formanalysis.dto.FieldsAnalysisResponse;
@@ -28,13 +30,10 @@ import com.careerform.formanalysis.dto.PreparationAnalysisResponse;
 
 @ControllerAdvice
 @ConditionalOnProperty(prefix = "career-form.quality", name = "enabled", havingValue = "true")
+@RequiredArgsConstructor
 public final class QualityBodyAdvice extends RequestBodyAdviceAdapter implements ResponseBodyAdvice<Object> {
     private static final Logger log = LoggerFactory.getLogger(QualityBodyAdvice.class);
     private final QualityAsyncService observations;
-
-    public QualityBodyAdvice(QualityAsyncService observations) {
-        this.observations = observations;
-    }
 
     @Override
     public boolean supports(MethodParameter parameter, Type type, Class<? extends HttpMessageConverter<?>> converter) {

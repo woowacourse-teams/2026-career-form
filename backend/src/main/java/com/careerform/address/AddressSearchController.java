@@ -12,20 +12,19 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+
 import com.careerform.address.dto.AddressSearchRequest;
 
 /** 확장용 API. 검색어는 개인정보이므로 URL에 실리지 않게 POST 본문으로만 받는다. */
 @RestController
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class AddressSearchController {
     private static final int MAX_QUERY_LENGTH = 80;
     private static final int MAX_PAGE = 100;
     private final AddressSearchClient client;
     private final AddressRateLimiter limiter;
-
-    AddressSearchController(AddressSearchClient client, AddressRateLimiter limiter) {
-        this.client = client;
-        this.limiter = limiter;
-    }
 
     @PostMapping("/api/v1/address/search")
     public ResponseEntity<?> search(@RequestBody AddressSearchRequest body, HttpServletRequest request) {

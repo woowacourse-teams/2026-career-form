@@ -8,6 +8,8 @@ import java.util.Map;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 
+import lombok.RequiredArgsConstructor;
+
 import com.careerform.formanalysis.application.SupportedProfileFields;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
@@ -16,6 +18,7 @@ import com.careerform.formanalysis.infrastructure.adapter.ProviderSemanticSaniti
 
 @Component
 @Conditional(SelectedJev.class)
+@RequiredArgsConstructor
 public final class JevFieldMappingResolver implements FieldMappingResolver {
     static final String ABSTAIN_CRITERION = "No supported unambiguous mapping, or insufficient de-identified meaning.";
 
@@ -26,11 +29,6 @@ public final class JevFieldMappingResolver implements FieldMappingResolver {
 
     private final JevClient client;
     private final SupportedProfileFields fields;
-
-    public JevFieldMappingResolver(JevClient client, SupportedProfileFields fields) {
-        this.client = client;
-        this.fields = fields;
-    }
 
     @Override
     public Resolution resolve(FieldsAnalysisRequest request) {

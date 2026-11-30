@@ -9,6 +9,8 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 
+import lombok.RequiredArgsConstructor;
+
 import com.careerform.formanalysis.application.port.ActionResolver;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest.ActionCandidate;
@@ -19,6 +21,7 @@ import com.careerform.formanalysis.infrastructure.SelectedOpenAi;
 
 @Component
 @Conditional(SelectedOpenAi.class)
+@RequiredArgsConstructor
 public final class OpenAiActionResolver implements ActionResolver {
 
     private static final String INVALID_RESPONSE_MESSAGE =
@@ -36,10 +39,6 @@ public final class OpenAiActionResolver implements ActionResolver {
         """;
 
     private final OpenAiClient client;
-
-    public OpenAiActionResolver(OpenAiClient client) {
-        this.client = client;
-    }
 
     @Override
     public Resolution resolve(PreparationAnalysisRequest request) {

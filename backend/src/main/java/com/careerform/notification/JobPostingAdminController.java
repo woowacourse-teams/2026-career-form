@@ -16,17 +16,16 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import lombok.RequiredArgsConstructor;
+
 import com.careerform.notification.dto.JobPostingRegistrationRequest;
 
 /** 팀용 공고 관리 API. 경로는 QualityApiFilter가 품질 관리 비밀번호로 보호한다. */
 @RestController
 @ConditionalOnProperty(prefix = "career-form.notification", name = "enabled", havingValue = "true")
+@RequiredArgsConstructor
 public final class JobPostingAdminController {
     private final JobPostingService postings;
-
-    public JobPostingAdminController(JobPostingService postings) {
-        this.postings = postings;
-    }
 
     public record RoleView(String code, String label) { }
 

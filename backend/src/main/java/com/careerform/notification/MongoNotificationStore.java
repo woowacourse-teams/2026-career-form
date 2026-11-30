@@ -21,13 +21,12 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor
 public final class MongoNotificationStore implements NotificationStore {
     private static final int DUPLICATE_KEY = 11000;
     private final MongoTemplate mongo;
-
-    public MongoNotificationStore(MongoTemplate mongo) {
-        this.mongo = mongo;
-    }
 
     public void ensureIndexes() {
         mongo.indexOps(JobPosting.class).createIndex(new Index().on("link", Sort.Direction.ASC).unique());

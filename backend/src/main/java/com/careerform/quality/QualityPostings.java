@@ -7,16 +7,14 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Stream;
 
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 public final class QualityPostings {
     private final QualityStore store;
     private final Clock clock;
     private final String environment;
-
-    QualityPostings(QualityStore store, Clock clock, String environment) {
-        this.store = store;
-        this.clock = clock;
-        this.environment = environment;
-    }
 
     static List<String> urls(QualityRecord record) {
         var candidate = (QualityRegistry.Candidate) record.payload();

@@ -9,6 +9,9 @@ import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.dao.DuplicateKeyException;
 
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+
 import com.careerform.formanalysis.application.policy.CompanyFormPolicy.ActionKind;
 import com.careerform.formanalysis.application.policy.CompanyFormPolicy.ActionRule;
 import com.careerform.formanalysis.application.policy.CompanyFormPolicy.ActionStructure;
@@ -26,6 +29,7 @@ import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
 
 // Legacy seed fixture; runtime initialization is handled by StartupPolicySeeder.
+@RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class LocalCompanyFormPolicySeeder implements ApplicationRunner {
 
     static final String COMPANY_KEY = "sk";
@@ -34,14 +38,6 @@ final class LocalCompanyFormPolicySeeder implements ApplicationRunner {
 
     private final FormAnalysisCompanyMongoRepository companies;
     private final FormAnalysisPolicyMongoRepository policies;
-
-    LocalCompanyFormPolicySeeder(
-        FormAnalysisCompanyMongoRepository companies,
-        FormAnalysisPolicyMongoRepository policies
-    ) {
-        this.companies = companies;
-        this.policies = policies;
-    }
 
     @Override
     public void run(ApplicationArguments arguments) {

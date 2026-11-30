@@ -12,12 +12,11 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.index.Index;
 import org.springframework.data.mongodb.core.query.Criteria;
 
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor
 public final class MongoQualityStore implements QualityStore {
     private final MongoTemplate mongo;
-
-    public MongoQualityStore(MongoTemplate mongo) {
-        this.mongo = mongo;
-    }
 
     public void ensureIndexes() {
         mongo.indexOps(QualityRecord.class).createIndex(new Index().on("expiresAt", Sort.Direction.ASC).expire(Duration.ZERO));

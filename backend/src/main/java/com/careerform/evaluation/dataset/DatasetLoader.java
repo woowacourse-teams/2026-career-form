@@ -19,6 +19,8 @@ import java.util.regex.Pattern;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import lombok.RequiredArgsConstructor;
+
 import com.careerform.evaluation.dataset.DatasetRejected.Code;
 import com.careerform.evaluation.run.DatasetCatalog;
 import com.careerform.evaluation.scoring.CallKind;
@@ -27,6 +29,7 @@ import com.careerform.evaluation.scoring.CallKind;
  * 저장소에 보관한 평가 데이터셋을 읽고 등록 검사를 한다. 파일 해시, 사람 검토, 입력 동일성, 형식, 분할을
  * 모두 통과해야 평가에 쓴다. 경로는 리소스 루트 기준이며 데이터셋 ID와 버전은 고정 형식만 받는다.
  */
+@RequiredArgsConstructor
 public final class DatasetLoader implements DatasetCatalog {
 
     @FunctionalInterface
@@ -40,10 +43,6 @@ public final class DatasetLoader implements DatasetCatalog {
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private final ResourceSource resources;
-
-    public DatasetLoader(ResourceSource resources) {
-        this.resources = resources;
-    }
 
     public static ResourceSource classpath(ClassLoader classLoader) {
         return path -> {
