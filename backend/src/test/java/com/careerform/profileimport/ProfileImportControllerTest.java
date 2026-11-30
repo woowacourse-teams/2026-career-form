@@ -16,6 +16,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import com.careerform.address.AddressRateLimiter;
 import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiChoiceModel;
 import com.careerform.profileimport.dto.ProfileImportRequest;
+import com.careerform.profileimport.dto.DraftResponse;
 
 @ExtendWith(OutputCaptureExtension.class)
 @DisplayName("이력서 글자 프로필 초안 API 요청 제한과 미구성")
@@ -77,7 +78,7 @@ class ProfileImportControllerTest {
     @DisplayName("요청과 응답 객체의 문자열 표현에는 원문과 추출 값이 없다")
     void redactsRequestAndResponseText() {
         assertThat(new ProfileImportRequest(TEXT).toString()).doesNotContain(TEXT);
-        var draft = new ProfileImportController.DraftResponse(1, Map.of("personal", Map.of("koreanFamilyName", "홍합성")));
+        var draft = new DraftResponse(1, Map.of("personal", Map.of("koreanFamilyName", "홍합성")));
         assertThat(draft.toString()).doesNotContain("홍합성");
     }
 }

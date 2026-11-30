@@ -8,8 +8,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
 
-import com.careerform.formanalysis.dto.ExecutionPolicy;
 import com.careerform.formanalysis.dto.ExecutionPolicyRequest;
+import com.careerform.formanalysis.dto.ExecutionPolicyResponse;
 import com.careerform.formanalysis.infrastructure.persistence.mongo.ExecutionPolicyLookup;
 
 @RestController
@@ -17,10 +17,8 @@ import com.careerform.formanalysis.infrastructure.persistence.mongo.ExecutionPol
 public final class ExecutionPolicyController {
     private final ExecutionPolicyLookup policies;
 
-    public record Response(ExecutionPolicy executionPolicy) {}
-
     @PostMapping("/api/v1/execution-policy")
-    public Response lookup(@Valid @RequestBody ExecutionPolicyRequest request) {
-        return new Response(policies.find(request.host(), request.pathPattern()));
+    public ExecutionPolicyResponse lookup(@Valid @RequestBody ExecutionPolicyRequest request) {
+        return new ExecutionPolicyResponse(policies.find(request.host(), request.pathPattern()));
     }
 }

@@ -1,0 +1,11 @@
+package com.careerform.notification.dto;
+
+import java.util.List;
+
+import com.careerform.notification.JobPosting.View;
+
+public record PostingsResponse(List<View> postings) {
+    public PostingsResponse {
+        postings = List.copyOf(postings);
+    }
+}

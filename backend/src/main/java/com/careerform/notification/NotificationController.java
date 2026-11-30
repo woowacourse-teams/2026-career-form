@@ -1,6 +1,5 @@
 package com.careerform.notification;
 
-import java.util.List;
 import java.util.Map;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -13,10 +12,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
 
-import com.careerform.notification.JobCategories.Category;
-import com.careerform.notification.JobPosting.View;
 import com.careerform.notification.PushSubscriptionService.InvalidSubscription;
+import com.careerform.notification.dto.CategoriesResponse;
+import com.careerform.notification.dto.PostingsResponse;
 import com.careerform.notification.dto.SubscriptionRequest;
+import com.careerform.notification.dto.SubscriptionResponse;
 import com.careerform.notification.dto.UnsubscribeRequest;
 
 /** 확장용 API. 토글이 꺼지면 bean이 없어 404가 되고 확장은 ENDPOINT_UNAVAILABLE로 처리한다. */
@@ -28,17 +28,6 @@ public final class NotificationController {
     private final PushSubscriptionService subscriptions;
     private final JobPostingService postings;
     private final JobCategories categories;
-
-    public record SubscriptionResponse(String subscriptionId, boolean created) { }
-
-    public record PostingsResponse(List<View> postings) {
-        public PostingsResponse {
-            postings = List.copyOf(postings);
-        }
-    }
-
-    /** 직무 분류 정본의 버전과 대분류·소분류(code, label). */
-    public record CategoriesResponse(int version, List<Category> categories) { }
 
     @GetMapping("/api/v1/notifications/vapid-public-key")
     public Map<String, String> publicKey() { return Map.of("publicKey", keys.publicKey()); }

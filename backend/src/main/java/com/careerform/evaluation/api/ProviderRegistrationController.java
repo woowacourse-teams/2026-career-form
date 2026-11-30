@@ -18,7 +18,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
 
+import com.careerform.evaluation.dto.KeyView;
 import com.careerform.evaluation.dto.ProviderRegistrationRequest;
+import com.careerform.evaluation.dto.RegistrationsView;
 import com.careerform.evaluation.provider.ProviderChange;
 import com.careerform.evaluation.provider.ProviderRegistration;
 import com.careerform.evaluation.provider.ProviderRegistry;
@@ -39,12 +41,6 @@ public final class ProviderRegistrationController {
     private static final String DEFAULT_REQUESTER = "quality-admin";
 
     private final ProviderRegistry registry;
-
-    public record KeyView(String name, List<String> hosts) {
-    }
-
-    public record RegistrationsView(List<KeyView> keys, List<ProviderRegistration> registrations) {
-    }
 
     @GetMapping
     public RegistrationsView list() {

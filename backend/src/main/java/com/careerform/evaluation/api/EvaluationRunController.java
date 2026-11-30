@@ -2,7 +2,6 @@ package com.careerform.evaluation.api;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
-import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.Comparator;
@@ -38,7 +37,10 @@ import com.careerform.evaluation.dataset.DatasetNames;
 import com.careerform.evaluation.dataset.DatasetRejected;
 import com.careerform.evaluation.dataset.EvaluationCase;
 import com.careerform.evaluation.dataset.LoadedDataset;
+import com.careerform.evaluation.dto.PromptHistoryEntry;
+import com.careerform.evaluation.dto.ProviderView;
 import com.careerform.evaluation.dto.RunRequest;
+import com.careerform.evaluation.dto.RunView;
 import com.careerform.evaluation.prompt.PromptSnapshot;
 import com.careerform.evaluation.run.CallResultRecord;
 import com.careerform.evaluation.run.EvaluationProviders;
@@ -50,7 +52,6 @@ import com.careerform.evaluation.run.RescoringService;
 import com.careerform.evaluation.run.ResultStore;
 import com.careerform.evaluation.run.RunDeletionService;
 import com.careerform.evaluation.run.RunRejected;
-import com.careerform.evaluation.run.RunReport;
 import com.careerform.evaluation.run.RunReporter;
 import com.careerform.evaluation.run.RunService;
 import com.careerform.evaluation.run.RunService.Registered;
@@ -102,13 +103,6 @@ public final class EvaluationRunController {
         this.datasets = datasets;
         this.resources = resources;
         this.providers = providers;
-    }
-
-    public record RunView(EvaluationRun run, RunReport report) {
-    }
-
-    /** 고를 수 있는 공급자. 첫 항목이 기본 공급자, {@code defaultModel}은 그 공급자의 기본 모델이다. */
-    public record ProviderView(String provider, String defaultModel, List<String> models) {
     }
 
     @GetMapping("/providers")
@@ -250,16 +244,6 @@ public final class EvaluationRunController {
             resources.read("evaluation/profiles/v1/" + profileId + ".json")
                 .ifPresent(bytes -> profiles.put(profileId, json.readTree(bytes).path("profile"))));
         return ResponseEntity.ok(DatasetView.of(inspection, profiles));
-    }
-
-    /** 실행이 쓴 프롬프트 버전 하나. {@code names}는 그 버전으로 등록한 실행 이름(프롬프트 이름), 처음 쓴 순서다. */
-    public record PromptHistoryEntry(
-        String digest,
-        String provider,
-        Instant firstUsedAt,
-        List<String> names,
-        int runs
-    ) {
     }
 
     /** 프롬프트 버전 이력. 최근 실행 500건에서 지문마다 처음 쓴 순서로 모은다. 같은 지문이면 같은 프롬프트다. */
