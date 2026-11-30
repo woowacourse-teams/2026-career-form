@@ -47,6 +47,16 @@ public final class EvaluationProviders {
         public String defaultModel() {
             return models.getFirst();
         }
+
+        public static Provider of(
+            String name,
+            List<String> models,
+            Map<String, String> settings,
+            List<? extends PromptSource> promptSources,
+            Function<String, ChoiceModel> model
+        ) {
+            return new Provider(name, models, settings, promptSources, model);
+        }
     }
 
     private final Map<String, Provider> configured = new LinkedHashMap<>();

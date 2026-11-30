@@ -17,6 +17,7 @@ import com.careerform.formanalysis.dto.GenericFieldsRequest.FormControl;
 import com.careerform.formanalysis.dto.GenericFieldsRequest.FormElement;
 import com.careerform.formanalysis.dto.GenericFieldsRequest.InputType;
 import com.careerform.formanalysis.dto.GenericFieldsRequest.SemanticSource;
+import com.careerform.formanalysis.generic.GenericFieldsResponse.DatePart;
 
 /**
  * 범용 경력·자격·어학 섹션 안에서만 쓰는 의미 근거.
@@ -278,7 +279,7 @@ final class GenericProfileSemantics {
     }
 
     /** 안내 선택지(년·월·일·선택)를 빼고 숫자 선택지 모양만으로 년·월·일을 정한다. 정할 수 없으면 null. */
-    static GenericFieldsResponse.DatePart datePartOf(FieldCandidate candidate) {
+    static DatePart datePartOf(FieldCandidate candidate) {
         if (candidate.element() != FormElement.SELECT || candidate.control() != FormControl.SELECT
             || candidate.options() == null) {
             return null;
@@ -300,13 +301,13 @@ final class GenericProfileSemantics {
         int min = numbers.stream().min(Integer::compare).orElseThrow();
         int max = numbers.stream().max(Integer::compare).orElseThrow();
         if (min >= 1900 && max <= 2100) {
-            return GenericFieldsResponse.DatePart.YEAR;
+            return DatePart.YEAR;
         }
         if (min == 1 && max == 12 && numbers.size() == 12) {
-            return GenericFieldsResponse.DatePart.MONTH;
+            return DatePart.MONTH;
         }
         if (min == 1 && max >= 28 && max <= 31 && numbers.size() == max) {
-            return GenericFieldsResponse.DatePart.DAY;
+            return DatePart.DAY;
         }
         return null;
     }
@@ -385,8 +386,8 @@ final class GenericProfileSemantics {
      * 모델이 기권했거나 다른 자격증 항목(이름·등급·기관 등)을 준 경우에만 바로잡고, 자격증 밖의 키는 덮어쓰지 않는다.
      */
     static String certificateNumberKey(String category, FieldCandidate candidate, String currentKey) {
-        if (!"CERTIFICATE".equals(category) || candidate.element() != GenericFieldsRequest.FormElement.INPUT
-            || candidate.control() != GenericFieldsRequest.FormControl.TEXT || candidate.displayName() == null
+        if (!"CERTIFICATE".equals(category) || candidate.element() != FormElement.INPUT
+            || candidate.control() != FormControl.TEXT || candidate.displayName() == null
             || currentKey != null && !currentKey.startsWith("certifications.certificate.")) {
             return null;
         }

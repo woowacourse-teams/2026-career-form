@@ -11,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import com.careerform.evaluation.dataset.CaseCall;
 import com.careerform.evaluation.dataset.EvaluationCase;
 import com.careerform.evaluation.dataset.LoadedDataset;
+import com.careerform.evaluation.run.RunRejected.Code;
 import com.careerform.evaluation.scoring.CallResult;
 import com.careerform.evaluation.scoring.CallScorer;
 import com.careerform.evaluation.scoring.RunAggregator;
@@ -36,16 +37,16 @@ public final class RescoringService {
     private final RunAggregator aggregator = new RunAggregator();
 
     public Scoring rescore(String runId, String requestedBy) {
-        EvaluationRun run = runs.find(runId).orElseThrow(() -> new RunRejected(RunRejected.Code.UNKNOWN_RUN));
+        EvaluationRun run = runs.find(runId).orElseThrow(() -> new RunRejected(Code.UNKNOWN_RUN));
         LoadedDataset dataset;
         try {
             dataset = datasets.load(run.versions().datasetId(), run.versions().datasetVersion());
         }
         catch (RuntimeException exception) {
-            throw new RunRejected(RunRejected.Code.UNKNOWN_DATASET);
+            throw new RunRejected(Code.UNKNOWN_DATASET);
         }
         if (!dataset.digest().equals(run.versions().datasetDigest())) {
-            throw new RunRejected(RunRejected.Code.UNKNOWN_DATASET);
+            throw new RunRejected(Code.UNKNOWN_DATASET);
         }
         Map<String, CaseCall> calls = new HashMap<>();
         for (EvaluationCase evaluationCase : dataset.cases()) {

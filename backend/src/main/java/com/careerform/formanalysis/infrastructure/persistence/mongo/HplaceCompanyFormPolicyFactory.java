@@ -13,6 +13,7 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import com.careerform.formanalysis.application.policy.CompanyFormPolicy;
+import com.careerform.formanalysis.application.policy.CompanyFormPolicy.ActionRule;
 import com.careerform.formanalysis.application.policy.CompanyFormPolicy.FieldRule;
 import com.careerform.formanalysis.application.policy.CompanyFormPolicy.FieldStructure;
 import com.careerform.formanalysis.application.policy.CompanyFormPolicy.FieldsFingerprint;
@@ -59,7 +60,7 @@ final class HplaceCompanyFormPolicyFactory {
                 new TypeReference<List<FieldRule>>() {}));
             return new FormAnalysisPolicyDocument("hplace-policy-v4", "hplace", 4,
                 legacy.preparationFingerprint(), legacy.fieldsFingerprint(),
-                mapper.convertValue(resource.get("actionRules"), new TypeReference<List<CompanyFormPolicy.ActionRule>>() {}),
+                mapper.convertValue(resource.get("actionRules"), new TypeReference<List<ActionRule>>() {}),
                 fields, mapper.treeToValue(resource.get("executionPolicy"), ExecutionPolicy.class),
                 mapper.convertValue(resource.get("sectionContracts"), new TypeReference<List<SectionContract>>() {}));
         } catch (IOException error) { throw new IllegalStateException("Cannot load Hplace native policy", error); }

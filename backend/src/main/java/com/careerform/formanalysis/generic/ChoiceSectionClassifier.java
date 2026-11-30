@@ -14,11 +14,14 @@ import lombok.RequiredArgsConstructor;
 
 import com.careerform.formanalysis.application.PromptSource;
 import com.careerform.formanalysis.application.port.ChoiceModel;
+import com.careerform.formanalysis.application.port.ChoiceModel.Judgement;
+import com.careerform.formanalysis.application.port.ChoiceModel.Question;
 import com.careerform.formanalysis.infrastructure.InteractionProviderConditions;
+import com.careerform.formanalysis.infrastructure.InteractionProviderConditions.JevClient;
 
 /** 섹션마다 선택 모델 포트의 answer() 질문 하나를 만든다(공급자 중립). 질문 분할과 토큰 초과 재시도는 하지 않는다. */
 @Component
-@Conditional(InteractionProviderConditions.JevClient.class)
+@Conditional(JevClient.class)
 @RequiredArgsConstructor
 public final class ChoiceSectionClassifier implements SectionClassifier, PromptSource {
 
@@ -69,16 +72,16 @@ public final class ChoiceSectionClassifier implements SectionClassifier, PromptS
         }
         Map<String, String> criteria = criteria();
         Map<String, Object> state = new LinkedHashMap<>();
-        Map<String, ChoiceModel.Question> questions = new LinkedHashMap<>();
+        Map<String, Question> questions = new LinkedHashMap<>();
         for (SectionShape section : sections) {
             String questionId = questionIds.get(section.sectionId());
             state.put(questionId, sectionState(section, questionIds));
-            questions.put(questionId, new ChoiceModel.Question(instructions(questionId), criteria));
+            questions.put(questionId, Question.of(instructions(questionId), criteria));
         }
-        Map<String, ChoiceModel.Judgement> answers = client.answer(Map.of("sections", state), questions);
+        Map<String, Judgement> answers = client.answer(Map.of("sections", state), questions);
         Map<String, Classification> results = new LinkedHashMap<>();
         for (SectionShape section : sections) {
-            ChoiceModel.Judgement judgement = answers.get(questionIds.get(section.sectionId()));
+            Judgement judgement = answers.get(questionIds.get(section.sectionId()));
             if (judgement != null) {
                 results.put(section.sectionId(), new Classification(judgement.choice(), judgement.confidence()));
             }

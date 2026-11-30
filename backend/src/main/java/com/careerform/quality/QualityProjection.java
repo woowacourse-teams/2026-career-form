@@ -8,6 +8,7 @@ import java.util.List;
 
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
 import com.careerform.formanalysis.dto.FieldsAnalysisResponse;
+import com.careerform.quality.QualityMetrics.Counts;
 
 public final class QualityProjection {
 
@@ -15,6 +16,9 @@ public final class QualityProjection {
     }
 
     public record Field(String key, String position, String control, boolean mapped, boolean eligible) {
+        public static Field of(String key, String position, String control, boolean mapped, boolean eligible) {
+            return new Field(key, position, control, mapped, eligible);
+        }
     }
 
     public record Snapshot(String snapshotKey, String host, String structureKey, List<Field> fields, Baseline baseline) {
@@ -25,13 +29,27 @@ public final class QualityProjection {
             fields = List.copyOf(fields);
         }
 
-        public QualityMetrics.Counts counts() {
-            return new QualityMetrics.Counts(fields.size(), fields.stream().filter(Field::mapped).count(),
+        public Counts counts() {
+            return Counts.of(fields.size(), fields.stream().filter(Field::mapped).count(),
                 0, 0, 0, 0);
+        }
+
+        public static Snapshot of(
+            String snapshotKey,
+            String host,
+            String structureKey,
+            List<Field> fields,
+            Baseline baseline
+        ) {
+            return new Snapshot(snapshotKey, host, structureKey, fields, baseline);
         }
     }
 
-    public record Baseline(long fieldCount, boolean compatible) { }
+    public record Baseline(long fieldCount, boolean compatible) {
+        public static Baseline of(long fieldCount, boolean compatible) {
+            return new Baseline(fieldCount, compatible);
+        }
+    }
 
     public static Snapshot fields(FieldsAnalysisRequest request, FieldsAnalysisResponse response) {
         return QualityCapturedSnapshot.from(request, response, new QualityCaptureBudget(Long.MAX_VALUE)).project();

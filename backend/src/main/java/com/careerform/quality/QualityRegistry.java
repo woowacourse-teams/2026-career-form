@@ -13,6 +13,12 @@ import java.util.function.UnaryOperator;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import com.careerform.quality.QualityCollectionService.SnapshotLink;
+import com.careerform.quality.QualityPublicLinks.Link;
+import com.careerform.quality.QualityRecord.Group;
+import com.careerform.quality.QualityRecord.Kind;
+import com.careerform.quality.QualityStore.Query;
+
 public final class QualityRegistry {
     private final QualityStore store;
     private final Clock clock;
@@ -64,7 +70,7 @@ public final class QualityRegistry {
         DeferReason deferReason,
         Instant deferredUntil,
         List<Confirmation> history,
-        List<QualityPublicLinks.Link> links,
+        List<Link> links,
         Boolean linksOverflow
     ) {
         public Candidate {
@@ -100,13 +106,36 @@ public final class QualityRegistry {
             if (status == Status.WAITING && requested) { return Status.REQUESTED; }
             return status;
         }
+
+        public static Candidate of(
+            String id,
+            String homepage,
+            String publicLink,
+            Instant firstSeen,
+            Instant lastSeen,
+            Status status,
+            boolean requested,
+            boolean recheck,
+            String claimOwner,
+            String claimant,
+            Instant claimExpiresAt,
+            DeferReason deferReason,
+            Instant deferredUntil,
+            List<Confirmation> history,
+            List<Link> links,
+            Boolean linksOverflow
+        ) {
+            return new Candidate(
+                id, homepage, publicLink, firstSeen, lastSeen, status, requested, recheck, claimOwner, claimant,
+                claimExpiresAt, deferReason, deferredUntil, history, links, linksOverflow);
+        }
     }
 
-    public Candidate observe(QualityRecord.Group group) {
+    public Candidate observe(Group group) {
         return observe(group, clock.instant());
     }
 
-    public Candidate observe(QualityRecord.Group group, Instant observedAt) {
+    public Candidate observe(Group group, Instant observedAt) {
         var id = id(group);
         var now = clock.instant();
         var found = store.find(id, now);
@@ -120,7 +149,7 @@ public final class QualityRegistry {
                 known.map(value -> value.confirmation().publicLink()).orElse(null), observedAt, observedAt,
                 known.isPresent() ? Status.COMPLETED : Status.WAITING,
                 false, recheck, null, null, null, null, null, known.map(HostReference::history).orElse(List.of()));
-            if (store.insert(new QualityRecord(id, QualityRecord.Kind.CANDIDATE, group, 0, now, null, candidate))) {
+            if (store.insert(new QualityRecord(id, Kind.CANDIDATE, group, 0, now, null, candidate))) {
                 return candidate;
             }
         }
@@ -132,7 +161,7 @@ public final class QualityRegistry {
             candidate.deferredUntil(), candidate.history(), candidate.links(), candidate.linksOverflow()));
     }
 
-    public Candidate observe(QualityRecord.Group group, Instant observedAt, String publicLink) {
+    public Candidate observe(Group group, Instant observedAt, String publicLink) {
         var observed = observe(group, observedAt);
         if (QualityPublicLinks.validate(group.host(), publicLink) == null) { return observed; }
         var result = update(observed.id(), candidate -> {
@@ -191,7 +220,7 @@ public final class QualityRegistry {
         if (count < 0 || count > 10000) { throw new IllegalArgumentException("Invalid reference count"); }
         var previous = record(id);
         var link = safeLink(previous.group().host(), publicLink);
-        if (previous.kind() == QualityRecord.Kind.POSTING && !((Candidate) previous.payload()).publicLink().equals(link)) {
+        if (previous.kind() == Kind.POSTING && !((Candidate) previous.payload()).publicLink().equals(link)) {
             throw new IllegalArgumentException("Posting link must match confirmation");
         }
         var confirmation = new Confirmation(count, clock.instant(), link,
@@ -203,9 +232,9 @@ public final class QualityRegistry {
                 Stream.concat(candidate.history().stream(), Stream.of(confirmation)).toList(),
                 link == null ? candidate.publicLink() : link);
         });
-        store.insert(new QualityRecord("confirmation_" + UUID.randomUUID(), QualityRecord.Kind.CONFIRMATION, previous.group(),
+        store.insert(new QualityRecord("confirmation_" + UUID.randomUUID(), Kind.CONFIRMATION, previous.group(),
             0, confirmation.confirmedAt(), null, confirmation));
-        if (dedicatedHost && previous.kind() == QualityRecord.Kind.CANDIDATE) { saveHostReference(previous.group(), confirmation); }
+        if (dedicatedHost && previous.kind() == Kind.CANDIDATE) { saveHostReference(previous.group(), confirmation); }
         return completed;
     }
 
@@ -234,8 +263,8 @@ public final class QualityRegistry {
 
     public record Reference(Long count, boolean compatible) { }
 
-    public Reference executionReference(QualityRecord.Group group, Instant at, List<QualityCollectionService.SnapshotLink> links) {
-        var identities = links.stream().map(QualityCollectionService.SnapshotLink::postingId).filter(Objects::nonNull).distinct()
+    public Reference executionReference(Group group, Instant at, List<SnapshotLink> links) {
+        var identities = links.stream().map(SnapshotLink::postingId).filter(Objects::nonNull).distinct()
             .toList();
         if (identities.isEmpty()) {
             var count = legacyReference(group, at).orElse(null);
@@ -244,7 +273,7 @@ public final class QualityRegistry {
         }
         if (identities.size() != 1) { return new Reference(null, false); }
         var posting = store.find(identities.getFirst(), clock.instant())
-            .filter(record -> record.kind() == QualityRecord.Kind.POSTING && record.group().environment().equals(environment));
+            .filter(record -> record.kind() == Kind.POSTING && record.group().environment().equals(environment));
         var count = posting.map(record -> (Candidate) record.payload()).filter(candidate -> candidate.status() == Status.COMPLETED)
             .flatMap(candidate -> candidate.history().stream().filter(item -> !item.confirmedAt().isAfter(at))
                 .max(Comparator.comparing(Confirmation::confirmedAt))).map(Confirmation::fieldCount).orElse(null);
@@ -253,7 +282,7 @@ public final class QualityRegistry {
         return new Reference(count, compatible);
     }
 
-    public Optional<Long> reference(QualityRecord.Group group, Instant at) {
+    public Optional<Long> reference(Group group, Instant at) {
         var source = store.find(id(group), clock.instant());
         var postingState = source.flatMap(postings::state);
         if (postingState.isPresent() && !((Candidate) postingState.orElseThrow().payload()).history().isEmpty()
@@ -268,7 +297,7 @@ public final class QualityRegistry {
         return legacyReference(group, at);
     }
 
-    private Optional<Long> legacyReference(QualityRecord.Group group, Instant at) {
+    private Optional<Long> legacyReference(Group group, Instant at) {
         if (group.identity() == QualitySite.Status.MANUAL) {
             return hostReference(group.host(), group.structure()).flatMap(reference -> reference.history().stream()
                 .filter(item -> !item.confirmedAt().isAfter(at))
@@ -290,13 +319,13 @@ public final class QualityRegistry {
     }
 
     public List<QualityRecord> listRecords(String site, long offset, int limit) {
-        return store.list(new QualityStore.Query(QualityRecord.Kind.CANDIDATE, environment, site, null, null, null, null, offset, limit),
+        return store.list(Query.of(Kind.CANDIDATE, environment, site, null, null, null, null, offset, limit),
             clock.instant());
     }
 
     public List<QualityRecord> page(Boolean completed, long offset, int limit) {
         if (limit < 1 || limit > 100 || offset < 0) { throw new IllegalArgumentException("Invalid page"); }
-        return store.list(new QualityStore.Query(QualityRecord.Kind.CANDIDATE, environment, null, null, null, null, null, offset, limit + 1,
+        return store.list(Query.of(Kind.CANDIDATE, environment, null, null, null, null, null, offset, limit + 1,
             completed), clock.instant());
     }
 
@@ -315,7 +344,7 @@ public final class QualityRegistry {
         return "host_reference_" + QualityProjection.digest(environment + "|" + host + "|" + structure);
     }
 
-    private void saveHostReference(QualityRecord.Group group, Confirmation confirmation) {
+    private void saveHostReference(Group group, Confirmation confirmation) {
         var id = hostReferenceId(group.host(), group.structure());
         for (var attempt = 0; attempt < 5; attempt++) {
             var previous = store.find(id, clock.instant());
@@ -323,7 +352,8 @@ public final class QualityRegistry {
             var reference = new HostReference(group.host(), group.structure(), Stream.concat(history.stream(), Stream.of(confirmation))
                 .distinct().sorted(Comparator.comparing(Confirmation::confirmedAt)).toList());
             if (previous.isEmpty()) {
-                if (store.insert(new QualityRecord(id, QualityRecord.Kind.CONFIRMATION, group, 0, clock.instant(), null, reference))) {
+                if (store.insert(new QualityRecord(id, Kind.CONFIRMATION, group, 0, clock.instant(), null,
+                reference))) {
                     return;
                 }
             } else if (store.replace(previous.orElseThrow(), previous.orElseThrow().withPayload(reference))) { return; }
@@ -358,7 +388,7 @@ public final class QualityRegistry {
     }
 
     private List<Candidate> legacyClaims(Candidate candidate) {
-        if (!candidate.history().isEmpty() || record(candidate.id()).kind() != QualityRecord.Kind.POSTING) { return List.of(); }
+        if (!candidate.history().isEmpty() || record(candidate.id()).kind() != Kind.POSTING) { return List.of(); }
         return listRecords(null, 0, 10001).stream()
             .filter(record -> QualityPostings.urls(record).stream()
                 .anyMatch(url -> QualityPostings.id(record, url).equals(candidate.id())))
@@ -369,7 +399,7 @@ public final class QualityRegistry {
 
     private QualityRecord display(QualityRecord record, List<Candidate> claims) {
         var candidate = (Candidate) record.payload();
-        if (record.kind() != QualityRecord.Kind.POSTING || !candidate.history().isEmpty()) { return record; }
+        if (record.kind() != Kind.POSTING || !candidate.history().isEmpty()) { return record; }
         if (claims.isEmpty() || candidate.claimedAt(clock.instant()) || candidate.statusAt(clock.instant()) == Status.DEFERRED) {
             return record;
         }
@@ -391,7 +421,7 @@ public final class QualityRegistry {
 
     QualityRecord record(String id) {
         return store.find(id, clock.instant())
-            .filter(record -> (record.kind() == QualityRecord.Kind.CANDIDATE || record.kind() == QualityRecord.Kind.POSTING)
+            .filter(record -> (record.kind() == Kind.CANDIDATE || record.kind() == Kind.POSTING)
                 && record.group().environment().equals(environment))
             .orElseThrow(Conflict::new);
     }
@@ -403,7 +433,7 @@ public final class QualityRegistry {
             throw new Conflict();
         }
         var source = record(candidate.id());
-        if (source.kind() == QualityRecord.Kind.CANDIDATE && QualityPostings.urls(source).stream()
+        if (source.kind() == Kind.CANDIDATE && QualityPostings.urls(source).stream()
             .map(url -> store.find(QualityPostings.id(source, url), clock.instant())).flatMap(Optional::stream)
             .map(record -> (Candidate) record.payload()).filter(value -> value.claimedAt(clock.instant()))
             .anyMatch(value -> !value.claimOwner().equals(ownerHash(owner)))) {
@@ -422,7 +452,7 @@ public final class QualityRegistry {
         return QualityProjection.digest(owner);
     }
 
-    private String id(QualityRecord.Group group) {
+    private String id(Group group) {
         return "candidate_" + QualityProjection.digest(group.environment() + "|" + group.site() + "|" + group.structure());
     }
 

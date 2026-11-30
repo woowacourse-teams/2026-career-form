@@ -13,8 +13,10 @@ import lombok.RequiredArgsConstructor;
 import com.careerform.formanalysis.application.SupportedProfileFields;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
+import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FieldCandidate;
 import com.careerform.formanalysis.infrastructure.SelectedJev;
 import com.careerform.formanalysis.infrastructure.adapter.ProviderSemanticSanitizer;
+import com.careerform.formanalysis.infrastructure.adapter.jev.JevClient.Choice;
 
 @Component
 @Conditional(SelectedJev.class)
@@ -33,7 +35,7 @@ public final class JevFieldMappingResolver implements FieldMappingResolver {
     @Override
     public Resolution resolve(FieldsAnalysisRequest request) {
         Map<String, Object> state = new LinkedHashMap<>();
-        Map<String, FieldsAnalysisRequest.FieldCandidate> candidates = new LinkedHashMap<>();
+        Map<String, FieldCandidate> candidates = new LinkedHashMap<>();
         Map<String, Map<String, Object>> observations = new LinkedHashMap<>();
         Map<String, String> aliases = new LinkedHashMap<>();
         request.sections().forEach(section -> aliases.put(section.sectionId(), "section_" + aliases.size()));
@@ -60,8 +62,8 @@ public final class JevFieldMappingResolver implements FieldMappingResolver {
         for (String recipe : List.of("KOREAN_FULL_NAME", "ENGLISH_FULL_NAME_GIVEN_FIRST", "ENGLISH_FULL_NAME_FAMILY_FIRST"))
             criteria.put(recipe, "Explicit combined full-name target using this exact order: " + recipe);
         criteria.put(JevClient.ABSTAIN, ABSTAIN_CRITERION);
-        Map<String, JevClient.Choice> questions = new LinkedHashMap<>();
-        candidates.keySet().forEach(id -> questions.put(id, new JevClient.Choice(
+        Map<String, Choice> questions = new LinkedHashMap<>();
+        candidates.keySet().forEach(id -> questions.put(id, Choice.of(
             instructions(id), criteria)));
         Map<String, String> answers = client.choose(state, questions);
         List<Result> results = new ArrayList<>();
@@ -78,9 +80,9 @@ public final class JevFieldMappingResolver implements FieldMappingResolver {
     }
 
     private static void add(
-        Map<String, FieldsAnalysisRequest.FieldCandidate> candidates,
+        Map<String, FieldCandidate> candidates,
         Map<String, Map<String, Object>> observations,
-        FieldsAnalysisRequest.FieldCandidate field,
+        FieldCandidate field,
         String section,
         String sectionId,
         int row

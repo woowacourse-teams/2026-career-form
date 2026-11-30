@@ -14,10 +14,16 @@ import lombok.RequiredArgsConstructor;
 import com.careerform.formanalysis.application.port.ActionResolver;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest.ActionCandidate;
+import com.careerform.formanalysis.dto.PreparationAnalysisRequest.FormControl;
+import com.careerform.formanalysis.dto.PreparationAnalysisRequest.FormElement;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest.Item;
+import com.careerform.formanalysis.dto.PreparationAnalysisRequest.Option;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest.Section;
+import com.careerform.formanalysis.dto.PreparationAnalysisRequest.SemanticContext;
+import com.careerform.formanalysis.dto.PreparationAnalysisRequest.Visibility;
 import com.careerform.formanalysis.exception.ResolverException;
 import com.careerform.formanalysis.infrastructure.SelectedOpenAi;
+import com.careerform.formanalysis.infrastructure.adapter.openai.ProviderSemanticSanitizer.SafeLabel;
 
 @Component
 @Conditional(SelectedOpenAi.class)
@@ -129,9 +135,9 @@ public final class OpenAiActionResolver implements ActionResolver {
     record ActionCandidateInput(
         String candidateId,
         String displayName,
-        PreparationAnalysisRequest.FormElement element,
-        PreparationAnalysisRequest.FormControl control,
-        PreparationAnalysisRequest.Visibility visibility,
+        FormElement element,
+        FormControl control,
+        Visibility visibility,
         Boolean disabled,
         Boolean readonly,
         Boolean inert,
@@ -166,7 +172,7 @@ public final class OpenAiActionResolver implements ActionResolver {
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     record ActionSemanticContext(
-        List<ProviderSemanticSanitizer.SafeLabel> labels,
+        List<SafeLabel> labels,
         Boolean required,
         Boolean multiple
     ) {
@@ -174,15 +180,15 @@ public final class OpenAiActionResolver implements ActionResolver {
         static ActionSemanticContext from(
             ActionCandidate candidate
         ) {
-            Set<ProviderSemanticSanitizer.SafeLabel> labels = new LinkedHashSet<>();
+            Set<SafeLabel> labels = new LinkedHashSet<>();
             String legacy = ProviderSemanticSanitizer.sanitize(
                 candidate.displayName()
             );
             if (legacy != null) {
-                labels.add(new ProviderSemanticSanitizer.SafeLabel("label", legacy));
+                labels.add(SafeLabel.of("label", legacy));
             }
             if (candidate.semanticContext() != null) {
-                List<ProviderSemanticSanitizer.SafeLabel> safe =
+                List<SafeLabel> safe =
                     ProviderSemanticSanitizer.sanitizeActions(
                         candidate.semanticContext().labels()
                     );
@@ -190,7 +196,7 @@ public final class OpenAiActionResolver implements ActionResolver {
                     labels.addAll(safe);
                 }
             }
-            PreparationAnalysisRequest.SemanticContext context =
+            SemanticContext context =
                 candidate.semanticContext();
             if (labels.isEmpty() && context == null) {
                 return null;
@@ -209,7 +215,7 @@ public final class OpenAiActionResolver implements ActionResolver {
 
     record ActionOption(String displayName) {
 
-        static ActionOption from(PreparationAnalysisRequest.Option option) {
+        static ActionOption from(Option option) {
             return new ActionOption(
                 ProviderSemanticSanitizer.sanitize(option.displayName())
             );

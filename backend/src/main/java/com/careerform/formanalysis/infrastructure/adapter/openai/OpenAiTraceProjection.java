@@ -9,7 +9,13 @@ import tools.jackson.databind.json.JsonMapper;
 
 import com.careerform.formanalysis.application.SupportedProfileFields;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
+import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Batch;
 import com.careerform.formanalysis.infrastructure.adapter.ProviderTraceProjection;
+import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiActionResolver.ActionInput;
+import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiActionResolver.ActionOutput;
+import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiFieldMappingResolver.FieldInput;
+import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiFieldMappingResolver.FieldOutput;
+import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiInteractionDecisionProvider.ProviderOutput;
 
 final class OpenAiTraceProjection {
     private static final JsonMapper MAPPER = JsonMapper.builder().build();
@@ -63,11 +69,11 @@ final class OpenAiTraceProjection {
     }
 
     private static String expectedPrompt(Object input, Class<?> outputType) {
-        if (input instanceof OpenAiActionResolver.ActionInput && outputType == OpenAiActionResolver.ActionOutput.class)
+        if (input instanceof ActionInput && outputType == ActionOutput.class)
             return OpenAiActionResolver.SYSTEM_PROMPT;
-        if (input instanceof OpenAiFieldMappingResolver.FieldInput && outputType == OpenAiFieldMappingResolver.FieldOutput.class)
+        if (input instanceof FieldInput && outputType == FieldOutput.class)
             return OpenAiFieldMappingResolver.SYSTEM_PROMPT.formatted(FIELDS.promptCatalog(), FIELDS.promptGuidance());
-        if (input instanceof InteractionDecisionProvider.Batch && outputType == OpenAiInteractionDecisionProvider.ProviderOutput.class)
+        if (input instanceof Batch && outputType == ProviderOutput.class)
             return OpenAiInteractionDecisionProvider.SYSTEM_PROMPT;
         return null;
     }

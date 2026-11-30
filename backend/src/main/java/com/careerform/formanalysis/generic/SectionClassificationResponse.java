@@ -32,6 +32,10 @@ public record SectionClassificationResponse(
         static Section abstained(String sectionId) {
             return new Section(sectionId, SectionCategories.ABSTAIN, 0.0);
         }
+
+        public static Section of(String sectionId, String category, double confidence) {
+            return new Section(sectionId, category, confidence);
+        }
     }
 
     public enum Status {

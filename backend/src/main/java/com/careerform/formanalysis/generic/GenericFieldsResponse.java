@@ -8,6 +8,7 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
 
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe;
 import com.careerform.formanalysis.dto.GenericFieldsRequest;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.WriteCommand;
 
 /** 섹션 분류 응답과 같은 봉투(schemaVersion, status)를 쓴다. 진단에는 값 없이 호출 수와 시간만 담는다. */
 public record GenericFieldsResponse(
@@ -106,9 +107,15 @@ public record GenericFieldsResponse(
     }
 
     public record NameBinding(DerivedRecipe recipe) implements Binding {
+        public static NameBinding from(DerivedRecipe recipe) {
+            return new NameBinding(recipe);
+        }
     }
 
     public record DatePartBinding(DatePart part) implements Binding {
+        public static DatePartBinding from(DatePart part) {
+            return new DatePartBinding(part);
+        }
     }
 
     public enum DatePart {
@@ -117,7 +124,7 @@ public record GenericFieldsResponse(
         DAY
     }
 
-    public record WritePlan(GenericFieldsRequest.WriteCommand command) {
+    public record WritePlan(WriteCommand command) {
     }
 
     public record Diagnostics(int jevCalls, long elapsedMs) {

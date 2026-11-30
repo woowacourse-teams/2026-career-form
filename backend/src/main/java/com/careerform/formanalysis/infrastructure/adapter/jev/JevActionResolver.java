@@ -12,8 +12,12 @@ import lombok.RequiredArgsConstructor;
 
 import com.careerform.formanalysis.application.port.ActionResolver;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
+import com.careerform.formanalysis.dto.PreparationAnalysisRequest.ActionCandidate;
+import com.careerform.formanalysis.dto.PreparationAnalysisRequest.FormControl;
+import com.careerform.formanalysis.dto.PreparationAnalysisRequest.Visibility;
 import com.careerform.formanalysis.infrastructure.SelectedJev;
 import com.careerform.formanalysis.infrastructure.adapter.ProviderSemanticSanitizer;
+import com.careerform.formanalysis.infrastructure.adapter.jev.JevClient.Choice;
 
 @Component
 @Conditional(SelectedJev.class)
@@ -30,7 +34,7 @@ public final class JevActionResolver implements ActionResolver {
 
     @Override
     public Resolution resolve(PreparationAnalysisRequest request) {
-        Map<String, PreparationAnalysisRequest.ActionCandidate> candidates = new LinkedHashMap<>();
+        Map<String, ActionCandidate> candidates = new LinkedHashMap<>();
         Map<String, Object> observations = new LinkedHashMap<>();
         Map<String, String> sections = new LinkedHashMap<>();
         Map<String, String> aliases = new LinkedHashMap<>();
@@ -56,12 +60,12 @@ public final class JevActionResolver implements ActionResolver {
                 for (var action : section.items().get(row).actionCandidates())
                     add(candidates, observations, action, section.displayName(), alias, row);
         }
-        Map<String, JevClient.Choice> questions = new LinkedHashMap<>();
+        Map<String, Choice> questions = new LinkedHashMap<>();
         candidates.forEach((id, action) -> {
-            if (action.control() == PreparationAnalysisRequest.FormControl.BUTTON &&
-                action.visibility() == PreparationAnalysisRequest.Visibility.VISIBLE &&
+            if (action.control() == FormControl.BUTTON &&
+                action.visibility() == Visibility.VISIBLE &&
                 !Boolean.TRUE.equals(action.disabled()) && !Boolean.TRUE.equals(action.readonly()) && !Boolean.TRUE.equals(action.inert()))
-                questions.put(id, new JevClient.Choice(
+                questions.put(id, Choice.of(
                     instructions(id),
                     criteria));
         });
@@ -78,9 +82,9 @@ public final class JevActionResolver implements ActionResolver {
     }
 
     private static void add(
-        Map<String, PreparationAnalysisRequest.ActionCandidate> candidates,
+        Map<String, ActionCandidate> candidates,
         Map<String, Object> observations,
-        PreparationAnalysisRequest.ActionCandidate action,
+        ActionCandidate action,
         String section,
         String sectionId,
         int row

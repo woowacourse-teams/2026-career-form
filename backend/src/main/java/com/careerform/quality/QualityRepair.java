@@ -7,6 +7,10 @@ import java.util.List;
 
 import org.slf4j.LoggerFactory;
 
+import com.careerform.quality.QualityCollectionService.RequestEvent;
+import com.careerform.quality.QualityRecord.Kind;
+import com.careerform.quality.QualityStore.Query;
+
 public final class QualityRepair {
     private final QualityStore store;
     private final QualityRegistry registry;
@@ -52,11 +56,11 @@ public final class QualityRepair {
         var started = System.nanoTime();
         long observed = 0;
         long failed = 0;
-        var kinds = List.of(QualityRecord.Kind.REQUEST, QualityRecord.Kind.EXECUTION);
+        var kinds = List.of(Kind.REQUEST, Kind.EXECUTION);
         while (observed < batchSize && System.nanoTime() - started < budgetNanos) {
             var kind = kinds.get(kindIndex);
             var limit = 1;
-            var records = store.list(new QualityStore.Query(kind, environment, null, null, null,
+            var records = store.list(Query.of(kind, environment, null, null, null,
                 ceiling.minusSeconds(30L * 86400), ceiling.plusNanos(1), offset, limit), now);
             var processed = 0;
             for (var record : records) {
@@ -64,7 +68,7 @@ public final class QualityRepair {
                 observed++;
                 processed++;
                 try {
-                    if (kind == QualityRecord.Kind.REQUEST && ((QualityCollectionService.RequestEvent) record.payload()).counts() != null
+                    if (kind == Kind.REQUEST && ((RequestEvent) record.payload()).counts() != null
                         && !record.group().structure().equals("UNKNOWN")) { registry.observe(record.group(), record.createdAt()); }
                     rollup.observe(record);
                 } catch (RuntimeException exception) { failed++; }

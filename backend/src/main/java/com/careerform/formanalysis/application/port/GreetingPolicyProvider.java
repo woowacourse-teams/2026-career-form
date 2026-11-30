@@ -1,6 +1,8 @@
 package com.careerform.formanalysis.application.port;
 
+import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.LookupResult;
+
 public interface GreetingPolicyProvider {
 
-    CompanyFormPolicyProvider.LookupResult find();
+    LookupResult find();
 }

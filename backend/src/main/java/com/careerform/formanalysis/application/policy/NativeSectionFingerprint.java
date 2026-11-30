@@ -6,7 +6,9 @@ import java.util.Objects;
 import java.util.Set;
 
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
+import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FieldCandidate;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
+import com.careerform.formanalysis.dto.PreparationAnalysisRequest.ActionCandidate;
 
 final class NativeSectionFingerprint {
     private NativeSectionFingerprint() { }
@@ -30,7 +32,7 @@ final class NativeSectionFingerprint {
 
     private static boolean fieldSet(
         SectionContract c,
-        List<FieldsAnalysisRequest.FieldCandidate> fields,
+        List<FieldCandidate> fields,
         Set<String> ids,
         String group,
         int index,
@@ -70,7 +72,7 @@ final class NativeSectionFingerprint {
         return true;
     }
 
-    private static boolean action(SectionContract c, PreparationAnalysisRequest.ActionCandidate a,Set<String> ids,int index) {
+    private static boolean action(SectionContract c, ActionCandidate a,Set<String> ids,int index) {
         return c.actions().size()>index && ids.add(a.candidateId()) && a.visibility()==PreparationAnalysisRequest.Visibility.VISIBLE
             && !Boolean.TRUE.equals(a.disabled()) && !Boolean.TRUE.equals(a.inert()) && !Boolean.TRUE.equals(a.readonly())
             && c.actions().get(index).structuralNames().contains(a.domId()) && c.actions().get(index).element()==a.element()

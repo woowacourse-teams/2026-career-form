@@ -26,5 +26,8 @@ public interface CompanyFormPolicyProvider {
     }
 
     record Unavailable() implements LookupResult {
+        public static Unavailable of() {
+            return new Unavailable();
+        }
     }
 }

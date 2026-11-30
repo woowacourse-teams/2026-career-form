@@ -22,12 +22,25 @@ import com.careerform.formanalysis.application.FormAnalysisRouter;
 import com.careerform.formanalysis.application.FormAnalysisRouter.GenericRouteKind;
 import com.careerform.formanalysis.application.SupportedProfileFields;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
+import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe;
 import com.careerform.formanalysis.dto.GenericFieldsRequest;
 import com.careerform.formanalysis.dto.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.InputType;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.Item;
 import com.careerform.formanalysis.dto.GenericFieldsRequest.Section;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.SemanticSource;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.Visibility;
 import com.careerform.formanalysis.generic.ChoiceFieldResolver.Mapping;
+import com.careerform.formanalysis.generic.ChoiceFieldResolver.Resolution;
+import com.careerform.formanalysis.generic.GenericFieldPolicy.Assessment;
+import com.careerform.formanalysis.generic.GenericFieldsResponse.DatePart;
+import com.careerform.formanalysis.generic.GenericFieldsResponse.DatePartBinding;
 import com.careerform.formanalysis.generic.GenericFieldsResponse.Diagnostics;
 import com.careerform.formanalysis.generic.GenericFieldsResponse.Field;
+import com.careerform.formanalysis.generic.GenericFieldsResponse.Inference;
+import com.careerform.formanalysis.generic.GenericFieldsResponse.NameBinding;
 import com.careerform.formanalysis.generic.GenericFieldsResponse.Reason;
 
 @Service
@@ -75,7 +88,7 @@ public final class GenericFieldsService {
         }
         int jevCalls = 0;
         if (resolver.isPresent()) {
-            ChoiceFieldResolver.Resolution resolution = resolver.get().resolve(request);
+            Resolution resolution = resolver.get().resolve(request);
             resolution.mappings().forEach(mappings::putIfAbsent);
             jevCalls = resolution.modelCalls();
         }
@@ -108,7 +121,7 @@ public final class GenericFieldsService {
                 // 명시된 단일 성·이름 라벨은 전체 영문 이름 조합 판정보다 구체적이다.
                 if (key != null && supportedProfileFields.contains(key) && (current == null
                     || current.profileFieldKey() == null && current.reason() == null
-                        && (current.binding() == null || current.binding() instanceof GenericFieldsResponse.NameBinding name
+                        && (current.binding() == null || current.binding() instanceof NameBinding name
                             && name.recipe().name().startsWith("ENGLISH_FULL_NAME")))) {
                     mappings.put(candidate.candidateId(),
                         new Mapping(key, 1.0, current == null || current.categoryConfirmed(), null));
@@ -157,15 +170,15 @@ public final class GenericFieldsService {
         // 이름은 한 줄 입력칸에만 쓴다. 자기소개서 같은 여러 줄 칸에 이름을 넣지 않는다.
         for (FieldCandidate candidate : request.fieldCandidatesInTraversalOrder()) {
             Mapping mapping = mappings.get(candidate.candidateId());
-            if (mapping != null && candidate.element() == GenericFieldsRequest.FormElement.TEXTAREA
-                && (mapping.binding() instanceof GenericFieldsResponse.NameBinding || mapping.profileFieldKey() != null
+            if (mapping != null && candidate.element() == FormElement.TEXTAREA
+                && (mapping.binding() instanceof NameBinding || mapping.profileFieldKey() != null
                     && NAME_KEYS.contains(mapping.profileFieldKey()))) {
                 mappings.put(candidate.candidateId(),
                     new Mapping(null, mapping.confidence(), mapping.categoryConfirmed(), null));
             }
         }
         Set<String> inferred = new HashSet<>();
-        Map<String, GenericFieldsResponse.Inference> resultTargets = new HashMap<>();
+        Map<String, Inference> resultTargets = new HashMap<>();
         for (Section section : request.sections()) {
             inferPairedDates(section.fields(), mappings, inferred);
             markLanguageResultTargets(section.fields(), mappings, resultTargets);
@@ -182,13 +195,13 @@ public final class GenericFieldsService {
             if (mapping == null) {
                 mapping = new Mapping(null, 0.0, false, Reason.LLM_UNAVAILABLE);
             }
-            GenericFieldPolicy.Assessment assessment =
+            Assessment assessment =
                 fieldPolicy.assess(candidate, mapping.profileFieldKey(), mapping.binding(),
                     request.supportedWriteCommands());
             fields.add(new Field(candidate.candidateId(), mapping.profileFieldKey(), mapping.confidence(),
                 mapping.categoryConfirmed(), mapping.reason(), assessment.autofillPolicy(),
                 assessment.interactionStatus(), assessment.writePlan(), mapping.binding(),
-                inferred.contains(candidate.candidateId()) ? GenericFieldsResponse.Inference.PAIRED_DATE
+                inferred.contains(candidate.candidateId()) ? Inference.PAIRED_DATE
                     : resultTargets.get(candidate.candidateId())));
         }
         long elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt);
@@ -214,16 +227,16 @@ public final class GenericFieldsService {
                 Mapping current = mappings.get(names.getFirst().candidateId());
                 mappings.put(names.getFirst().candidateId(), new Mapping(null, 1.0,
                     current == null || current.categoryConfirmed(), null,
-                    new GenericFieldsResponse.NameBinding(
-                        FieldMappingResolver.DerivedRecipe.KOREAN_FULL_NAME)));
+                    NameBinding.from(
+                        DerivedRecipe.KOREAN_FULL_NAME)));
             }
-            Map<GenericFieldsResponse.DatePart, FieldCandidate> parts = new LinkedHashMap<>();
+            Map<DatePart, FieldCandidate> parts = new LinkedHashMap<>();
             boolean ambiguous = false;
             for (FieldCandidate field : candidates) {
                 if (!GenericProfileSemantics.isBirthDateLabel(field) || !abstained(mappings.get(field.candidateId()))) {
                     continue;
                 }
-                GenericFieldsResponse.DatePart part = GenericProfileSemantics.datePartOf(field);
+                DatePart part = GenericProfileSemantics.datePartOf(field);
                 if (part == null) {
                     continue;
                 }
@@ -234,7 +247,7 @@ public final class GenericFieldsService {
                     Mapping current = mappings.get(field.candidateId());
                     mappings.put(field.candidateId(), new Mapping(BIRTH_DATE, 1.0,
                         current == null || current.categoryConfirmed(), null,
-                        new GenericFieldsResponse.DatePartBinding(part)));
+                        DatePartBinding.from(part)));
                 });
             }
         }
@@ -320,7 +333,7 @@ public final class GenericFieldsService {
     private void markLanguageResultTargets(
         List<FieldCandidate> fields,
         Map<String, Mapping> mappings,
-        Map<String, GenericFieldsResponse.Inference> targets
+        Map<String, Inference> targets
     ) {
         boolean languageRecord = false;
         List<String> resultMapped = new ArrayList<>();
@@ -335,9 +348,9 @@ public final class GenericFieldsService {
         if (!languageRecord) {
             return;
         }
-        List<FieldCandidate> scores = resultCandidates(fields, mappings, GenericFieldsRequest.FormElement.INPUT,
+        List<FieldCandidate> scores = resultCandidates(fields, mappings, FormElement.INPUT,
             SCORE_LABEL);
-        List<FieldCandidate> grades = resultCandidates(fields, mappings, GenericFieldsRequest.FormElement.SELECT,
+        List<FieldCandidate> grades = resultCandidates(fields, mappings, FormElement.SELECT,
             GRADE_LABEL);
         if (scores.size() != 1 || grades.size() != 1) {
             return;
@@ -357,14 +370,14 @@ public final class GenericFieldsService {
                 current == null || current.profileFieldKey() == null ? 0.9 : current.confidence(),
                 current == null || current.categoryConfirmed(), null));
         }
-        targets.put(score.candidateId(), GenericFieldsResponse.Inference.LANGUAGE_SCORE);
-        targets.put(grade.candidateId(), GenericFieldsResponse.Inference.LANGUAGE_GRADE);
+        targets.put(score.candidateId(), Inference.LANGUAGE_SCORE);
+        targets.put(grade.candidateId(), Inference.LANGUAGE_GRADE);
     }
 
     private static List<FieldCandidate> resultCandidates(
         List<FieldCandidate> fields,
         Map<String, Mapping> mappings,
-        GenericFieldsRequest.FormElement element,
+        FormElement element,
         Pattern label
     ) {
         return fields.stream().filter(field -> {
@@ -373,7 +386,7 @@ public final class GenericFieldsService {
                 Normalizer.Form.NFKC).replaceAll("[\\s()\\[\\]*:]+", "");
             boolean open = mapping == null || mapping.binding() == null && mapping.reason() == null
                 && (mapping.profileFieldKey() == null || LANGUAGE_RESULT.equals(mapping.profileFieldKey()));
-            return field.visibility() == GenericFieldsRequest.Visibility.VISIBLE && field.element() == element
+            return field.visibility() == Visibility.VISIBLE && field.element() == element
                 && open && label.matcher(name).matches();
         }).toList();
     }
@@ -387,10 +400,10 @@ public final class GenericFieldsService {
         }
         for (List<FieldCandidate> pair : containers.values()) {
             if (pair.size() != 2 || pair.stream().anyMatch(field ->
-                field.visibility() != GenericFieldsRequest.Visibility.VISIBLE
+                field.visibility() != Visibility.VISIBLE
                     || !hasDateEvidence(field)
-                    || field.element() != GenericFieldsRequest.FormElement.INPUT
-                    || field.control() != GenericFieldsRequest.FormControl.TEXT)) {
+                    || field.element() != FormElement.INPUT
+                    || field.control() != FormControl.TEXT)) {
                 continue;
             }
             FieldCandidate start = pair.getFirst();
@@ -432,7 +445,7 @@ public final class GenericFieldsService {
     /** 칸 자신의 입력 형식이나 라벨이 날짜를 가리킬 때만 날짜 쌍으로 본다. */
     private static boolean hasDateEvidence(FieldCandidate field) {
         var context = field.semanticContext();
-        if (context != null && context.inputType() == GenericFieldsRequest.InputType.DATE) {
+        if (context != null && context.inputType() == InputType.DATE) {
             return true;
         }
         List<String> texts = new ArrayList<>();
@@ -440,7 +453,7 @@ public final class GenericFieldsService {
         texts.add(field.placeholder());
         if (context != null && context.labels() != null) {
             context.labels().stream()
-                .filter(label -> label.source() != GenericFieldsRequest.SemanticSource.SECTION_HEADING)
+                .filter(label -> label.source() != SemanticSource.SECTION_HEADING)
                 .forEach(label -> texts.add(label.text()));
         }
         return texts.stream().anyMatch(text -> text != null && DATE_EVIDENCE.matcher(text).find());
@@ -463,7 +476,7 @@ public final class GenericFieldsService {
             }
             List<FieldCandidate> siblings = candidates;
             if (section.items() != null) {
-                for (GenericFieldsRequest.Item item : section.items()) {
+                for (Item item : section.items()) {
                     if (item.fields().contains(candidate)) {
                         siblings = item.fields();
                     }
@@ -518,8 +531,8 @@ public final class GenericFieldsService {
         if (mapping.reason() != null) {
             return false;
         }
-        boolean sameAnswer = mapping.binding() instanceof GenericFieldsResponse.NameBinding name
-            && name.recipe() == FieldMappingResolver.DerivedRecipe.KOREAN_FULL_NAME;
+        boolean sameAnswer = mapping.binding() instanceof NameBinding name
+            && name.recipe() == DerivedRecipe.KOREAN_FULL_NAME;
         return sameAnswer || mapping.confidence() < MODEL_SURE_CONFIDENCE;
     }
 

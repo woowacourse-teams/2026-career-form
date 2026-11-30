@@ -10,7 +10,13 @@ import org.slf4j.MDC;
 
 import com.careerform.monitoring.ExternalCallMetrics;
 import com.careerform.monitoring.ExternalCallObserver;
+import com.careerform.monitoring.ExternalCallObserver.Context;
 import com.careerform.monitoring.tracing.LangSmithTraceRecorder;
+import com.careerform.monitoring.tracing.LangSmithTraceRecorder.Trace;
+import com.careerform.profileimport.ProfileDraftSchema.Draft;
+import com.careerform.profileimport.ResumeExtractionModel.Completion;
+import com.careerform.profileimport.ResumeExtractionModel.ExtractionFailed;
+import com.careerform.profileimport.ResumeExtractionModel.Failure;
 
 /**
  * 이력서 글자를 받아 프로필 초안을 만든다. 원문과 추출 값은 저장하지 않고 요청이 끝나면 버린다.
@@ -76,18 +82,18 @@ final class ProfileImportService {
         if (text.isEmpty()) return observation.finish(Result.EMPTY_INPUT);
         if (text.length() > maxChars) return observation.finish(Result.TOO_LONG);
         if (model == null) return observation.finish(Result.NOT_CONFIGURED);
-        ResumeExtractionModel.Completion completion;
+        Completion completion;
         long called = System.nanoTime();
         try {
             completion = model.extract(text);
-        } catch (ResumeExtractionModel.ExtractionFailed failure) {
+        } catch (ExtractionFailed failure) {
             recordCall(called, failure, null);
             return observation.failed(failure.failure(), failure.status(), failure.usage());
         }
         if (!schema.isDraftShape(completion.draft())) {
-            recordCall(called, new ResumeExtractionModel.ExtractionFailed(
-                ResumeExtractionModel.Failure.INVALID_RESPONSE, 200, completion.usage()), completion.observedModel());
-            return observation.failed(ResumeExtractionModel.Failure.INVALID_RESPONSE, 200, completion.usage());
+            recordCall(called, new ExtractionFailed(
+                Failure.INVALID_RESPONSE, 200, completion.usage()), completion.observedModel());
+            return observation.failed(Failure.INVALID_RESPONSE, 200, completion.usage());
         }
         recordCall(called, null, completion.observedModel());
         var draft = schema.validate(completion.draft(), text);
@@ -99,17 +105,17 @@ final class ProfileImportService {
         logLine(result, inputChars, zeroCounts(), 0, 0, System.nanoTime(), "NONE", null);
     }
 
-    private void recordCall(long started, ResumeExtractionModel.ExtractionFailed failure, String observedModel) {
+    private void recordCall(long started, ExtractionFailed failure, String observedModel) {
         if (metrics == null) return;
         metrics.record("openai", OPERATION, System.nanoTime() - started, failure != null,
-            failure != null && failure.failure() == ResumeExtractionModel.Failure.TIMEOUT,
-            new ExternalCallObserver.Context(true, ExternalCallMetrics.modelVersion(observedModel)));
+            failure != null && failure.failure() == Failure.TIMEOUT,
+            Context.of(true, ExternalCallMetrics.modelVersion(observedModel)));
     }
 
     private final class Observation {
         private final int inputChars;
         private final long started;
-        private final LangSmithTraceRecorder.Trace trace;
+        private final Trace trace;
 
         private Observation(String text, long started) {
             this.inputChars = text.length();
@@ -130,12 +136,12 @@ final class ProfileImportService {
             return new Outcome(result, null);
         }
 
-        Outcome failed(ResumeExtractionModel.Failure failure, Integer status, Map<String, Number> usage) {
+        Outcome failed(Failure failure, Integer status, Map<String, Number> usage) {
             complete(Result.LLM_FAILED, zeroCounts(), 0, 0, failure.name(), status, usage, failure.name(), null);
             return new Outcome(Result.LLM_FAILED, null);
         }
 
-        Outcome succeeded(ProfileDraftSchema.Draft draft, Map<String, Number> usage) {
+        Outcome succeeded(Draft draft, Map<String, Number> usage) {
             complete(Result.OK, draft.counts(), draft.droppedKeys(), draft.droppedValues(), null, 200, usage, null,
                 draft.profile());
             return new Outcome(Result.OK, draft.profile());

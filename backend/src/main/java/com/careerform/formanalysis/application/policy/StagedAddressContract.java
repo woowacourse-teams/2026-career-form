@@ -9,6 +9,8 @@ import java.util.stream.StreamSupport;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import com.careerform.formanalysis.application.policy.CompanyFormPolicy.ActionStructure;
+import com.careerform.formanalysis.application.policy.CompanyFormPolicy.FieldRule;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DirectBinding;
 import com.careerform.formanalysis.dto.ExecutionPolicy;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
@@ -30,7 +32,7 @@ final class StagedAddressContract {
         return MAPPER.valueToTree(execution).path("browserPolicy").path("nativeForm").path("address");
     }
 
-    static void validate(JsonNode a, List<CompanyFormPolicy.FieldRule> rules, JsonNode action) {
+    static void validate(JsonNode a, List<FieldRule> rules, JsonNode action) {
         var allowed = new HashSet<>(SELECTORS);
         allowed.addAll(LABELS);
         allowed.addAll(List.of("protocol", "enabled", "fields", "stageSelectors", "stagePostcodePlaceholder", "activation", "timeoutMs"));
@@ -88,10 +90,10 @@ final class StagedAddressContract {
         }
     }
 
-    static List<CompanyFormPolicy.ActionStructure> actions(CompanyFormPolicy policy) {
+    static List<ActionStructure> actions(CompanyFormPolicy policy) {
         var a = policy.stagedAddress();
         return a.path("enabled").asBoolean()
-            ? List.of(new CompanyFormPolicy.ActionStructure(a.path("actionId").asText(), PreparationAnalysisRequest.FormElement.BUTTON,
+            ? List.of(ActionStructure.of(a.path("actionId").asText(), PreparationAnalysisRequest.FormElement.BUTTON,
                 PreparationAnalysisRequest.FormControl.BUTTON))
             : List.of();
     }

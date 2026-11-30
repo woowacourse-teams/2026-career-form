@@ -11,6 +11,7 @@ import com.careerform.evaluation.dataset.CaseCall;
 import com.careerform.evaluation.dataset.DatasetInspection;
 import com.careerform.evaluation.dataset.EvaluationCase;
 import com.careerform.evaluation.scoring.CallKind;
+import com.careerform.evaluation.scoring.CallKind.Stage;
 
 /**
  * 평가 화면의 데이터셋 대화상자용 요약. 화면 칸 목록은 사례의 필드 매핑 요청(제품이 만든 요청)에서 꺼낸
@@ -39,7 +40,7 @@ public record DatasetView(
     ) {
     }
 
-    public record CallView(int order, CallKind.Stage stage, CallKind kind, int items, int estimatedModelCalls) {
+    public record CallView(int order, Stage stage, CallKind kind, int items, int estimatedModelCalls) {
     }
 
     public record SectionView(String title, List<FieldView> fields) {

@@ -12,6 +12,7 @@ import lombok.RequiredArgsConstructor;
 import com.careerform.formanalysis.application.FieldsAnalysisService;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
 import com.careerform.formanalysis.dto.FieldsAnalysisResponse;
+import com.careerform.formanalysis.dto.FieldsAnalysisResponse.Mode;
 import com.careerform.formanalysis.infrastructure.persistence.mongo.ExecutionPolicyLookup;
 
 @RestController
@@ -26,7 +27,7 @@ public final class FieldsAnalysisController {
     public FieldsAnalysisResponse analyze(@Valid @RequestBody FieldsAnalysisRequest request) {
         var response = service.analyze(request);
         return response.executionPolicy() == null && executionPolicies != null
-            && response.mode() == FieldsAnalysisResponse.Mode.ADAPTER && response.blockCode() == null
+            && response.mode() == Mode.ADAPTER && response.blockCode() == null
             ? response.withExecutionPolicy(executionPolicies.find(request.site().host(), request.site().pathPattern())) : response;
     }
 }

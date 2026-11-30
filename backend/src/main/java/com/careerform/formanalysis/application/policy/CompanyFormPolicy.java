@@ -383,6 +383,22 @@ public final class CompanyFormPolicy {
         public String structuralName() {
             return structuralNames.getFirst();
         }
+
+        public static ActionStructure of(
+            List<String> structuralNames,
+            PreparationAnalysisRequest.FormElement element,
+            PreparationAnalysisRequest.FormControl control
+        ) {
+            return new ActionStructure(structuralNames, element, control);
+        }
+
+        public static ActionStructure of(
+            String structuralName,
+            PreparationAnalysisRequest.FormElement element,
+            PreparationAnalysisRequest.FormControl control
+        ) {
+            return new ActionStructure(structuralName, element, control);
+        }
     }
 
     public record FieldStructure(

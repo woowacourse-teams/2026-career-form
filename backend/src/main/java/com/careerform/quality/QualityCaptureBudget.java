@@ -4,6 +4,8 @@ import java.util.List;
 
 import lombok.RequiredArgsConstructor;
 
+import com.careerform.quality.QualityCollectionService.AiCall;
+
 @RequiredArgsConstructor
 public final class QualityCaptureBudget {
     private final long limit;
@@ -21,11 +23,11 @@ public final class QualityCaptureBudget {
         return value;
     }
 
-    public List<QualityCollectionService.AiCall> calls(List<QualityCollectionService.AiCall> calls) {
+    public List<AiCall> calls(List<AiCall> calls) {
         if (calls.size() > 200) { throw new QualityAdmissionException(413); }
         return calls.stream().map(call -> {
             retain(256);
-            return new QualityCollectionService.AiCall(text(call.provider(), 128), text(call.operation(), 128),
+            return AiCall.of(text(call.provider(), 128), text(call.operation(), 128),
                 text(call.outcome(), 128), call.durationMs(), text(call.modelVersion(), 256));
         }).toList();
     }

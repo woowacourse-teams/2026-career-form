@@ -9,6 +9,7 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 
 import com.careerform.formanalysis.application.port.AnalysisRouteObserver.Decision;
+import com.careerform.quality.QualityCollectionService.AiCall;
 
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)
 public final class QualityScope implements AutoCloseable {
@@ -16,7 +17,7 @@ public final class QualityScope implements AutoCloseable {
     private static final ThreadLocal<QualityScope> CURRENT = new ThreadLocal<>();
     private final QualityScope previous;
     private final AtomicReference<Optional<Decision>> decision = new AtomicReference<>(Optional.empty());
-    private final AtomicReference<List<QualityCollectionService.AiCall>> calls = new AtomicReference<>(List.of());
+    private final AtomicReference<List<AiCall>> calls = new AtomicReference<>(List.of());
     private final long startedNanos = System.nanoTime();
     private Object request;
     private boolean observed;
@@ -45,11 +46,11 @@ public final class QualityScope implements AutoCloseable {
 
     public long durationMs() { return Math.max(0, (System.nanoTime() - startedNanos) / 1_000_000); }
 
-    public void call(QualityCollectionService.AiCall call) {
+    public void call(AiCall call) {
         calls.updateAndGet(previous -> previous.size() < 200 ? Stream.concat(previous.stream(), Stream.of(call)).toList() : previous);
     }
 
-    public List<QualityCollectionService.AiCall> calls() { return calls.get(); }
+    public List<AiCall> calls() { return calls.get(); }
 
     public boolean observed() { return observed; }
 

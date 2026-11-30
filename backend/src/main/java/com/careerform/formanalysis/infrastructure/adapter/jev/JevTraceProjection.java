@@ -10,6 +10,7 @@ import tools.jackson.databind.json.JsonMapper;
 import com.careerform.formanalysis.application.SupportedProfileFields;
 import com.careerform.formanalysis.generic.ChoiceInteractionDecisions;
 import com.careerform.formanalysis.infrastructure.adapter.ProviderTraceProjection;
+import com.careerform.formanalysis.infrastructure.adapter.jev.JevClient.Choice;
 
 /** Closed vocabulary: arbitrary strings and provider identifiers are never copied. */
 final class JevTraceProjection {
@@ -22,11 +23,11 @@ final class JevTraceProjection {
     private final Map<String, Object> inputs;
     private final String stage;
 
-    static JevTraceProjection create(Object state, Map<String, JevClient.Choice> questions) {
+    static JevTraceProjection create(Object state, Map<String, Choice> questions) {
         return new JevTraceProjection(state, questions);
     }
 
-    private JevTraceProjection(Object state, Map<String, JevClient.Choice> questions) {
+    private JevTraceProjection(Object state, Map<String, Choice> questions) {
         String json = MAPPER.writeValueAsString(state);
         if (json.length() > ProviderTraceProjection.MAX_JSON_CHARS || questions.size() > 128 ||
             MAPPER.writeValueAsString(questions).length() > ProviderTraceProjection.MAX_JSON_CHARS) {
@@ -77,7 +78,7 @@ final class JevTraceProjection {
         for (var entry : questions.entrySet()) {
             String id = entry.getKey();
             String alias = values.reference(idKey, id);
-            JevClient.Choice question = entry.getValue();
+            Choice question = entry.getValue();
             String instruction = "UNRECOGNIZED_INSTRUCTION";
             if (stage.equals("fields") && JevFieldMappingResolver.instructions(id).equals(question.instructions()))
                 instruction = JevFieldMappingResolver.instructions(alias);

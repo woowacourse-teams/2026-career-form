@@ -11,6 +11,8 @@ import java.util.Locale;
 
 import lombok.RequiredArgsConstructor;
 
+import com.careerform.evaluation.provider.ProviderRejected.Code;
+
 /**
  * 평가 공급자 주소 정책. 키를 쓰는 공급자는 https와 그 키에 허용된 호스트로만 보낸다. 키 없는 공급자도 https와 공인 주소만
  * 쓴다. 서버 설정으로 로컬을 허용하면 키 없는 자체 서빙(예: 로컬 Ollama)만 http와 내부 주소를 쓸 수 있다. 호스트는 주소를
@@ -39,37 +41,37 @@ public final class EndpointPolicy {
             base = new URI(baseUrl == null ? "" : baseUrl.trim());
         }
         catch (URISyntaxException exception) {
-            throw new ProviderRejected(ProviderRejected.Code.INVALID_URL);
+            throw new ProviderRejected(Code.INVALID_URL);
         }
         String scheme = base.getScheme() == null ? "" : base.getScheme().toLowerCase(Locale.ROOT);
         String host = base.getHost() == null ? null : base.getHost().toLowerCase(Locale.ROOT);
         if (host == null || base.getRawUserInfo() != null || base.getRawQuery() != null
             || base.getRawFragment() != null || !List.of("http", "https").contains(scheme)) {
-            throw new ProviderRejected(ProviderRejected.Code.INVALID_URL);
+            throw new ProviderRejected(Code.INVALID_URL);
         }
         boolean keyed = keyName != null;
         if (keyed && keys.secret(keyName).isEmpty()) {
-            throw new ProviderRejected(ProviderRejected.Code.UNKNOWN_KEY);
+            throw new ProviderRejected(Code.UNKNOWN_KEY);
         }
         boolean local = allowLocal && !keyed;
         if (!"https".equals(scheme) && !local) {
-            throw new ProviderRejected(ProviderRejected.Code.INSECURE_URL);
+            throw new ProviderRejected(Code.INSECURE_URL);
         }
         if (keyed && !keys.hosts(keyName).contains(host)) {
-            throw new ProviderRejected(ProviderRejected.Code.HOST_NOT_ALLOWED_FOR_KEY);
+            throw new ProviderRejected(Code.HOST_NOT_ALLOWED_FOR_KEY);
         }
         List<InetAddress> addresses;
         try {
             addresses = resolver.resolve(host);
         }
         catch (UnknownHostException | RuntimeException exception) {
-            throw new ProviderRejected(ProviderRejected.Code.UNRESOLVABLE_HOST);
+            throw new ProviderRejected(Code.UNRESOLVABLE_HOST);
         }
         if (addresses.isEmpty()) {
-            throw new ProviderRejected(ProviderRejected.Code.UNRESOLVABLE_HOST);
+            throw new ProviderRejected(Code.UNRESOLVABLE_HOST);
         }
         if (!local && addresses.stream().anyMatch(EndpointPolicy::internal)) {
-            throw new ProviderRejected(ProviderRejected.Code.INTERNAL_ADDRESS);
+            throw new ProviderRejected(Code.INTERNAL_ADDRESS);
         }
         String path = base.getRawPath() == null ? "" : base.getRawPath().replaceAll("/+$", "");
         return URI.create(scheme + "://" + base.getRawAuthority() + path + "/chat/completions");

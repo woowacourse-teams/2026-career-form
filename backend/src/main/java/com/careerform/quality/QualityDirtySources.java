@@ -11,6 +11,8 @@ import java.util.function.Function;
 
 import io.micrometer.core.instrument.MeterRegistry;
 
+import com.careerform.quality.QualityRecord.Kind;
+
 public final class QualityDirtySources {
     private final Map<String, Entry> sources = new LinkedHashMap<>();
     private final AtomicBoolean flushing = new AtomicBoolean();
@@ -35,7 +37,7 @@ public final class QualityDirtySources {
     }
 
     public synchronized boolean mark(QualityRecord source) {
-        if (source.kind() != QualityRecord.Kind.REQUEST && source.kind() != QualityRecord.Kind.EXECUTION) { return false; }
+        if (source.kind() != Kind.REQUEST && source.kind() != Kind.EXECUTION) { return false; }
         expire();
         var previous = sources.get(source.id());
         if (previous == null && sources.size() >= capacity) {

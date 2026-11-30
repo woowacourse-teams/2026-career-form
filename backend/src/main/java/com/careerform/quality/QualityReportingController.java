@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
 
+import com.careerform.quality.QualityRegistration.Credentials;
 import com.careerform.quality.dto.QualityRegistrationRequest;
 import com.careerform.quality.dto.QualityReportRequest;
 
@@ -23,7 +24,7 @@ public final class QualityReportingController {
     private final QualityAsyncService observations;
 
     @PostMapping("/api/v1/quality/executions")
-    public ResponseEntity<QualityRegistration.Credentials> register(@RequestBody QualityRegistrationRequest input) {
+    public ResponseEntity<Credentials> register(@RequestBody QualityRegistrationRequest input) {
         return ResponseEntity.status(201).body(observations.register(input));
     }
 

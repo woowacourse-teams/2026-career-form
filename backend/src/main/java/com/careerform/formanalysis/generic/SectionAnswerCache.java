@@ -21,7 +21,9 @@ import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 import com.careerform.formanalysis.application.port.ChoiceModel;
+import com.careerform.formanalysis.application.port.ChoiceModel.Judgement;
 import com.careerform.formanalysis.infrastructure.InteractionProviderConditions;
+import com.careerform.formanalysis.infrastructure.InteractionProviderConditions.JevClient;
 
 /**
  * 범용 칸 분석에서 공급자에 보낼 내용이 같은 섹션의 답을 프로세스 안에 둔다. 요청에는 양식 구조만 있고 프로필 값이 없어
@@ -32,7 +34,7 @@ import com.careerform.formanalysis.infrastructure.InteractionProviderConditions;
  * 공급자를 부른다.
  */
 @Component
-@Conditional(InteractionProviderConditions.JevClient.class)
+@Conditional(JevClient.class)
 public final class SectionAnswerCache {
 
     static final String METRIC = "career.form.analysis.section.cache";
@@ -41,7 +43,7 @@ public final class SectionAnswerCache {
         .enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS).build();
 
     /** 꺼져 있으면 null이다. */
-    private final Cache<String, Map<String, ChoiceModel.Judgement>> answers;
+    private final Cache<String, Map<String, Judgement>> answers;
     private final Counter hits;
     private final Counter misses;
 
@@ -91,23 +93,23 @@ public final class SectionAnswerCache {
     }
 
     /** 저장된 답이 있으면 돌려주고 없으면 null이다. 켜져 있을 때만 적중과 실패를 센다. */
-    Map<String, ChoiceModel.Judgement> find(String key) {
+    Map<String, Judgement> find(String key) {
         if (answers == null) {
             return null;
         }
-        Map<String, ChoiceModel.Judgement> found = answers.getIfPresent(key);
+        Map<String, Judgement> found = answers.getIfPresent(key);
         (found == null ? misses : hits).increment();
         return found;
     }
 
     /** 모든 질문에 답을 받은 섹션만 호출한다. 분석이 쓰는 선택과 확신도만 남기고 선택지별 확률은 버린다. */
-    void store(String key, Map<String, ChoiceModel.Judgement> judgements) {
+    void store(String key, Map<String, Judgement> judgements) {
         if (answers == null) {
             return;
         }
-        Map<String, ChoiceModel.Judgement> kept = new HashMap<>();
+        Map<String, Judgement> kept = new HashMap<>();
         judgements.forEach((questionId, judgement) -> kept.put(questionId,
-            new ChoiceModel.Judgement(judgement.choice(), judgement.confidence(), Map.of())));
+            Judgement.of(judgement.choice(), judgement.confidence(), Map.of())));
         answers.put(key, Map.copyOf(kept));
     }
 

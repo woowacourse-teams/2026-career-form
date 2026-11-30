@@ -22,6 +22,11 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.careerform.monitoring.ExternalCallMetrics;
+import com.careerform.notification.PushDelivery.Status;
+import com.careerform.notification.RetryPolicy.Abandon;
+import com.careerform.notification.RetryPolicy.Accepted;
+import com.careerform.notification.RetryPolicy.Decision;
+import com.careerform.notification.RetryPolicy.Retry;
 
 /**
  * 한 주기: 먼저 등록이 끊겨 미완료로 남은 마감 전 공고의 빠진 발송 문서를 채운다. 이어서 예정 시각이 지난 대기 건과 리스가 만료된 발송 중 건을 찾아 조건부 갱신으로 선점한 뒤,
@@ -156,7 +161,7 @@ public final class PushDispatcher implements AutoCloseable {
 
     private void refreshGauges() {
         try {
-            metrics.backlog(store.countDeliveries(PushDelivery.Status.PENDING), store.countDeliveries(PushDelivery.Status.SENDING));
+            metrics.backlog(store.countDeliveries(Status.PENDING), store.countDeliveries(Status.SENDING));
             metrics.subscriptions(store.countSubscriptions());
         } catch (RuntimeException exception) {
             log.warn("PUSH_GAUGE_REFRESH_FAILED failure={}", exception.getClass().getSimpleName());
@@ -191,7 +196,7 @@ public final class PushDispatcher implements AutoCloseable {
             var ttl = Duration.between(now, posting.get().closesAt());
             var payload = PushPayload.of(posting.get(), clock.instant());
             var callStarted = System.nanoTime();
-            RetryPolicy.Decision decision;
+            Decision decision;
             try {
                 var response = client.send(subscription.get(), payload, ttl);
                 decision = policy.onResponse(response, claimed.attempts(), clock.instant());
@@ -235,12 +240,13 @@ public final class PushDispatcher implements AutoCloseable {
         return selected.stream().anyMatch(posting.roles()::contains);
     }
 
-    private void apply(PushDelivery claimed, RetryPolicy.Decision decision, Counters counters, long durationMs) {
+    private void apply(PushDelivery claimed, Decision decision, Counters counters, long durationMs) {
         switch (decision) {
-            case RetryPolicy.Accepted accepted -> finish(claimed, claimed.accepted(accepted.statusCode()), counters, durationMs);
-            case RetryPolicy.Retry retry -> finish(claimed, claimed.retry(retry.nextAttemptAt(), retry.statusCode(), retry.reason()),
+            case Accepted accepted -> finish(claimed, claimed.accepted(accepted.statusCode()), counters, durationMs);
+            case Retry retry -> finish(claimed, claimed.retry(retry.nextAttemptAt(), retry.statusCode(),
+            retry.reason()),
                 counters, durationMs);
-            case RetryPolicy.Abandon abandon -> {
+            case Abandon abandon -> {
                 if (abandon.removeSubscription()) { store.deleteSubscription(claimed.subscriptionId()); }
                 if ("INVALID_REQUEST".equals(abandon.reason())) {
                     log.warn("PUSH_INVALID_REQUEST postingId={} deliveryId={} attempt={} responseCode={}", claimed.postingId(),
@@ -276,14 +282,14 @@ public final class PushDispatcher implements AutoCloseable {
         metrics.delivery(outcome, next.lastReason());
         log.info("PUSH_RESULT postingId={} deliveryId={} attempt={} outcome={} reason={} responseCode={} nextAttemptAt={} durationMs={}",
             next.postingId(), next.id(), next.attempts(), outcome, next.lastReason(), next.lastResponseCode(),
-            next.status() == PushDelivery.Status.PENDING ? next.nextAttemptAt() : null, durationMs);
+            next.status() == Status.PENDING ? next.nextAttemptAt() : null, durationMs);
     }
 
-    private static String sendOutcome(RetryPolicy.Decision decision) {
+    private static String sendOutcome(Decision decision) {
         return switch (decision) {
-            case RetryPolicy.Accepted accepted -> "accepted";
-            case RetryPolicy.Retry retry -> "RETRY_AFTER".equals(retry.reason()) ? "retry_after" : "failure";
-            case RetryPolicy.Abandon abandon -> switch (abandon.reason()) {
+            case Accepted accepted -> "accepted";
+            case Retry retry -> "RETRY_AFTER".equals(retry.reason()) ? "retry_after" : "failure";
+            case Abandon abandon -> switch (abandon.reason()) {
                 case "GONE" -> "gone";
                 case "INVALID_REQUEST" -> "invalid";
                 default -> "failure";

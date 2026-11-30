@@ -15,6 +15,8 @@ import org.springframework.web.bind.annotation.RestController;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 
+import com.careerform.address.AddressSearchClient.NotConfigured;
+import com.careerform.address.AddressSearchClient.Unavailable;
 import com.careerform.address.dto.AddressSearchRequest;
 
 /** 확장용 API. 검색어는 개인정보이므로 URL에 실리지 않게 POST 본문으로만 받는다. */
@@ -45,12 +47,12 @@ public final class AddressSearchController {
         return ResponseEntity.badRequest().body(Map.of("error", "INVALID_INPUT"));
     }
 
-    @ExceptionHandler(AddressSearchClient.NotConfigured.class)
+    @ExceptionHandler(NotConfigured.class)
     public ResponseEntity<Map<String, String>> notConfigured() {
         return ResponseEntity.status(503).body(Map.of("error", "ADDRESS_SEARCH_NOT_CONFIGURED"));
     }
 
-    @ExceptionHandler(AddressSearchClient.Unavailable.class)
+    @ExceptionHandler(Unavailable.class)
     public ResponseEntity<Map<String, String>> unavailable() {
         return ResponseEntity.status(502).body(Map.of("error", "ADDRESS_SEARCH_UNAVAILABLE"));
     }

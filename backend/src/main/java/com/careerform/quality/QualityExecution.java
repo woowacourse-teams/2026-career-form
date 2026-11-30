@@ -6,6 +6,8 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import com.careerform.quality.QualityMetrics.Counts;
+
 public record QualityExecution(
     Instant startedAt,
     Instant lastObservedAt,
@@ -65,6 +67,16 @@ public record QualityExecution(
         private int rank() {
             return retained ? 4 : written ? 3 : attempted ? 2 : bound ? 1 : 0;
         }
+
+        public static ClientState of(
+            boolean bound,
+            boolean attempted,
+            boolean written,
+            boolean retained,
+            Reason reason
+        ) {
+            return new ClientState(bound, attempted, written, retained, reason);
+        }
     }
 
     public record Field(boolean mapped, boolean eligible, ClientState progress, boolean observed) {
@@ -81,6 +93,10 @@ public record QualityExecution(
 
         public Field merge(ClientState incoming) {
             return new Field(mapped, eligible, progress.merge(incoming), true);
+        }
+
+        public static Field of(boolean mapped, boolean eligible, ClientState progress, boolean observed) {
+            return new Field(mapped, eligible, progress, observed);
         }
     }
 
@@ -111,8 +127,8 @@ public record QualityExecution(
             terminal == null ? finished : terminal);
     }
 
-    public QualityMetrics.Counts counts() {
-        return new QualityMetrics.Counts(fields.size(), fields.values().stream().filter(Field::mapped).count(),
+    public Counts counts() {
+        return Counts.of(fields.size(), fields.values().stream().filter(Field::mapped).count(),
             fields.values().stream().filter(field -> field.progress.bound).count(),
             fields.values().stream().filter(field -> field.progress.attempted).count(),
             fields.values().stream().filter(field -> field.progress.written).count(),
@@ -124,7 +140,7 @@ public record QualityExecution(
             : QualityRetention.provisionallyUnobserved(lastObservedAt, now) ? Status.UNOBSERVED : Status.RUNNING;
     }
 
-    public QualityMetrics.Counts reportedCounts() {
+    public Counts reportedCounts() {
         return new QualityExecution(startedAt, lastObservedAt, fields.entrySet().stream()
             .filter(entry -> entry.getValue().observed())
             .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue)), events, terminal).counts();

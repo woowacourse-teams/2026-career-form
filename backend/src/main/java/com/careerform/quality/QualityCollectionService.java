@@ -14,6 +14,13 @@ import java.util.stream.Stream;
 
 import org.slf4j.LoggerFactory;
 
+import com.careerform.quality.QualityExecution.ClientState;
+import com.careerform.quality.QualityMetrics.Counts;
+import com.careerform.quality.QualityProjection.Baseline;
+import com.careerform.quality.QualityProjection.Snapshot;
+import com.careerform.quality.QualityRecord.Group;
+import com.careerform.quality.QualityRecord.Kind;
+
 public final class QualityCollectionService {
     private final QualityStore store;
     private final Clock clock;
@@ -61,13 +68,23 @@ public final class QualityCollectionService {
         public AiCall(String provider, String operation, String outcome, long durationMs) {
             this(provider, operation, outcome, durationMs, "UNKNOWN");
         }
+
+        public static AiCall of(
+            String provider,
+            String operation,
+            String outcome,
+            long durationMs,
+            String modelVersion
+        ) {
+            return new AiCall(provider, operation, outcome, durationMs, modelVersion);
+        }
     }
 
     public record RequestEvent(
         String operation,
         int status,
         long durationMs,
-        QualityMetrics.Counts counts,
+        Counts counts,
         List<AiCall> calls,
         String routeState,
         String requestId,
@@ -81,7 +98,7 @@ public final class QualityCollectionService {
             String operation,
             int status,
             long durationMs,
-            QualityMetrics.Counts counts,
+            Counts counts,
             List<AiCall> calls,
             String routeState,
             String requestId,
@@ -90,14 +107,14 @@ public final class QualityCollectionService {
         ) {
             this(operation, status, durationMs, counts, calls, routeState, requestId, resultState, reasons, null, null, "UNKNOWN");
         }
-        public RequestEvent(String operation, int status, long durationMs, QualityMetrics.Counts counts, List<AiCall> calls) {
+        public RequestEvent(String operation, int status, long durationMs, Counts counts, List<AiCall> calls) {
             this(operation, status, durationMs, counts, calls, "UNKNOWN", null, "UNKNOWN", Map.of());
         }
         public RequestEvent(
             String operation,
             int status,
             long durationMs,
-            QualityMetrics.Counts counts,
+            Counts counts,
             List<AiCall> calls,
             String routeState,
             String requestId
@@ -108,9 +125,34 @@ public final class QualityCollectionService {
             calls = List.copyOf(calls);
             reasons = Map.copyOf(reasons);
         }
-        RequestEvent linked(String run, QualityProjection.Snapshot snapshot, String state) {
+        RequestEvent linked(String run, Snapshot snapshot, String state) {
             return new RequestEvent(operation, status, durationMs, counts, calls, routeState, requestId, resultState, reasons,
                 run, snapshot == null ? null : snapshot.snapshotKey(), state);
+        }
+
+        public static RequestEvent of(
+            String operation,
+            int status,
+            long durationMs,
+            Counts counts,
+            List<AiCall> calls
+        ) {
+            return new RequestEvent(operation, status, durationMs, counts, calls);
+        }
+
+        public static RequestEvent of(
+            String operation,
+            int status,
+            long durationMs,
+            Counts counts,
+            List<AiCall> calls,
+            String routeState,
+            String requestId,
+            String resultState,
+            Map<String, Long> reasons
+        ) {
+            return new RequestEvent(
+                operation, status, durationMs, counts, calls, routeState, requestId, resultState, reasons);
         }
     }
 
@@ -120,18 +162,18 @@ public final class QualityCollectionService {
     }
 
     public record SnapshotLink(
-        QualityRecord.Group group,
+        Group group,
         Map<String, String> aliases,
         Map<String, String> controls,
         boolean identityVerified,
         String postingId,
-        QualityProjection.Baseline baseline
+        Baseline baseline
     ) {
-        public SnapshotLink(QualityRecord.Group group, Map<String, String> aliases, Map<String, String> controls) {
+        public SnapshotLink(Group group, Map<String, String> aliases, Map<String, String> controls) {
             this(group, aliases, controls, false, null, null);
         }
         public SnapshotLink(
-            QualityRecord.Group group,
+            Group group,
             Map<String, String> aliases,
             Map<String, String> controls,
             boolean identityVerified
@@ -142,25 +184,45 @@ public final class QualityCollectionService {
             aliases = Map.copyOf(aliases);
             controls = Map.copyOf(controls);
         }
+
+        public static SnapshotLink of(
+            Group group,
+            Map<String, String> aliases,
+            Map<String, String> controls,
+            boolean identityVerified,
+            String postingId,
+            Baseline baseline
+        ) {
+            return new SnapshotLink(group, aliases, controls, identityVerified, postingId, baseline);
+        }
     }
 
     public record Run(String tokenHash, QualityExecution execution, Map<String, SnapshotLink> snapshots, boolean scopeMismatch) {
         public Run {
             snapshots = Map.copyOf(snapshots);
         }
+
+        public static Run of(
+            String tokenHash,
+            QualityExecution execution,
+            Map<String, SnapshotLink> snapshots,
+            boolean scopeMismatch
+        ) {
+            return new Run(tokenHash, execution, snapshots, scopeMismatch);
+        }
     }
 
     public record Report(
         String eventId,
         String snapshotId,
-        Map<String, QualityExecution.ClientState> fields,
+        Map<String, ClientState> fields,
         QualityExecution.Status finished,
         Map<String, String> identities
     ) {
         public Report(
             String eventId,
             String snapshotId,
-            Map<String, QualityExecution.ClientState> fields,
+            Map<String, ClientState> fields,
             QualityExecution.Status finished
         ) {
             this(eventId, snapshotId, fields, finished, Map.of());
@@ -169,22 +231,32 @@ public final class QualityCollectionService {
             fields = Map.copyOf(fields);
             identities = identities == null ? Map.of() : Map.copyOf(identities);
         }
+
+        public static Report of(
+            String eventId,
+            String snapshotId,
+            Map<String, ClientState> fields,
+            QualityExecution.Status finished,
+            Map<String, String> identities
+        ) {
+            return new Report(eventId, snapshotId, fields, finished, identities);
+        }
     }
 
-    public QualityRecord.Group group(String site, String structure, String route, Long policyVersion, String extensionVersion) {
+    public Group group(String site, String structure, String route, Long policyVersion, String extensionVersion) {
         var extension = extensionVersion != null && extensionVersion.matches("[0-9]{1,5}(?:\\.[0-9]{1,5}){0,3}")
             ? extensionVersion
             : "UNKNOWN";
-        return new QualityRecord.Group(environment, site, structure, route,
+        return Group.of(environment, site, structure, route,
             buildVersion + ":policy=" + (policyVersion == null ? "none" : policyVersion) + ":extension=" + extension);
     }
 
-    public QualityRecord.Group group(QualitySite site, String structure, String route, Long policyVersion, String extensionVersion) {
+    public Group group(QualitySite site, String structure, String route, Long policyVersion, String extensionVersion) {
         return group(site, structure, route, policyVersion, extensionVersion,
             QualityScope.current().map(QualityScope::calls).orElse(List.of()));
     }
 
-    public QualityRecord.Group group(
+    public Group group(
         QualitySite site,
         String structure,
         String route,
@@ -196,14 +268,14 @@ public final class QualityCollectionService {
         var versions = calls.stream().map(call -> call.provider() + "." + call.operation() + "=" + call.modelVersion())
             .distinct().sorted().collect(Collectors.joining(","));
         var models = versions.isEmpty() ? "NOT_CALLED" : versions;
-        return new QualityRecord.Group(base.environment(), base.site(), base.structure(), base.route(),
+        return Group.of(base.environment(), base.site(), base.structure(), base.route(),
             "quality-v1:collector-v1:" + base.version() + ":models=" + models, site.host(), site.status());
     }
 
     public Receipt observe(
-        QualityRecord.Group group,
+        Group group,
         RequestEvent event,
-        QualityProjection.Snapshot snapshot,
+        Snapshot snapshot,
         String runId,
         String token,
         boolean reportingCapable
@@ -212,9 +284,9 @@ public final class QualityCollectionService {
     }
 
     public Receipt observe(
-        QualityRecord.Group group,
+        Group group,
         RequestEvent event,
-        QualityProjection.Snapshot snapshot,
+        Snapshot snapshot,
         String runId,
         String token,
         boolean reportingCapable,
@@ -224,16 +296,16 @@ public final class QualityCollectionService {
             return observeLinked(group, event, snapshot, runId, token, reportingCapable, publicLink);
         } catch (IllegalArgumentException exception) {
             var now = clock.instant();
-            insert(new QualityRecord("request_" + UUID.randomUUID(), QualityRecord.Kind.REQUEST, group, 0, now,
+            insert(new QualityRecord("request_" + UUID.randomUUID(), Kind.REQUEST, group, 0, now,
                 now.plusSeconds(30L * 86400), event.linked(null, snapshot, "REJECTED")));
             throw exception;
         }
     }
 
     private Receipt observeLinked(
-        QualityRecord.Group group,
+        Group group,
         RequestEvent event,
-        QualityProjection.Snapshot snapshot,
+        Snapshot snapshot,
         String runId,
         String token,
         boolean reportingCapable,
@@ -244,14 +316,14 @@ public final class QualityCollectionService {
 
     public void register(String runId, String tokenHash, Instant createdAt) {
         var run = new Run(tokenHash, QualityExecution.start(createdAt, Map.of()), Map.of(), false);
-        if (!insert(new QualityRecord(runId, QualityRecord.Kind.EXECUTION, group("UNKNOWN", "UNKNOWN", "UNKNOWN", null, null),
+        if (!insert(new QualityRecord(runId, Kind.EXECUTION, group("UNKNOWN", "UNKNOWN", "UNKNOWN", null, null),
             0, createdAt, createdAt.plusSeconds(30L * 86400), run))) { throw unavailable(); }
     }
 
     public void observeRegistered(
-        QualityRecord.Group group,
+        Group group,
         RequestEvent event,
-        QualityProjection.Snapshot snapshot,
+        Snapshot snapshot,
         String runId,
         String tokenHash,
         String publicLink
@@ -260,9 +332,9 @@ public final class QualityCollectionService {
     }
 
     private Receipt observeLinked(
-        QualityRecord.Group group,
+        Group group,
         RequestEvent event,
-        QualityProjection.Snapshot snapshot,
+        Snapshot snapshot,
         String runId,
         String token,
         boolean reportingCapable,
@@ -287,7 +359,7 @@ public final class QualityCollectionService {
             registry.observe(group, now, publicLink);
         }
         if (!reportingCapable) {
-            insert(new QualityRecord("request_" + UUID.randomUUID(), QualityRecord.Kind.REQUEST, group, 0, now,
+            insert(new QualityRecord("request_" + UUID.randomUUID(), Kind.REQUEST, group, 0, now,
                 now.plusSeconds(30L * 86400), event.linked(null, snapshot, "LEGACY")));
             return null;
         }
@@ -297,11 +369,11 @@ public final class QualityCollectionService {
             var receipt = new Receipt(UUID.randomUUID().toString().replace("-", ""), HexFormat.of().formatHex(bytes));
             var run = attach(new Run(QualityProjection.digest(receipt.token()), QualityExecution.start(now, Map.of()), Map.of(), false),
                 snapshot, group, publicLink);
-            if (!insert(new QualityRecord(receipt.runId(), QualityRecord.Kind.EXECUTION, group, 0, now,
+            if (!insert(new QualityRecord(receipt.runId(), Kind.EXECUTION, group, 0, now,
                 now.plusSeconds(30L * 86400), run))) {
                 throw unavailable();
             }
-            insert(new QualityRecord("request_" + UUID.randomUUID(), QualityRecord.Kind.REQUEST, group, 0, now,
+            insert(new QualityRecord("request_" + UUID.randomUUID(), Kind.REQUEST, group, 0, now,
                 now.plusSeconds(30L * 86400), event.linked(receipt.runId(), snapshot, "VALIDATED")));
             return receipt;
         }
@@ -316,7 +388,7 @@ public final class QualityCollectionService {
                 previous.createdAt(), previous.expiresAt(), next) : previous.withPayload(next);
             if (store.replace(previous, changed)) {
                 maintain(changed);
-                insert(new QualityRecord("request_" + UUID.randomUUID(), QualityRecord.Kind.REQUEST, group, 0, now,
+                insert(new QualityRecord("request_" + UUID.randomUUID(), Kind.REQUEST, group, 0, now,
                     now.plusSeconds(30L * 86400), event.linked(runId, snapshot, "VALIDATED")));
                 return hashed ? null : new Receipt(runId, token);
             }
@@ -364,7 +436,7 @@ public final class QualityCollectionService {
         if (runId == null || !runId.matches("[0-9a-f]{32}") || token == null || !token.matches("[0-9a-f]{64}")) {
             throw unavailable();
         }
-        var record = store.find(runId, clock.instant()).filter(item -> item.kind() == QualityRecord.Kind.EXECUTION)
+        var record = store.find(runId, clock.instant()).filter(item -> item.kind() == Kind.EXECUTION)
             .orElseThrow(this::unavailable);
         var run = (Run) record.payload();
         if (!QualityRetention.reportAllowed(record.createdAt(), clock.instant())
@@ -375,7 +447,7 @@ public final class QualityCollectionService {
         return record;
     }
 
-    private Run attach(Run run, QualityProjection.Snapshot snapshot, QualityRecord.Group group, String publicLink) {
+    private Run attach(Run run, Snapshot snapshot, Group group, String publicLink) {
         if (snapshot == null) {
             return run;
         }
@@ -406,7 +478,7 @@ public final class QualityCollectionService {
         var snapshotFields = snapshot.fields().stream().collect(Collectors.toUnmodifiableMap(field -> prefix + field.position(),
             field -> {
                 var prior = run.execution().fields().get(prefix + field.position());
-                return new QualityExecution.Field(field.mapped() || (prior != null && prior.mapped()),
+                return QualityExecution.Field.of(field.mapped() || (prior != null && prior.mapped()),
                     field.eligible() || (prior != null && prior.eligible()), prior == null ? null : prior.progress(),
                     prior != null && prior.observed());
             }));
@@ -437,7 +509,7 @@ public final class QualityCollectionService {
 
     private void maintain(QualityRecord record) {
         try {
-            if (registry != null && record.kind() == QualityRecord.Kind.REQUEST
+            if (registry != null && record.kind() == Kind.REQUEST
                 && ((RequestEvent) record.payload()).counts() != null && !record.group().structure().equals("UNKNOWN")) {
                 registry.observe(record.group(), record.createdAt());
             }

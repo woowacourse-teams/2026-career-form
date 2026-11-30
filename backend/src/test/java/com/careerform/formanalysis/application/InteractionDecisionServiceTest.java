@@ -172,11 +172,11 @@ class InteractionDecisionServiceTest {
             candidate("text-input", Element.INPUT, Control.TEXT, RelationToTarget.SAME_CONTAINER),
             candidate("submit-button", Element.BUTTON, Control.SUBMIT, RelationToTarget.SAME_CONTAINER),
             new Candidate("hidden-button", Element.BUTTON, Control.BUTTON, Visibility.HIDDEN, null, null, null,
-                RelationToTarget.SAME_CONTAINER, null),
+                RelationToTarget.SAME_CONTAINER, null, null, null),
             new Candidate("disabled-button", Element.BUTTON, Control.BUTTON, Visibility.VISIBLE, true, null, null,
-                RelationToTarget.SAME_CONTAINER, null),
+                RelationToTarget.SAME_CONTAINER, null, null, null),
             new Candidate("inert-button", Element.BUTTON, Control.BUTTON, Visibility.VISIBLE, null, null, true,
-                RelationToTarget.SAME_CONTAINER, null));
+                RelationToTarget.SAME_CONTAINER, null, null, null));
         for (Candidate candidate : invalid) {
             assertThatThrownBy(() -> service(batch -> {
                 throw new AssertionError("Invalid structure candidate must not reach provider");
@@ -251,7 +251,7 @@ class InteractionDecisionServiceTest {
     }
 
     private static Candidate candidate(String id, Element element, Control control, RelationToTarget relation) {
-        return new Candidate(id, element, control, Visibility.VISIBLE, null, null, null, relation, null);
+        return new Candidate(id, element, control, Visibility.VISIBLE, null, null, null, relation, null, null, null);
     }
 
     private static InteractionDecisionRequest calendarRequest(boolean readonly) {

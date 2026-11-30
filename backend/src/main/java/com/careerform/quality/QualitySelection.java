@@ -9,6 +9,8 @@ import java.util.List;
 import java.util.Objects;
 import java.util.stream.Stream;
 
+import com.careerform.quality.QualityMetrics.Counts;
+
 public final class QualitySelection {
 
     private static final ZoneId ZONE = ZoneId.of("Asia/Seoul");
@@ -40,7 +42,7 @@ public final class QualitySelection {
         boolean claimed,
         Instant deferredUntil,
         long executions,
-        QualityMetrics.Counts counts
+        Counts counts
     ) {
         public Candidate {
             if (id == null || id.isBlank() || route == null || firstSeen == null
@@ -56,6 +58,19 @@ public final class QualitySelection {
         public boolean eligibleAt(Instant now) {
             return !firstSeen.isAfter(now)
                 && (deferredUntil == null || !deferredUntil.isAfter(now));
+        }
+
+        public static Candidate of(
+            String id,
+            Route route,
+            Instant firstSeen,
+            boolean active,
+            boolean claimed,
+            Instant deferredUntil,
+            long executions,
+            Counts counts
+        ) {
+            return new Candidate(id, route, firstSeen, active, claimed, deferredUntil, executions, counts);
         }
     }
 

@@ -14,6 +14,13 @@ import org.springframework.stereotype.Service;
 import com.careerform.formanalysis.application.FormAnalysisRouter.ActionRoute;
 import com.careerform.formanalysis.application.FormAnalysisRouter.RouteKind;
 import com.careerform.formanalysis.application.port.ActionResolver;
+import com.careerform.formanalysis.application.port.ActionResolver.AddAction;
+import com.careerform.formanalysis.application.port.ActionResolver.NoAction;
+import com.careerform.formanalysis.application.port.ActionResolver.Resolution;
+import com.careerform.formanalysis.application.port.ActionResolver.Result;
+import com.careerform.formanalysis.application.port.ActionResolver.RevealAction;
+import com.careerform.formanalysis.application.port.ActionResolver.SearchAddressAction;
+import com.careerform.formanalysis.application.port.ActionResolver.SelectOptionAction;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest.ActionCandidate;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest.Section;
@@ -25,6 +32,8 @@ import com.careerform.formanalysis.dto.PreparationAnalysisResponse.ExpectedEffec
 import com.careerform.formanalysis.dto.PreparationAnalysisResponse.Mode;
 import com.careerform.formanalysis.dto.PreparationAnalysisResponse.PreparationPlan;
 import com.careerform.formanalysis.dto.PreparationAnalysisResponse.RevealSectionPlan;
+import com.careerform.formanalysis.dto.PreparationAnalysisResponse.SearchAddressPlan;
+import com.careerform.formanalysis.dto.PreparationAnalysisResponse.SelectOptionToRevealPlan;
 import com.careerform.formanalysis.exception.InvalidSnapshotException;
 import com.careerform.formanalysis.exception.ResolverException;
 import com.careerform.formanalysis.infrastructure.AnalysisProviderSelection;
@@ -91,7 +100,7 @@ public final class PreparationAnalysisService {
             );
         }
         try {
-            ActionResolver.Resolution resolution = selectedResolver.orElseThrow()
+            Resolution resolution = selectedResolver.orElseThrow()
                 .resolve(request);
             validateResolution(request, resolution);
             return PreparationAnalysisResponse.complete(
@@ -143,7 +152,7 @@ public final class PreparationAnalysisService {
 
     private static void validateResolution(
         PreparationAnalysisRequest request,
-        ActionResolver.Resolution resolution
+        Resolution resolution
     ) {
         if (resolution == null
             || resolution.schemaVersion() != SCHEMA_VERSION
@@ -162,7 +171,7 @@ public final class PreparationAnalysisService {
         }
 
         Set<String> resultIds = new HashSet<>();
-        for (ActionResolver.Result result : resolution.results()) {
+        for (Result result : resolution.results()) {
             if (result == null
                 || isBlank(result.candidateId())
                 || !resultIds.add(result.candidateId())) {
@@ -180,11 +189,11 @@ public final class PreparationAnalysisService {
     }
 
     private static void validateAction(
-        ActionResolver.Result result,
+        Result result,
         ActionCandidate candidate,
         Set<String> sectionIds
     ) {
-        if (result instanceof ActionResolver.NoAction) {
+        if (result instanceof NoAction) {
             return;
         }
         if (candidate.visibility() != Visibility.VISIBLE
@@ -193,12 +202,12 @@ public final class PreparationAnalysisService {
             || Boolean.TRUE.equals(candidate.inert())) {
             invalidResolution();
         }
-        if (result instanceof ActionResolver.RevealAction reveal
+        if (result instanceof RevealAction reveal
             && (isBlank(reveal.targetSectionId())
                 || !sectionIds.contains(reveal.targetSectionId()))) {
             invalidResolution();
         }
-        if (result instanceof ActionResolver.SelectOptionAction select
+        if (result instanceof SelectOptionAction select
             && (isBlank(select.profileFieldKey()) || isBlank(select.targetSectionId())
                 || !sectionIds.contains(select.targetSectionId()))) {
             invalidResolution();
@@ -207,23 +216,23 @@ public final class PreparationAnalysisService {
 
     private static List<PreparationPlan> mapPlansInRequestOrder(
         PreparationAnalysisRequest request,
-        ActionResolver.Resolution resolution,
+        Resolution resolution,
         boolean addressSearch
     ) {
-        Map<String, ActionResolver.Result> byCandidate = new HashMap<>();
-        for (ActionResolver.Result result : resolution.results()) {
+        Map<String, Result> byCandidate = new HashMap<>();
+        for (Result result : resolution.results()) {
             byCandidate.put(result.candidateId(), result);
         }
         return request.actionCandidateIdsInTraversalOrder().stream()
             .map(byCandidate::get)
-            .filter(result -> !(result instanceof ActionResolver.NoAction))
-            .filter(result -> addressSearch || !(result instanceof ActionResolver.SearchAddressAction))
+            .filter(result -> !(result instanceof NoAction))
+            .filter(result -> addressSearch || !(result instanceof SearchAddressAction))
             .map(PreparationAnalysisService::toPlan)
             .toList();
     }
 
-    private static PreparationPlan toPlan(ActionResolver.Result result) {
-        if (result instanceof ActionResolver.RevealAction reveal) {
+    private static PreparationPlan toPlan(Result result) {
+        if (result instanceof RevealAction reveal) {
             return new RevealSectionPlan(
                 reveal.candidateId(),
                 Command.REVEAL_SECTION,
@@ -231,19 +240,19 @@ public final class PreparationAnalysisService {
                 reveal.targetSectionId()
             );
         }
-        if (result instanceof ActionResolver.SelectOptionAction select) {
-            return new PreparationAnalysisResponse.SelectOptionToRevealPlan(
+        if (result instanceof SelectOptionAction select) {
+            return SelectOptionToRevealPlan.of(
                 select.candidateId(), Command.SELECT_OPTION_TO_REVEAL,
                 ExpectedEffect.TARGET_FIELDS_VISIBLE, select.profileFieldKey(),
                 select.optionDisplayName(),
                 select.targetSectionId(), select.expectedFieldNames(),
                 select.selectableProfileValues(), select.revealedFieldBindings());
         }
-        if (result instanceof ActionResolver.SearchAddressAction search) {
-            return new PreparationAnalysisResponse.SearchAddressPlan(search.candidateId(),
+        if (result instanceof SearchAddressAction search) {
+            return SearchAddressPlan.of(search.candidateId(),
                 Command.SEARCH_ADDRESS, ExpectedEffect.ADDRESS_SELECTED);
         }
-        ActionResolver.AddAction add = (ActionResolver.AddAction) result;
+        AddAction add = (AddAction) result;
         return new AddRepeatableGroupPlan(
             add.candidateId(),
             Command.ADD_REPEATABLE_GROUP,

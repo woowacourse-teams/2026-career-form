@@ -68,7 +68,11 @@ public final class QualityTaskQueue implements AutoCloseable {
         return admitted.contains(job);
     }
 
-    public record Prepared(long bytes, Callable<Boolean> action) { }
+    public record Prepared(long bytes, Callable<Boolean> action) {
+        public static Prepared of(long bytes, Callable<Boolean> action) {
+            return new Prepared(bytes, action);
+        }
+    }
 
     public boolean submitCaptured(Supplier<Prepared> capture) {
         return submitCaptured(limit -> capture.get());

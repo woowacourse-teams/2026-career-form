@@ -15,6 +15,9 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 
 import com.careerform.monitoring.mongo.MongoMetrics;
 import com.careerform.monitoring.mongo.MongoOperationObservation;
+import com.careerform.quality.QualityDiscord.Result;
+import com.careerform.quality.QualityDiscord.Sender;
+import com.careerform.quality.QualityDiscord.Status;
 
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling
@@ -43,9 +46,9 @@ public class QualityConfiguration {
         @Value("${career-form.quality.selection.minimum-sample:20}") long minimumSample
     ) {
         var configured = enabled && environment.equals(notificationEnvironment) && !webhook.isBlank() && !managementUrl.isBlank();
-        QualityDiscord.Sender sender = configured
+        Sender sender = configured
             ? new QualityDiscord(webhook)::send
-            : message -> new QualityDiscord.Result(QualityDiscord.Status.NOT_CONFIGURED, null);
+            : message -> Result.of(Status.NOT_CONFIGURED, null);
         return new QualityDailyBatch(store, registry, Clock.systemUTC(), environment, managementUrl, configured, sender, days,
             minimumSample);
     }

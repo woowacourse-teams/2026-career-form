@@ -22,7 +22,10 @@ import com.careerform.formanalysis.application.port.AnalysisRouteObserver;
 import com.careerform.formanalysis.application.port.AnalysisRouteObserver.Operation;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Available;
+import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.LookupResult;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.NotRegistered;
+import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.RegisteredPathMismatch;
+import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Unavailable;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
 import com.careerform.formanalysis.application.port.GreetingDomainEvidence;
 import com.careerform.formanalysis.application.port.GreetingPolicyProvider;
@@ -46,7 +49,7 @@ public final class FormAnalysisRouter {
 
     public FormAnalysisRouter(CompanyFormPolicyProvider policyProvider) {
         this(policyProvider, (host, path) -> GreetingDomainEvidence.Decision.NO_POSITIVE_EVIDENCE,
-            CompanyFormPolicyProvider.Unavailable::new);
+            Unavailable::new);
     }
 
     public FormAnalysisRouter(
@@ -55,7 +58,7 @@ public final class FormAnalysisRouter {
         GreetingPolicyProvider greetingPolicyProvider
     ) {
         this(policyProvider, greetingDomainEvidence, greetingPolicyProvider,
-            CompanyFormPolicyProvider.Unavailable::new, Optional.empty());
+            Unavailable::new, Optional.empty());
     }
 
     public FormAnalysisRouter(
@@ -74,7 +77,7 @@ public final class FormAnalysisRouter {
         Optional<AnalysisRouteObserver> observer
     ) {
         this(policyProvider, greetingDomainEvidence, greetingPolicyProvider,
-            CompanyFormPolicyProvider.Unavailable::new, observer);
+            Unavailable::new, observer);
     }
 
     @Autowired
@@ -92,7 +95,7 @@ public final class FormAnalysisRouter {
         this.observer = observer;
     }
 
-    private static RouteKind registeredMismatchKind(CompanyFormPolicyProvider.RegisteredPathMismatch mismatch, String host) {
+    private static RouteKind registeredMismatchKind(RegisteredPathMismatch mismatch, String host) {
         String normalized=host==null?"":host.toLowerCase(Locale.ROOT).replaceFirst("\\.$", "");
         return !normalized.isBlank() && normalized.equals(mismatch.registeredHost())
             && !HplaceApplicantSite.supplierHost(host)
@@ -100,11 +103,11 @@ public final class FormAnalysisRouter {
     }
 
     public ActionRoute route(PreparationAnalysisRequest request) {
-        CompanyFormPolicyProvider.LookupResult lookup = policyProvider.find(
+        LookupResult lookup = policyProvider.find(
             request.site().host(),
             request.site().pathPattern()
         );
-        if (lookup instanceof CompanyFormPolicyProvider.RegisteredPathMismatch mismatch) {
+        if (lookup instanceof RegisteredPathMismatch mismatch) {
             return observed(new ActionRoute(registeredMismatchKind(mismatch,request.site().host()), null), null);
         }
         boolean greetingCandidate = false;
@@ -132,11 +135,11 @@ public final class FormAnalysisRouter {
     }
 
     public FieldRoute route(FieldsAnalysisRequest request) {
-        CompanyFormPolicyProvider.LookupResult lookup = policyProvider.find(
+        LookupResult lookup = policyProvider.find(
             request.site().host(),
             request.site().pathPattern()
         );
-        if (lookup instanceof CompanyFormPolicyProvider.RegisteredPathMismatch mismatch) {
+        if (lookup instanceof RegisteredPathMismatch mismatch) {
             return observed(new FieldRoute(registeredMismatchKind(mismatch,request.site().host()), null), null, false);
         }
         boolean greetingCandidate = false;
@@ -168,11 +171,11 @@ public final class FormAnalysisRouter {
     }
 
     public GenericRouteKind routeGeneric(String host, String pathPattern) {
-        CompanyFormPolicyProvider.LookupResult lookup = policyProvider.find(
+        LookupResult lookup = policyProvider.find(
             host,
             pathPattern
         );
-        if (lookup instanceof CompanyFormPolicyProvider.RegisteredPathMismatch mismatch) {
+        if (lookup instanceof RegisteredPathMismatch mismatch) {
             var kind=registeredMismatchKind(mismatch,host);
             observe(Operation.INTERACTION, kind, false, null);
             return kind==RouteKind.GENERIC?GenericRouteKind.GENERIC:GenericRouteKind.POLICY_UNAVAILABLE;
@@ -195,18 +198,18 @@ public final class FormAnalysisRouter {
         return GenericRouteKind.POLICY_UNAVAILABLE;
     }
 
-    private CompanyFormPolicyProvider.LookupResult sharedLookup(String host, String pathPattern) {
+    private LookupResult sharedLookup(String host, String pathPattern) {
         if (isHplaceApplicant(host, pathPattern)) {
             if (HplaceApplicantSite.V1_RESUME_FORM_PATH.equals(pathPattern)) {
                 var lookup = hplacePolicyProvider.findV1ResumeForm();
-                return lookup instanceof Available ? lookup : new CompanyFormPolicyProvider.Unavailable();
+                return lookup instanceof Available ? lookup : Unavailable.of();
             }
             if (!"/app/applicant/registResume".equals(pathPattern)
                 && !"/mrs2/applicant/resume/writeResume".equals(pathPattern)) {
-                return new CompanyFormPolicyProvider.Unavailable();
+                return Unavailable.of();
             }
             var lookup = hplacePolicyProvider.find();
-            return lookup instanceof Available ? lookup : new CompanyFormPolicyProvider.Unavailable();
+            return lookup instanceof Available ? lookup : Unavailable.of();
         }
         return greetingLookup(host, pathPattern);
     }
@@ -228,7 +231,7 @@ public final class FormAnalysisRouter {
 
     private void observe(Operation operation, RouteKind kind, boolean greeting, CompanyFormPolicy policy) {
         try {
-            observer.ifPresent(value -> value.selected(new AnalysisRouteObserver.Decision(
+            observer.ifPresent(value -> value.selected(AnalysisRouteObserver.Decision.of(
                 operation, kind, greeting, policy == null ? null : policy.companyKey(),
                 policy == null ? null : policy.version())));
         } catch (RuntimeException exception) {
@@ -236,14 +239,14 @@ public final class FormAnalysisRouter {
         }
     }
 
-    private CompanyFormPolicyProvider.LookupResult greetingLookup(
+    private LookupResult greetingLookup(
         String host,
         String pathPattern
     ) {
         return switch (greetingDomainEvidence.classify(host, pathPattern)) {
             case POSITIVE -> greetingPolicyProvider.find();
             case NO_POSITIVE_EVIDENCE -> new NotRegistered();
-            case RETRYABLE_FAILURE -> new CompanyFormPolicyProvider.Unavailable();
+            case RETRYABLE_FAILURE -> Unavailable.of();
         };
     }
 

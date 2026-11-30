@@ -13,6 +13,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
 
+import com.careerform.quality.QualityStatsResponse.SiteOption;
+
 @RestController
 @ConditionalOnProperty(prefix = "career-form.quality", name = "enabled", havingValue = "true")
 @RequiredArgsConstructor
@@ -33,7 +35,7 @@ public final class QualityStatsController {
     }
 
     @GetMapping("/api/v1/quality/stats/sites")
-    public List<QualityStatsResponse.SiteOption> sites(
+    public List<SiteOption> sites(
         @RequestParam(required = false) Instant from,
         @RequestParam(required = false) Instant to,
         @RequestParam(required = false) String structure,

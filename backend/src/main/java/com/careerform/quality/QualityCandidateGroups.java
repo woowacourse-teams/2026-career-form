@@ -5,6 +5,9 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import com.careerform.quality.QualityRecord.Kind;
+import com.careerform.quality.QualityRegistry.Candidate;
+
 public final class QualityCandidateGroups {
     private QualityCandidateGroups() { }
 
@@ -48,15 +51,15 @@ public final class QualityCandidateGroups {
     }
 
     private static List<QualityRecord> actionable(List<QualityRecord> records) {
-        var postings = records.stream().filter(record -> record.kind() == QualityRecord.Kind.POSTING).toList();
+        var postings = records.stream().filter(record -> record.kind() == Kind.POSTING).toList();
         return postings.isEmpty() ? records : postings;
     }
 
-    private static int priority(QualityRegistry.Candidate candidate, Instant now) {
+    private static int priority(Candidate candidate, Instant now) {
         if (candidate.claimedAt(now)) { return 0; }
         if (candidate.statusAt(now) == QualityRegistry.Status.REQUESTED) { return 1; }
         return candidate.statusAt(now) == QualityRegistry.Status.DEFERRED ? 3 : 2;
     }
 
-    private static QualityRegistry.Candidate candidate(QualityRecord record) { return (QualityRegistry.Candidate) record.payload(); }
+    private static Candidate candidate(QualityRecord record) { return (Candidate) record.payload(); }
 }

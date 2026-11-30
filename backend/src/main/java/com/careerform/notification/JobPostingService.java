@@ -12,6 +12,8 @@ import java.util.Objects;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.careerform.notification.JobCategories.Role;
+
 /**
  * 공고 등록·삭제와 발송 예약. 등록 응답은 저장과 예약 완료를 뜻하며 FCM 수락을 기다리지 않는다.
  * 대기 발송은 공고 직무와 겹치는 직무를 고른 구독과 받을 직무를 고르지 않은 구독에 만든다.
@@ -35,7 +37,11 @@ public final class JobPostingService {
     }
 
     /** 등록 입력. roles는 직무 분류의 소분류 코드 배열이며 role 라벨은 서버가 파생한다. */
-    public record Draft(String company, List<String> roles, String link, Instant opensAt, Instant closesAt) { }
+    public record Draft(String company, List<String> roles, String link, Instant opensAt, Instant closesAt) {
+        public static Draft of(String company, List<String> roles, String link, Instant opensAt, Instant closesAt) {
+            return new Draft(company, roles, link, opensAt, closesAt);
+        }
+    }
 
     public sealed interface Outcome permits Registered, Duplicate { }
 
@@ -44,7 +50,7 @@ public final class JobPostingService {
     public record Duplicate(String existingId) implements Outcome { }
 
     /** 관리 목록 행. roles는 공고의 소분류 코드에 라벨을 붙인 목록이고 레거시 공고는 null이다. */
-    public record Row(JobPosting posting, List<JobCategories.Role> roles, DeliveryProgress progress) { }
+    public record Row(JobPosting posting, List<Role> roles, DeliveryProgress progress) { }
 
     /**
      * 기간별 요약. 수락률·포기율은 끝난 발송(수락+포기) 기준, 평균 시도는 기간 안 전체 발송 기준이며 분모가 0이면 null이다.
@@ -158,9 +164,9 @@ public final class JobPostingService {
     }
 
     /** 저장된 코드에 라벨을 붙인다. 분류에서 사라진 코드는 코드를 라벨로 쓰고 레거시 공고는 null이다. */
-    private List<JobCategories.Role> roles(JobPosting posting) {
+    private List<Role> roles(JobPosting posting) {
         if (posting.roles() == null) { return null; }
-        return posting.roles().stream().map(code -> new JobCategories.Role(code, categories.roleLabel(code).orElse(code))).toList();
+        return posting.roles().stream().map(code -> Role.of(code, categories.roleLabel(code).orElse(code))).toList();
     }
 
     private static String text(String value, int maxLength, String reason) {

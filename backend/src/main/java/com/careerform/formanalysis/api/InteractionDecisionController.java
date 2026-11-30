@@ -16,12 +16,10 @@ import com.careerform.formanalysis.dto.InteractionDecisionResponse;
 @RequiredArgsConstructor
 public final class InteractionDecisionController {
 
-    private final InteractionDecisionService service;
+    private final InteractionDecisionService interactionDecisionService;
 
     @PostMapping("/api/v1/generic/interaction-decisions")
-    public InteractionDecisionResponse decide(
-        @Valid @RequestBody InteractionDecisionRequest request
-    ) {
-        return service.decide(request);
+    public InteractionDecisionResponse decide(@Valid @RequestBody InteractionDecisionRequest request) {
+        return interactionDecisionService.decide(request);
     }
 }

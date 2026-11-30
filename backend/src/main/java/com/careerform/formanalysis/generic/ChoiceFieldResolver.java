@@ -34,11 +34,16 @@ import com.careerform.formanalysis.application.PromptSource;
 import com.careerform.formanalysis.application.RawLabelMask;
 import com.careerform.formanalysis.application.SupportedProfileFields;
 import com.careerform.formanalysis.application.port.ChoiceModel;
+import com.careerform.formanalysis.application.port.ChoiceModel.Judgement;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe;
 import com.careerform.formanalysis.dto.GenericFieldsRequest;
 import com.careerform.formanalysis.dto.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.FormElement;
 import com.careerform.formanalysis.dto.GenericFieldsRequest.Item;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.Option;
 import com.careerform.formanalysis.dto.GenericFieldsRequest.Section;
+import com.careerform.formanalysis.dto.GenericFieldsRequest.SemanticLabel;
 import com.careerform.formanalysis.dto.GenericFieldsRequest.SemanticSource;
 import com.careerform.formanalysis.exception.ResolverException;
 import com.careerform.formanalysis.exception.TokenLimitExceeded;
@@ -48,13 +53,14 @@ import com.careerform.formanalysis.generic.GenericFieldsResponse.DatePartBinding
 import com.careerform.formanalysis.generic.GenericFieldsResponse.NameBinding;
 import com.careerform.formanalysis.generic.GenericFieldsResponse.Reason;
 import com.careerform.formanalysis.infrastructure.InteractionProviderConditions;
+import com.careerform.formanalysis.infrastructure.InteractionProviderConditions.JevClient;
 
 /**
  * 섹션 범주 키로 선택지를 좁혀 칸을 선택 모델 포트의 answer()로 매칭한다(공급자 중립).
  * 섹션 단위 제한 병렬, 섹션 안 배치, 토큰 초과 반분 재시도, 서버 전체 동시 호출 상한을 이 클래스 안에서만 처리한다.
  */
 @Component
-@Conditional(InteractionProviderConditions.JevClient.class)
+@Conditional(JevClient.class)
 public final class ChoiceFieldResolver implements PromptSource {
 
     static final String ABSTAIN_CRITERION =
@@ -243,8 +249,8 @@ public final class ChoiceFieldResolver implements PromptSource {
         String cacheKey = answerCache.enabled()
             ? answerCache.key(client.model(), state(work, work.questions(), false), work.criteria())
             : null;
-        Map<String, ChoiceModel.Judgement> cached = answerCache.find(cacheKey);
-        Map<String, ChoiceModel.Judgement> answers = cached == null ? new HashMap<>() : cached;
+        Map<String, Judgement> cached = answerCache.find(cacheKey);
+        Map<String, Judgement> answers = cached == null ? new HashMap<>() : cached;
         if (cached == null) {
             try {
                 for (int start = 0; start < work.questions().size(); start += fieldBatchSize) {
@@ -267,7 +273,7 @@ public final class ChoiceFieldResolver implements PromptSource {
         }
         Map<String, Mapping> mappings = new LinkedHashMap<>();
         work.assignment().forEach((candidateId, questionId) -> {
-            ChoiceModel.Judgement judgement = answers.get(questionId);
+            Judgement judgement = answers.get(questionId);
             if (judgement == null) {
                 mappings.put(candidateId, new Mapping(null, 0.0, work.confirmed(), null));
                 return;
@@ -293,7 +299,7 @@ public final class ChoiceFieldResolver implements PromptSource {
     private void ask(
         SectionWork work,
         List<Question> batch,
-        Map<String, ChoiceModel.Judgement> answers,
+        Map<String, Judgement> answers,
         AtomicInteger modelCalls
     ) {
         try {
@@ -318,7 +324,7 @@ public final class ChoiceFieldResolver implements PromptSource {
         }
     }
 
-    private Map<String, ChoiceModel.Judgement> call(
+    private Map<String, Judgement> call(
         SectionWork work,
         List<Question> batch,
         Map<String, Object> state,
@@ -326,7 +332,7 @@ public final class ChoiceFieldResolver implements PromptSource {
     ) {
         Map<String, ChoiceModel.Question> questions = new LinkedHashMap<>();
         batch.forEach(question -> questions.put(question.id(),
-            new ChoiceModel.Question(instructions(question.id()), work.criteria())));
+            ChoiceModel.Question.of(instructions(question.id()), work.criteria())));
         try {
             if (!permits.tryAcquire(permitTimeoutMs, TimeUnit.MILLISECONDS)) {
                 throw new PermitUnavailable();
@@ -514,11 +520,11 @@ public final class ChoiceFieldResolver implements PromptSource {
     }
 
     private static boolean matchesDatePart(FieldCandidate candidate, DatePart part) {
-        if (candidate.element() != GenericFieldsRequest.FormElement.SELECT
-            || candidate.control() != GenericFieldsRequest.FormControl.SELECT || candidate.options() == null) {
+        if (candidate.element() != FormElement.SELECT
+            || candidate.control() != FormControl.SELECT || candidate.options() == null) {
             return false;
         }
-        List<String> options = candidate.options().stream().map(GenericFieldsRequest.Option::displayName)
+        List<String> options = candidate.options().stream().map(Option::displayName)
             .filter(Objects::nonNull).map(String::trim)
             .filter(label -> !label.isEmpty() && !label.matches("선택(?:하세요)?")).toList();
         if (options.isEmpty()) {
@@ -580,7 +586,7 @@ public final class ChoiceFieldResolver implements PromptSource {
                     result.put("labels", labels);
                     result.put("labelSources", context.labels().stream()
                         .filter(label -> GenericProfileSemantics.project(label.text(), extended) != null)
-                        .map(GenericFieldsRequest.SemanticLabel::source).distinct().toList());
+                        .map(SemanticLabel::source).distinct().toList());
                 }
             }
             if (context.inputType() != null) {

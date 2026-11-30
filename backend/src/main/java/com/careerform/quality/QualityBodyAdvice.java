@@ -27,6 +27,8 @@ import com.careerform.formanalysis.dto.InteractionDecisionRequest;
 import com.careerform.formanalysis.dto.InteractionDecisionResponse;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
 import com.careerform.formanalysis.dto.PreparationAnalysisResponse;
+import com.careerform.quality.QualityAsyncService.Observation;
+import com.careerform.quality.QualityCollectionService.RequestEvent;
 
 @ControllerAdvice
 @ConditionalOnProperty(prefix = "career-form.quality", name = "enabled", havingValue = "true")
@@ -102,11 +104,11 @@ public final class QualityBodyAdvice extends RequestBodyAdviceAdapter implements
         budget.text(connection, 64);
         var extension = budget.text(request.getHeaders().getFirst("X-Career-Form-Version"), 128);
         var calls = budget.calls(scope.calls());
-        var event = new QualityCollectionService.RequestEvent(decision == null ? "UNKNOWN" : decision.operation().name(),
+        var event = RequestEvent.of(decision == null ? "UNKNOWN" : decision.operation().name(),
             response instanceof ServletServerHttpResponse servlet ? servlet.getServletResponse().getStatus() : 200,
             scope.durationMs(), null, calls, decision == null ? "UNKNOWN" : decision.kind().name(),
             budget.text(MDC.get("requestId"), 128), resultState(body), Map.of());
-        var metadata = new QualityAsyncService.Observation(connection, host,
+        var metadata = Observation.of(connection, host,
             budget.text(decision == null ? null : decision.companyKey(), 128),
             decision != null && decision.greeting(), route, decision == null ? null : decision.policyVersion(), extension, publicLink,
             event, null);

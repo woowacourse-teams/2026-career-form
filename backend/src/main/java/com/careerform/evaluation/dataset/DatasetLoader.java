@@ -24,6 +24,7 @@ import lombok.RequiredArgsConstructor;
 import com.careerform.evaluation.dataset.DatasetRejected.Code;
 import com.careerform.evaluation.run.DatasetCatalog;
 import com.careerform.evaluation.scoring.CallKind;
+import com.careerform.evaluation.scoring.CallKind.Stage;
 
 /**
  * 저장소에 보관한 평가 데이터셋을 읽고 등록 검사를 한다. 파일 해시, 사람 검토, 입력 동일성, 형식, 분할을
@@ -208,7 +209,7 @@ public final class DatasetLoader implements DatasetCatalog {
             if (expected.isEmpty() || !call.path("request").isObject()) {
                 throw new IllegalArgumentException("expected/request");
             }
-            return new CaseCall(expectedOrder, CallKind.Stage.valueOf(call.path("phase").asString()),
+            return new CaseCall(expectedOrder, Stage.valueOf(call.path("phase").asString()),
                 CallKind.valueOf(call.path("kind").asString()), text(call, "endpoint"), text(call, "requestDigest"),
                 call.path("request"), expected, call.path("estimatedModelCalls").asInt());
         }

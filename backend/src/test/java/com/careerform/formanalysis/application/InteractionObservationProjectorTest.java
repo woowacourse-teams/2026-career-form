@@ -67,7 +67,7 @@ class InteractionObservationProjectorTest {
     void preservesSourceRequiredTargetKindAndAliases() {
         Candidate candidate = new Candidate("original-candidate", Element.SELECT, Control.OPTION, Visibility.VISIBLE,
             true, true, true, RelationToTarget.SAME_REPEAT_ROW,
-            new SemanticContext(List.of(new SemanticLabel(SemanticSource.SECTION_HEADING, "학력사항*")), true));
+            new SemanticContext(List.of(new SemanticLabel(SemanticSource.SECTION_HEADING, "학력사항*")), true), null, null);
         var projection = new InteractionObservationProjector().project(new InteractionDecisionRequest(2, "snapshot",
             new InteractionDecisionRequest.Site("example.test", "/application"),
             List.of(new Decision("original-decision", Role.ROW_KIND_OPTION, "education.university.schoolName",
@@ -101,7 +101,7 @@ class InteractionObservationProjectorTest {
         Candidate candidate = new Candidate("candidate", option ? Element.SELECT : Element.BUTTON,
             option ? Control.OPTION : Control.BUTTON, Visibility.VISIBLE, null, null, null,
             option ? RelationToTarget.SAME_REPEAT_ROW : RelationToTarget.SAME_FIELD_GROUP,
-            new SemanticContext(List.of(new SemanticLabel(SemanticSource.LABEL, label)), null));
+            new SemanticContext(List.of(new SemanticLabel(SemanticSource.LABEL, label)), null), null, null);
         var request = new InteractionDecisionRequest(2, "projector-snapshot",
             new InteractionDecisionRequest.Site("example.test", "/application"),
             List.of(new Decision("decision", role, "education.university.schoolName", List.of(candidate), kind)));

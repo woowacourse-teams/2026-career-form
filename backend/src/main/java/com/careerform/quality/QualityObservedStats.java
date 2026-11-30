@@ -4,6 +4,8 @@ import java.util.List;
 import java.util.function.Predicate;
 import java.util.function.ToLongFunction;
 
+import com.careerform.quality.QualityDailyAggregate.Contribution;
+
 public record QualityObservedStats(
     Metric mapping,
     Metric binding,
@@ -13,7 +15,11 @@ public record QualityObservedStats(
     long fieldUnobserved,
     long deduplicationUnknown
 ) {
-    public record Sample(String id, QualityDailyAggregate.Contribution value) { }
+    public record Sample(String id, Contribution value) {
+        public static Sample of(String id, Contribution value) {
+            return new Sample(id, value);
+        }
+    }
 
     public record Metric(
         long numerator,
@@ -35,11 +41,11 @@ public record QualityObservedStats(
                 value -> value.reportedCounts().bound(), value -> value.reportedCounts().mapped(),
                 value -> Math.max(0, value.executionCounts().mapped() - value.reportedCounts().mapped())),
             metric(executions, value -> !value.deduplicationUnknown() && value.inputObserved() > 0,
-                value -> value.reportedCounts().written(), QualityDailyAggregate.Contribution::inputObserved,
-                QualityDailyAggregate.Contribution::inputUnobserved),
+                value -> value.reportedCounts().written(), Contribution::inputObserved,
+                Contribution::inputUnobserved),
             metric(executions, value -> !value.deduplicationUnknown() && value.retentionObserved() > 0,
-                value -> value.reportedCounts().retained(), QualityDailyAggregate.Contribution::retentionObserved,
-                QualityDailyAggregate.Contribution::retentionUnobserved),
+                value -> value.reportedCounts().retained(), Contribution::retentionObserved,
+                Contribution::retentionUnobserved),
             metric(executions, QualityObservedStats::complete, value -> value.reportedCounts().retained(),
                 value -> value.executionCounts().discovered(),
                 value -> complete(value) ? 0 : value.executionCounts().discovered()),
@@ -47,17 +53,17 @@ public record QualityObservedStats(
             distinct(executions.stream().filter(source -> source.value().deduplicationUnknown()).toList()));
     }
 
-    private static boolean complete(QualityDailyAggregate.Contribution value) {
+    private static boolean complete(Contribution value) {
         return !value.deduplicationUnknown() && value.executionCounts().discovered() == value.observedFields()
             && value.inputUnobserved() == 0 && value.retentionUnobserved() == 0;
     }
 
     private static Metric metric(
         List<Sample> sources,
-        Predicate<QualityDailyAggregate.Contribution> eligible,
-        ToLongFunction<QualityDailyAggregate.Contribution> numerator,
-        ToLongFunction<QualityDailyAggregate.Contribution> denominator,
-        ToLongFunction<QualityDailyAggregate.Contribution> excludedFields
+        Predicate<Contribution> eligible,
+        ToLongFunction<Contribution> numerator,
+        ToLongFunction<Contribution> denominator,
+        ToLongFunction<Contribution> excludedFields
     ) {
         var included = sources.stream().filter(source -> eligible.test(source.value())).toList();
         var excluded = sources.stream().filter(source -> !eligible.test(source.value())).toList();
@@ -72,7 +78,7 @@ public record QualityObservedStats(
         return sources.stream().map(Sample::id).distinct().count();
     }
 
-    private static long sum(List<Sample> sources, ToLongFunction<QualityDailyAggregate.Contribution> choose) {
+    private static long sum(List<Sample> sources, ToLongFunction<Contribution> choose) {
         return sources.stream().mapToLong(source -> choose.applyAsLong(source.value())).reduce(0, Math::addExact);
     }
 }

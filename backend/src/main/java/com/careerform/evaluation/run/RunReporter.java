@@ -11,9 +11,18 @@ import java.util.TreeMap;
 import java.util.function.Function;
 import java.util.function.Predicate;
 
+import com.careerform.evaluation.run.RunReport.Autofill;
+import com.careerform.evaluation.run.RunReport.ConfidencePoint;
+import com.careerform.evaluation.run.RunReport.Distribution;
+import com.careerform.evaluation.run.RunReport.Flows;
+import com.careerform.evaluation.run.RunReport.RepetitionQuality;
+import com.careerform.evaluation.run.RunReport.StagePerformance;
+import com.careerform.evaluation.run.RunReport.Timing;
+import com.careerform.evaluation.run.RunReport.Tokens;
 import com.careerform.evaluation.scoring.AutofillCounts;
 import com.careerform.evaluation.scoring.AutofillOutcome;
 import com.careerform.evaluation.scoring.CallKind;
+import com.careerform.evaluation.scoring.CallKind.Stage;
 import com.careerform.evaluation.scoring.ItemCounts;
 import com.careerform.evaluation.scoring.RunAggregator;
 import com.careerform.monitoring.ModelCallRecording.Attempt;
@@ -57,10 +66,10 @@ public final class RunReporter {
             : Duration.between(run.startedAt(), run.finishedAt()).toMillis() / 1000.0;
         Map<String, Predicate<CallResultRecord>> stages = new LinkedHashMap<>();
         stages.put("TOTAL", record -> true);
-        stages.put("PREPARATION", record -> record.stage() == CallKind.Stage.PREPARATION);
-        stages.put("MAPPING", record -> record.stage() == CallKind.Stage.MAPPING);
-        Map<String, RunReport.StagePerformance> performance = new LinkedHashMap<>();
-        Map<String, RunReport.Tokens> tokens = new LinkedHashMap<>();
+        stages.put("PREPARATION", record -> record.stage() == Stage.PREPARATION);
+        stages.put("MAPPING", record -> record.stage() == Stage.MAPPING);
+        Map<String, StagePerformance> performance = new LinkedHashMap<>();
+        Map<String, Tokens> tokens = new LinkedHashMap<>();
         stages.forEach((name, filter) -> {
             List<CallResultRecord> selected = records.stream().filter(filter).toList();
             performance.put(name, performance(selected, elapsedSeconds));
@@ -68,7 +77,7 @@ public final class RunReporter {
         });
         return new RunReport(aggregator.aggregate(records.stream().map(CallResultRecord::toCallResult).toList()),
             performance, tokens, flows(records, siteOf), timing(run, records), RunService.SCORING_VERSION,
-            repetitions(records, expected), autofill(records, expected).map(RunReport.Autofill::of).orElse(null),
+            repetitions(records, expected), autofill(records, expected).map(Autofill::of).orElse(null),
             stageScores(records, expected), itemsByCall(records), confidence(records, expected));
     }
 
@@ -76,12 +85,12 @@ public final class RunReporter {
      * 질문 종류별 점수(TOTAL·MAPPING은 칸 매핑, PREPARATION은 준비 단계, SECTION은 매핑 단계 섹션 분류).
      * 정답을 모르는 기록은 빼고, 결과가 없는 단계는 넣지 않는다. 실패한 호출의 칸은 답이 없는 칸으로 센다.
      */
-    private static Map<String, RunReport.Autofill> stageScores(
+    private static Map<String, Autofill> stageScores(
         List<CallResultRecord> records,
         Function<CallResultRecord, Map<String, String>> expected
     ) {
-        Map<String, RunReport.Autofill> scores = new LinkedHashMap<>();
-        stageOutcomes(records, expected).forEach((stage, outcome) -> scores.put(stage, RunReport.Autofill.of(outcome)));
+        Map<String, Autofill> scores = new LinkedHashMap<>();
+        stageOutcomes(records, expected).forEach((stage, outcome) -> scores.put(stage, Autofill.of(outcome)));
         return scores;
     }
 
@@ -94,8 +103,8 @@ public final class RunReporter {
         // 결정)와 매핑 단계의 섹션 분류는 따로 낸다. 섞으면 섹션 분류 오답이 "잘못 넣은 칸"처럼 정밀도를 깎는다.
         Map<String, Predicate<CallResultRecord>> stages = new LinkedHashMap<>();
         stages.put("TOTAL", record -> record.kind() == CallKind.GENERIC_FIELDS);
-        stages.put("PREPARATION", record -> record.stage() == CallKind.Stage.PREPARATION);
-        stages.put("SECTION", record -> record.stage() == CallKind.Stage.MAPPING && record.kind() == CallKind.SECTION_CLASSIFY);
+        stages.put("PREPARATION", record -> record.stage() == Stage.PREPARATION);
+        stages.put("SECTION", record -> record.stage() == Stage.MAPPING && record.kind() == CallKind.SECTION_CLASSIFY);
         stages.put("MAPPING", record -> record.kind() == CallKind.GENERIC_FIELDS);
         stages.forEach((stage, filter) -> records.stream().filter(filter)
             .map(record -> {
@@ -135,17 +144,18 @@ public final class RunReporter {
     }
 
     /** 확신도 기준별 칸 매핑 결과. 확신도를 기록하지 않은 답이 있으면 나눌 수 없어 비어 있다. */
-    private static List<RunReport.ConfidencePoint> confidence(
+    private static List<ConfidencePoint> confidence(
         List<CallResultRecord> records,
         Function<CallResultRecord, Map<String, String>> expected
     ) {
-        List<RunReport.ConfidencePoint> points = new ArrayList<>();
+        List<ConfidencePoint> points = new ArrayList<>();
         for (double threshold : CONFIDENCE_THRESHOLDS) {
             AutofillOutcome outcome = autofill(records, expected, threshold).orElse(null);
             if (outcome == null || outcome.unobserved() > 0) {
                 return List.of();
             }
-            points.add(new RunReport.ConfidencePoint(threshold, outcome, outcome.precision(), outcome.fillRate(), outcome.score()));
+            points.add(ConfidencePoint.of(threshold, outcome, outcome.precision(), outcome.fillRate(),
+            outcome.score()));
         }
         return points;
     }
@@ -163,20 +173,20 @@ public final class RunReporter {
             .filter(Objects::nonNull).reduce(AutofillOutcome::plus);
     }
 
-    private List<RunReport.RepetitionQuality> repetitions(
+    private List<RepetitionQuality> repetitions(
         List<CallResultRecord> records,
         Function<CallResultRecord, Map<String, String>> expected
     ) {
         Map<Integer, List<CallResultRecord>> byRepetition = new TreeMap<>();
         records.forEach(record -> byRepetition.computeIfAbsent(record.repetition(), key -> new ArrayList<>()).add(record));
-        List<RunReport.RepetitionQuality> qualities = new ArrayList<>();
-        byRepetition.forEach((repetition, group) -> qualities.add(new RunReport.RepetitionQuality(repetition,
+        List<RepetitionQuality> qualities = new ArrayList<>();
+        byRepetition.forEach((repetition, group) -> qualities.add(RepetitionQuality.of(repetition,
             aggregator.aggregate(group.stream().map(CallResultRecord::toCallResult).toList()).accuracy(),
             scoresOf(stageOutcomes(group, expected)))));
         return qualities;
     }
 
-    private static RunReport.StagePerformance performance(List<CallResultRecord> records, Double elapsedSeconds) {
+    private static StagePerformance performance(List<CallResultRecord> records, Double elapsedSeconds) {
         long failed = records.stream().filter(record -> record.toCallResult().effectiveFailure() != null).count();
         long completed = records.size() - failed;
         List<Double> attempts = new ArrayList<>();
@@ -197,20 +207,20 @@ public final class RunReporter {
                 }
             }
         }
-        return new RunReport.StagePerformance(records.size(),
+        return StagePerformance.of(records.size(),
             records.isEmpty() ? null : (double) failed / records.size(),
             elapsedSeconds == null || elapsedSeconds <= 0 ? null : completed / elapsedSeconds,
             distribution(records.stream().map(record -> record.productCallNanos() / NANOS_PER_MS).toList()),
             distribution(attempts), failedAttempts, failedAttempts == 0 ? null : failedMs, tokenLimitAttempts);
     }
 
-    private static RunReport.Tokens tokens(List<CallResultRecord> records) {
+    private static Tokens tokens(List<CallResultRecord> records) {
         List<Attempt> attempts = records.stream().flatMap(record -> record.attempts().stream()).toList();
         List<Attempt> observed = attempts.stream()
             .filter(attempt -> attempt.inputTokens() != null && attempt.outputTokens() != null).toList();
         Long input = observed.isEmpty() ? null : observed.stream().mapToLong(Attempt::inputTokens).sum();
         Long output = observed.isEmpty() ? null : observed.stream().mapToLong(Attempt::outputTokens).sum();
-        return new RunReport.Tokens(observed.size(), attempts.size() - observed.size(), input, output,
+        return Tokens.of(observed.size(), attempts.size() - observed.size(), input, output,
             input == null ? null : (double) input / observed.size(),
             output == null ? null : (double) output / observed.size());
     }
@@ -222,7 +232,7 @@ public final class RunReporter {
      * 자동기입 1번이다.
      * 시간은 호출 시간의 합, 토큰은 관측한 시도의 합이고, 어느 호출이든 실패하면 실패한 자동기입이다.
      */
-    private static RunReport.Flows flows(List<CallResultRecord> records, Function<String, String> siteOf) {
+    private static Flows flows(List<CallResultRecord> records, Function<String, String> siteOf) {
         Map<String, Map<String, List<CallResultRecord>>> bySite = new TreeMap<>();
         records.forEach(record -> bySite.computeIfAbsent(record.repetition() + "/"
                 + Objects.requireNonNullElse(siteOf.apply(record.caseId()), ""), key -> new LinkedHashMap<>())
@@ -230,7 +240,7 @@ public final class RunReporter {
         List<List<CallResultRecord>> autofills = new ArrayList<>();
         bySite.values().forEach(cases -> {
             Predicate<List<CallResultRecord>> complete = group -> group.stream()
-                .anyMatch(record -> record.stage() == CallKind.Stage.MAPPING);
+                .anyMatch(record -> record.stage() == Stage.MAPPING);
             List<CallResultRecord> start = cases.values().stream().filter(complete.negate()).flatMap(List::stream).toList();
             List<List<CallResultRecord>> branches = cases.values().stream().filter(complete).toList();
             if (branches.isEmpty()) {
@@ -262,28 +272,28 @@ public final class RunReporter {
             }
         }
         int count = autofills.size();
-        return new RunReport.Flows(count, count == 0 ? null : (double) failed / count, distribution(times),
+        return Flows.of(count, count == 0 ? null : (double) failed / count, distribution(times),
             observed ? (double) input / count : null, observed ? (double) output / count : null);
     }
 
-    private static RunReport.Timing timing(EvaluationRun run, List<CallResultRecord> records) {
+    private static Timing timing(EvaluationRun run, List<CallResultRecord> records) {
         Long queue = run.startedAt() == null ? null : Duration.between(run.requestedAt(), run.startedAt()).toMillis();
         Long elapsed = run.startedAt() == null || run.finishedAt() == null ? null
             : Duration.between(run.startedAt(), run.finishedAt()).toMillis();
-        return new RunReport.Timing(queue, elapsed,
+        return Timing.of(queue, elapsed,
             distribution(records.stream().filter(record -> record.repetition() == 1)
                 .map(record -> record.productCallNanos() / NANOS_PER_MS).toList()).meanMs(),
             distribution(records.stream().filter(record -> record.repetition() > 1)
                 .map(record -> record.productCallNanos() / NANOS_PER_MS).toList()).meanMs());
     }
 
-    static RunReport.Distribution distribution(List<Double> values) {
+    static Distribution distribution(List<Double> values) {
         List<Double> sorted = values.stream().filter(Objects::nonNull).sorted().toList();
         if (sorted.isEmpty()) {
-            return new RunReport.Distribution(0, null, null, null, null);
+            return Distribution.of(0, null, null, null, null);
         }
         double total = sorted.stream().mapToDouble(Double::doubleValue).sum();
-        return new RunReport.Distribution(sorted.size(), total / sorted.size(), percentile(sorted, 50),
+        return Distribution.of(sorted.size(), total / sorted.size(), percentile(sorted, 50),
             percentile(sorted, 95), total);
     }
 

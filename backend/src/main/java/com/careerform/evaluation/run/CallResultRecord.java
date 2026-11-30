@@ -8,6 +8,7 @@ import java.util.Map;
 
 import com.careerform.evaluation.scoring.AutofillCounts;
 import com.careerform.evaluation.scoring.CallKind;
+import com.careerform.evaluation.scoring.CallKind.Stage;
 import com.careerform.evaluation.scoring.CallResult;
 import com.careerform.evaluation.scoring.CallScore;
 import com.careerform.evaluation.scoring.FailureKind;
@@ -24,7 +25,7 @@ public record CallResultRecord(
     String caseId,
     int order,
     CallKind kind,
-    CallKind.Stage stage,
+    Stage stage,
     FailureKind failure,
     CallScore score,
     Map<String, ObservedItem> observed,
@@ -46,7 +47,7 @@ public record CallResultRecord(
         String caseId,
         int order,
         CallKind kind,
-        CallKind.Stage stage,
+        Stage stage,
         FailureKind failure,
         CallScore score,
         Map<String, ObservedItem> observed,

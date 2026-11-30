@@ -9,6 +9,11 @@ import java.util.function.Function;
 
 import tools.jackson.databind.ObjectMapper;
 
+import com.careerform.quality.QualityCollectionService.Report;
+import com.careerform.quality.QualityCollectionService.RequestEvent;
+import com.careerform.quality.QualityProjection.Snapshot;
+import com.careerform.quality.QualityRegistration.Credentials;
+import com.careerform.quality.QualityTaskQueue.Prepared;
 import com.careerform.quality.dto.QualityRegistrationRequest;
 
 public final class QualityAsyncService {
@@ -16,7 +21,7 @@ public final class QualityAsyncService {
     private final QualityTaskQueue tasks;
     private final QualityCollectionService collector;
     private final QualityRegistry registry;
-    private final Function<QualityCapturedSnapshot, QualityProjection.Snapshot> projector;
+    private final Function<QualityCapturedSnapshot, Snapshot> projector;
     private final ObjectMapper mapper = new ObjectMapper();
 
     public QualityAsyncService(
@@ -33,7 +38,7 @@ public final class QualityAsyncService {
         QualityTaskQueue tasks,
         QualityCollectionService collector,
         QualityRegistry registry,
-        Function<QualityCapturedSnapshot, QualityProjection.Snapshot> projector
+        Function<QualityCapturedSnapshot, Snapshot> projector
     ) {
         this.projector = projector;
         this.registration = registration;
@@ -51,9 +56,25 @@ public final class QualityAsyncService {
         Long policyVersion,
         String extension,
         String publicLink,
-        QualityCollectionService.RequestEvent event,
-        QualityProjection.Snapshot snapshot
-    ) { }
+        RequestEvent event,
+        Snapshot snapshot
+    ) {
+        public static Observation of(
+            String connection,
+            String host,
+            String company,
+            boolean greeting,
+            String route,
+            Long policyVersion,
+            String extension,
+            String publicLink,
+            RequestEvent event,
+            Snapshot snapshot
+        ) {
+            return new Observation(
+                connection, host, company, greeting, route, policyVersion, extension, publicLink, event, snapshot);
+        }
+    }
 
     public String connection(String run, String key) {
         if (run == null && key == null) { return null; }
@@ -61,7 +82,7 @@ public final class QualityAsyncService {
         catch (QualityAdmissionException exception) { return null; }
     }
 
-    public QualityRegistration.Credentials register(QualityRegistrationRequest input) {
+    public Credentials register(QualityRegistrationRequest input) {
         return registration.register(input, context -> tasks.submit(bytes(context), () -> {
             collector.register(context.runId(), context.tokenHash(), context.createdAt());
             registration.prepared(context.connection(), null);
@@ -73,7 +94,7 @@ public final class QualityAsyncService {
         return tasks.submitCaptured(limit -> {
             var budget = new QualityCaptureBudget(limit);
             var captured = capture.apply(budget);
-            return new QualityTaskQueue.Prepared(budget.bytes(), new Callable<Boolean>() {
+            return Prepared.of(budget.bytes(), new Callable<Boolean>() {
                 private Observation observation;
                 public Boolean call() {
                     if (observation == null) {
@@ -108,15 +129,15 @@ public final class QualityAsyncService {
         return true;
     }
 
-    public void report(String runId, String token, QualityCollectionService.Report report) {
+    public void report(String runId, String token, Report report) {
         reportBatch(runId, token, List.of(report));
     }
 
-    public void reportBatch(String runId, String token, List<QualityCollectionService.Report> reports) {
+    public void reportBatch(String runId, String token, List<Report> reports) {
         QualityReports.validateBatch(reports);
         var eventBytes = reports.size() == 1 ? bytes(reports.getFirst()) : bytes(Map.of("reports", reports));
         var retained = QualityReports.retainedBytes(reports);
-        registration.reportBatch(runId, token, reports.stream().map(QualityCollectionService.Report::eventId).toList(), context -> {
+        registration.reportBatch(runId, token, reports.stream().map(Report::eventId).toList(), context -> {
             var pending = reports.stream()
                 .filter(report -> !context.events().contains(QualityProjection.digest(report.eventId()))).toList();
             var connection = context.connection();
@@ -142,7 +163,7 @@ public final class QualityAsyncService {
         });
     }
 
-    private record PendingReport(QualityCollectionService.Report report, String snapshotKey) { }
+    private record PendingReport(Report report, String snapshotKey) { }
 
     private int bytes(Object event) { return mapper.writeValueAsBytes(event).length; }
 }

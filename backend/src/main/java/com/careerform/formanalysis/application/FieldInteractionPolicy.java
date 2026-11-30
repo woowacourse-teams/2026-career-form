@@ -6,6 +6,13 @@ import java.util.Set;
 import org.springframework.stereotype.Component;
 
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
+import com.careerform.formanalysis.application.port.FieldMappingResolver.ButtonOptionBinding;
+import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedBinding;
+import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe;
+import com.careerform.formanalysis.application.port.FieldMappingResolver.DirectBinding;
+import com.careerform.formanalysis.application.port.FieldMappingResolver.Match;
+import com.careerform.formanalysis.application.port.FieldMappingResolver.NoMatch;
+import com.careerform.formanalysis.application.port.FieldMappingResolver.Result;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FieldCandidate;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FormControl;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FormElement;
@@ -24,14 +31,14 @@ public final class FieldInteractionPolicy {
 
     public Decision evaluate(
         FieldCandidate candidate,
-        FieldMappingResolver.Result mapping
+        Result mapping
     ) {
         return evaluate(candidate, mapping, false);
     }
 
     public Decision evaluate(
         FieldCandidate candidate,
-        FieldMappingResolver.Result mapping,
+        Result mapping,
         boolean generic
     ) {
         return evaluate(candidate, mapping, generic, List.of());
@@ -39,11 +46,11 @@ public final class FieldInteractionPolicy {
 
     public Decision evaluate(
         FieldCandidate candidate,
-        FieldMappingResolver.Result mapping,
+        Result mapping,
         boolean generic,
         List<WriteCommand> supportedWriteCommands
     ) {
-        if (mapping instanceof FieldMappingResolver.NoMatch) {
+        if (mapping instanceof NoMatch) {
             return new Decision(
                 InteractionStatus.BLOCKED,
                 List.of(ReasonCode.NO_MATCH),
@@ -85,25 +92,25 @@ public final class FieldInteractionPolicy {
 
     public Decision evaluateGreeting(
         FieldCandidate candidate,
-        FieldMappingResolver.Result mapping,
+        Result mapping,
         List<WriteCommand> supportedWriteCommands
     ) {
         Decision ordinary = evaluate(candidate, mapping);
         if (ordinary.interactionStatus() != InteractionStatus.READY
-            || !(mapping instanceof FieldMappingResolver.Match match)
+            || !(mapping instanceof Match match)
             || candidate.domName() == null || candidate.element() != FormElement.INPUT) {
             return ordinary;
         }
         String name = candidate.domName();
         if (candidate.control() == FormControl.TEXT
-            && match.valueBinding() instanceof FieldMappingResolver.DerivedBinding derived
+            && match.valueBinding() instanceof DerivedBinding derived
             && (name.matches("educationalBackground\\.(?:universities|graduateSchools)\\.[0-9]+\\.majors\\.1")
-                && derived.recipe() == FieldMappingResolver.DerivedRecipe.UNIVERSITY_ADDITIONAL_MAJOR_1_NAME
+                && derived.recipe() == DerivedRecipe.UNIVERSITY_ADDITIONAL_MAJOR_1_NAME
                 || name.matches("educationalBackground\\.(?:universities|graduateSchools)\\.[0-9]+\\.majors\\.2")
-                && derived.recipe() == FieldMappingResolver.DerivedRecipe.UNIVERSITY_ADDITIONAL_MAJOR_2_NAME)) {
+                && derived.recipe() == DerivedRecipe.UNIVERSITY_ADDITIONAL_MAJOR_2_NAME)) {
             return new Decision(InteractionStatus.READY, List.of(), new WritePlan(WriteCommand.SEARCH_SELECTION));
         }
-        if (!(match.valueBinding() instanceof FieldMappingResolver.DirectBinding direct)) return ordinary;
+        if (!(match.valueBinding() instanceof DirectBinding direct)) return ordinary;
         if (candidate.control() == FormControl.BUTTON
             && SUPPORTED_FIELDS.isDateField(direct.profileFieldKey())
             && (name.equals("basicInformation.birthdate")
@@ -136,7 +143,7 @@ public final class FieldInteractionPolicy {
     // This authorizes local preflight, never a direct write or an assumed safe popup.
     private static boolean isDateSelection(
         FieldCandidate candidate,
-        FieldMappingResolver.Result mapping,
+        Result mapping,
         List<WriteCommand> supportedWriteCommands
     ) {
         boolean readonlyText = Boolean.TRUE.equals(candidate.readonly())
@@ -152,8 +159,8 @@ public final class FieldInteractionPolicy {
             || !supportedWriteCommands.contains(WriteCommand.SELECT_DATE)
             || !(readonlyText || dialogButton)
             || candidate.visibility() != Visibility.VISIBLE
-            || !(mapping instanceof FieldMappingResolver.Match match)
-            || !(match.valueBinding() instanceof FieldMappingResolver.DirectBinding direct)) {
+            || !(mapping instanceof Match match)
+            || !(match.valueBinding() instanceof DirectBinding direct)) {
             return false;
         }
         return SUPPORTED_FIELDS.isDateField(direct.profileFieldKey());
@@ -161,7 +168,7 @@ public final class FieldInteractionPolicy {
 
     private static boolean isSearchSelection(
         FieldCandidate candidate,
-        FieldMappingResolver.Result mapping
+        Result mapping
     ) {
         if (!Boolean.TRUE.equals(candidate.readonly())
             || candidate.element() != FormElement.INPUT
@@ -169,8 +176,8 @@ public final class FieldInteractionPolicy {
             || candidate.visibility() != Visibility.VISIBLE
             || candidate.semanticContext() == null
             || candidate.semanticContext().inputType() != InputType.TEXT
-            || !(mapping instanceof FieldMappingResolver.Match match)
-            || !(match.valueBinding() instanceof FieldMappingResolver.DirectBinding direct)) {
+            || !(mapping instanceof Match match)
+            || !(match.valueBinding() instanceof DirectBinding direct)) {
             return false;
         }
         return CANONICAL_FIELDS.contains(direct.profileFieldKey());
@@ -190,9 +197,9 @@ public final class FieldInteractionPolicy {
 
     private static boolean allowsReadonlyText(
         FieldCandidate candidate,
-        FieldMappingResolver.Result mapping
+        Result mapping
     ) {
-        return mapping instanceof FieldMappingResolver.Match match
+        return mapping instanceof Match match
             && match.allowsReadonlyWrite()
             && candidate.element() == FormElement.INPUT
             && candidate.control() == FormControl.TEXT;
@@ -200,13 +207,13 @@ public final class FieldInteractionPolicy {
 
     private static WriteCommand writeCommand(
         FieldCandidate candidate,
-        FieldMappingResolver.Result mapping
+        Result mapping
     ) {
         FormElement element = candidate.element();
         FormControl control = candidate.control();
         if (element == FormElement.INPUT && control == FormControl.TEXT
-            && mapping instanceof FieldMappingResolver.Match match
-            && match.valueBinding() instanceof FieldMappingResolver.ButtonOptionBinding) {
+            && mapping instanceof Match match
+            && match.valueBinding() instanceof ButtonOptionBinding) {
             return WriteCommand.SELECT_BUTTON_OPTION;
         }
         if (element == FormElement.INPUT && control == FormControl.TEXT

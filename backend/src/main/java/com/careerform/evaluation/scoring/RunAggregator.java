@@ -5,6 +5,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
 
+import com.careerform.evaluation.scoring.CallKind.Stage;
+
 /**
  * 호출 결과를 항목 단위로 집계한다. 정확도는 채점 가능한 호출의 맞힌 항목 수 합을 채점 항목 수 합으로 나눈 값이라
  * 항목이 많은 호출이 그만큼 비중을 갖는다. 실패 호출은 분모에서 빠진다.
@@ -32,8 +34,8 @@ public final class RunAggregator {
         Double failureRate = calls.isEmpty() ? null : (double) (calls.size() - scorable) / calls.size();
         return new RunAggregate(
             mean(calls, call -> true),
-            mean(calls, call -> call.stage() == CallKind.Stage.PREPARATION),
-            mean(calls, call -> call.stage() == CallKind.Stage.MAPPING),
+            mean(calls, call -> call.stage() == Stage.PREPARATION),
+            mean(calls, call -> call.stage() == Stage.MAPPING),
             failureRate, calls.size(), scorable, modelCalls, failures, items);
     }
 

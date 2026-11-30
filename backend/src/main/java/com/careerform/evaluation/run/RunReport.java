@@ -46,6 +46,15 @@ public record RunReport(
 
     /** 칸 매핑 답을 이 확신도 이상만 넣는다고 볼 때의 결과. 모델마다 확신도의 뜻이 달라 같은 기준이 공정한지 보려는 값이다. */
     public record ConfidencePoint(double threshold, AutofillOutcome counts, Double precision, Double fillRate, Double score) {
+        public static ConfidencePoint of(
+            double threshold,
+            AutofillOutcome counts,
+            Double precision,
+            Double fillRate,
+            Double score
+        ) {
+            return new ConfidencePoint(threshold, counts, precision, fillRate, score);
+        }
     }
 
     /** 반복 하나의 항목 단위 정확도와 단계별(TOTAL·PREPARATION·MAPPING) 점수. 계산할 수 없는 값은 빠지거나 null이다. */
@@ -53,6 +62,10 @@ public record RunReport(
 
         public RepetitionQuality {
             scores = Collections.unmodifiableMap(new LinkedHashMap<>(scores));
+        }
+
+        public static RepetitionQuality of(int repetition, Double accuracy, Map<String, Double> scores) {
+            return new RepetitionQuality(repetition, accuracy, scores);
         }
     }
 
@@ -65,6 +78,9 @@ public record RunReport(
     }
 
     public record Distribution(int count, Double meanMs, Double p50Ms, Double p95Ms, Double totalMs) {
+        public static Distribution of(int count, Double meanMs, Double p50Ms, Double p95Ms, Double totalMs) {
+            return new Distribution(count, meanMs, p50Ms, p95Ms, totalMs);
+        }
     }
 
     public record StagePerformance(
@@ -77,6 +93,20 @@ public record RunReport(
         Double failedAttemptMs,
         int tokenLimitAttempts
     ) {
+        public static StagePerformance of(
+            int calls,
+            Double failureRate,
+            Double throughputPerSecond,
+            Distribution productCall,
+            Distribution modelAttempt,
+            int failedAttempts,
+            Double failedAttemptMs,
+            int tokenLimitAttempts
+        ) {
+            return new StagePerformance(
+                calls, failureRate, throughputPerSecond, productCall, modelAttempt, failedAttempts, failedAttemptMs,
+                tokenLimitAttempts);
+        }
     }
 
     public record Tokens(
@@ -87,6 +117,16 @@ public record RunReport(
         Double inputMean,
         Double outputMean
     ) {
+        public static Tokens of(
+            int observedAttempts,
+            int unobservedAttempts,
+            Long inputTotal,
+            Long outputTotal,
+            Double inputMean,
+            Double outputMean
+        ) {
+            return new Tokens(observedAttempts, unobservedAttempts, inputTotal, outputTotal, inputMean, outputMean);
+        }
     }
 
     /** 자동기입 1번 단위 묶음({@link RunReporter} 참고). 토큰은 자동기입 1번에 쓴 관측 토큰의 평균이다. */
@@ -97,6 +137,15 @@ public record RunReport(
         Double inputTokensMean,
         Double outputTokensMean
     ) {
+        public static Flows of(
+            int count,
+            Double failureRate,
+            Distribution time,
+            Double inputTokensMean,
+            Double outputTokensMean
+        ) {
+            return new Flows(count, failureRate, time, inputTokensMean, outputTokensMean);
+        }
     }
 
     public record Timing(
@@ -105,5 +154,13 @@ public record RunReport(
         Double firstRepetitionMeanMs,
         Double laterRepetitionsMeanMs
     ) {
+        public static Timing of(
+            Long queueWaitMs,
+            Long elapsedMs,
+            Double firstRepetitionMeanMs,
+            Double laterRepetitionsMeanMs
+        ) {
+            return new Timing(queueWaitMs, elapsedMs, firstRepetitionMeanMs, laterRepetitionsMeanMs);
+        }
     }
 }

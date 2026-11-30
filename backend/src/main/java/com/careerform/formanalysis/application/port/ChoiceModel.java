@@ -31,12 +31,20 @@ public interface ChoiceModel {
         public Question {
             criteria = Map.copyOf(criteria);
         }
+
+        public static Question of(String instructions, Map<String, String> criteria) {
+            return new Question(instructions, criteria);
+        }
     }
 
     /** {@code probabilities}는 공급자가 선택지별 확률을 주지 않으면 비어 있다. */
     record Judgement(String choice, double confidence, Map<String, Double> probabilities) {
         public Judgement {
             probabilities = probabilities == null ? Map.of() : Map.copyOf(probabilities);
+        }
+
+        public static Judgement of(String choice, double confidence, Map<String, Double> probabilities) {
+            return new Judgement(choice, confidence, probabilities);
         }
     }
 }

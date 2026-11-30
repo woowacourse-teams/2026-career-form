@@ -23,6 +23,7 @@ import com.careerform.evaluation.provider.ProviderChange;
 import com.careerform.evaluation.provider.ProviderRegistration;
 import com.careerform.evaluation.provider.ProviderRegistry;
 import com.careerform.evaluation.provider.ProviderRejected;
+import com.careerform.evaluation.provider.ProviderRejected.Code;
 
 /**
  * 평가 공급자 등록 API. 품질 확인 비밀번호로 보호한다(QualityApiFilter). 키 원문은 받지도 돌려주지도 않고, 서버 키 묶음의
@@ -77,7 +78,7 @@ public final class ProviderRegistrationController {
     ResponseEntity<Map<String, Object>> rejected(ProviderRejected rejected) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("code", rejected.code());
-        HttpStatus status = rejected.code() == ProviderRejected.Code.UNKNOWN_PROVIDER
+        HttpStatus status = rejected.code() == Code.UNKNOWN_PROVIDER
             ? HttpStatus.NOT_FOUND : HttpStatus.BAD_REQUEST;
         return ResponseEntity.status(status).body(body);
     }

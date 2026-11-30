@@ -48,7 +48,11 @@ public final class JobCategories {
     }
 
     /** 소분류: `<대분류 코드>.<소분류 코드>` 형식의 코드와 라벨. */
-    public record Role(String code, String label) { }
+    public record Role(String code, String label) {
+        public static Role of(String code, String label) {
+            return new Role(code, label);
+        }
+    }
 
     public static JobCategories load() {
         try (var stream = JobCategories.class.getResourceAsStream(RESOURCE)) {

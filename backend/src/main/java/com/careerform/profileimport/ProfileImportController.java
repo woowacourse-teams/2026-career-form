@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.careerform.address.AddressRateLimiter;
+import com.careerform.profileimport.ProfileImportService.Result;
 import com.careerform.profileimport.dto.ProfileImportRequest;
 
 /** 확장용 API. 이력서 글자는 개인정보이므로 POST 본문으로만 받고, 요청·응답 객체의 문자열 표현에 값을 싣지 않는다. */
@@ -48,7 +49,7 @@ public final class ProfileImportController {
     public ResponseEntity<?> importResume(@RequestBody(required = false) ProfileImportRequest body, HttpServletRequest request) {
         var text = body == null ? null : body.text();
         if (!limiter.tryAcquire(request.getRemoteAddr())) {
-            service.rejected(ProfileImportService.Result.RATE_LIMITED, ProfileImportService.inputChars(text));
+            service.rejected(Result.RATE_LIMITED, ProfileImportService.inputChars(text));
             return ResponseEntity.status(429).cacheControl(CacheControl.noStore())
                 .header(HttpHeaders.RETRY_AFTER, String.valueOf(limiter.retryAfterSeconds()))
                 .body(Map.of("error", "RATE_LIMITED"));
@@ -67,7 +68,7 @@ public final class ProfileImportController {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<Map<String, Object>> invalidInput() {
-        service.rejected(ProfileImportService.Result.INVALID_INPUT, 0);
+        service.rejected(Result.INVALID_INPUT, 0);
         return error(400, Map.of("error", "INVALID_INPUT"));
     }
 

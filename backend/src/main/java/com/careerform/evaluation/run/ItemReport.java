@@ -14,6 +14,7 @@ import com.careerform.evaluation.dataset.EvaluationCase;
 import com.careerform.evaluation.dataset.LoadedDataset;
 import com.careerform.evaluation.scoring.AutofillOutcome;
 import com.careerform.evaluation.scoring.CallKind;
+import com.careerform.evaluation.scoring.CallKind.Stage;
 import com.careerform.evaluation.scoring.CallScorer;
 import com.careerform.evaluation.scoring.ObservedItem;
 
@@ -32,7 +33,7 @@ public final class ItemReport {
     public record Item(
         String caseId,
         String state,
-        CallKind.Stage stage,
+        Stage stage,
         CallKind kind,
         String group,
         String itemId,

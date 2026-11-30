@@ -7,6 +7,7 @@ import java.util.Map;
 import tools.jackson.databind.JsonNode;
 
 import com.careerform.evaluation.scoring.CallKind;
+import com.careerform.evaluation.scoring.CallKind.Stage;
 
 /**
  * 사례 안의 제품 API 호출 하나. {@code request}는 제품 코드가 만든 요청 본문이고,
@@ -14,7 +15,7 @@ import com.careerform.evaluation.scoring.CallKind;
  */
 public record CaseCall(
     int order,
-    CallKind.Stage stage,
+    Stage stage,
     CallKind kind,
     String endpoint,
     String requestDigest,

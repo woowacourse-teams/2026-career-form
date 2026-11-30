@@ -39,16 +39,13 @@ import com.careerform.formanalysis.infrastructure.InteractionProviderConditions;
 import com.careerform.formanalysis.infrastructure.LocalLlmDiagnostics;
 import com.careerform.monitoring.ExternalCallMetrics;
 import com.careerform.monitoring.ExternalCallObserver;
+import com.careerform.monitoring.ExternalCallObserver.Context;
 import com.careerform.monitoring.ModelCallRecording;
+import com.careerform.monitoring.ModelCallRecording.Attempt;
+import com.careerform.monitoring.ModelCallRecording.Outcome;
 import com.careerform.monitoring.tracing.LangSmithTraceRecorder;
+import com.careerform.monitoring.tracing.LangSmithTraceRecorder.Trace;
 
-/**
- * JEV 선택 API 클라이언트. 두 진입점이 같은 요청 형식을 쓰고 응답 처리만 다르다.
- * <ul>
- *   <li>{@link #choose}: 확신도 기준을 넘고 확률이 단독 최고인 선택지만 고르고 나머지는 기권으로 바꾼다. 재시도하지 않는다.</li>
- *   <li>{@link #answer}: 공급자 판단을 그대로 돌려준다. 429는 지수 백오프로 재시도하고 입력 토큰 초과는 따로 알린다.</li>
- * </ul>
- */
 @Component
 @Conditional(InteractionProviderConditions.JevClient.class)
 public final class JevClient {
@@ -312,9 +309,9 @@ public final class JevClient {
         try {
             response = pending.copy().orTimeout(timeoutMs, TimeUnit.MILLISECONDS).join();
         } catch (RuntimeException exception) {
-            ModelCallRecording.Outcome outcome = ExternalCallMetrics.isTimeout(exception)
-                ? ModelCallRecording.Outcome.TIMEOUT
-                : ModelCallRecording.Outcome.NETWORK_ERROR;
+            Outcome outcome = ExternalCallMetrics.isTimeout(exception)
+                ? Outcome.TIMEOUT
+                : Outcome.NETWORK_ERROR;
             recordAttempt(operation, System.nanoTime() - started, null, outcome, null, null, null);
             throw exception;
         } finally {
@@ -324,9 +321,9 @@ public final class JevClient {
         }
         Sent sent = new Sent(response, System.nanoTime() - started);
         if (response.statusCode() != 200) {
-            ModelCallRecording.Outcome outcome = isTokenLimit(response)
-                ? ModelCallRecording.Outcome.TOKEN_LIMIT
-                : ModelCallRecording.Outcome.HTTP_ERROR;
+            Outcome outcome = isTokenLimit(response)
+                ? Outcome.TOKEN_LIMIT
+                : Outcome.HTTP_ERROR;
             recordAttempt(operation, sent.durationNanos(), response.statusCode(), outcome, null, null, null);
         }
         return sent;
@@ -450,7 +447,7 @@ public final class JevClient {
             String modelVersion = ExternalCallMetrics.modelVersion(call.output == null ? null : call.output.model());
             metrics.record("jev", "analysis", System.nanoTime() - call.startedAt,
                 failure != null, ExternalCallMetrics.isTimeout(failure),
-                new ExternalCallObserver.Context(call.called, modelVersion));
+                Context.of(call.called, modelVersion));
         }
     }
 
@@ -460,9 +457,9 @@ public final class JevClient {
             return;
         }
         Usage usage = call.output == null ? null : call.output.usage();
-        ModelCallRecording.Outcome outcome = success
-            ? ModelCallRecording.Outcome.SUCCESS
-            : ModelCallRecording.Outcome.INVALID_RESPONSE;
+        Outcome outcome = success
+            ? Outcome.SUCCESS
+            : Outcome.INVALID_RESPONSE;
         recordAttempt(
             operation,
             call.sent.durationNanos(),
@@ -478,12 +475,12 @@ public final class JevClient {
         String operation,
         long durationNanos,
         Integer status,
-        ModelCallRecording.Outcome outcome,
+        Outcome outcome,
         Long inputTokens,
         Long outputTokens,
         String observedModel
     ) {
-        ModelCallRecording.record(new ModelCallRecording.Attempt(
+        ModelCallRecording.record(Attempt.of(
             "jev", operation, durationNanos, status, outcome, inputTokens, outputTokens, observedModel));
     }
 
@@ -635,6 +632,10 @@ public final class JevClient {
         public Choice(String instructions, Map<String, String> criteria) {
             this("choice", instructions, Map.copyOf(criteria));
         }
+
+        public static Choice of(String instructions, Map<String, String> criteria) {
+            return new Choice(instructions, criteria);
+        }
     }
 
     public record Judgement(String choice, double confidence, Map<String, Double> probabilities) {
@@ -657,7 +658,7 @@ public final class JevClient {
         private Response output;
     }
 
-    private record Traced<P>(P projection, LangSmithTraceRecorder.Trace trace) {
+    private record Traced<P>(P projection, Trace trace) {
         static <P> Traced<P> none() {
             return new Traced<>(null, null);
         }

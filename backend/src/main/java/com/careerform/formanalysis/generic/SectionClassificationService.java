@@ -68,7 +68,7 @@ public final class SectionClassificationService {
             || classification.confidence() > 1) {
             return SectionClassificationResponse.Section.abstained(sectionId);
         }
-        return new SectionClassificationResponse.Section(
+        return SectionClassificationResponse.Section.of(
             sectionId, classification.category(), classification.confidence());
     }
 

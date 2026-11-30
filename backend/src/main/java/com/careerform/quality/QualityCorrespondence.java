@@ -5,11 +5,16 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import com.careerform.quality.QualityCollectionService.Run;
+import com.careerform.quality.QualityCollectionService.SnapshotLink;
+import com.careerform.quality.QualityExecution.ClientState;
+import com.careerform.quality.QualityExecution.Field;
+
 public final class QualityCorrespondence {
     private QualityCorrespondence() { }
 
-    public static QualityCollectionService.Run apply(
-        QualityCollectionService.Run run,
+    public static Run apply(
+        Run run,
         String snapshotId,
         Map<String, String> identities,
         Instant now
@@ -40,7 +45,7 @@ public final class QualityCorrespondence {
             var existing = run.execution().fields().get(entry.getValue());
             return existing == null ? source : merge(existing, source);
         }));
-        var link = new QualityCollectionService.SnapshotLink(original.group(), aliases, controls, true, original.postingId(),
+        var link = SnapshotLink.of(original.group(), aliases, controls, true, original.postingId(),
             original.baseline());
         var snapshots = Stream.concat(run.snapshots().entrySet().stream().filter(entry -> !entry.getKey().equals(snapshot)),
             Stream.of(Map.entry(snapshot, link)))
@@ -50,18 +55,18 @@ public final class QualityCorrespondence {
         var fields = Stream.concat(run.execution().fields().entrySet().stream()
             .filter(entry -> referenced.contains(entry.getKey()) && !translated.containsKey(entry.getKey())),
             translated.entrySet().stream()).collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
-        return new QualityCollectionService.Run(run.tokenHash(),
+        return Run.of(run.tokenHash(),
             new QualityExecution(run.execution().startedAt(), now, fields, run.execution().events(), run.execution().terminal()),
             snapshots, snapshots.values().stream().map(value -> value.group().structure()).distinct().count() > 1);
     }
 
-    private static QualityExecution.Field merge(QualityExecution.Field first, QualityExecution.Field second) {
+    private static Field merge(Field first, Field second) {
         if (!second.observed()) {
-            return new QualityExecution.Field(first.mapped() || second.mapped(), first.eligible() || second.eligible(), first.progress(),
+            return Field.of(first.mapped() || second.mapped(), first.eligible() || second.eligible(), first.progress(),
                 first.observed());
         }
         if (!first.observed()) {
-            return new QualityExecution.Field(first.mapped() || second.mapped(), first.eligible() || second.eligible(), second.progress(),
+            return Field.of(first.mapped() || second.mapped(), first.eligible() || second.eligible(), second.progress(),
                 true);
         }
         var a = first.progress();
@@ -71,7 +76,7 @@ public final class QualityCorrespondence {
         var attempted = a.attempted() || b.attempted();
         var reason = retained ? null : written ? b.written() ? b.reason() : a.reason()
             : attempted ? b.attempted() ? b.reason() : a.reason() : b.reason();
-        return new QualityExecution.Field(first.mapped() || second.mapped(), first.eligible() || second.eligible(),
-            new QualityExecution.ClientState(a.bound() || b.bound(), attempted, written, retained, reason), true);
+        return Field.of(first.mapped() || second.mapped(), first.eligible() || second.eligible(),
+            ClientState.of(a.bound() || b.bound(), attempted, written, retained, reason), true);
     }
 }

@@ -62,6 +62,10 @@ public final class QualityMetrics {
                 ratio(retained, confirmedCount)
             );
         }
+
+        public static Counts of(long discovered, long mapped, long bound, long attempted, long written, long retained) {
+            return new Counts(discovered, mapped, bound, attempted, written, retained);
+        }
     }
 
     public record Ratios(

@@ -13,6 +13,9 @@ import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
 
+import com.careerform.notification.JobCategories.Category;
+import com.careerform.notification.JobPosting.View;
+import com.careerform.notification.PushSubscriptionService.InvalidSubscription;
 import com.careerform.notification.dto.SubscriptionRequest;
 import com.careerform.notification.dto.UnsubscribeRequest;
 
@@ -28,21 +31,21 @@ public final class NotificationController {
 
     public record SubscriptionResponse(String subscriptionId, boolean created) { }
 
-    public record PostingsResponse(List<JobPosting.View> postings) {
+    public record PostingsResponse(List<View> postings) {
         public PostingsResponse {
             postings = List.copyOf(postings);
         }
     }
 
     /** 직무 분류 정본의 버전과 대분류·소분류(code, label). */
-    public record CategoriesResponse(int version, List<JobCategories.Category> categories) { }
+    public record CategoriesResponse(int version, List<Category> categories) { }
 
     @GetMapping("/api/v1/notifications/vapid-public-key")
     public Map<String, String> publicKey() { return Map.of("publicKey", keys.publicKey()); }
 
     @PostMapping("/api/v1/notifications/subscriptions")
     public ResponseEntity<SubscriptionResponse> subscribe(@RequestBody SubscriptionRequest request) {
-        if (request.keys() == null) { throw new PushSubscriptionService.InvalidSubscription("KEYS"); }
+        if (request.keys() == null) { throw new InvalidSubscription("KEYS"); }
         var registration = subscriptions.register(request.endpoint(), request.keys().p256dh(), request.keys().auth(), request.roles());
         return ResponseEntity.status(registration.created() ? 201 : 200)
             .body(new SubscriptionResponse(registration.subscription().id(), registration.created()));
@@ -60,7 +63,7 @@ public final class NotificationController {
     @GetMapping("/api/v1/notifications/job-categories")
     public CategoriesResponse jobCategories() { return new CategoriesResponse(categories.version(), categories.categories()); }
 
-    @ExceptionHandler(PushSubscriptionService.InvalidSubscription.class)
+    @ExceptionHandler(InvalidSubscription.class)
     public ResponseEntity<Map<String, String>> invalidSubscription() {
         return ResponseEntity.badRequest().body(Map.of("error", "INVALID_SUBSCRIPTION"));
     }

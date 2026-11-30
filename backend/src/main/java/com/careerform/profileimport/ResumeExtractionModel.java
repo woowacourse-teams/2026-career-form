@@ -9,6 +9,8 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
 
 import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiChoiceModel;
+import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiChoiceModel.Reply;
+import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiChoiceModel.Transport;
 import com.careerform.monitoring.ExternalCallMetrics;
 
 /**
@@ -64,14 +66,14 @@ final class ResumeExtractionModel {
         @Override public String toString() { return "Completion[redacted]"; }
     }
 
-    private final OpenAiChoiceModel.Transport transport;
+    private final Transport transport;
     private final String model;
     private final String reasoningEffort;
     private final int maxOutputTokens;
     private final String systemPrompt;
 
     ResumeExtractionModel(
-        OpenAiChoiceModel.Transport transport,
+        Transport transport,
         String model,
         String reasoningEffort,
         int maxOutputTokens,
@@ -88,7 +90,7 @@ final class ResumeExtractionModel {
     }
 
     Completion extract(String text) {
-        OpenAiChoiceModel.Reply reply;
+        Reply reply;
         try {
             reply = transport.send(requestBody(text));
         } catch (RuntimeException exception) {

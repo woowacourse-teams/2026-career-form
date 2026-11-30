@@ -18,6 +18,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
 
+import com.careerform.notification.JobPostingService.Draft;
+import com.careerform.notification.JobPostingService.Duplicate;
+import com.careerform.notification.JobPostingService.InvalidPosting;
+import com.careerform.notification.JobPostingService.InvalidRange;
+import com.careerform.notification.JobPostingService.Summary;
 import com.careerform.notification.dto.JobPostingRegistrationRequest;
 
 /** 팀용 공고 관리 API. 경로는 QualityApiFilter가 품질 관리 비밀번호로 보호한다. */
@@ -75,7 +80,7 @@ public final class JobPostingAdminController {
 
         public record Latency(Long p50, Long p95) { }
 
-        static SummaryResponse of(JobPostingService.Summary summary) {
+        static SummaryResponse of(Summary summary) {
             var deliveries = summary.deliveries();
             return new SummaryResponse(summary.from(), summary.to(), summary.postings(),
                 new Deliveries(deliveries.pending(), deliveries.sending(), deliveries.accepted(), deliveries.abandoned(),
@@ -96,12 +101,12 @@ public final class JobPostingAdminController {
 
     @PostMapping("/api/v1/notifications/admin/postings")
     public ResponseEntity<?> register(@RequestBody JobPostingRegistrationRequest registration) {
-        var outcome = postings.register(new JobPostingService.Draft(registration.company(), registration.roles(), registration.link(),
+        var outcome = postings.register(Draft.of(registration.company(), registration.roles(), registration.link(),
             registration.opensAt(), registration.closesAt()));
         return switch (outcome) {
             case JobPostingService.Registered registered -> ResponseEntity.status(201)
                 .body(new Registered(registered.posting().id(), registered.posting().scheduledAt(), registered.deliveries()));
-            case JobPostingService.Duplicate duplicate -> ResponseEntity.status(409)
+            case Duplicate duplicate -> ResponseEntity.status(409)
                 .body(Map.of("error", "DUPLICATE_LINK", "postingId", duplicate.existingId()));
         };
     }
@@ -114,11 +119,11 @@ public final class JobPostingAdminController {
         return ResponseEntity.noContent().build();
     }
 
-    @ExceptionHandler(JobPostingService.InvalidRange.class)
+    @ExceptionHandler(InvalidRange.class)
     public ResponseEntity<Map<String, String>> invalidRange() { return ResponseEntity.badRequest().body(Map.of("error", "INVALID_RANGE")); }
 
-    @ExceptionHandler(JobPostingService.InvalidPosting.class)
-    public ResponseEntity<Map<String, String>> invalid(JobPostingService.InvalidPosting exception) {
+    @ExceptionHandler(InvalidPosting.class)
+    public ResponseEntity<Map<String, String>> invalid(InvalidPosting exception) {
         return ResponseEntity.badRequest().body(Map.of("error", "INVALID_POSTING", "reason", exception.reason()));
     }
 }

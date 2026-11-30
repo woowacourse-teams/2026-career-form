@@ -4,13 +4,15 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 import com.careerform.monitoring.ExternalCallObserver;
+import com.careerform.monitoring.ExternalCallObserver.Context;
+import com.careerform.quality.QualityCollectionService.AiCall;
 
 @Component
 @ConditionalOnProperty(prefix = "career-form.quality", name = "enabled", havingValue = "true")
 public final class QualityAiObserver implements ExternalCallObserver {
     @Override
     public void recorded(String provider, String operation, String outcome, long durationMs) {
-        recorded(provider, operation, outcome, durationMs, new ExternalCallObserver.Context(true, "UNKNOWN"));
+        recorded(provider, operation, outcome, durationMs, Context.of(true, "UNKNOWN"));
     }
 
     @Override
@@ -19,7 +21,7 @@ public final class QualityAiObserver implements ExternalCallObserver {
         String operation,
         String outcome,
         long durationMs,
-        ExternalCallObserver.Context context
+        Context context
     ) {
         if (!context.called()) { return; }
         if ((provider.equals("openai") || provider.equals("jev"))
@@ -28,7 +30,7 @@ public final class QualityAiObserver implements ExternalCallObserver {
                 ? context.modelVersion()
                 : "UNKNOWN";
             QualityScope.current().ifPresent(scope -> scope.call(
-                new QualityCollectionService.AiCall(provider, operation, outcome, durationMs, version)));
+                AiCall.of(provider, operation, outcome, durationMs, version)));
         }
     }
 }

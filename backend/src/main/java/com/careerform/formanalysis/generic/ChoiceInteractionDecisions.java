@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 
 import com.careerform.formanalysis.application.PromptSource;
 import com.careerform.formanalysis.application.port.ChoiceModel;
+import com.careerform.formanalysis.application.port.ChoiceModel.Question;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest.Role;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest.TargetKind;
@@ -103,7 +104,7 @@ public final class ChoiceInteractionDecisions implements InteractionDecisionProv
     @Override
     public Resolution decide(Batch batch) {
         Map<String, ChoiceContext> state = new LinkedHashMap<>();
-        Map<String, ChoiceModel.Question> questions = new LinkedHashMap<>();
+        Map<String, Question> questions = new LinkedHashMap<>();
         for (Decision decision : batch.decisions()) {
             boolean structure = isStructureRole(decision.role());
             Map<String, String> criteria = new LinkedHashMap<>();
@@ -113,7 +114,7 @@ public final class ChoiceInteractionDecisions implements InteractionDecisionProv
                 candidateCriterion));
             state.put(decision.decisionId(),
                 new ChoiceContext(decision.role().name(), decision.canonicalFieldKey(), decision.candidates()));
-            questions.put(decision.decisionId(), new ChoiceModel.Question(structure
+            questions.put(decision.decisionId(), Question.of(structure
                 ? structureInstructions(decision.role(), decision.targetKind(), decision.decisionId())
                 : instructions(decision.role().name(), decision.decisionId()), criteria));
         }

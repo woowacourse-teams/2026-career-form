@@ -85,6 +85,9 @@ public record PreparationAnalysisResponse(
     }
 
     public record SearchAddressPlan(String actionCandidateId, Command command, ExpectedEffect expectedEffect) implements PreparationPlan {
+        public static SearchAddressPlan of(String actionCandidateId, Command command, ExpectedEffect expectedEffect) {
+            return new SearchAddressPlan(actionCandidateId, command, expectedEffect);
+        }
     }
 
     public record RevealSectionPlan(
@@ -121,6 +124,21 @@ public record PreparationAnalysisResponse(
         List<String> selectableProfileValues,
         Map<String, String> revealedFieldBindings
     ) implements PreparationPlan {
+        public static SelectOptionToRevealPlan of(
+            String actionCandidateId,
+            Command command,
+            ExpectedEffect expectedEffect,
+            String profileFieldKey,
+            String optionDisplayName,
+            String targetSectionId,
+            List<String> expectedFieldNames,
+            List<String> selectableProfileValues,
+            Map<String, String> revealedFieldBindings
+        ) {
+            return new SelectOptionToRevealPlan(
+                actionCandidateId, command, expectedEffect, profileFieldKey, optionDisplayName, targetSectionId,
+                expectedFieldNames, selectableProfileValues, revealedFieldBindings);
+        }
     }
 
     public enum Mode {

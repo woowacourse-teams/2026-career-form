@@ -6,9 +6,23 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 
 import com.careerform.formanalysis.application.FieldInteractionPolicy;
+import com.careerform.formanalysis.application.FieldInteractionPolicy.Decision;
 import com.careerform.formanalysis.application.SupportedProfileFields;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
+import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedBinding;
+import com.careerform.formanalysis.application.port.FieldMappingResolver.Match;
+import com.careerform.formanalysis.application.port.FieldMappingResolver.NoMatch;
+import com.careerform.formanalysis.application.port.FieldMappingResolver.Result;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
+import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Autocomplete;
+import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FormControl;
+import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FormElement;
+import com.careerform.formanalysis.dto.FieldsAnalysisRequest.InputMode;
+import com.careerform.formanalysis.dto.FieldsAnalysisRequest.InputType;
+import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Option;
+import com.careerform.formanalysis.dto.FieldsAnalysisRequest.SemanticLabel;
+import com.careerform.formanalysis.dto.FieldsAnalysisRequest.SemanticSource;
+import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Visibility;
 import com.careerform.formanalysis.dto.FieldsAnalysisResponse;
 import com.careerform.formanalysis.dto.GenericFieldsRequest;
 import com.careerform.formanalysis.dto.GenericFieldsRequest.FieldCandidate;
@@ -38,12 +52,12 @@ final class GenericFieldPolicy {
         Binding binding,
         List<WriteCommand> supportedWriteCommands
     ) {
-        FieldMappingResolver.Result mapping = binding instanceof NameBinding name
-            ? new FieldMappingResolver.Match(candidate.candidateId(), new FieldMappingResolver.DerivedBinding(name.recipe()))
+        Result mapping = binding instanceof NameBinding name
+            ? Match.of(candidate.candidateId(), DerivedBinding.from(name.recipe()))
             : profileFieldKey == null
-                ? new FieldMappingResolver.NoMatch(candidate.candidateId())
-                : new FieldMappingResolver.Match(candidate.candidateId(), profileFieldKey, false);
-        FieldInteractionPolicy.Decision decision = interactionPolicy.evaluate(toShared(candidate), mapping, true,
+                ? NoMatch.from(candidate.candidateId())
+                : Match.of(candidate.candidateId(), profileFieldKey, false);
+        Decision decision = interactionPolicy.evaluate(toShared(candidate), mapping, true,
             supportedWriteCommands.stream()
                 .map(command -> rename(command, FieldsAnalysisResponse.WriteCommand.class))
                 .toList());
@@ -58,11 +72,11 @@ final class GenericFieldPolicy {
     }
 
     static FieldsAnalysisRequest.FieldCandidate toShared(FieldCandidate candidate) {
-        return new FieldsAnalysisRequest.FieldCandidate(
+        return FieldsAnalysisRequest.FieldCandidate.of(
             candidate.candidateId(),
-            rename(candidate.element(), FieldsAnalysisRequest.FormElement.class),
-            rename(candidate.control(), FieldsAnalysisRequest.FormControl.class),
-            rename(candidate.visibility(), FieldsAnalysisRequest.Visibility.class),
+            rename(candidate.element(), FormElement.class),
+            rename(candidate.control(), FormControl.class),
+            rename(candidate.visibility(), Visibility.class),
             candidate.displayName(),
             candidate.domId(),
             candidate.domName(),
@@ -71,7 +85,7 @@ final class GenericFieldPolicy {
             candidate.readonly(),
             candidate.inert(),
             candidate.options() == null ? null : candidate.options().stream()
-                .map(option -> new FieldsAnalysisRequest.Option(option.optionId(), option.displayName()))
+                .map(option -> Option.of(option.optionId(), option.displayName()))
                 .toList(),
             toShared(candidate.semanticContext())
         );
@@ -82,19 +96,19 @@ final class GenericFieldPolicy {
             return null;
         }
         GenericFieldsRequest.RepeatContext repeat = context.repeat();
-        return new FieldsAnalysisRequest.SemanticContext(
+        return FieldsAnalysisRequest.SemanticContext.of(
             context.labels() == null ? null : context.labels().stream()
-                .map(label -> new FieldsAnalysisRequest.SemanticLabel(
-                    rename(label.source(), FieldsAnalysisRequest.SemanticSource.class), label.text()))
+                .map(label -> SemanticLabel.of(
+                    rename(label.source(), SemanticSource.class), label.text()))
                 .toList(),
-            rename(context.inputType(), FieldsAnalysisRequest.InputType.class),
-            rename(context.inputMode(), FieldsAnalysisRequest.InputMode.class),
-            rename(context.autocomplete(), FieldsAnalysisRequest.Autocomplete.class),
+            rename(context.inputType(), InputType.class),
+            rename(context.inputMode(), InputMode.class),
+            rename(context.autocomplete(), Autocomplete.class),
             context.required(),
             context.multiple(),
             context.maxLength(),
             repeat == null ? null
-                : new FieldsAnalysisRequest.RepeatContext(repeat.groupId(), repeat.rowIndex(), repeat.rowCount())
+                : FieldsAnalysisRequest.RepeatContext.of(repeat.groupId(), repeat.rowIndex(), repeat.rowCount())
         );
     }
 

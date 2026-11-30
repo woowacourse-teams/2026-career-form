@@ -12,6 +12,8 @@ import org.slf4j.LoggerFactory;
 import lombok.RequiredArgsConstructor;
 
 import com.careerform.evaluation.dto.RunRequest;
+import com.careerform.evaluation.dto.RunRequest.Target;
+import com.careerform.evaluation.run.RunService.Registered;
 
 /**
  * 평가 결과에 영향을 주는 입력이 바뀐 채 배포되면 평가를 한 번 자동으로 돌린다. 입력은 동작 지문(가짜 모델로 뽑은 AI 질문과
@@ -34,6 +36,9 @@ public final class EvaluationAutoRun {
     private static final int MAX_NAME = 32;
 
     public record Settings(boolean enabled, String datasetId, int datasetVersion, int repetitions) {
+        public static Settings of(boolean enabled, String datasetId, int datasetVersion, int repetitions) {
+            return new Settings(enabled, datasetId, datasetVersion, repetitions);
+        }
     }
 
     private final RunService runs;
@@ -56,11 +61,11 @@ public final class EvaluationAutoRun {
             log.info("EVALUATION_AUTO_RUN_UNCHANGED code={}", codeVersion);
             return false;
         }
-        List<RunRequest.Target> targets = providers.all().stream().limit(MAX_TARGETS)
-            .map(provider -> new RunRequest.Target(provider.name(), null)).toList();
+        List<Target> targets = providers.all().stream().limit(MAX_TARGETS)
+            .map(provider -> Target.of(provider.name(), null)).toList();
         String name = name(previous, current, codeVersion);
         try {
-            RunService.Registered registered = runs.registerAll(new RunRequest(settings.datasetId(),
+            Registered registered = runs.registerAll(new RunRequest(settings.datasetId(),
                 settings.datasetVersion(), "all", settings.repetitions(), name, Map.of(), null, null, targets),
                 REQUESTER, current);
             log.info("EVALUATION_AUTO_RUN_REGISTERED code={} name={} comparison={} runs={}", codeVersion, name,

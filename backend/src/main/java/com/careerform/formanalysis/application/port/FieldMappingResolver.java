@@ -29,6 +29,10 @@ public interface FieldMappingResolver {
                 throw new IllegalArgumentException("프로필 필드 키가 비어 있습니다");
             }
         }
+
+        public static DirectBinding from(String profileFieldKey) {
+            return new DirectBinding(profileFieldKey);
+        }
     }
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
@@ -57,6 +61,10 @@ public interface FieldMappingResolver {
                 || (trueLabel != null && (trueLabel.isBlank() || falseLabel.isBlank()))) {
                 throw new IllegalArgumentException("boolean 변환 라벨이 올바르지 않습니다");
             }
+        }
+
+        public static DerivedBinding from(DerivedRecipe recipe) {
+            return new DerivedBinding(recipe);
         }
     }
 
@@ -148,8 +156,27 @@ public interface FieldMappingResolver {
         public Match(String candidateId, ValueBinding valueBinding) {
             this(candidateId, valueBinding, false);
         }
+
+        public static Match of(String candidateId, String profileFieldKey) {
+            return new Match(candidateId, profileFieldKey);
+        }
+
+        public static Match of(String candidateId, ValueBinding valueBinding) {
+            return new Match(candidateId, valueBinding);
+        }
+
+        public static Match of(String candidateId, ValueBinding valueBinding, boolean allowsReadonlyWrite) {
+            return new Match(candidateId, valueBinding, allowsReadonlyWrite);
+        }
+
+        public static Match of(String candidateId, String profileFieldKey, boolean allowsReadonlyWrite) {
+            return new Match(candidateId, profileFieldKey, allowsReadonlyWrite);
+        }
     }
 
     record NoMatch(String candidateId) implements Result {
+        public static NoMatch from(String candidateId) {
+            return new NoMatch(candidateId);
+        }
     }
 }

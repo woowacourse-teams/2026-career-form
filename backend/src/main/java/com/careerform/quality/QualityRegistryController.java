@@ -17,6 +17,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
 
+import com.careerform.quality.QualityCandidateGroups.Site;
+import com.careerform.quality.QualityPublicLinks.Link;
+import com.careerform.quality.QualityRecord.Kind;
+import com.careerform.quality.QualityRegistry.Candidate;
+import com.careerform.quality.QualityRegistry.Confirmation;
+import com.careerform.quality.QualityRegistry.Conflict;
+import com.careerform.quality.QualityRegistry.DeferReason;
 import com.careerform.quality.dto.QualityRegistryChangeRequest;
 
 @RestController
@@ -42,10 +49,10 @@ public final class QualityRegistryController {
         boolean mine,
         String claimant,
         Instant claimExpiresAt,
-        QualityRegistry.DeferReason deferReason,
+        DeferReason deferReason,
         Instant deferredUntil,
-        List<QualityRegistry.Confirmation> history,
-        List<QualityPublicLinks.Link> links,
+        List<Confirmation> history,
+        List<Link> links,
         boolean linksOverflow,
         boolean posting
     ) {
@@ -67,7 +74,7 @@ public final class QualityRegistryController {
         String company,
         String homepage,
         List<Row> candidates,
-        List<QualityPublicLinks.Link> links,
+        List<Link> links,
         boolean linksOverflow,
         List<Row> observations
     ) {
@@ -105,10 +112,10 @@ public final class QualityRegistryController {
         var key = QualityCandidateGroups.groupKey(registry.record(id));
         return QualityCandidateGroups.all(registry).stream()
             .filter(site -> QualityCandidateGroups.groupKey(site.candidates().getFirst()).equals(key))
-            .map(site -> siteRow(site, request)).findFirst().orElseThrow(QualityRegistry.Conflict::new);
+            .map(site -> siteRow(site, request)).findFirst().orElseThrow(Conflict::new);
     }
 
-    private SiteRow siteRow(QualityCandidateGroups.Site site, HttpServletRequest request) {
+    private SiteRow siteRow(Site site, HttpServletRequest request) {
         var candidates = site.candidates().stream().map(record -> row(record, request)).toList();
         var links = QualityPublicLinks.combine(candidates.stream().flatMap(candidate -> candidate.links().stream()).toList(),
             candidates.stream().anyMatch(Row::linksOverflow));
@@ -143,7 +150,7 @@ public final class QualityRegistryController {
     }
 
     @GetMapping("/api/v1/quality/sites/{id}")
-    public List<QualityRegistry.Confirmation> history(@PathVariable String id) { return registry.candidate(id).history(); }
+    public List<Confirmation> history(@PathVariable String id) { return registry.candidate(id).history(); }
 
     @GetMapping("/api/v1/quality/sites/{id}/details")
     public Row details(@PathVariable String id, HttpServletRequest request) { return row(registry.record(id), request); }
@@ -176,14 +183,14 @@ public final class QualityRegistryController {
         return ResponseEntity.noContent().build();
     }
 
-    @ExceptionHandler(QualityRegistry.Conflict.class)
+    @ExceptionHandler(Conflict.class)
     public ResponseEntity<Map<String, String>> conflict() { return ResponseEntity.status(409).body(Map.of("error", "CANDIDATE_CHANGED")); }
 
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> invalid() { return ResponseEntity.badRequest().body(Map.of("error", "INVALID_CHANGE")); }
 
     private Row row(QualityRecord record, HttpServletRequest request) {
-        var candidate = (QualityRegistry.Candidate) record.payload();
+        var candidate = (Candidate) record.payload();
         var session = QualityApiFilter.claimant(request);
         var now = registry.time();
         return new Row(candidate.id(), record.group().host(), record.group().structure(), record.group().route(), record.group().version(),
@@ -193,6 +200,6 @@ public final class QualityRegistryController {
                 && QualityProjection.digest(session).equals(candidate.claimOwner()),
             candidate.claimedAt(now) ? candidate.claimant() : null, candidate.claimExpiresAt(),
             candidate.deferReason(), candidate.deferredUntil(), candidate.history(), candidate.links(), candidate.linksOverflow(),
-            record.kind() == QualityRecord.Kind.POSTING);
+            record.kind() == Kind.POSTING);
     }
 }

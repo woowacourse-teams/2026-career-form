@@ -9,6 +9,8 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
+import com.careerform.quality.QualitySite.Status;
+
 @Document("quality_records")
 public record QualityRecord(
     @Id String id,
@@ -46,10 +48,10 @@ public record QualityRecord(
         String route,
         String version,
         String host,
-        QualitySite.Status identity
+        Status identity
     ) {
         public Group(String environment, String site, String structure, String route, String version) {
-            this(environment, site, structure, route, version, site, QualitySite.Status.UNVERIFIED);
+            this(environment, site, structure, route, version, site, Status.UNVERIFIED);
         }
 
         public Group {
@@ -57,6 +59,22 @@ public record QualityRecord(
         }
 
         public Group withSite(String nextSite) { return new Group(environment, nextSite, structure, route, version, host, identity); }
+
+        public static Group of(String environment, String site, String structure, String route, String version) {
+            return new Group(environment, site, structure, route, version);
+        }
+
+        public static Group of(
+            String environment,
+            String site,
+            String structure,
+            String route,
+            String version,
+            String host,
+            Status identity
+        ) {
+            return new Group(environment, site, structure, route, version, host, identity);
+        }
     }
 
     public QualityRecord withPayload(Object next) {

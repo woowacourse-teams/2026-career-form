@@ -16,6 +16,7 @@ import com.careerform.evaluation.dataset.DatasetRejected;
 import com.careerform.evaluation.dataset.EvaluationCase;
 import com.careerform.evaluation.dataset.LoadedDataset;
 import com.careerform.evaluation.prompt.PromptCatalog;
+import com.careerform.evaluation.run.EvaluationProviders.Provider;
 import com.careerform.formanalysis.application.PromptSource;
 
 /**
@@ -95,7 +96,7 @@ public final class EvaluationWorker {
             fail(run, "DATASET_REJECTED");
             return;
         }
-        Optional<EvaluationProviders.Provider> provider = providers.find(versions.provider())
+        Optional<Provider> provider = providers.find(versions.provider())
             .filter(found -> found.models().contains(versions.model()));
         if (provider.isEmpty()) {
             fail(run, "PROVIDER_UNAVAILABLE");

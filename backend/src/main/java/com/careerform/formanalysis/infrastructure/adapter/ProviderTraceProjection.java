@@ -11,6 +11,7 @@ import tools.jackson.databind.JsonNode;
 
 import com.careerform.formanalysis.application.SupportedProfileFields;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest;
+import com.careerform.formanalysis.dto.InteractionDecisionRequest.Role;
 
 /** Closed trace vocabulary. No original identifier or arbitrary text is returned. */
 public final class ProviderTraceProjection {
@@ -136,7 +137,7 @@ public final class ProviderTraceProjection {
     }
 
     public static String role(String value) {
-        for (var role : InteractionDecisionRequest.Role.values()) if (role.name().equals(value)) return role.name();
+        for (var role : Role.values()) if (role.name().equals(value)) return role.name();
         return "UNRECOGNIZED_ROLE";
     }
 

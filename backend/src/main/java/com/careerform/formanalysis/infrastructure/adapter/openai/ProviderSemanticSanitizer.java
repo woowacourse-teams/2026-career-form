@@ -23,5 +23,9 @@ final class ProviderSemanticSanitizer {
         return safe == null ? null : safe.stream().map(label -> new SafeLabel(label.source(), label.text())).toList();
     }
 
-    record SafeLabel(String source, String text) {}
+    record SafeLabel(String source, String text) {
+        static SafeLabel of(String source, String text) {
+            return new SafeLabel(source, text);
+        }
+    }
 }

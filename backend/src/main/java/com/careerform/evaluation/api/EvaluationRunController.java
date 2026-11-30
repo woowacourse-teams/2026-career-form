@@ -33,6 +33,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import com.careerform.evaluation.dataset.DatasetInspection;
 import com.careerform.evaluation.dataset.DatasetLoader;
+import com.careerform.evaluation.dataset.DatasetLoader.ResourceSource;
 import com.careerform.evaluation.dataset.DatasetNames;
 import com.careerform.evaluation.dataset.DatasetRejected;
 import com.careerform.evaluation.dataset.EvaluationCase;
@@ -44,6 +45,7 @@ import com.careerform.evaluation.run.EvaluationProviders;
 import com.careerform.evaluation.run.EvaluationRun;
 import com.careerform.evaluation.run.EvaluationSeedRecords;
 import com.careerform.evaluation.run.ItemReport;
+import com.careerform.evaluation.run.ItemReport.Item;
 import com.careerform.evaluation.run.RescoringService;
 import com.careerform.evaluation.run.ResultStore;
 import com.careerform.evaluation.run.RunDeletionService;
@@ -51,6 +53,7 @@ import com.careerform.evaluation.run.RunRejected;
 import com.careerform.evaluation.run.RunReport;
 import com.careerform.evaluation.run.RunReporter;
 import com.careerform.evaluation.run.RunService;
+import com.careerform.evaluation.run.RunService.Registered;
 import com.careerform.evaluation.run.RunStore;
 import com.careerform.evaluation.run.Scoring;
 
@@ -71,7 +74,7 @@ public final class EvaluationRunController {
     private final ResultStore results;
     private final RescoringService scorings;
     private final DatasetLoader datasets;
-    private final DatasetLoader.ResourceSource resources;
+    private final ResourceSource resources;
     private final EvaluationProviders providers;
     private final RunDeletionService deletions;
     private final boolean recordDeleteEnabled;
@@ -85,7 +88,7 @@ public final class EvaluationRunController {
         ResultStore results,
         RescoringService scorings,
         DatasetLoader datasets,
-        DatasetLoader.ResourceSource resources,
+        ResourceSource resources,
         EvaluationProviders providers,
         RunDeletionService deletions,
         @Value("${career-form.evaluation.record-delete-enabled:false}") boolean recordDeleteEnabled
@@ -119,7 +122,7 @@ public final class EvaluationRunController {
         @RequestBody RunRequest request,
         @RequestHeader(value = "X-Evaluation-Requester", required = false) String requester
     ) {
-        RunService.Registered registered = runs.registerAll(request, requester(requester));
+        Registered registered = runs.registerAll(request, requester(requester));
         EvaluationRun first = registered.runs().getFirst();
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("runId", first.id());
@@ -156,7 +159,7 @@ public final class EvaluationRunController {
 
     /** 답을 채점 항목마다 모은 목록(칸 매핑, 섹션 분류, 선택 결정). 실행 때의 데이터셋을 찾을 수 없으면 빈 목록이다. */
     @GetMapping("/runs/{runId}/items")
-    public List<ItemReport.Item> items(@PathVariable String runId) {
+    public List<Item> items(@PathVariable String runId) {
         EvaluationRun run = runs.find(runId);
         return dataset(run).map(dataset -> ItemReport.of(dataset, results.list(runId))).orElse(List.of());
     }

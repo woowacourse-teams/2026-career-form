@@ -6,8 +6,12 @@ import java.util.function.ToLongFunction;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import com.careerform.quality.QualityExecution.Status;
+import com.careerform.quality.QualityMetrics.Counts;
+import com.careerform.quality.QualityMetrics.CoverageStatus;
+
 public record QualityDailyAggregate(Map<String, Contribution> contributions) {
-    private static final QualityMetrics.Counts ZERO = new QualityMetrics.Counts(0, 0, 0, 0, 0, 0);
+    private static final Counts ZERO = Counts.of(0, 0, 0, 0, 0, 0);
 
     public QualityDailyAggregate {
         contributions = Map.copyOf(contributions);
@@ -17,11 +21,11 @@ public record QualityDailyAggregate(Map<String, Contribution> contributions) {
         long revision,
         long requests,
         long executions,
-        QualityMetrics.Counts analysisCounts,
-        QualityMetrics.Counts executionCounts,
+        Counts analysisCounts,
+        Counts executionCounts,
         long observedFields,
         Instant unobservedAfter,
-        QualityExecution.Status status,
+        Status status,
         Map<String, Long> reasons,
         QualityHistogram analysisTime,
         QualityHistogram aiTime,
@@ -30,7 +34,7 @@ public record QualityDailyAggregate(Map<String, Contribution> contributions) {
         long aiTimeouts,
         Long reference,
         boolean matchingScope,
-        QualityMetrics.Counts reportedCounts
+        Counts reportedCounts
     ) {
         public Contribution {
             reasons = Map.copyOf(reasons);
@@ -45,11 +49,11 @@ public record QualityDailyAggregate(Map<String, Contribution> contributions) {
             long revision,
             long requests,
             long executions,
-            QualityMetrics.Counts analysisCounts,
-            QualityMetrics.Counts executionCounts,
+            Counts analysisCounts,
+            Counts executionCounts,
             long observedFields,
             Instant unobservedAfter,
-            QualityExecution.Status status,
+            Status status,
             Map<String, Long> reasons,
             QualityHistogram analysisTime,
             QualityHistogram aiTime,
@@ -69,12 +73,12 @@ public record QualityDailyAggregate(Map<String, Contribution> contributions) {
         }
 
         public boolean pending(Instant now) {
-            return executions > 0 && status == QualityExecution.Status.RUNNING && now.isBefore(unobservedAfter);
+            return executions > 0 && status == Status.RUNNING && now.isBefore(unobservedAfter);
         }
 
         public boolean missing(Instant now) {
             return executions > 0 && !pending(now)
-                && (status == QualityExecution.Status.RUNNING || observedFields < executionCounts.discovered()
+                && (status == Status.RUNNING || observedFields < executionCounts.discovered()
                 || inputUnobserved() > 0 || retentionUnobserved() > 0 || deduplicationUnknown());
         }
 
@@ -90,12 +94,60 @@ public record QualityDailyAggregate(Map<String, Contribution> contributions) {
                 .mapToLong(Map.Entry::getValue).reduce(0, Math::addExact);
         }
 
-        public QualityMetrics.CoverageStatus referenceStatus() {
+        public CoverageStatus referenceStatus() {
             return executionCounts.coverage(reference, matchingScope).status();
         }
 
         public boolean missingInputCoverage() { return observedFields < executionCounts.discovered() || inputUnobserved() > 0; }
         public boolean missingRetentionCoverage() { return missingInputCoverage() || retentionUnobserved() > 0; }
+
+        public static Contribution of(
+            long revision,
+            long requests,
+            long executions,
+            Counts analysisCounts,
+            Counts executionCounts,
+            long observedFields,
+            Instant unobservedAfter,
+            Status status,
+            Map<String, Long> reasons,
+            QualityHistogram analysisTime,
+            QualityHistogram aiTime,
+            long aiCalls,
+            long aiFailures,
+            long aiTimeouts,
+            Long reference,
+            boolean matchingScope
+        ) {
+            return new Contribution(
+                revision, requests, executions, analysisCounts, executionCounts, observedFields, unobservedAfter,
+                status, reasons, analysisTime, aiTime, aiCalls, aiFailures, aiTimeouts, reference, matchingScope);
+        }
+
+        public static Contribution of(
+            long revision,
+            long requests,
+            long executions,
+            Counts analysisCounts,
+            Counts executionCounts,
+            long observedFields,
+            Instant unobservedAfter,
+            Status status,
+            Map<String, Long> reasons,
+            QualityHistogram analysisTime,
+            QualityHistogram aiTime,
+            long aiCalls,
+            long aiFailures,
+            long aiTimeouts,
+            Long reference,
+            boolean matchingScope,
+            Counts reportedCounts
+        ) {
+            return new Contribution(
+                revision, requests, executions, analysisCounts, executionCounts, observedFields, unobservedAfter,
+                status, reasons, analysisTime, aiTime, aiCalls, aiFailures, aiTimeouts, reference, matchingScope,
+                reportedCounts);
+        }
     }
 
     public static QualityDailyAggregate empty() { return new QualityDailyAggregate(Map.of()); }
@@ -120,8 +172,8 @@ public record QualityDailyAggregate(Map<String, Contribution> contributions) {
 
     public long reportedExecutions() {
         return contributions.values().stream().filter(value -> value.executions() > 0
-            && (value.observedFields() > 0 || value.status() == QualityExecution.Status.COMPLETED
-            || value.status() == QualityExecution.Status.CANCELLED)).count();
+            && (value.observedFields() > 0 || value.status() == Status.COMPLETED
+            || value.status() == Status.CANCELLED)).count();
     }
 
     public long pending(Instant now) { return contributions.values().stream().filter(value -> value.pending(now)).count(); }
@@ -129,12 +181,13 @@ public record QualityDailyAggregate(Map<String, Contribution> contributions) {
     public long missing(Instant now) { return contributions.values().stream().filter(value -> value.missing(now)).count(); }
 
     public long cancelled() {
-        return contributions.values().stream().filter(value -> value.status() == QualityExecution.Status.CANCELLED).count();
+        return contributions.values().stream().filter(value -> value.status() == Status.CANCELLED).count();
     }
 
     public long scopeMismatch() {
         return contributions.values().stream()
-            .filter(value -> value.executions() > 0 && value.referenceStatus() == QualityMetrics.CoverageStatus.SCOPE_MISMATCH).count();
+            .filter(value -> value.executions() > 0 && value.referenceStatus() == CoverageStatus.SCOPE_MISMATCH)
+            .count();
     }
 
     public long referenceExecutions() { return references().count(); }
@@ -145,20 +198,20 @@ public record QualityDailyAggregate(Map<String, Contribution> contributions) {
 
     public long referenceDenominator() { return references().mapToLong(Contribution::reference).reduce(0, Math::addExact); }
 
-    public QualityMetrics.Counts analysisCounts() {
-        return contributions.values().stream().map(Contribution::analysisCounts).reduce(ZERO, QualityMetrics.Counts::plus);
+    public Counts analysisCounts() {
+        return contributions.values().stream().map(Contribution::analysisCounts).reduce(ZERO, Counts::plus);
     }
 
-    public QualityMetrics.Counts executionCounts() {
-        return contributions.values().stream().map(Contribution::reportedCounts).reduce(ZERO, QualityMetrics.Counts::plus);
+    public Counts executionCounts() {
+        return contributions.values().stream().map(Contribution::reportedCounts).reduce(ZERO, Counts::plus);
     }
 
-    public QualityMetrics.Counts uniqueCounts() {
-        return contributions.values().stream().map(Contribution::executionCounts).reduce(ZERO, QualityMetrics.Counts::plus);
+    public Counts uniqueCounts() {
+        return contributions.values().stream().map(Contribution::executionCounts).reduce(ZERO, Counts::plus);
     }
 
-    public QualityMetrics.Counts referenceCounts() {
-        return references().map(Contribution::executionCounts).reduce(ZERO, QualityMetrics.Counts::plus);
+    public Counts referenceCounts() {
+        return references().map(Contribution::executionCounts).reduce(ZERO, Counts::plus);
     }
 
     public QualityHistogram analysisTime() {
@@ -182,7 +235,7 @@ public record QualityDailyAggregate(Map<String, Contribution> contributions) {
 
     private Stream<Contribution> references() {
         return contributions.values().stream()
-            .filter(value -> value.executions() > 0 && value.referenceStatus() == QualityMetrics.CoverageStatus.REFERENCE);
+            .filter(value -> value.executions() > 0 && value.referenceStatus() == CoverageStatus.REFERENCE);
     }
 
     private long sum(ToLongFunction<Contribution> value) {

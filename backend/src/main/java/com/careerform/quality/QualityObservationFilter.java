@@ -16,6 +16,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import lombok.RequiredArgsConstructor;
 
+import com.careerform.quality.QualityAsyncService.Observation;
+import com.careerform.quality.QualityCollectionService.RequestEvent;
+
 @Component
 @Order(-100)
 @ConditionalOnProperty(prefix = "career-form.quality", name = "enabled", havingValue = "true")
@@ -51,9 +54,9 @@ public final class QualityObservationFilter extends OncePerRequestFilter {
                         var status = failed ? 500 : response.getStatus();
                         var duration = scope.durationMs();
                         observations.observeCaptured(budget -> {
-                            var event = new QualityCollectionService.RequestEvent(operation, status, duration, null,
+                            var event = RequestEvent.of(operation, status, duration, null,
                                 budget.calls(scope.calls()));
-                            return new QualityObservationCapture(new QualityAsyncService.Observation(null, "UNKNOWN", null, false,
+                            return new QualityObservationCapture(Observation.of(null, "UNKNOWN", null, false,
                                 "UNKNOWN", null, null, null, event, null), null);
                         });
                     } catch (RuntimeException exception) {

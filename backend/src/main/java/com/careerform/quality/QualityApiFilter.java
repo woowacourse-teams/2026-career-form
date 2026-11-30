@@ -19,6 +19,8 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
+import com.careerform.quality.QualityAccess.LoginStatus;
+
 @Component
 @Order(-90)
 public final class QualityApiFilter extends OncePerRequestFilter {
@@ -84,9 +86,9 @@ public final class QualityApiFilter extends OncePerRequestFilter {
                 && request.getMethod().equals("GET") && access.canQuery(bearer(request));
             if (!query) {
                 var status = access.login(password(request), request.getRemoteAddr()).status();
-                if (status != QualityAccess.LoginStatus.OK) {
-                    reject(response, status == QualityAccess.LoginStatus.THROTTLED ? 429
-                        : status == QualityAccess.LoginStatus.NOT_CONFIGURED ? 503 : 401);
+                if (status != LoginStatus.OK) {
+                    reject(response, status == LoginStatus.THROTTLED ? 429
+                        : status == LoginStatus.NOT_CONFIGURED ? 503 : 401);
                     return;
                 }
             }

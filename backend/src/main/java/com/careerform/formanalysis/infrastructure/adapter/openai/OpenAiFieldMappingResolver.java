@@ -21,13 +21,25 @@ import lombok.RequiredArgsConstructor;
 
 import com.careerform.formanalysis.application.SupportedProfileFields;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
+import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedBinding;
+import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe;
+import com.careerform.formanalysis.application.port.FieldMappingResolver.DirectBinding;
+import com.careerform.formanalysis.application.port.FieldMappingResolver.ValueBinding;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
+import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Autocomplete;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FieldCandidate;
+import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FormControl;
+import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FormElement;
+import com.careerform.formanalysis.dto.FieldsAnalysisRequest.InputMode;
+import com.careerform.formanalysis.dto.FieldsAnalysisRequest.InputType;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Item;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Option;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Section;
+import com.careerform.formanalysis.dto.FieldsAnalysisRequest.SemanticContext;
+import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Visibility;
 import com.careerform.formanalysis.exception.ResolverException;
 import com.careerform.formanalysis.infrastructure.SelectedOpenAi;
+import com.careerform.formanalysis.infrastructure.adapter.openai.ProviderSemanticSanitizer.SafeLabel;
 
 @Component
 @Conditional(SelectedOpenAi.class)
@@ -126,24 +138,24 @@ public final class OpenAiFieldMappingResolver implements FieldMappingResolver {
         }
     }
 
-    private static FieldMappingResolver.ValueBinding toApplicationBinding(
+    private static ValueBinding toApplicationBinding(
         ProviderValueBinding binding
     ) {
         if (binding instanceof ProviderDirectBinding direct) {
-            return new FieldMappingResolver.DirectBinding(
+            return DirectBinding.from(
                 direct.profileFieldKey()
             );
         }
         if (binding instanceof ProviderDerivedBinding derived) {
-            FieldMappingResolver.DerivedRecipe recipe = switch (derived.recipe()) {
+            DerivedRecipe recipe = switch (derived.recipe()) {
                 case KOREAN_FULL_NAME ->
-                    FieldMappingResolver.DerivedRecipe.KOREAN_FULL_NAME;
+                    DerivedRecipe.KOREAN_FULL_NAME;
                 case ENGLISH_FULL_NAME_GIVEN_FIRST ->
-                    FieldMappingResolver.DerivedRecipe.ENGLISH_FULL_NAME_GIVEN_FIRST;
+                    DerivedRecipe.ENGLISH_FULL_NAME_GIVEN_FIRST;
                 case ENGLISH_FULL_NAME_FAMILY_FIRST ->
-                    FieldMappingResolver.DerivedRecipe.ENGLISH_FULL_NAME_FAMILY_FIRST;
+                    DerivedRecipe.ENGLISH_FULL_NAME_FAMILY_FIRST;
             };
-            return new FieldMappingResolver.DerivedBinding(recipe);
+            return DerivedBinding.from(recipe);
         }
         throw new ResolverException(INVALID_RESPONSE_MESSAGE);
     }
@@ -253,9 +265,9 @@ public final class OpenAiFieldMappingResolver implements FieldMappingResolver {
     record FieldCandidateInput(
         String candidateId,
         String displayName,
-        FieldsAnalysisRequest.FormElement element,
-        FieldsAnalysisRequest.FormControl control,
-        FieldsAnalysisRequest.Visibility visibility,
+        FormElement element,
+        FormControl control,
+        Visibility visibility,
         Boolean disabled,
         Boolean readonly,
         Boolean inert,
@@ -294,10 +306,10 @@ public final class OpenAiFieldMappingResolver implements FieldMappingResolver {
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     record FieldSemanticContext(
-        List<ProviderSemanticSanitizer.SafeLabel> labels,
-        FieldsAnalysisRequest.InputType inputType,
-        FieldsAnalysisRequest.InputMode inputMode,
-        FieldsAnalysisRequest.Autocomplete autocomplete,
+        List<SafeLabel> labels,
+        InputType inputType,
+        InputMode inputMode,
+        Autocomplete autocomplete,
         Boolean required,
         Boolean multiple,
         Integer maxLength,
@@ -308,13 +320,13 @@ public final class OpenAiFieldMappingResolver implements FieldMappingResolver {
             FieldCandidate field,
             RepeatGroupAliases repeatGroups
         ) {
-            FieldsAnalysisRequest.SemanticContext context = field.semanticContext();
-            Set<ProviderSemanticSanitizer.SafeLabel> labels = new LinkedHashSet<>();
+            SemanticContext context = field.semanticContext();
+            Set<SafeLabel> labels = new LinkedHashSet<>();
             String legacyDisplayName = ProviderSemanticSanitizer.sanitize(
                 field.displayName()
             );
             if (legacyDisplayName != null) {
-                labels.add(new ProviderSemanticSanitizer.SafeLabel(
+                labels.add(SafeLabel.of(
                     "label", legacyDisplayName
                 ));
             }
@@ -322,18 +334,18 @@ public final class OpenAiFieldMappingResolver implements FieldMappingResolver {
                 field.placeholder()
             );
             if (legacyPlaceholder != null) {
-                labels.add(new ProviderSemanticSanitizer.SafeLabel(
+                labels.add(SafeLabel.of(
                     "placeholder", legacyPlaceholder
                 ));
             }
             if (context != null) {
-                List<ProviderSemanticSanitizer.SafeLabel> safe =
+                List<SafeLabel> safe =
                     ProviderSemanticSanitizer.sanitizeFields(context.labels());
                 if (safe != null) {
                     labels.addAll(safe);
                 }
             }
-            List<ProviderSemanticSanitizer.SafeLabel> safeLabels = labels.isEmpty()
+            List<SafeLabel> safeLabels = labels.isEmpty()
                 ? null
                 : List.copyOf(labels);
             if (context == null) {
@@ -422,7 +434,7 @@ public final class OpenAiFieldMappingResolver implements FieldMappingResolver {
             FieldSection section,
             FieldCandidateInput field
         ) {
-            List<ProviderSemanticSanitizer.SafeLabel> labels =
+            List<SafeLabel> labels =
                 field.semanticContext() == null
                     ? null
                     : field.semanticContext().labels();

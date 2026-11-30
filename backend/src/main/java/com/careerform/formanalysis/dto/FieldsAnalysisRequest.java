@@ -145,6 +145,26 @@ public record FieldsAnalysisRequest(
                 domName, placeholder, disabled, readonly, inert, options, null
             );
         }
+
+        public static FieldCandidate of(
+            String candidateId,
+            FormElement element,
+            FormControl control,
+            Visibility visibility,
+            String displayName,
+            String domId,
+            String domName,
+            String placeholder,
+            Boolean disabled,
+            Boolean readonly,
+            Boolean inert,
+            List<Option> options,
+            SemanticContext semanticContext
+        ) {
+            return new FieldCandidate(
+                candidateId, element, control, visibility, displayName, domId, domName, placeholder, disabled, readonly,
+                inert, options, semanticContext);
+        }
     }
 
     public record SemanticContext(
@@ -157,12 +177,28 @@ public record FieldsAnalysisRequest(
         @Min(1) @Max(100_000) Integer maxLength,
         @Valid RepeatContext repeat
     ) {
+        public static SemanticContext of(
+            List<SemanticLabel> labels,
+            InputType inputType,
+            InputMode inputMode,
+            Autocomplete autocomplete,
+            Boolean required,
+            Boolean multiple,
+            Integer maxLength,
+            RepeatContext repeat
+        ) {
+            return new SemanticContext(
+                labels, inputType, inputMode, autocomplete, required, multiple, maxLength, repeat);
+        }
     }
 
     public record SemanticLabel(
         @NotNull SemanticSource source,
         @NotBlank @Size(max = 120) String text
     ) {
+        public static SemanticLabel of(SemanticSource source, String text) {
+            return new SemanticLabel(source, text);
+        }
     }
 
     public record RepeatContext(
@@ -170,12 +206,18 @@ public record FieldsAnalysisRequest(
         @NotNull @Min(0) @Max(127) Integer rowIndex,
         @NotNull @Min(1) @Max(128) Integer rowCount
     ) {
+        public static RepeatContext of(String groupId, Integer rowIndex, Integer rowCount) {
+            return new RepeatContext(groupId, rowIndex, rowCount);
+        }
     }
 
     public record Option(
         @NotBlank @Size(max = 128) String optionId,
         @NotBlank @Size(max = 120) String displayName
     ) {
+        public static Option of(String optionId, String displayName) {
+            return new Option(optionId, displayName);
+        }
     }
 
     public enum FormElement {

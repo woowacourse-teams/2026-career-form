@@ -7,6 +7,10 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import com.careerform.quality.QualityRecord.Kind;
+import com.careerform.quality.QualityRegistry.Candidate;
+import com.careerform.quality.QualityRegistry.Status;
+
 final class QualityAssignments {
     private QualityAssignments() { }
 
@@ -16,7 +20,7 @@ final class QualityAssignments {
         var byId = work.stream().collect(Collectors.toUnmodifiableMap(QualityRecord::id, record -> record));
         var old = observations.stream().filter(record -> active(record, now)).filter(record -> !fulfilled(record, byId))
             .map(record -> new Assignment(scope(record), true)).toList();
-        var current = work.stream().filter(record -> record.kind() == QualityRecord.Kind.POSTING && active(record, now))
+        var current = work.stream().filter(record -> record.kind() == Kind.POSTING && active(record, now))
             .map(record -> new Assignment(Set.of(record.id()), false)).toList();
         var components = List.<List<Assignment>>of();
         for (var assignment : Stream.concat(old.stream(), current.stream()).toList()) {
@@ -38,16 +42,16 @@ final class QualityAssignments {
     }
 
     private static boolean active(QualityRecord record, Instant now) {
-        var candidate = (QualityRegistry.Candidate) record.payload();
+        var candidate = (Candidate) record.payload();
         return !candidate.firstSeen().isAfter(now)
-            && (candidate.claimedAt(now) || candidate.statusAt(now) == QualityRegistry.Status.REQUESTED);
+            && (candidate.claimedAt(now) || candidate.statusAt(now) == Status.REQUESTED);
     }
 
     private static boolean fulfilled(QualityRecord record, Map<String, QualityRecord> work) {
         var urls = QualityPostings.urls(record);
         return !urls.isEmpty() && urls.stream().allMatch(url -> {
             var posting = work.get(QualityPostings.id(record, url));
-            return posting != null && !((QualityRegistry.Candidate) posting.payload()).history().isEmpty();
+            return posting != null && !((Candidate) posting.payload()).history().isEmpty();
         });
     }
 }

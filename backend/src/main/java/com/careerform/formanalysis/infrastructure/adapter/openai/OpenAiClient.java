@@ -54,7 +54,9 @@ import com.careerform.formanalysis.infrastructure.InteractionProviderConditions;
 import com.careerform.formanalysis.infrastructure.LocalLlmDiagnostics;
 import com.careerform.monitoring.ExternalCallMetrics;
 import com.careerform.monitoring.ExternalCallObserver;
+import com.careerform.monitoring.ExternalCallObserver.Context;
 import com.careerform.monitoring.tracing.LangSmithTraceRecorder;
+import com.careerform.monitoring.tracing.LangSmithTraceRecorder.Trace;
 
 @Component
 @Conditional(InteractionProviderConditions.OpenAiClient.class)
@@ -154,7 +156,7 @@ public final class OpenAiClient {
         String stage = stage(outputType, interaction);
         long startedAt = System.nanoTime();
         OpenAiTraceProjection projection = null;
-        LangSmithTraceRecorder.Trace trace = null;
+        Trace trace = null;
         ChatResponse response = null;
         var called = false;
         if (traces != null) {
@@ -226,7 +228,7 @@ public final class OpenAiClient {
     }
 
     private void completeTrace(
-        LangSmithTraceRecorder.Trace trace,
+        Trace trace,
         OpenAiTraceProjection projection,
         ChatResponse response,
         RuntimeException failure
@@ -253,7 +255,7 @@ public final class OpenAiClient {
             var model = response == null || response.getMetadata() == null ? null : response.getMetadata().getModel();
             metrics.record("openai", interaction ? "interaction" : "analysis", System.nanoTime() - startedAt,
                 failure != null, ExternalCallMetrics.isTimeout(failure),
-                new ExternalCallObserver.Context(called, ExternalCallMetrics.modelVersion(model)));
+                Context.of(called, ExternalCallMetrics.modelVersion(model)));
         }
     }
 

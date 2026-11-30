@@ -14,5 +14,14 @@ public interface AnalysisRouteObserver {
     }
 
     record Decision(Operation operation, RouteKind kind, boolean greeting, String companyKey, Long policyVersion) {
+        public static Decision of(
+            Operation operation,
+            RouteKind kind,
+            boolean greeting,
+            String companyKey,
+            Long policyVersion
+        ) {
+            return new Decision(operation, kind, greeting, companyKey, policyVersion);
+        }
     }
 }

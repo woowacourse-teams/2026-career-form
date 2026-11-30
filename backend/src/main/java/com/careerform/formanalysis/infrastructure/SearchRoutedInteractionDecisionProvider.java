@@ -11,13 +11,14 @@ import org.springframework.stereotype.Component;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest.Role;
 import com.careerform.formanalysis.exception.ResolverException;
+import com.careerform.formanalysis.infrastructure.InteractionProviderConditions.Split;
 import com.careerform.formanalysis.infrastructure.adapter.jev.JevClient;
 import com.careerform.formanalysis.infrastructure.adapter.jev.JevInteractionDecisionProvider;
 import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiClient;
 import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiInteractionDecisionProvider;
 
 @Component
-@Conditional(InteractionProviderConditions.Split.class)
+@Conditional(Split.class)
 public final class SearchRoutedInteractionDecisionProvider implements InteractionDecisionProvider {
     private final AnalysisProviderSelection selection;
     private final Map<String, InteractionDecisionProvider> providers;

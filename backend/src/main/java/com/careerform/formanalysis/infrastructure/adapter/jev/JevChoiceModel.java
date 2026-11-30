@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 
 import com.careerform.formanalysis.application.port.ChoiceModel;
 import com.careerform.formanalysis.infrastructure.InteractionProviderConditions;
+import com.careerform.formanalysis.infrastructure.adapter.jev.JevClient.Choice;
 
 /** JEV typed-question API를 선택 모델 포트로 감싼다. 전송, 검증, 재시도, 측정은 {@link JevClient} 그대로다. */
 @Component
@@ -42,10 +43,10 @@ public final class JevChoiceModel implements ChoiceModel {
         return client.choose(state, choices(questions));
     }
 
-    private static Map<String, JevClient.Choice> choices(Map<String, Question> questions) {
-        Map<String, JevClient.Choice> choices = new LinkedHashMap<>();
+    private static Map<String, Choice> choices(Map<String, Question> questions) {
+        Map<String, Choice> choices = new LinkedHashMap<>();
         questions.forEach((id, question) -> choices.put(id,
-            new JevClient.Choice(question.instructions(), question.criteria())));
+            Choice.of(question.instructions(), question.criteria())));
         return choices;
     }
 }

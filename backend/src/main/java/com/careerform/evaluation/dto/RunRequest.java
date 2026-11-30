@@ -53,5 +53,8 @@ public record RunRequest(
 
     /** 비교할 공급자와 모델. {@code model}이 없으면 그 공급자의 기본 모델이다. */
     public record Target(String provider, String model) {
+        public static Target of(String provider, String model) {
+            return new Target(provider, model);
+        }
     }
 }

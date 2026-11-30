@@ -22,6 +22,7 @@ import lombok.RequiredArgsConstructor;
 
 import com.careerform.evaluation.scoring.AutofillCounts;
 import com.careerform.evaluation.scoring.CallKind;
+import com.careerform.evaluation.scoring.CallKind.Stage;
 import com.careerform.evaluation.scoring.CallScore;
 import com.careerform.evaluation.scoring.FailureKind;
 import com.careerform.evaluation.scoring.ObservedItem;
@@ -125,7 +126,7 @@ public final class MongoResultStore implements ResultStore {
         String failure = document.getString("failure");
         return new CallResultRecord(document.getString("runId"), document.getInteger("repetition"),
             document.getString("caseId"), document.getInteger("order"), CallKind.valueOf(document.getString("kind")),
-            CallKind.Stage.valueOf(document.getString("stage")), failure == null ? null : FailureKind.valueOf(failure),
+            Stage.valueOf(document.getString("stage")), failure == null ? null : FailureKind.valueOf(failure),
             score == null ? null : new CallScore(score.getInteger("correct"), score.getInteger("wrongKey"),
                 score.getInteger("missing"), score.getInteger("unnecessary"), score.getInteger("excluded")),
             observed, document.getLong("productCallNanos"), attempts, document.getDate("recordedAt").toInstant(),

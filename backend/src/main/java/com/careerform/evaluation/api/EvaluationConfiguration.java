@@ -26,6 +26,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import tools.jackson.databind.json.JsonMapper;
 
 import com.careerform.evaluation.dataset.DatasetLoader;
+import com.careerform.evaluation.dataset.DatasetLoader.ResourceSource;
 import com.careerform.evaluation.dataset.DatasetNames;
 import com.careerform.evaluation.dataset.LoadedDataset;
 import com.careerform.evaluation.prompt.PromptCatalog;
@@ -36,7 +37,9 @@ import com.careerform.evaluation.provider.ProviderRegistry;
 import com.careerform.evaluation.run.BehaviorFingerprint;
 import com.careerform.evaluation.run.CallExecutor;
 import com.careerform.evaluation.run.EvaluationAutoRun;
+import com.careerform.evaluation.run.EvaluationAutoRun.Settings;
 import com.careerform.evaluation.run.EvaluationProviders;
+import com.careerform.evaluation.run.EvaluationProviders.Provider;
 import com.careerform.evaluation.run.EvaluationSeedRecords;
 import com.careerform.evaluation.run.EvaluationSettings;
 import com.careerform.evaluation.run.EvaluationWorker;
@@ -52,6 +55,7 @@ import com.careerform.evaluation.run.RunService;
 import com.careerform.evaluation.run.RunStore;
 import com.careerform.evaluation.run.ScoringStore;
 import com.careerform.evaluation.run.ServiceProductCallGateway;
+import com.careerform.evaluation.run.ServiceProductCallGateway.ProductParts;
 import com.careerform.formanalysis.application.FieldInteractionPolicy;
 import com.careerform.formanalysis.application.FormAnalysisRouter;
 import com.careerform.formanalysis.application.InteractionObservationProjector;
@@ -119,15 +123,15 @@ public class EvaluationConfiguration {
         @Value("${career-form.evaluation.openai.min-confidence:${career-form.analysis.jev.min-confidence:0.8}}") double openAiMinConfidence,
         @Value("${career-form.evaluation.openai.rate-limit-retries:2}") int openAiRetries
     ) {
-        List<EvaluationProviders.Provider> providers = new ArrayList<>();
-        jev.ifPresent(model -> providers.add(new EvaluationProviders.Provider("jev", List.of(model.model()),
+        List<Provider> providers = new ArrayList<>();
+        jev.ifPresent(model -> providers.add(Provider.of("jev", List.of(model.model()),
             Map.of("timeout-ms", String.valueOf(jevTimeoutMs), "rate-limit-retries", String.valueOf(jevRetries)),
             List.of(), ignored -> model)));
         if (openAiEnabled && !openAiKey.isBlank()) {
             OpenAiChoiceModel base = new OpenAiChoiceModel(OpenAiChoiceModel.http(openAiKey, openAiTimeoutMs),
                 openAiModels.getFirst(), reasoningEffort, openAiMinConfidence, openAiRetries,
                 delay -> Thread.sleep(delay));
-            providers.add(new EvaluationProviders.Provider("openai", openAiModels,
+            providers.add(Provider.of("openai", openAiModels,
                 Map.of("reasoning-effort", reasoningEffort, "timeout-ms", String.valueOf(openAiTimeoutMs),
                     "min-confidence", String.valueOf(openAiMinConfidence),
                     "rate-limit-retries", String.valueOf(openAiRetries)),
@@ -184,12 +188,12 @@ public class EvaluationConfiguration {
     }
 
     @Bean
-    DatasetLoader.ResourceSource evaluationResources() {
+    ResourceSource evaluationResources() {
         return DatasetLoader.classpath(EvaluationConfiguration.class.getClassLoader());
     }
 
     @Bean
-    DatasetLoader evaluationDatasets(DatasetLoader.ResourceSource resources) {
+    DatasetLoader evaluationDatasets(ResourceSource resources) {
         return new DatasetLoader(resources);
     }
 
@@ -225,7 +229,7 @@ public class EvaluationConfiguration {
         DatasetLoader datasets,
         JsonMapper mapper,
         Validator validator,
-        ServiceProductCallGateway.ProductParts parts,
+        ProductParts parts,
         @Value("${career-form.evaluation.adapter-digest:}") String adapterDigest,
         @Value("${career-form.evaluation.auto-run.enabled:false}") boolean enabled,
         @Value("${career-form.evaluation.auto-run.dataset-id:generic-matching}") String datasetId,
@@ -236,7 +240,7 @@ public class EvaluationConfiguration {
         int datasetVersion = configuredVersion > 0 ? configuredVersion
             : datasets.names(datasetId).map(DatasetNames::currentVersion).orElse(0);
         return new EvaluationAutoRun(runs, store, providers,
-            new EvaluationAutoRun.Settings(enabled, datasetId, datasetVersion, repetitions), settings.codeVersion(), () -> {
+            Settings.of(enabled, datasetId, datasetVersion, repetitions), settings.codeVersion(), () -> {
                 LoadedDataset dataset = datasets.load(datasetId, datasetVersion);
                 return Map.of(
                     EvaluationAutoRun.BEHAVIOR, behavior.digest(dataset, settings.baseSettings().getOrDefault("section-concurrency", 3),
@@ -301,13 +305,13 @@ public class EvaluationConfiguration {
         JsonMapper mapper,
         Validator validator,
         EvaluationProviders providers,
-        ServiceProductCallGateway.ProductParts parts
+        ProductParts parts
     ) {
         return new CallExecutor(new ServiceProductCallGateway(mapper, validator, providers, parts));
     }
 
     @Bean
-    ServiceProductCallGateway.ProductParts evaluationProductParts(
+    ProductParts evaluationProductParts(
         FormAnalysisRouter router,
         SectionCategories categories,
         InteractionObservationProjector projector,
@@ -317,7 +321,7 @@ public class EvaluationConfiguration {
         @Value("${career-form.analysis.jev.max-concurrent:10}") int maxConcurrent,
         @Value("${career-form.analysis.jev.timeout-ms:8000}") long permitTimeoutMs
     ) {
-        return new ServiceProductCallGateway.ProductParts(router, categories, projector, interactionPolicy, fields,
+        return ProductParts.of(router, categories, projector, interactionPolicy, fields,
             (model, concurrency, batch) -> resolver
                 .map(product -> product.withModel(model, concurrency, batch))
                 .orElseGet(() -> new ChoiceFieldResolver(model, fields, categories, concurrency, batch,

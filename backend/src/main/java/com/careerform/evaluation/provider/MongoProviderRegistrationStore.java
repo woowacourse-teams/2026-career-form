@@ -16,7 +16,9 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 
 import lombok.RequiredArgsConstructor;
 
+import com.careerform.evaluation.provider.ProviderChange.Action;
 import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiChoiceModel;
+import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiChoiceModel.ResponseFormat;
 
 /** Mongo 평가 공급자 등록 저장소. 등록은 이름을 _id로, 변경 기록은 덧붙이기만 한다. 키 원문은 저장하지 않는다. */
 @RequiredArgsConstructor
@@ -60,7 +62,7 @@ public final class MongoProviderRegistrationStore implements ProviderRegistratio
     public List<ProviderChange> changes(String name) {
         List<ProviderChange> list = new ArrayList<>();
         changes().find(Filters.eq("name", name)).sort(Sorts.ascending("at", "_id")).forEach(document ->
-            list.add(new ProviderChange(name, ProviderChange.Action.valueOf(document.getString("action")),
+            list.add(new ProviderChange(name, Action.valueOf(document.getString("action")),
                 document.getString("by"), document.getDate("at").toInstant(), document.getString("summary"))));
         return list;
     }
@@ -68,7 +70,7 @@ public final class MongoProviderRegistrationStore implements ProviderRegistratio
     private ProviderRegistration registration(Document document) {
         return new ProviderRegistration(document.getString("_id"), document.getString("baseUrl"),
             document.getString("keyName"), document.getList("models", String.class),
-            OpenAiChoiceModel.ResponseFormat.valueOf(document.getString("format")),
+            ResponseFormat.valueOf(document.getString("format")),
             document.getString("reasoningEffort"), document.getInteger("timeoutMs"),
             document.getDouble("minConfidence"), document.getBoolean("enabled"), document.getString("updatedBy"),
             document.getDate("updatedAt").toInstant());

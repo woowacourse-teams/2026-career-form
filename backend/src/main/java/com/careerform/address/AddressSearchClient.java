@@ -21,6 +21,7 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import com.careerform.address.AddressSearchResponse.Address;
 import com.careerform.monitoring.ExternalCallMetrics;
 
 /**
@@ -120,15 +121,15 @@ final class AddressSearchClient {
         return Long.parseLong(node.asString());
     }
 
-    private static List<AddressSearchResponse.Address> addresses(JsonNode juso, long totalCount) {
+    private static List<Address> addresses(JsonNode juso, long totalCount) {
         if (juso.isMissingNode() || juso.isNull()) {
             if (totalCount != 0) { throw invalidResponse(); }
             return List.of();
         }
         if (!juso.isArray()) { throw invalidResponse(); }
-        var addresses = new ArrayList<AddressSearchResponse.Address>();
+        var addresses = new ArrayList<Address>();
         for (var item : juso) {
-            addresses.add(new AddressSearchResponse.Address(required(item, "zipNo"), required(item, "roadAddr"),
+            addresses.add(Address.of(required(item, "zipNo"), required(item, "roadAddr"),
                 required(item, "jibunAddr"), required(item, "bdMgtSn")));
         }
         return addresses;

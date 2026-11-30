@@ -11,6 +11,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 
 import com.careerform.monitoring.ExternalCallMetrics;
+import com.careerform.notification.PushDispatcher.Cycle;
 
 /** 발송 관측. 라벨은 결과와 이유 코드만 쓰고 식별자, endpoint, 키는 쓰지 않는다. */
 public final class PushDispatchMetrics {
@@ -67,7 +68,7 @@ public final class PushDispatchMetrics {
         registry.counter("career.form.push.delivery", "outcome", outcome, "reason", reason).increment();
     }
 
-    public void cycle(PushDispatcher.Cycle cycle) {
+    public void cycle(Cycle cycle) {
         Timer.builder("career.form.push.dispatch.cycle").publishPercentiles(0.5, 0.99).register(registry).record(cycle.duration());
         DistributionSummary.builder("career.form.push.dispatch.claimed").register(registry).record(cycle.claimed());
     }

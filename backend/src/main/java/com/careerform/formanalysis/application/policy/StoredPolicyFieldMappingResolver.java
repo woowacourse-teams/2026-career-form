@@ -10,6 +10,8 @@ import com.careerform.formanalysis.application.policy.CompanyFormPolicy.FieldRul
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FieldCandidate;
+import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Item;
+import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Section;
 
 public final class StoredPolicyFieldMappingResolver implements FieldMappingResolver {
 
@@ -44,12 +46,12 @@ public final class StoredPolicyFieldMappingResolver implements FieldMappingResol
     @Override
     public Resolution resolve(FieldsAnalysisRequest request) {
         List<Result> results = new ArrayList<>();
-        for (FieldsAnalysisRequest.Section section : request.sections()) {
+        for (Section section : request.sections()) {
             var contract = sectionContracts.stream().filter(c -> c.sectionId().equals(section.sectionId())).findFirst().orElse(null);
             section.fields().forEach(candidate -> results.add(contract != null && !contract.enabled()
                 ? new NoMatch(candidate.candidateId()) : resolve(candidate, null, false, contract != null)));
             if (section.items() == null) continue;
-            for (FieldsAnalysisRequest.Item item : section.items()) {
+            for (Item item : section.items()) {
                 item.fields().forEach(candidate ->
                     results.add(contract != null && !contract.enabled()
                         ? new NoMatch(candidate.candidateId()) : resolve(candidate, item.itemGroupId(), true, contract != null)));

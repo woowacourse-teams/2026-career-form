@@ -20,6 +20,10 @@ public final class QualityDiscord {
                 throw new IllegalArgumentException("Missing Discord message identity");
             }
         }
+
+        public static Result of(Status status, String messageId) {
+            return new Result(status, messageId);
+        }
     }
 
     @FunctionalInterface public interface Sender { Result send(String message); }

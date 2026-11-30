@@ -14,6 +14,7 @@ import tools.jackson.databind.node.ObjectNode;
 
 import lombok.RequiredArgsConstructor;
 
+import com.careerform.evaluation.run.EvaluationProviders.Provider;
 import com.careerform.evaluation.scoring.CallKind;
 import com.careerform.formanalysis.application.FieldInteractionPolicy;
 import com.careerform.formanalysis.application.FormAnalysisRouter;
@@ -54,6 +55,16 @@ public final class ServiceProductCallGateway implements ProductCallGateway {
         SupportedProfileFields fields,
         FieldResolverFactory resolvers
     ) {
+        public static ProductParts of(
+            FormAnalysisRouter router,
+            SectionCategories categories,
+            InteractionObservationProjector projector,
+            FieldInteractionPolicy interactionPolicy,
+            SupportedProfileFields fields,
+            FieldResolverFactory resolvers
+        ) {
+            return new ProductParts(router, categories, projector, interactionPolicy, fields, resolvers);
+        }
     }
 
     private record Services(
@@ -116,7 +127,7 @@ public final class ServiceProductCallGateway implements ProductCallGateway {
         int batch = Integer.parseInt(target.settings().getOrDefault("field-batch-size", "5"));
         String key = target.provider() + "\u0000" + target.model() + "\u0000" + concurrency + "/" + batch;
         return services.computeIfAbsent(key, ignored -> {
-            EvaluationProviders.Provider provider = providers.find(target.provider())
+            Provider provider = providers.find(target.provider())
                 .filter(found -> found.models().contains(target.model()))
                 .orElseThrow(() -> new IllegalStateException("평가 공급자를 찾을 수 없습니다"));
             ChoiceModel model = provider.model().apply(target.model());

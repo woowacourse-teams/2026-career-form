@@ -5,6 +5,7 @@ import java.time.Duration;
 import java.time.Instant;
 
 import com.careerform.monitoring.ExternalCallMetrics;
+import com.careerform.notification.WebPushClient.Response;
 
 /**
  * FCM 응답별 상태 전이. 2xx 수락 / 404·410 포기+구독 삭제 / 429와 Retry-After 있는 503은 그 시각 뒤(없으면 1분, 상한 1시간) /
@@ -29,7 +30,7 @@ public final class RetryPolicy {
 
     public record Abandon(Integer statusCode, String reason, boolean removeSubscription) implements Decision { }
 
-    public Decision onResponse(WebPushClient.Response response, int attempt, Instant now) {
+    public Decision onResponse(Response response, int attempt, Instant now) {
         var status = response.statusCode();
         if (status >= 200 && status < 300) { return new Accepted(status); }
         if (status == 404 || status == 410) { return new Abandon(status, "GONE", true); }

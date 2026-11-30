@@ -15,7 +15,11 @@ public final class QualityPublicLinks {
 
     private QualityPublicLinks() { }
 
-    public record Link(String url, Instant firstSeen, Instant lastSeen) { }
+    public record Link(String url, Instant firstSeen, Instant lastSeen) {
+        public static Link of(String url, Instant firstSeen, Instant lastSeen) {
+            return new Link(url, firstSeen, lastSeen);
+        }
+    }
 
     public record Observed(List<Link> links, boolean overflow) {
         public Observed {

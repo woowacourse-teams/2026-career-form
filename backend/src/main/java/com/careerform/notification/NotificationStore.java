@@ -5,6 +5,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+import com.careerform.notification.PushDelivery.Status;
+
 /** 공고·구독·발송 저장소 포트. 선점과 완료는 비교 후 교체 의미를 가진다. */
 public interface NotificationStore {
     boolean insertPosting(JobPosting posting);
@@ -74,5 +76,5 @@ public interface NotificationStore {
 
     long countSubscriptions();
 
-    long countDeliveries(PushDelivery.Status status);
+    long countDeliveries(Status status);
 }

@@ -22,6 +22,8 @@ import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import com.careerform.monitoring.ExternalCallObserver.Context;
+
 @Component
 public class ExternalCallMetrics {
 
@@ -43,7 +45,7 @@ public class ExternalCallMetrics {
     }
 
     public void record(String provider, String operation, long durationNanos, boolean failed, boolean timeout) {
-        record(provider, operation, durationNanos, failed, timeout, new ExternalCallObserver.Context(true, "UNKNOWN"));
+        record(provider, operation, durationNanos, failed, timeout, Context.of(true, "UNKNOWN"));
     }
 
     public void record(
@@ -52,7 +54,7 @@ public class ExternalCallMetrics {
         long durationNanos,
         boolean failed,
         boolean timeout,
-        ExternalCallObserver.Context context
+        Context context
     ) {
         var outcome = timeout ? "timeout" : failed ? "failure" : "success";
         Timer.builder("career.form.external.call")

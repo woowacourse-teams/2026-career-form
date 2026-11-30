@@ -40,6 +40,19 @@ public final class ModelCallRecording {
         Long outputTokens,
         String observedModel
     ) {
+        public static Attempt of(
+            String provider,
+            String operation,
+            long durationNanos,
+            Integer httpStatus,
+            Outcome outcome,
+            Long inputTokens,
+            Long outputTokens,
+            String observedModel
+        ) {
+            return new Attempt(
+                provider, operation, durationNanos, httpStatus, outcome, inputTokens, outputTokens, observedModel);
+        }
     }
 
     @FunctionalInterface

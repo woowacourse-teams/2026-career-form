@@ -14,11 +14,19 @@ import org.springframework.stereotype.Service;
 import com.careerform.formanalysis.application.FormAnalysisRouter.GenericRouteKind;
 import com.careerform.formanalysis.application.InteractionObservationProjector.Projection;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
+import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Abstained;
+import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Batch;
+import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Resolution;
+import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Result;
+import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Selected;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest;
+import com.careerform.formanalysis.dto.InteractionDecisionRequest.CalendarStructure;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest.Candidate;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest.Control;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest.Decision;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest.Element;
+import com.careerform.formanalysis.dto.InteractionDecisionRequest.RelationToTarget;
+import com.careerform.formanalysis.dto.InteractionDecisionRequest.ResultStructure;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest.Role;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest.Visibility;
 import com.careerform.formanalysis.dto.InteractionDecisionResponse;
@@ -67,6 +75,14 @@ public final class InteractionDecisionService {
         this.analysisEnabled = selection.enabled();
     }
 
+    /**
+     * 화면에서 관찰한 후보 요소 중 각 역할에 맞는 것을 AI로 고른다.
+     * 저장된 회사 정책이 있거나 정책을 확인할 수 없는 사이트는 AI를 호출하지 않는다.
+     *
+     * @param request snapshot. 사이트 정보와 문제(역할, 후보 요소) 목록을 담는다
+     * @return 문제별 선택 또는 보류 결과. AI를 호출하지 않았거나 판단에 실패하면 그 사유를 담은 상태
+     * @throws InvalidSnapshotException 요청의 문제와 후보 관계가 올바르지 않은 경우
+     */
     public InteractionDecisionResponse decide(InteractionDecisionRequest request) {
         validateSnapshot(request);
         GenericRouteKind route = router.routeGeneric(
@@ -91,15 +107,9 @@ public final class InteractionDecisionService {
 
         try {
             Projection projection = projector.project(request);
-            InteractionDecisionProvider.Resolution providerResolution = provider
-                .orElseThrow()
-                .decide(projection.batch());
-            validateProjectedResolution(
-                projection.batch(),
-                providerResolution
-            );
-            InteractionDecisionProvider.Resolution resolution = projection
-                .restore(providerResolution);
+            Resolution providerResolution = provider.orElseThrow().decide(projection.batch());
+            validateProjectedResolution(projection.batch(), providerResolution);
+            Resolution resolution = projection.restore(providerResolution);
             validateResolution(request, resolution);
             return InteractionDecisionResponse.complete(
                 request.snapshotId(),
@@ -114,8 +124,8 @@ public final class InteractionDecisionService {
     }
 
     private static void validateProjectedResolution(
-        InteractionDecisionProvider.Batch batch,
-        InteractionDecisionProvider.Resolution resolution
+        Batch batch,
+        Resolution resolution
     ) {
         if (resolution == null
             || resolution.schemaVersion() != SCHEMA_VERSION
@@ -128,7 +138,7 @@ public final class InteractionDecisionService {
             decisions.put(decision.decisionId(), decision);
         }
         Set<String> resultIds = new HashSet<>();
-        for (InteractionDecisionProvider.Result result : resolution.results()) {
+        for (Result result : resolution.results()) {
             if (result == null
                 || isBlank(result.decisionId())
                 || !resultIds.add(result.decisionId())) {
@@ -140,7 +150,7 @@ public final class InteractionDecisionService {
             if (decision == null || decision.role() != result.role()) {
                 invalidResolution();
             }
-            if (result instanceof InteractionDecisionProvider.Selected selected) {
+            if (result instanceof Selected selected) {
                 boolean candidateExists = decision.candidates().stream().anyMatch(
                     candidate -> candidate.candidateId().equals(
                         selected.candidateId()
@@ -150,7 +160,7 @@ public final class InteractionDecisionService {
                     invalidResolution();
                 }
             }
-            else if (!(result instanceof InteractionDecisionProvider.Abstained)) {
+            else if (!(result instanceof Abstained)) {
                 invalidResolution();
             }
         }
@@ -233,7 +243,7 @@ public final class InteractionDecisionService {
 
     private static void validateResolution(
         InteractionDecisionRequest request,
-        InteractionDecisionProvider.Resolution resolution
+        Resolution resolution
     ) {
         if (resolution == null
             || resolution.schemaVersion() != SCHEMA_VERSION
@@ -246,7 +256,7 @@ public final class InteractionDecisionService {
             decisions.put(decision.decisionId(), decision);
         }
         Set<String> resultIds = new HashSet<>();
-        for (InteractionDecisionProvider.Result result : resolution.results()) {
+        for (Result result : resolution.results()) {
             if (result == null
                 || isBlank(result.decisionId())
                 || !resultIds.add(result.decisionId())) {
@@ -256,13 +266,13 @@ public final class InteractionDecisionService {
             if (decision == null || decision.role() != result.role()) {
                 invalidResolution();
             }
-            if (result instanceof InteractionDecisionProvider.Selected selected) {
+            if (result instanceof Selected selected) {
                 Candidate candidate = candidate(decision, selected.candidateId());
                 if (candidate == null || !eligible(decision.role(), candidate)) {
                     invalidResolution();
                 }
             }
-            else if (!(result instanceof InteractionDecisionProvider.Abstained)) {
+            else if (!(result instanceof Abstained)) {
                 invalidResolution();
             }
         }
@@ -292,8 +302,8 @@ public final class InteractionDecisionService {
                 !Boolean.TRUE.equals(candidate.readonly())
                     && validStructure(candidate.structure())
                     && candidate.semanticContext() == null
-                    && (candidate.relationToTarget() == InteractionDecisionRequest.RelationToTarget.DIALOG_CONTROL
-                        || candidate.relationToTarget() == InteractionDecisionRequest.RelationToTarget.SAME_CONTAINER)
+                    && (candidate.relationToTarget() == RelationToTarget.DIALOG_CONTROL
+                        || candidate.relationToTarget() == RelationToTarget.SAME_CONTAINER)
                     && (role == Role.SEARCH_RESULT_CONTAINER ? candidate.control() == Control.CONTAINER
                         : role == Role.SEARCH_RESULT_ITEM ? candidate.control() == Control.ITEM
                         : candidate.control() == Control.BUTTON && !candidate.structure().activation().equals("none"));
@@ -303,17 +313,17 @@ public final class InteractionDecisionService {
                     || candidate.element() == Element.INPUT)
                 && candidate.control() == Control.BUTTON
                 && (candidate.relationToTarget()
-                    == InteractionDecisionRequest.RelationToTarget.SAME_FIELD_GROUP
+                    == RelationToTarget.SAME_FIELD_GROUP
                     || candidate.relationToTarget()
-                        == InteractionDecisionRequest.RelationToTarget.SAME_REPEAT_ROW);
+                        == RelationToTarget.SAME_REPEAT_ROW);
             case SEARCH_QUERY_INPUT -> !Boolean.TRUE.equals(candidate.readonly())
                 && candidate.element() == Element.INPUT
                 && (candidate.control() == Control.TEXT
                     || candidate.control() == Control.SEARCH)
                 && (candidate.relationToTarget()
-                    == InteractionDecisionRequest.RelationToTarget.DIALOG_CONTROL
+                    == RelationToTarget.DIALOG_CONTROL
                     || candidate.relationToTarget()
-                        == InteractionDecisionRequest.RelationToTarget.SAME_CONTAINER);
+                        == RelationToTarget.SAME_CONTAINER);
             case SEARCH_SUBMIT -> !Boolean.TRUE.equals(candidate.readonly())
                 && (candidate.element() == Element.BUTTON
                     || candidate.element() == Element.INPUT
@@ -321,9 +331,9 @@ public final class InteractionDecisionService {
                 && (candidate.control() == Control.BUTTON
                     || candidate.control() == Control.SUBMIT)
                 && (candidate.relationToTarget()
-                    == InteractionDecisionRequest.RelationToTarget.DIALOG_CONTROL
+                    == RelationToTarget.DIALOG_CONTROL
                     || candidate.relationToTarget()
-                        == InteractionDecisionRequest.RelationToTarget.SAME_CONTAINER);
+                        == RelationToTarget.SAME_CONTAINER);
             case CALENDAR_OPENER, CALENDAR_YEAR_TRIGGER, CALENDAR_YEAR_CONTROL,
                 CALENDAR_MONTH_CONTROL, CALENDAR_DAY_CONTROL, CALENDAR_NAVIGATION, CALENDAR_APPLY ->
                     eligibleCalendar(role, candidate);
@@ -336,26 +346,26 @@ public final class InteractionDecisionService {
         if (Boolean.TRUE.equals(candidate.readonly()) || !validCalendarCandidate(role, candidate)) return false;
         if (role == Role.CALENDAR_OPENER) {
             return "bound-target".equals(candidate.calendarStructure().ownership())
-                ? candidate.relationToTarget() == InteractionDecisionRequest.RelationToTarget.TARGET_CONTROL
-                : candidate.relationToTarget() == InteractionDecisionRequest.RelationToTarget.SAME_FIELD_GROUP;
+                ? candidate.relationToTarget() == RelationToTarget.TARGET_CONTROL
+                : candidate.relationToTarget() == RelationToTarget.SAME_FIELD_GROUP;
         }
-        return candidate.relationToTarget() == InteractionDecisionRequest.RelationToTarget.DIALOG_CONTROL
-            || candidate.relationToTarget() == InteractionDecisionRequest.RelationToTarget.SAME_CONTAINER;
+        return candidate.relationToTarget() == RelationToTarget.DIALOG_CONTROL
+            || candidate.relationToTarget() == RelationToTarget.SAME_CONTAINER;
     }
 
     private static List<InteractionDecisionResponse.Decision> responseDecisions(
         InteractionDecisionRequest request,
-        InteractionDecisionProvider.Resolution resolution
+        Resolution resolution
     ) {
-        Map<String, InteractionDecisionProvider.Result> byId = new HashMap<>();
-        for (InteractionDecisionProvider.Result result : resolution.results()) {
+        Map<String, Result> byId = new HashMap<>();
+        for (Result result : resolution.results()) {
             byId.put(result.decisionId(), result);
         }
         return request.decisions().stream().map(decision -> {
-            InteractionDecisionProvider.Result result = byId.get(
+            Result result = byId.get(
                 decision.decisionId()
             );
-            if (result instanceof InteractionDecisionProvider.Selected selected) {
+            if (result instanceof Selected selected) {
                 return InteractionDecisionResponse.Decision.selected(
                     decision.decisionId(),
                     decision.role(),
@@ -394,7 +404,7 @@ public final class InteractionDecisionService {
         return role.name().startsWith("CALENDAR_");
     }
 
-    private static boolean validStructure(InteractionDecisionRequest.ResultStructure structure) {
+    private static boolean validStructure(ResultStructure structure) {
         return structure != null && structure.tag() != null
             && structure.tag().matches("div|li|span|ul|ol|table|tbody|tr|td|button|a|input")
             && structure.ariaRole() != null && structure.ariaRole().matches("none|list|listbox|row|listitem|option|button")
@@ -403,7 +413,7 @@ public final class InteractionDecisionService {
             && structure.childCount() >= 0 && structure.childCount() <= 24;
     }
 
-    private static boolean validCalendarStructure(InteractionDecisionRequest.CalendarStructure structure) {
+    private static boolean validCalendarStructure(CalendarStructure structure) {
         return structure != null
             && structure.tag() != null && structure.tag().matches("input|img|button|select|table|a|div")
             && structure.activation() != null && structure.activation().matches("click|focus|change|none")
@@ -418,7 +428,7 @@ public final class InteractionDecisionService {
     }
 
     private static boolean validCalendarCandidate(Role role, Candidate candidate) {
-        InteractionDecisionRequest.CalendarStructure structure = candidate.calendarStructure();
+        CalendarStructure structure = candidate.calendarStructure();
         if (!validCalendarStructure(structure)) return false;
         return switch (role) {
             case CALENDAR_OPENER -> structure.valueShape().equals("none")

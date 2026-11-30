@@ -17,8 +17,14 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 
 import com.careerform.evaluation.dto.RunRequest;
+import com.careerform.evaluation.dto.RunRequest.Target;
 import com.careerform.evaluation.prompt.PromptCatalog;
 import com.careerform.evaluation.prompt.PromptSnapshot;
+import com.careerform.evaluation.run.DatasetCatalog.DatasetSummary;
+import com.careerform.evaluation.run.DatasetCatalog.SplitSummary;
+import com.careerform.evaluation.run.EvaluationProviders.Provider;
+import com.careerform.evaluation.run.RunRejected.Code;
+import com.careerform.evaluation.run.RunStore.Registration;
 import com.careerform.formanalysis.application.PromptSource;
 
 /**
@@ -64,7 +70,7 @@ public final class RunService {
     }
 
     /** 공통 질문 문구와 그 공급자의 문구를 합친 프롬프트 출처. 등록과 작업자 검사가 같은 목록을 쓴다. */
-    static List<PromptSource> promptSources(List<? extends PromptSource> common, EvaluationProviders.Provider provider) {
+    static List<PromptSource> promptSources(List<? extends PromptSource> common, Provider provider) {
         List<PromptSource> sources = new ArrayList<>(common);
         sources.addAll(provider.promptSources());
         return List.copyOf(sources);
@@ -95,41 +101,41 @@ public final class RunService {
 
     /** {@code inputs}는 자동 평가가 다음 배포와 비교하려고 실행에 남기는 입력 지문이다. */
     public Registered registerAll(RunRequest request, String requestedBy, Map<String, String> inputs) {
-        DatasetCatalog.DatasetSummary dataset = datasets.find(request.datasetId(), request.datasetVersion())
-            .orElseThrow(() -> new RunRejected(RunRejected.Code.UNKNOWN_DATASET));
-        DatasetCatalog.SplitSummary split = dataset.splits().get(request.split());
+        DatasetSummary dataset = datasets.find(request.datasetId(), request.datasetVersion())
+            .orElseThrow(() -> new RunRejected(Code.UNKNOWN_DATASET));
+        SplitSummary split = dataset.splits().get(request.split());
         if (split == null) {
-            throw new RunRejected(RunRejected.Code.UNKNOWN_SPLIT);
+            throw new RunRejected(Code.UNKNOWN_SPLIT);
         }
         if (request.repetitions() < 1 || request.repetitions() > settings.maxRepetitions()) {
-            throw new RunRejected(RunRejected.Code.INVALID_REPETITIONS);
+            throw new RunRejected(Code.INVALID_REPETITIONS);
         }
         if (request.promptVersion() != null && !PROMPT_VERSION.matcher(request.promptVersion()).matches()) {
-            throw new RunRejected(RunRejected.Code.INVALID_PROMPT_VERSION);
+            throw new RunRejected(Code.INVALID_PROMPT_VERSION);
         }
-        List<RunRequest.Target> targets = request.targets() == null
-            ? List.of(new RunRequest.Target(request.provider(), request.model())) : request.targets();
+        List<Target> targets = request.targets() == null
+            ? List.of(Target.of(request.provider(), request.model())) : request.targets();
         if (targets.isEmpty() || targets.size() > MAX_TARGETS) {
-            throw new RunRejected(RunRejected.Code.INVALID_TARGETS);
+            throw new RunRejected(Code.INVALID_TARGETS);
         }
         long estimated = (long) split.recordedModelCalls() * request.repetitions();
         if (estimated > settings.maxModelCallsPerRun()) {
-            throw new RunRejected(RunRejected.Code.BUDGET_EXCEEDED);
+            throw new RunRejected(Code.BUDGET_EXCEEDED);
         }
         String comparisonId = request.targets() == null ? null : UUID.randomUUID().toString();
         List<EvaluationRun> planned = new ArrayList<>();
         List<PromptSnapshot> snapshots = new ArrayList<>();
         Set<String> seen = new HashSet<>();
-        for (RunRequest.Target target : targets) {
-            EvaluationProviders.Provider provider = (target.provider() == null
+        for (Target target : targets) {
+            Provider provider = (target.provider() == null
                 ? providers.defaultProvider() : providers.find(target.provider()))
-                .orElseThrow(() -> new RunRejected(RunRejected.Code.UNKNOWN_PROVIDER));
+                .orElseThrow(() -> new RunRejected(Code.UNKNOWN_PROVIDER));
             String model = target.model() == null ? provider.defaultModel() : target.model();
             if (!provider.models().contains(model)) {
-                throw new RunRejected(RunRejected.Code.UNKNOWN_MODEL);
+                throw new RunRejected(Code.UNKNOWN_MODEL);
             }
             if (!seen.add(provider.name() + "/" + model)) {
-                throw new RunRejected(RunRejected.Code.INVALID_TARGETS);
+                throw new RunRejected(Code.INVALID_TARGETS);
             }
             PromptSnapshot snapshot = prompts.snapshot(promptSources(promptSources, provider));
             RunVersions versions = new RunVersions(dataset.datasetId(), dataset.version(), dataset.digest(),
@@ -141,11 +147,11 @@ public final class RunService {
             snapshots.add(snapshot);
         }
         snapshots.forEach(store::savePromptSnapshotIfAbsent);
-        RunStore.Registration registration = comparisonId == null
+        Registration registration = comparisonId == null
             ? store.register(planned.getFirst()) : store.registerComparison(planned);
         if (registration.registered() == null) {
             EvaluationRun active = registration.activeRun();
-            throw new RunRejected(RunRejected.Code.RUN_ACTIVE, active.id(),
+            throw new RunRejected(Code.RUN_ACTIVE, active.id(),
                 active.fingerprint().equals(planned.getFirst().fingerprint()));
         }
         return new Registered(comparisonId, comparisonId == null ? List.of(registration.registered())
@@ -176,7 +182,7 @@ public final class RunService {
     }
 
     public EvaluationRun find(String runId) {
-        return store.find(runId).orElseThrow(() -> new RunRejected(RunRejected.Code.UNKNOWN_RUN));
+        return store.find(runId).orElseThrow(() -> new RunRejected(Code.UNKNOWN_RUN));
     }
 
     /** 모든 공급자의 프롬프트 지문. 공통 문구나 공급자 문구가 바뀌면 달라진다. */
@@ -203,12 +209,12 @@ public final class RunService {
         return sha256(text.toString());
     }
 
-    private List<EvaluationProviders.Provider> providersByName() {
-        return providers.all().stream().sorted(Comparator.comparing(EvaluationProviders.Provider::name)).toList();
+    private List<Provider> providersByName() {
+        return providers.all().stream().sorted(Comparator.comparing(Provider::name)).toList();
     }
 
     private SortedMap<String, String> effectiveSettings(
-        EvaluationProviders.Provider provider,
+        Provider provider,
         Map<String, Integer> overrides
     ) {
         SortedMap<String, String> effective = new TreeMap<>();
@@ -217,7 +223,7 @@ public final class RunService {
         overrides.forEach((key, value) -> {
             int[] range = OVERRIDABLE.get(key);
             if (range == null || value == null || value < range[0] || value > range[1]) {
-                throw new RunRejected(RunRejected.Code.INVALID_OVERRIDE);
+                throw new RunRejected(Code.INVALID_OVERRIDE);
             }
             effective.put(key, String.valueOf(value));
         });

@@ -13,9 +13,10 @@ import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest.Role;
 import com.careerform.formanalysis.exception.ResolverException;
 import com.careerform.formanalysis.infrastructure.InteractionProviderConditions;
+import com.careerform.formanalysis.infrastructure.InteractionProviderConditions.OpenAiOnly;
 
 @Component
-@Conditional(InteractionProviderConditions.OpenAiOnly.class)
+@Conditional(OpenAiOnly.class)
 @RequiredArgsConstructor
 public final class OpenAiInteractionDecisionProvider
     implements InteractionDecisionProvider {

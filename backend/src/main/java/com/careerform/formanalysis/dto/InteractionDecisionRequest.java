@@ -32,6 +32,7 @@ public record InteractionDecisionRequest(
                 + "[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?::[0-9]{1,5})?$"
         )
         String host,
+
         @NotBlank
         @Size(max = 512)
         @Pattern(regexp = "^/[^?#]*$")
@@ -65,35 +66,6 @@ public record InteractionDecisionRequest(
         @Valid ResultStructure structure,
         @Valid CalendarStructure calendarStructure
     ) {
-        public Candidate(
-            String candidateId,
-            Element element,
-            Control control,
-            Visibility visibility,
-            Boolean disabled,
-            Boolean readonly,
-            Boolean inert,
-            RelationToTarget relationToTarget,
-            SemanticContext semanticContext
-        ) {
-            this(candidateId, element, control, visibility, disabled, readonly, inert,
-                relationToTarget, semanticContext, null, null);
-        }
-        public Candidate(
-            String candidateId,
-            Element element,
-            Control control,
-            Visibility visibility,
-            Boolean disabled,
-            Boolean readonly,
-            Boolean inert,
-            RelationToTarget relationToTarget,
-            SemanticContext semanticContext,
-            ResultStructure structure
-        ) {
-            this(candidateId, element, control, visibility, disabled, readonly, inert,
-                relationToTarget, semanticContext, structure, null);
-        }
     }
 
     public record ResultStructure(

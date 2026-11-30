@@ -9,6 +9,11 @@ import java.util.Map;
 import org.springframework.stereotype.Component;
 
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
+import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Abstained;
+import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Batch;
+import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Resolution;
+import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Result;
+import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Selected;
 import com.careerform.formanalysis.dto.InteractionDecisionRequest;
 
 @Component
@@ -39,7 +44,7 @@ public final class InteractionObservationProjector {
                     decision.role().name().startsWith("CALENDAR_")));
                 candidateIds.put(candidateAlias, candidate.candidateId());
             }
-            decisions.add(new InteractionDecisionProvider.Decision(
+            decisions.add(InteractionDecisionProvider.Decision.of(
                 decisionAlias,
                 decision.role(),
                 decision.canonicalFieldKey(),
@@ -52,7 +57,7 @@ public final class InteractionObservationProjector {
             );
         }
         return new Projection(
-            new InteractionDecisionProvider.Batch(
+            Batch.of(
                 request.schemaVersion(),
                 decisions
             ),
@@ -73,7 +78,7 @@ public final class InteractionObservationProjector {
                 : candidate.semanticContext().labels()) {
                 String masked = maskLabel(label.text());
                 if (masked != null) {
-                    labels.add(new InteractionDecisionProvider.SemanticLabel(
+                    labels.add(InteractionDecisionProvider.SemanticLabel.of(
                         label.source().name().toLowerCase(Locale.ROOT)
                             .replace('_', '-'),
                         masked
@@ -81,7 +86,7 @@ public final class InteractionObservationProjector {
                 }
             }
         }
-        return new InteractionDecisionProvider.Candidate(
+        return InteractionDecisionProvider.Candidate.of(
             candidateAlias,
             candidate.element(),
             candidate.control(),
@@ -103,26 +108,26 @@ public final class InteractionObservationProjector {
     }
 
     record Projection(
-        InteractionDecisionProvider.Batch batch,
+        Batch batch,
         Map<String, OriginalDecision> originals
     ) {
         Projection {
             originals = Map.copyOf(originals);
         }
 
-        InteractionDecisionProvider.Resolution restore(
-            InteractionDecisionProvider.Resolution resolution
+        Resolution restore(
+            Resolution resolution
         ) {
-            return new InteractionDecisionProvider.Resolution(
+            return Resolution.of(
                 resolution.schemaVersion(),
                 resolution.results().stream()
-                    .<InteractionDecisionProvider.Result>map(result -> {
+                    .<Result>map(result -> {
                         OriginalDecision original = originals.get(
                             result.decisionId()
                         );
                         if (result
-                            instanceof InteractionDecisionProvider.Selected selected) {
-                            return new InteractionDecisionProvider.Selected(
+                            instanceof Selected selected) {
+                            return Selected.of(
                                 original.decisionId(),
                                 selected.role(),
                                 original.candidateIds().get(
@@ -130,7 +135,7 @@ public final class InteractionObservationProjector {
                                 )
                             );
                         }
-                        return new InteractionDecisionProvider.Abstained(
+                        return Abstained.of(
                             original.decisionId(),
                             result.role()
                         );

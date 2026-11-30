@@ -6,13 +6,15 @@ import java.util.List;
 import java.util.Map;
 
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
+import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FieldCandidate;
 import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
+import com.careerform.formanalysis.dto.PreparationAnalysisRequest.ActionCandidate;
 import com.careerform.formanalysis.infrastructure.adapter.ProviderSemanticSanitizer;
 
 final class JevObservations {
     private JevObservations() {}
 
-    static Map<String, Object> field(String section, int row, FieldsAnalysisRequest.FieldCandidate field) {
+    static Map<String, Object> field(String section, int row, FieldCandidate field) {
         Map<String, Object> result = new LinkedHashMap<>();
         text(result, "section", section);
         result.put("rowIndex", row);
@@ -44,7 +46,7 @@ final class JevObservations {
         return result;
     }
 
-    static Map<String, Object> action(String section, int row, PreparationAnalysisRequest.ActionCandidate action) {
+    static Map<String, Object> action(String section, int row, ActionCandidate action) {
         Map<String, Object> result = new LinkedHashMap<>();
         text(result, "section", section);
         result.put("rowIndex", row);

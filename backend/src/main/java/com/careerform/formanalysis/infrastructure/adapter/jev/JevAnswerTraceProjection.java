@@ -14,6 +14,8 @@ import com.careerform.formanalysis.generic.ChoiceFieldResolver;
 import com.careerform.formanalysis.generic.ChoiceSectionClassifier;
 import com.careerform.formanalysis.generic.SectionCategories;
 import com.careerform.formanalysis.infrastructure.adapter.ProviderTraceProjection;
+import com.careerform.formanalysis.infrastructure.adapter.jev.JevClient.Choice;
+import com.careerform.formanalysis.infrastructure.adapter.jev.JevClient.Judgement;
 
 /** answer()의 두 범용 단계만 투영한다. choose()의 단계와 임계값 판단은 사용하지 않는다. */
 final class JevAnswerTraceProjection {
@@ -28,7 +30,7 @@ final class JevAnswerTraceProjection {
     private final String idKey;
     private final Map<String, Object> inputs;
 
-    JevAnswerTraceProjection(Object state, Map<String, JevClient.Choice> questions) {
+    JevAnswerTraceProjection(Object state, Map<String, Choice> questions) {
         stage = state instanceof Map<?, ?> map && map.containsKey("fields") && map.containsKey("section")
             ? "generic-fields" : state instanceof Map<?, ?> map && map.containsKey("sections")
             ? "section-classification" : "analysis";
@@ -142,7 +144,7 @@ final class JevAnswerTraceProjection {
 
     Map<String, Object> inputs() { return inputs; }
 
-    Map<String, Object> answer(String id, JevClient.Judgement judgement) {
+    Map<String, Object> answer(String id, Judgement judgement) {
         if (!choices.containsKey(id)) return Map.of("projection", "UNSUPPORTED_OUTPUT");
         Map<String, String> options = choices.get(id);
         Map<String, Double> probabilities = new LinkedHashMap<>();

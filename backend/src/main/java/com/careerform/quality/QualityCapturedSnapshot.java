@@ -9,8 +9,14 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
+import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FieldCandidate;
 import com.careerform.formanalysis.dto.FieldsAnalysisResponse;
+import com.careerform.formanalysis.dto.FieldsAnalysisResponse.InteractionStatus;
+import com.careerform.formanalysis.dto.FieldsAnalysisResponse.MatchedFieldAnalysis;
 import com.careerform.formanalysis.infrastructure.adapter.ProviderSemanticSanitizer;
+import com.careerform.formanalysis.infrastructure.adapter.ProviderSemanticSanitizer.SafeLabel;
+import com.careerform.quality.QualityProjection.Baseline;
+import com.careerform.quality.QualityProjection.Snapshot;
 
 public record QualityCapturedSnapshot(
     String snapshot,
@@ -91,15 +97,15 @@ public record QualityCapturedSnapshot(
         for (var field : response.fields()) {
             budget.retain(128);
             var id = budget.text(field.candidateId(), 128);
-            var matched = field instanceof FieldsAnalysisResponse.MatchedFieldAnalysis;
-            var ready = field instanceof FieldsAnalysisResponse.MatchedFieldAnalysis analysis
-                && analysis.interactionStatus() == FieldsAnalysisResponse.InteractionStatus.READY && analysis.writePlan() != null;
+            var matched = field instanceof MatchedFieldAnalysis;
+            var ready = field instanceof MatchedFieldAnalysis analysis
+                && analysis.interactionStatus() == InteractionStatus.READY && analysis.writePlan() != null;
             matches.add(new Match(id, matched, ready));
         }
         return new QualityCapturedSnapshot(snapshot, responseSnapshot, host, sections, matches);
     }
 
-    private static List<Field> capture(List<FieldsAnalysisRequest.FieldCandidate> source, QualityCaptureBudget budget) {
+    private static List<Field> capture(List<FieldCandidate> source, QualityCaptureBudget budget) {
         var fields = new ArrayList<Field>();
         for (var field : source) {
             budget.retain(1024);
@@ -114,7 +120,7 @@ public record QualityCapturedSnapshot(
                 }
                 var safe = ProviderSemanticSanitizer.sanitizeFields(context.labels());
                 var words = safe == null ? List.<String>of() : safe.stream()
-                    .map(ProviderSemanticSanitizer.SafeLabel::text).map(word -> budget.text(word, 1024)).toList();
+                    .map(SafeLabel::text).map(word -> budget.text(word, 1024)).toList();
                 var repeat = context.repeat();
                 semantic = new Semantic(name(context.inputType()), name(context.inputMode()), name(context.autocomplete()),
                     Boolean.TRUE.equals(context.required()), Boolean.TRUE.equals(context.multiple()), context.maxLength(), words,
@@ -128,7 +134,7 @@ public record QualityCapturedSnapshot(
         return List.copyOf(fields);
     }
 
-    public QualityProjection.Snapshot project() {
+    public Snapshot project() {
         if (!snapshot.equals(responseSnapshot)) { throw new IllegalArgumentException("관측 snapshot이 일치하지 않습니다"); }
         var source = sections.stream()
             .flatMap(section -> Stream.concat(section.fields().stream(), section.items().stream().flatMap(List::stream))).toList();
@@ -154,12 +160,13 @@ public record QualityCapturedSnapshot(
         var projected = IntStream.range(0, source.size()).mapToObj(index -> {
             var field = source.get(index);
             var match = matched.get(field.id());
-            return new QualityProjection.Field(QualityProjection.digest(snapshot + "|" + field.id()), Integer.toString(index),
+            return QualityProjection.Field.of(QualityProjection.digest(snapshot + "|" + field.id()),
+                Integer.toString(index),
                 field.control(), match != null, visible(field) && match != null && match.ready());
         }).toList();
-        return new QualityProjection.Snapshot(QualityProjection.digest(snapshot), host.toLowerCase(Locale.ROOT),
+        return Snapshot.of(QualityProjection.digest(snapshot), host.toLowerCase(Locale.ROOT),
             QualityProjection.digest("quality-structure-v1|" + String.join("|", shapes)), projected,
-            new QualityProjection.Baseline(source.size(), source.stream().allMatch(field -> visible(field)
+            Baseline.of(source.size(), source.stream().allMatch(field -> visible(field)
                 && (field.semantic() == null || field.semantic().group() == null || Integer.valueOf(1).equals(field.semantic().rows())))));
     }
 

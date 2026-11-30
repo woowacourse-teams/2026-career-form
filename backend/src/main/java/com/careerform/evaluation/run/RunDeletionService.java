@@ -5,6 +5,8 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.careerform.evaluation.run.RunRejected.Code;
+
 /**
  * 평가 기록 삭제. 화면의 비교 묶음 하나(비교 ID, 단독 실행이면 실행 ID)를 지운다. 묶음의 실행·호출 결과·재채점 이력·메모를
  * 지우고 프롬프트 스냅샷은 다른 실행이 쓸 수 있어 남긴다. 끝나지 않은 실행이 하나라도 있으면 아무것도 지우지 않는다.
@@ -41,10 +43,10 @@ public final class RunDeletionService {
         List<EvaluationRun> group = runs.comparison(recordKey);
         if (group.isEmpty()) {
             group = runs.find(recordKey).filter(run -> run.comparisonId() == null).map(List::of)
-                .orElseThrow(() -> new RunRejected(RunRejected.Code.UNKNOWN_RUN));
+                .orElseThrow(() -> new RunRejected(Code.UNKNOWN_RUN));
         }
         group.stream().filter(run -> run.status().pending()).findFirst().ifPresent(run -> {
-            throw new RunRejected(RunRejected.Code.RUN_ACTIVE, run.id(), false);
+            throw new RunRejected(Code.RUN_ACTIVE, run.id(), false);
         });
         List<String> ids = group.stream().map(EvaluationRun::id).toList();
         long deletedResults = results.delete(ids);

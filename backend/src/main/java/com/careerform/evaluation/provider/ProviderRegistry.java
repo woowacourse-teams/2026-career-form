@@ -15,8 +15,13 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 
 import com.careerform.evaluation.dto.ProviderRegistrationRequest;
+import com.careerform.evaluation.provider.ProviderChange.Action;
+import com.careerform.evaluation.provider.ProviderRejected.Code;
 import com.careerform.evaluation.run.EvaluationProviders;
+import com.careerform.evaluation.run.EvaluationProviders.Provider;
 import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiChoiceModel;
+import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiChoiceModel.Protocol;
+import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiChoiceModel.Transport;
 
 /**
  * 화면에서 등록한 OpenAI 호환 공급자를 검증해 저장하고 평가 공급자로 만든다. 주소는 저장할 때와 모델을 만들 때마다
@@ -32,7 +37,7 @@ public final class ProviderRegistry {
     /** 주소·키·시간 제한으로 HTTP 전송을 만든다. 실제 서버는 {@link OpenAiChoiceModel#http(URI, String, int)}. */
     @FunctionalInterface
     public interface TransportFactory {
-        OpenAiChoiceModel.Transport create(URI endpoint, String key, int timeoutMs);
+        Transport create(URI endpoint, String key, int timeoutMs);
     }
 
     private final ProviderRegistrationStore store;
@@ -62,25 +67,25 @@ public final class ProviderRegistry {
         var previous = store.find(next.name());
         store.save(next);
         store.appendChange(new ProviderChange(next.name(),
-            previous.isEmpty() ? ProviderChange.Action.CREATED : ProviderChange.Action.UPDATED, by, next.updatedAt(),
+            previous.isEmpty() ? Action.CREATED : Action.UPDATED, by, next.updatedAt(),
             summary(previous.map(ProviderRegistry::describe).orElse(Map.of()), describe(next))));
         return next;
     }
 
     public synchronized ProviderRegistration disable(String name, String by) {
         ProviderRegistration current = store.find(name)
-            .orElseThrow(() -> new ProviderRejected(ProviderRejected.Code.UNKNOWN_PROVIDER));
+            .orElseThrow(() -> new ProviderRejected(Code.UNKNOWN_PROVIDER));
         ProviderRegistration disabled = new ProviderRegistration(current.name(), current.baseUrl(), current.keyName(),
             current.models(), current.format(), current.reasoningEffort(), current.timeoutMs(), current.minConfidence(),
             false, by, clock.instant());
         store.save(disabled);
-        store.appendChange(new ProviderChange(name, ProviderChange.Action.DISABLED, by, disabled.updatedAt(), "enabled=false"));
+        store.appendChange(new ProviderChange(name, Action.DISABLED, by, disabled.updatedAt(), "enabled=false"));
         return disabled;
     }
 
     /** 켜진 등록을 평가 공급자로. 주소는 모델을 만들 때 다시 확인한다. */
-    public List<EvaluationProviders.Provider> providers() {
-        List<EvaluationProviders.Provider> providers = new ArrayList<>();
+    public List<Provider> providers() {
+        List<Provider> providers = new ArrayList<>();
         for (ProviderRegistration registration : store.list()) {
             if (!registration.enabled()) {
                 continue;
@@ -88,7 +93,7 @@ public final class ProviderRegistry {
             OpenAiChoiceModel promptOnly = model(registration, registration.models().getFirst(), body -> {
                 throw new IllegalStateException("프롬프트 기록 전용");
             });
-            providers.add(new EvaluationProviders.Provider(registration.name(), registration.models(),
+            providers.add(Provider.of(registration.name(), registration.models(),
                 registration.settings(), List.of(promptOnly), name -> connect(registration, name)));
         }
         return providers;
@@ -97,16 +102,16 @@ public final class ProviderRegistry {
     private OpenAiChoiceModel connect(ProviderRegistration registration, String model) {
         URI endpoint = policy.endpoint(registration.baseUrl(), registration.keyName());
         String key = registration.keyName() == null ? null : keys.secret(registration.keyName())
-            .orElseThrow(() -> new ProviderRejected(ProviderRejected.Code.UNKNOWN_KEY));
+            .orElseThrow(() -> new ProviderRejected(Code.UNKNOWN_KEY));
         return model(registration, model, transports.create(endpoint, key, registration.timeoutMs()));
     }
 
     private static OpenAiChoiceModel model(
         ProviderRegistration registration,
         String model,
-        OpenAiChoiceModel.Transport transport
+        Transport transport
     ) {
-        return new OpenAiChoiceModel(transport, new OpenAiChoiceModel.Protocol(registration.name(),
+        return new OpenAiChoiceModel(transport, Protocol.of(registration.name(),
             registration.format(), registration.reasoningEffort()), model, registration.minConfidence(),
             RATE_LIMIT_RETRIES, delay -> Thread.sleep(delay));
     }
@@ -120,10 +125,10 @@ public final class ProviderRegistry {
             || input.models().stream().anyMatch(model -> model == null || model.isBlank()
                 || model.length() > MAX_MODEL_NAME || !model.matches("^[A-Za-z0-9._:/-]+$"))
             || input.models().stream().distinct().count() != input.models().size()) {
-            throw new ProviderRejected(ProviderRejected.Code.INVALID);
+            throw new ProviderRejected(Code.INVALID);
         }
         if (RESERVED.contains(input.name())) {
-            throw new ProviderRejected(ProviderRejected.Code.RESERVED_NAME);
+            throw new ProviderRejected(Code.RESERVED_NAME);
         }
         String keyName = input.keyName() == null || input.keyName().isBlank() ? null : input.keyName();
         policy.endpoint(input.baseUrl(), keyName);

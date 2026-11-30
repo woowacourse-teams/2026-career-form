@@ -18,6 +18,8 @@ import tools.jackson.databind.json.JsonMapper;
 import com.careerform.evaluation.dataset.CaseCall;
 import com.careerform.evaluation.dataset.EvaluationCase;
 import com.careerform.evaluation.dataset.LoadedDataset;
+import com.careerform.evaluation.run.EvaluationProviders.Provider;
+import com.careerform.evaluation.run.ServiceProductCallGateway.ProductParts;
 import com.careerform.formanalysis.application.port.ChoiceModel;
 
 /**
@@ -31,9 +33,9 @@ public final class BehaviorFingerprint {
 
     private final JsonMapper mapper;
     private final Validator validator;
-    private final ServiceProductCallGateway.ProductParts parts;
+    private final ProductParts parts;
 
-    public BehaviorFingerprint(JsonMapper mapper, Validator validator, ServiceProductCallGateway.ProductParts parts) {
+    public BehaviorFingerprint(JsonMapper mapper, Validator validator, ProductParts parts) {
         this.mapper = mapper;
         this.validator = validator;
         this.parts = parts;
@@ -59,7 +61,7 @@ public final class BehaviorFingerprint {
     private void run(LoadedDataset dataset, int concurrency, int batch, boolean abstain, List<String> lines) {
         String prefix = abstain ? "abstain|" : "first|";
         ChoiceModel fake = new RecordingModel(prefix, abstain, lines);
-        EvaluationProviders providers = new EvaluationProviders(List.of(new EvaluationProviders.Provider(FAKE,
+        EvaluationProviders providers = new EvaluationProviders(List.of(Provider.of(FAKE,
             List.of(FAKE), Map.of(), List.of(), model -> fake)));
         ServiceProductCallGateway gateway = new ServiceProductCallGateway(mapper, validator, providers, parts);
         CallTarget target = new CallTarget(FAKE, FAKE, Map.of("section-concurrency", String.valueOf(concurrency),

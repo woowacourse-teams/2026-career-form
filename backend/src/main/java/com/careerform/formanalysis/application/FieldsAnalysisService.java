@@ -11,6 +11,7 @@ import java.util.Set;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.careerform.formanalysis.application.FieldInteractionPolicy.Decision;
 import com.careerform.formanalysis.application.FormAnalysisRouter.FieldRoute;
 import com.careerform.formanalysis.application.FormAnalysisRouter.RouteKind;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
@@ -18,10 +19,15 @@ import com.careerform.formanalysis.application.port.FieldMappingResolver.ButtonO
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DirectBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.LookupBinding;
+import com.careerform.formanalysis.application.port.FieldMappingResolver.Match;
+import com.careerform.formanalysis.application.port.FieldMappingResolver.NoMatch;
+import com.careerform.formanalysis.application.port.FieldMappingResolver.Resolution;
+import com.careerform.formanalysis.application.port.FieldMappingResolver.Result;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.ValueBinding;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FieldCandidate;
 import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Section;
+import com.careerform.formanalysis.dto.FieldsAnalysisRequest.SemanticContext;
 import com.careerform.formanalysis.dto.FieldsAnalysisResponse;
 import com.careerform.formanalysis.dto.FieldsAnalysisResponse.AutofillPolicy;
 import com.careerform.formanalysis.dto.FieldsAnalysisResponse.FieldAnalysis;
@@ -30,6 +36,7 @@ import com.careerform.formanalysis.dto.FieldsAnalysisResponse.MatchType;
 import com.careerform.formanalysis.dto.FieldsAnalysisResponse.MatchedFieldAnalysis;
 import com.careerform.formanalysis.dto.FieldsAnalysisResponse.Mode;
 import com.careerform.formanalysis.dto.FieldsAnalysisResponse.NoMatchFieldAnalysis;
+import com.careerform.formanalysis.dto.FieldsAnalysisResponse.WriteCommand;
 import com.careerform.formanalysis.exception.InvalidSnapshotException;
 import com.careerform.formanalysis.exception.ResolverException;
 import com.careerform.formanalysis.infrastructure.AnalysisProviderSelection;
@@ -100,7 +107,7 @@ public final class FieldsAnalysisService {
             return FieldsAnalysisResponse.complete(request.snapshotId(), mode, List.of()).withExecutionPolicy(route.executionPolicy());
         }
         try {
-            FieldMappingResolver.Resolution resolution =
+            Resolution resolution =
                 selectedResolver.orElseThrow().resolve(request);
             validateResolution(request, resolution);
             return FieldsAnalysisResponse.complete(
@@ -140,7 +147,7 @@ public final class FieldsAnalysisService {
                 || !candidateIds.add(candidate.candidateId())) {
                 invalidSnapshot();
             }
-            FieldsAnalysisRequest.SemanticContext context = candidate.semanticContext();
+            SemanticContext context = candidate.semanticContext();
             if (context != null && context.repeat() != null) {
                 if (isBlank(context.repeat().groupId())
                     || context.repeat().rowIndex() == null
@@ -162,7 +169,7 @@ public final class FieldsAnalysisService {
 
     private void validateResolution(
         FieldsAnalysisRequest request,
-        FieldMappingResolver.Resolution resolution
+        Resolution resolution
     ) {
         if (resolution == null
             || resolution.schemaVersion() != SCHEMA_VERSION
@@ -176,14 +183,14 @@ public final class FieldsAnalysisService {
             candidates.put(candidate.candidateId(), candidate);
         }
         Set<String> resultIds = new HashSet<>();
-        for (FieldMappingResolver.Result result : resolution.results()) {
+        for (Result result : resolution.results()) {
             if (result == null
                 || isBlank(result.candidateId())
                 || !resultIds.add(result.candidateId())
                 || !candidates.containsKey(result.candidateId())) {
                 invalidResolution();
             }
-            if (result instanceof FieldMappingResolver.Match match) {
+            if (result instanceof Match match) {
                 ValueBinding binding = match.valueBinding();
                 String profileFieldKey = binding instanceof DirectBinding direct
                     ? direct.profileFieldKey()
@@ -207,12 +214,12 @@ public final class FieldsAnalysisService {
 
     private List<FieldAnalysis> mapFieldsInRequestOrder(
         FieldsAnalysisRequest request,
-        FieldMappingResolver.Resolution resolution,
+        Resolution resolution,
         MappingStatus mappingStatus,
         boolean greeting
     ) {
-        Map<String, FieldMappingResolver.Result> mappings = new HashMap<>();
-        for (FieldMappingResolver.Result result : resolution.results()) {
+        Map<String, Result> mappings = new HashMap<>();
+        for (Result result : resolution.results()) {
             mappings.put(result.candidateId(), result);
         }
         return request.fieldCandidatesInTraversalOrder().stream()
@@ -227,19 +234,19 @@ public final class FieldsAnalysisService {
 
     private FieldAnalysis toAnalysis(
         FieldCandidate candidate,
-        FieldMappingResolver.Result mapping,
+        Result mapping,
         MappingStatus mappingStatus,
-        List<FieldsAnalysisResponse.WriteCommand> supportedWriteCommands,
+        List<WriteCommand> supportedWriteCommands,
         boolean greeting
     ) {
-        FieldInteractionPolicy.Decision decision =
+        Decision decision =
             greeting ? interactionPolicy.evaluateGreeting(candidate, mapping, supportedWriteCommands) : interactionPolicy.evaluate(
                 candidate,
                 mapping,
                 mappingStatus == MappingStatus.LLM_SUGGESTED,
                 supportedWriteCommands
             );
-        if (mapping instanceof FieldMappingResolver.NoMatch) {
+        if (mapping instanceof NoMatch) {
             return new NoMatchFieldAnalysis(
                 candidate.candidateId(),
                 MatchType.NO_MATCH,
@@ -248,7 +255,7 @@ public final class FieldsAnalysisService {
                 decision.reasonCodes()
             );
         }
-        FieldMappingResolver.Match match = (FieldMappingResolver.Match) mapping;
+        Match match = (Match) mapping;
         String profileFieldKey = match.valueBinding() instanceof DirectBinding direct
             ? direct.profileFieldKey()
             : match.valueBinding() instanceof LookupBinding lookup

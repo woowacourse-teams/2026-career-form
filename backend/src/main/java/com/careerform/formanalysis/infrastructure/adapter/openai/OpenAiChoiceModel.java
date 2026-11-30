@@ -28,6 +28,8 @@ import com.careerform.formanalysis.exception.ResolverException;
 import com.careerform.formanalysis.exception.TokenLimitExceeded;
 import com.careerform.monitoring.ExternalCallMetrics;
 import com.careerform.monitoring.ModelCallRecording;
+import com.careerform.monitoring.ModelCallRecording.Attempt;
+import com.careerform.monitoring.ModelCallRecording.Outcome;
 
 /**
  * OpenAI Chat Completions(또는 같은 형식의 호환 서버)로 선택 모델 포트를 구현한다. 질문마다 선택지 키 중 하나와
@@ -66,6 +68,10 @@ public final class OpenAiChoiceModel implements ChoiceModel, PromptSource {
                 || (reasoningEffort != null && reasoningEffort.isBlank())) {
                 throw new IllegalStateException("Invalid OpenAI-compatible protocol");
             }
+        }
+
+        public static Protocol of(String provider, ResponseFormat format, String reasoningEffort) {
+            return new Protocol(provider, format, reasoningEffort);
         }
     }
 
@@ -248,9 +254,9 @@ public final class OpenAiChoiceModel implements ChoiceModel, PromptSource {
                 reply = transport.send(body);
             }
             catch (RuntimeException exception) {
-                ModelCallRecording.record(new ModelCallRecording.Attempt(protocol.provider(), operation,
+                ModelCallRecording.record(Attempt.of(protocol.provider(), operation,
                     System.nanoTime() - started, null, ExternalCallMetrics.isTimeout(exception)
-                        ? ModelCallRecording.Outcome.TIMEOUT : ModelCallRecording.Outcome.NETWORK_ERROR,
+                        ? Outcome.TIMEOUT : Outcome.NETWORK_ERROR,
                     null, null, null));
                 throw unavailable();
             }
@@ -258,8 +264,8 @@ public final class OpenAiChoiceModel implements ChoiceModel, PromptSource {
             if (reply.status() != 200) {
                 String code = errorCode(reply.body());
                 boolean tokenLimit = reply.status() == 400 && "context_length_exceeded".equals(code);
-                ModelCallRecording.record(new ModelCallRecording.Attempt(protocol.provider(), operation, duration,
-                    reply.status(), tokenLimit ? ModelCallRecording.Outcome.TOKEN_LIMIT : ModelCallRecording.Outcome.HTTP_ERROR,
+                ModelCallRecording.record(Attempt.of(protocol.provider(), operation, duration,
+                    reply.status(), tokenLimit ? Outcome.TOKEN_LIMIT : Outcome.HTTP_ERROR,
                     null, null, null));
                 log.warn("OPENAI_CHOICE_UNAVAILABLE status={} code={} attempt={}", reply.status(), code, attempt + 1);
                 if (tokenLimit) {
@@ -317,15 +323,15 @@ public final class OpenAiChoiceModel implements ChoiceModel, PromptSource {
                 }
                 judgements.put(entry.getKey(), new Judgement(key, confidence.asDouble(), Map.of()));
             }
-            ModelCallRecording.record(new ModelCallRecording.Attempt(protocol.provider(), operation, duration, 200,
-                ModelCallRecording.Outcome.SUCCESS, input, output, observedModel));
+            ModelCallRecording.record(Attempt.of(protocol.provider(), operation, duration, 200,
+                Outcome.SUCCESS, input, output, observedModel));
             return Map.copyOf(judgements);
         }
         catch (RuntimeException exception) {
             log.warn("OPENAI_CHOICE_INVALID_RESPONSE reason={}", exception instanceof IllegalArgumentException
                 ? exception.getMessage() : exception.getClass().getSimpleName());
-            ModelCallRecording.record(new ModelCallRecording.Attempt(protocol.provider(), operation, duration, 200,
-                ModelCallRecording.Outcome.INVALID_RESPONSE, input, output, observedModel));
+            ModelCallRecording.record(Attempt.of(protocol.provider(), operation, duration, 200,
+                Outcome.INVALID_RESPONSE, input, output, observedModel));
             throw unavailable();
         }
     }
