@@ -45,7 +45,7 @@ public class RequestObservationFilter extends OncePerRequestFilter {
         long started = System.nanoTime();
         response.setHeader("X-Request-Id", requestId);
         MDC.put("requestId", requestId);
-        restore("fillId", fillId);
+        setOrClear("fillId", fillId);
         try {
             chain.doFilter(request, response);
             record(request, response.getStatus(), started, requestId, fillId, "none");
@@ -53,8 +53,8 @@ public class RequestObservationFilter extends OncePerRequestFilter {
             record(request, 500, started, requestId, fillId, exception.getClass().getSimpleName());
             throw exception;
         } finally {
-            restore("requestId", previous);
-            restore("fillId", previousFillId);
+            setOrClear("requestId", previous);
+            setOrClear("fillId", previousFillId);
         }
     }
 
@@ -63,7 +63,7 @@ public class RequestObservationFilter extends OncePerRequestFilter {
         return value != null && FILL_ID.matcher(value).matches() ? value : null;
     }
 
-    private static void restore(String key, String value) {
+    private static void setOrClear(String key, String value) {
         if (value == null) {
             MDC.remove(key);
         } else {
