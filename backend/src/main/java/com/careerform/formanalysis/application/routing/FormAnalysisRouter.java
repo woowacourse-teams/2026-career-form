@@ -12,7 +12,6 @@ import com.careerform.formanalysis.application.policyresolver.CompanyResolverFac
 import com.careerform.formanalysis.application.port.routing.AnalysisRouteObserver;
 import com.careerform.formanalysis.application.routing.CompanyPolicyLocator.LocatedPolicy;
 import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy;
-import com.careerform.formanalysis.domain.companypolicy.HplaceApplicantSite;
 import com.careerform.formanalysis.application.port.ActionResolver;
 import com.careerform.formanalysis.application.port.routing.AnalysisRouteObserver.Operation;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
@@ -44,34 +43,25 @@ public final class FormAnalysisRouter {
             .checkStructure(policy -> policy.matches(request));
         CompanyFormPolicy policy = found.policy();
         if (found.kind() != RouteKind.ADAPTER) {
-            boolean greeting = policy == null ? found.greetingCandidate() : policy.greeting();
-            return reported(new FieldRoute(found.kind(), null), policy, greeting);
+            return reported(new FieldRoute(found.kind(), null), policy, found.greeting());
         }
         FieldRoute route = new FieldRoute(
-            RouteKind.ADAPTER, CompanyResolverFactory.fieldResolver(policy), policy.greeting(), executionPolicy(policy, request));
-        return reported(route, policy, policy.greeting());
+            RouteKind.ADAPTER, CompanyResolverFactory.fieldResolver(policy), policy.greeting(),
+            policy.executionPolicyFor(request.site().pathPattern()));
+        return reported(route, policy, found.greeting());
     }
 
     public GenericRouteKind routeGeneric(String host, String pathPattern) {
         LocatedPolicy found = locator.locate(host, pathPattern);
         CompanyFormPolicy policy = found.policy();
+        notifyObserver(Operation.INTERACTION, found.kind(), found.greeting(), policy);
         if (policy != null) {
-            notifyObserver(Operation.INTERACTION, found.kind(), policy.greeting(), policy);
             return GenericRouteKind.STATIC_POLICY_PRESENT;
         }
-        notifyObserver(Operation.INTERACTION, found.kind(), found.greetingCandidate(), null);
         if (found.kind() == RouteKind.GENERIC) {
             return GenericRouteKind.GENERIC;
         }
         return GenericRouteKind.POLICY_UNAVAILABLE;
-    }
-
-    /** router가 직접 담는 것은 Hplace 상세 입력 경로뿐이다. 나머지는 FieldsAnalysisService가 ExecutionPolicySource로 채운다. */
-    private static ExecutionPolicy executionPolicy(CompanyFormPolicy policy, FieldsAnalysisRequest request) {
-        if (policy.hplace() && HplaceApplicantSite.DETAIL_PATH.equals(request.site().pathPattern())) {
-            return policy.executionPolicy();
-        }
-        return null;
     }
 
     private ActionRoute reported(ActionRoute route, CompanyFormPolicy policy) {

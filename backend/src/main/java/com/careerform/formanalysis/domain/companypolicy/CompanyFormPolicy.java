@@ -155,6 +155,17 @@ public final class CompanyFormPolicy {
         return "hplace".equals(companyKey);
     }
 
+    /**
+     * 라우팅할 때 바로 담는 실행 정책. Hplace 상세 입력 경로에만 있고 나머지는 null이며,
+     * 그 경우 FieldsAnalysisService가 ExecutionPolicySource로 채운다.
+     */
+    public ExecutionPolicy executionPolicyFor(String pathPattern) {
+        if (hplace() && HplaceApplicantSite.DETAIL_PATH.equals(pathPattern)) {
+            return executionPolicy;
+        }
+        return null;
+    }
+
     /** 준비 분석 요청의 화면 구조가 이 정책의 지문과 맞는지 본다. 그리팅도 저장 정책 지문을 쓴다. */
     public boolean matches(PreparationAnalysisRequest request) {
         if (hplace()) {

@@ -99,6 +99,11 @@ public final class CompanyPolicyLocator {
             return new LocatedPolicy(kind, null, greetingCandidate);
         }
 
+        /** 찾은 정책이 있으면 그 정책으로, 없으면 후보 여부로 그리팅인지 본다. */
+        boolean greeting() {
+            return policy == null ? greetingCandidate : policy.greeting();
+        }
+
         /** 정책이 있는데 화면 구조가 맞지 않으면 STRUCTURE_MISMATCH로 바꾼다. */
         LocatedPolicy checkStructure(Predicate<CompanyFormPolicy> matcher) {
             if (policy == null || matcher.test(policy)) {
