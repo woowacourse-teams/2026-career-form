@@ -25,6 +25,7 @@ import com.careerform.quality.dto.QualityRegistrationRequest;
 import com.careerform.quality.repository.QualityStore;
 import com.careerform.quality.service.QualityAccess;
 import com.careerform.quality.service.QualityRegistration;
+import com.careerform.quality.repository.QualitySessionStore;
 
 class QualityReportingHttpTest {
     @RegisterExtension final QualityTestRuntime runtime = new QualityTestRuntime();
@@ -39,7 +40,7 @@ class QualityReportingHttpTest {
     @Test
     void acceptsBatchOnceValidatesAllMembersAndKeepsLegacyReports() throws Exception {
         var collector = new QualityCollectionService(store, Clock.systemUTC(), "test", "build");
-        var access = new QualityAccess(Clock.systemUTC(), "", "", org.mockito.Mockito.mock(QualityAccess.SessionStore.class));
+        var access = new QualityAccess(Clock.systemUTC(), "", "", org.mockito.Mockito.mock(QualitySessionStore.class));
         var service = runtime.service(collector, null);
         var mvc = MockMvcBuilders.standaloneSetup(new QualityReportingController(service)).addFilters(new QualityApiFilter(access)).build();
         var credentials = service.register(new QualityRegistrationRequest("a".repeat(32), "b".repeat(64)));
@@ -75,7 +76,7 @@ class QualityReportingHttpTest {
     @Test
     void acceptsOwnedReportsAndPreservesManagementAccessControl() throws Exception {
         var collector = new QualityCollectionService(store, Clock.systemUTC(), "test", "build");
-        var access = new QualityAccess(Clock.systemUTC(), "", "", org.mockito.Mockito.mock(QualityAccess.SessionStore.class));
+        var access = new QualityAccess(Clock.systemUTC(), "", "", org.mockito.Mockito.mock(QualitySessionStore.class));
         var mvc = MockMvcBuilders.standaloneSetup(new QualityReportingController(runtime.service(collector, null)))
             .addFilters(new QualityApiFilter(access)).build();
         var registration = "{\"clientRun\":\"" + "a".repeat(32) + "\",\"key\":\"" + "b".repeat(64) + "\"}";

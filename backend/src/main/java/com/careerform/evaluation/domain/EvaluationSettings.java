@@ -1,4 +1,4 @@
-package com.careerform.evaluation.config;
+package com.careerform.evaluation.domain;
 
 import java.util.Map;
 

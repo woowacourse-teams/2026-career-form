@@ -24,6 +24,7 @@ import com.careerform.formanalysis.domain.masking.ProviderSemanticSanitizer.Safe
 import com.careerform.quality.domain.QualityProjection.Baseline;
 import com.careerform.quality.domain.QualityProjection.Snapshot;
 import com.careerform.quality.exception.QualityAdmissionException;
+import com.careerform.quality.service.QualityCaptureBudget;
 
 public record QualityCapturedSnapshot(
     String snapshot,

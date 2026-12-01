@@ -14,7 +14,7 @@ import java.util.stream.Stream;
 
 import org.slf4j.LoggerFactory;
 
-import com.careerform.quality.domain.QualityCorrespondence;
+import com.careerform.quality.service.QualityCorrespondence;
 import com.careerform.quality.domain.QualityExecution;
 import com.careerform.quality.domain.QualityExecution.ClientState;
 import com.careerform.quality.domain.QualityExecution.Field;
@@ -25,13 +25,13 @@ import com.careerform.quality.domain.QualityProjection.Snapshot;
 import com.careerform.quality.domain.QualityRecord;
 import com.careerform.quality.domain.QualityRecord.Group;
 import com.careerform.quality.domain.QualityRecord.Kind;
-import com.careerform.quality.domain.QualityScope;
+import com.careerform.quality.service.QualityScope;
 import com.careerform.quality.domain.QualitySite;
 import com.careerform.quality.repository.QualityDirtySources;
 import com.careerform.quality.repository.QualityStore;
 import com.careerform.quality.service.QualityPostings;
 import com.careerform.quality.service.QualityPublicLinks;
-import com.careerform.quality.service.QualityRetention;
+import com.careerform.quality.domain.QualityRetention;
 import com.careerform.quality.service.QualityRollup;
 
 public final class QualityCollectionService {

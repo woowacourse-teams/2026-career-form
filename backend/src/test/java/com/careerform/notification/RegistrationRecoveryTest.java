@@ -16,12 +16,12 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import com.careerform.monitoring.ExternalCallMetrics;
-import com.careerform.notification.config.PushSettings;
+import com.careerform.notification.domain.PushSettings;
 import com.careerform.notification.domain.JobCategories;
 import com.careerform.notification.domain.JobPosting;
 import com.careerform.notification.domain.PushDelivery;
 import com.careerform.notification.domain.PushSubscription;
-import com.careerform.notification.domain.RetryPolicy;
+import com.careerform.notification.service.RetryPolicy;
 import com.careerform.notification.repository.NotificationStore;
 import com.careerform.notification.service.JobPostingService;
 import com.careerform.notification.service.PushDispatchMetrics;

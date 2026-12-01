@@ -13,10 +13,7 @@ import com.careerform.quality.QualityCollectionService;
 import com.careerform.quality.QualityCollectionService.Report;
 import com.careerform.quality.QualityCollectionService.RequestEvent;
 import com.careerform.quality.QualityRegistry;
-import com.careerform.quality.config.QualityTaskQueue;
-import com.careerform.quality.domain.QualityCaptureBudget;
 import com.careerform.quality.domain.QualityCapturedSnapshot;
-import com.careerform.quality.domain.QualityObservationCapture;
 import com.careerform.quality.domain.QualityProjection;
 import com.careerform.quality.domain.QualityProjection.Snapshot;
 import com.careerform.quality.domain.QualityRecord.Group;
@@ -24,7 +21,7 @@ import com.careerform.quality.domain.QualitySite;
 import com.careerform.quality.exception.QualityAdmissionException;
 import com.careerform.quality.service.QualityRegistration.Context;
 import com.careerform.quality.service.QualityRegistration.Credentials;
-import com.careerform.quality.config.QualityTaskQueue.Prepared;
+import com.careerform.quality.service.QualityTaskQueue.Prepared;
 import com.careerform.quality.dto.QualityRegistrationRequest;
 
 public final class QualityAsyncService {

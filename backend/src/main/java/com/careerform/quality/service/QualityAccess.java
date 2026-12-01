@@ -19,6 +19,8 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 import com.careerform.quality.domain.QualityPassword;
 import com.careerform.quality.domain.QualityProjection;
+import com.careerform.quality.domain.QualitySession;
+import com.careerform.quality.repository.QualitySessionStore;
 
 public final class QualityAccess {
 
@@ -26,11 +28,11 @@ public final class QualityAccess {
     private final Clock clock;
     private final Optional<QualityPassword> password;
     private final String readonlyHash;
-    private final SessionStore sessions;
+    private final QualitySessionStore sessions;
     private final SecureRandom random = new SecureRandom();
     private Map<String, Attempt> attempts = Map.of();
 
-    public QualityAccess(Clock clock, String passwordHash, String readonlyHash, SessionStore sessions) {
+    public QualityAccess(Clock clock, String passwordHash, String readonlyHash, QualitySessionStore sessions) {
         this.clock = Objects.requireNonNull(clock);
         this.password = QualityPassword.from(passwordHash);
         this.readonlyHash = readonlyHash == null ? "" : readonlyHash;
@@ -49,23 +51,6 @@ public final class QualityAccess {
         public String toString() {
             return "Login[status=" + status + "]";
         }
-    }
-
-    @Document("quality_sessions")
-    public record Session(
-        @Id String id,
-        String csrfHash,
-        String configurationKey,
-        @Indexed(expireAfter = "0s") Instant expiresAt
-    ) {
-    }
-
-    public interface SessionStore {
-        Optional<Session> find(String id);
-
-        void save(Session session);
-
-        void delete(String id);
     }
 
     private record Attempt(Instant startedAt, int failures) {
@@ -102,7 +87,7 @@ public final class QualityAccess {
 
     public synchronized String renewVerifiedClaimant(String claimed) {
         if (!validToken(claimed)) { throw new IllegalArgumentException("Invalid claimant"); }
-        sessions.save(new Session("claimant_" + QualityProjection.digest(claimed), "", "CLAIMANT", clock.instant().plusSeconds(86400)));
+        sessions.save(new QualitySession("claimant_" + QualityProjection.digest(claimed), "", "CLAIMANT", clock.instant().plusSeconds(86400)));
         return claimed;
     }
 

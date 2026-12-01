@@ -38,7 +38,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import com.careerform.formanalysis.infrastructure.persistence.mongo.FormAnalysisCompanyMongoRepository;
 import com.careerform.notification.client.WebPushClient;
-import com.careerform.notification.config.PushSettings;
+import com.careerform.notification.domain.PushSettings;
 import com.careerform.notification.controller.NotificationApiTest;
 import com.careerform.notification.domain.JobCategories;
 import com.careerform.notification.domain.PushDelivery;

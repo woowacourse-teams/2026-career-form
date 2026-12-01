@@ -21,15 +21,17 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.careerform.quality.service.QualityAccess;
+import com.careerform.quality.domain.QualitySession;
+import com.careerform.quality.repository.QualitySessionStore;
 
 @DisplayName("공용 비밀번호 관리 API의 접근 경계")
 @org.junit.jupiter.api.extension.ExtendWith(org.springframework.boot.test.system.OutputCaptureExtension.class)
 class QualityManagementApiTest {
     private static final String HASH = "pbkdf2-sha256$600000$cXVhbGl0eS10ZXN0LXNhbHQ=$/lpJNQ22MGBxyHPYyp6YAZCUPj5Wxy6qAUnA421bHCk=";
-    private final Map<String, QualityAccess.Session> sessions = new HashMap<>();
-    private final QualityAccess.SessionStore store = new QualityAccess.SessionStore() {
-        public Optional<QualityAccess.Session> find(String id) { return Optional.ofNullable(sessions.get(id)); }
-        public void save(QualityAccess.Session session) { sessions.put(session.id(), session); }
+    private final Map<String, QualitySession> sessions = new HashMap<>();
+    private final QualitySessionStore store = new QualitySessionStore() {
+        public Optional<QualitySession> find(String id) { return Optional.ofNullable(sessions.get(id)); }
+        public void save(QualitySession session) { sessions.put(session.id(), session); }
         public void delete(String id) { sessions.remove(id); }
     };
     private final QualityAccess access = new QualityAccess(Clock.fixed(Instant.parse("2030-01-01T00:00:00Z"), ZoneOffset.UTC), HASH,

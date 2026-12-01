@@ -9,6 +9,7 @@ import java.util.List;
 import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
 import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse;
 import com.careerform.quality.domain.QualityMetrics.Counts;
+import com.careerform.quality.service.QualityCaptureBudget;
 
 public final class QualityProjection {
 

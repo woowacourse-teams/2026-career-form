@@ -1,4 +1,4 @@
-package com.careerform.evaluation.domain;
+package com.careerform.evaluation.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -12,7 +12,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.careerform.evaluation.exception.ProviderRejected;
-import com.careerform.evaluation.service.ProviderKeys;
 
 @DisplayName("평가 공급자 주소 정책: 키가 정해진 호스트 밖으로 나가지 않고 내부망을 부르지 않는다")
 class EndpointPolicyTest {

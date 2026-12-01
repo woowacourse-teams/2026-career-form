@@ -1,4 +1,4 @@
-package com.careerform.quality.domain;
+package com.careerform.quality.service;
 
 import java.time.Instant;
 import java.util.Map;
@@ -8,9 +8,11 @@ import java.util.stream.Stream;
 
 import com.careerform.quality.QualityCollectionService.Run;
 import com.careerform.quality.QualityCollectionService.SnapshotLink;
+import com.careerform.quality.domain.QualityExecution;
 import com.careerform.quality.domain.QualityExecution.ClientState;
 import com.careerform.quality.domain.QualityExecution.Field;
 import com.careerform.quality.domain.QualityExecution.Reason;
+import com.careerform.quality.domain.QualityProjection;
 
 public final class QualityCorrespondence {
     private QualityCorrespondence() { }

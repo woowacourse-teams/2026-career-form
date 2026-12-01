@@ -1,4 +1,4 @@
-package com.careerform.evaluation.domain;
+package com.careerform.evaluation.service;
 
 import java.net.Inet4Address;
 import java.net.Inet6Address;
@@ -13,7 +13,6 @@ import lombok.RequiredArgsConstructor;
 
 import com.careerform.evaluation.exception.ProviderRejected;
 import com.careerform.evaluation.exception.ProviderRejected.Code;
-import com.careerform.evaluation.service.ProviderKeys;
 
 /**
  * 평가 공급자 주소 정책. 키를 쓰는 공급자는 https와 그 키에 허용된 호스트로만 보낸다. 키 없는 공급자도 https와 공인 주소만

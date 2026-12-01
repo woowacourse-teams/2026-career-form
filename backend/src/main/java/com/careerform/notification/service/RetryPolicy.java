@@ -1,4 +1,4 @@
-package com.careerform.notification.domain;
+package com.careerform.notification.service;
 
 import java.io.IOException;
 import java.time.Duration;

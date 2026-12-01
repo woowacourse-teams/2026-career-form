@@ -20,7 +20,7 @@ import java.util.TreeMap;
 import java.util.function.Function;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import com.careerform.evaluation.config.EvaluationSettings;
+import com.careerform.evaluation.domain.EvaluationSettings;
 import com.careerform.evaluation.domain.CallResultRecord;
 import com.careerform.evaluation.domain.CallTarget;
 import com.careerform.evaluation.domain.EvaluationRun;

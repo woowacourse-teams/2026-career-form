@@ -26,7 +26,7 @@ import com.careerform.evaluation.EvaluationTestData;
 import com.careerform.evaluation.service.DatasetLoader;
 import com.careerform.evaluation.service.PromptCatalog;
 import com.careerform.evaluation.service.CallExecutor;
-import com.careerform.evaluation.config.EvaluationSettings;
+import com.careerform.evaluation.domain.EvaluationSettings;
 import com.careerform.evaluation.service.EvaluationWorker;
 import com.careerform.evaluation.repository.InMemoryResultStore;
 import com.careerform.evaluation.repository.InMemoryRunStore;
@@ -37,6 +37,8 @@ import com.careerform.evaluation.service.RunService;
 import com.careerform.quality.service.QualityAccess;
 import com.careerform.quality.controller.QualityApiFilter;
 import tools.jackson.databind.json.JsonMapper;
+import com.careerform.quality.domain.QualitySession;
+import com.careerform.quality.repository.QualitySessionStore;
 
 @DisplayName("평가 실행 API와 품질 비밀번호 경계")
 class EvaluationRunApiTest {
@@ -49,11 +51,11 @@ class EvaluationRunApiTest {
         {"datasetId": "synthetic", "datasetVersion": 1, "split": "tuning", "repetitions": 1,
          "promptVersion": "v1", "overrides": {}}""";
 
-    private final Map<String, QualityAccess.Session> sessions = new HashMap<>();
+    private final Map<String, QualitySession> sessions = new HashMap<>();
     private final QualityAccess access = new QualityAccess(Clock.fixed(NOW, ZoneOffset.UTC), HASH, "",
-        new QualityAccess.SessionStore() {
-            public Optional<QualityAccess.Session> find(String id) { return Optional.ofNullable(sessions.get(id)); }
-            public void save(QualityAccess.Session session) { sessions.put(session.id(), session); }
+        new QualitySessionStore() {
+            public Optional<QualitySession> find(String id) { return Optional.ofNullable(sessions.get(id)); }
+            public void save(QualitySession session) { sessions.put(session.id(), session); }
             public void delete(String id) { sessions.remove(id); }
         });
     private final InMemoryRunStore runs = new InMemoryRunStore();

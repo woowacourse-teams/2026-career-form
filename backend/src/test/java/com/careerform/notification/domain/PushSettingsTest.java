@@ -1,4 +1,4 @@
-package com.careerform.notification.config;
+package com.careerform.notification.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

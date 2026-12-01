@@ -23,6 +23,8 @@ import com.careerform.quality.controller.QualityRegistryController;
 import com.careerform.quality.domain.QualityRecord;
 import com.careerform.quality.repository.QualityStore;
 import com.careerform.quality.service.QualityAccess;
+import com.careerform.quality.domain.QualitySession;
+import com.careerform.quality.repository.QualitySessionStore;
 
 class QualityHttpPasswordTest {
     private static final String HASH = "pbkdf2-sha256$600000$cXVhbGl0eS10ZXN0LXNhbHQ=$/lpJNQ22MGBxyHPYyp6YAZCUPj5Wxy6qAUnA421bHCk=";
@@ -37,9 +39,9 @@ class QualityHttpPasswordTest {
     @Test
     void loginOverHttpCreatesNoAuthenticationSessionOrCookie() throws Exception {
         var saves = new AtomicInteger();
-        var store = new QualityAccess.SessionStore() {
-            public Optional<QualityAccess.Session> find(String id) { return Optional.empty(); }
-            public void save(QualityAccess.Session session) {
+        var store = new QualitySessionStore() {
+            public Optional<QualitySession> find(String id) { return Optional.empty(); }
+            public void save(QualitySession session) {
                 assertThat(session.configurationKey()).isEqualTo("CLAIMANT");
                 saves.incrementAndGet();
             }
@@ -59,9 +61,9 @@ class QualityHttpPasswordTest {
 
     @Test
     void everyManagementRequestRequiresPasswordAndRejectsForeignOrigin() throws Exception {
-        var store = new QualityAccess.SessionStore() {
-            public Optional<QualityAccess.Session> find(String id) { return Optional.empty(); }
-            public void save(QualityAccess.Session session) { }
+        var store = new QualitySessionStore() {
+            public Optional<QualitySession> find(String id) { return Optional.empty(); }
+            public void save(QualitySession session) { }
             public void delete(String id) { }
         };
         var access = new QualityAccess(Clock.systemUTC(), HASH, "", store);
@@ -86,10 +88,10 @@ class QualityHttpPasswordTest {
                 return records.values().stream().filter(record -> record.kind() == query.kind()).toList();
             }
         };
-        var owners = new java.util.HashMap<String, QualityAccess.Session>();
-        var claims = new QualityAccess.SessionStore() {
-            public Optional<QualityAccess.Session> find(String id) { return Optional.ofNullable(owners.get(id)); }
-            public void save(QualityAccess.Session claim) { owners.put(claim.id(), claim); }
+        var owners = new java.util.HashMap<String, QualitySession>();
+        var claims = new QualitySessionStore() {
+            public Optional<QualitySession> find(String id) { return Optional.ofNullable(owners.get(id)); }
+            public void save(QualitySession claim) { owners.put(claim.id(), claim); }
             public void delete(String id) { owners.remove(id); }
         };
         var access = new QualityAccess(Clock.systemUTC(), HASH, "", claims);

@@ -5,7 +5,6 @@ import java.time.Instant;
 import org.springframework.scheduling.annotation.Scheduled;
 
 import com.careerform.quality.QualityDailyBatch;
-import com.careerform.quality.config.QualityTaskQueue;
 import com.careerform.quality.repository.QualityDirtySources;
 import com.careerform.quality.repository.QualityStore;
 

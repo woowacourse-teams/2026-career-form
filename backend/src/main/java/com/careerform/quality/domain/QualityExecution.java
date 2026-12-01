@@ -7,7 +7,6 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import com.careerform.quality.domain.QualityMetrics.Counts;
-import com.careerform.quality.service.QualityRetention;
 
 public record QualityExecution(
     Instant startedAt,

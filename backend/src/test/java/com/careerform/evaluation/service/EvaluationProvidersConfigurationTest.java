@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Test;
 
 import com.careerform.evaluation.config.EvaluationConfiguration;
 import com.careerform.evaluation.dto.ProviderRegistrationRequest;
-import com.careerform.evaluation.domain.EndpointPolicy;
 import com.careerform.evaluation.repository.InMemoryProviderRegistrationStore;
 import com.careerform.formanalysis.infrastructure.llm.jev.JevChoiceModel;
 import com.careerform.formanalysis.infrastructure.llm.jev.JevClient;

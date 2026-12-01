@@ -43,7 +43,7 @@ import com.careerform.monitoring.ExternalCallMetrics;
 import com.careerform.quality.QualityCollectionService;
 import com.careerform.quality.QualityTestRuntime;
 import com.careerform.quality.domain.QualityRecord;
-import com.careerform.quality.domain.QualityScope;
+import com.careerform.quality.service.QualityScope;
 import com.careerform.quality.repository.QualityStore;
 import com.careerform.quality.service.QualityAiObserver;
 

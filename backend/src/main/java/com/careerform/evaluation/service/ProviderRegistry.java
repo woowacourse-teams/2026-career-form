@@ -15,7 +15,6 @@ import java.util.stream.Collectors;
 
 import lombok.RequiredArgsConstructor;
 
-import com.careerform.evaluation.domain.EndpointPolicy;
 import com.careerform.evaluation.domain.ProviderChange;
 import com.careerform.evaluation.domain.ProviderRegistration;
 import com.careerform.evaluation.dto.ProviderRegistrationRequest;
@@ -34,7 +33,6 @@ import com.careerform.formanalysis.infrastructure.llm.openai.OpenAiChoiceModel.T
  */
 @RequiredArgsConstructor
 public final class ProviderRegistry {
-    public static final int RATE_LIMIT_RETRIES = 2;
     private static final Set<String> RESERVED = Set.of("jev", "openai");
     private static final int MAX_MODELS = 10;
     private static final int MAX_MODEL_NAME = 80;
@@ -118,7 +116,7 @@ public final class ProviderRegistry {
     ) {
         return new OpenAiChoiceModel(transport, Protocol.of(registration.name(),
             registration.format(), registration.reasoningEffort()), model, registration.minConfidence(),
-            RATE_LIMIT_RETRIES, delay -> Thread.sleep(delay));
+            ProviderRegistration.RATE_LIMIT_RETRIES, delay -> Thread.sleep(delay));
     }
 
     private ProviderRegistration validate(ProviderRegistrationRequest input, String by) {

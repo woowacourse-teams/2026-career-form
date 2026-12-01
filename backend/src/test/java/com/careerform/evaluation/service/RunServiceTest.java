@@ -11,7 +11,7 @@ import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import com.careerform.evaluation.config.EvaluationSettings;
+import com.careerform.evaluation.domain.EvaluationSettings;
 import com.careerform.evaluation.domain.EvaluationRun;
 import com.careerform.evaluation.domain.RunStatus;
 import com.careerform.evaluation.domain.RunVersions;

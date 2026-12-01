@@ -1,4 +1,4 @@
-package com.careerform.quality.domain;
+package com.careerform.quality.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -14,9 +14,12 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import com.careerform.quality.QualityDailyAggregate;
+import com.careerform.quality.domain.QualityExecution;
+import com.careerform.quality.domain.QualityHistogram;
+import com.careerform.quality.domain.QualityMetrics;
+import com.careerform.quality.domain.QualityRecord;
 import com.careerform.quality.dto.QualityStatsResponse;
 import com.careerform.quality.repository.QualityStore;
-import com.careerform.quality.service.QualityStats;
 
 class QualityObservedStatsTest {
     private final Instant now = Instant.parse("2030-01-01T00:00:00Z");

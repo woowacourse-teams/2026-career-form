@@ -1,4 +1,4 @@
-package com.careerform.quality.service;
+package com.careerform.quality.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

@@ -1,4 +1,4 @@
-package com.careerform.quality.service;
+package com.careerform.quality.domain;
 
 import java.time.Duration;
 import java.time.Instant;

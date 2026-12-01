@@ -12,6 +12,8 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import com.careerform.quality.domain.QualitySession;
+import com.careerform.quality.repository.QualitySessionStore;
 
 @DisplayName("계정 없는 품질 관리 접근 제한")
 class QualityAccessTest {
@@ -76,16 +78,16 @@ class QualityAccessTest {
         assertThat(access.login("synthetic-only", "client").status()).isEqualTo(QualityAccess.LoginStatus.OK);
     }
 
-    private static final class MemorySessions implements QualityAccess.SessionStore {
-        private final Map<String, QualityAccess.Session> values = new HashMap<>();
+    private static final class MemorySessions implements QualitySessionStore {
+        private final Map<String, QualitySession> values = new HashMap<>();
 
         @Override
-        public Optional<QualityAccess.Session> find(String id) {
+        public Optional<QualitySession> find(String id) {
             return Optional.ofNullable(values.get(id));
         }
 
         @Override
-        public void save(QualityAccess.Session session) {
+        public void save(QualitySession session) {
             values.put(session.id(), session);
         }
 

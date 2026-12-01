@@ -1,4 +1,4 @@
-package com.careerform.quality.config;
+package com.careerform.quality.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -11,8 +11,6 @@ import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-
-import com.careerform.quality.domain.QualityScope;
 
 class QualityTaskQueueTest {
     @Test

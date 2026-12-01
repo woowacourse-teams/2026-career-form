@@ -1,4 +1,4 @@
-package com.careerform.notification.config;
+package com.careerform.notification.domain;
 
 import java.time.Duration;
 import java.util.Locale;

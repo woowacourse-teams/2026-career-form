@@ -6,7 +6,6 @@ import org.springframework.stereotype.Component;
 import com.careerform.monitoring.ExternalCallObserver;
 import com.careerform.monitoring.ExternalCallObserver.Context;
 import com.careerform.quality.QualityCollectionService.AiCall;
-import com.careerform.quality.domain.QualityScope;
 
 @Component
 @ConditionalOnProperty(prefix = "career-form.quality", name = "enabled", havingValue = "true")

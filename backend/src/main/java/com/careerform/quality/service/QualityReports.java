@@ -3,7 +3,6 @@ package com.careerform.quality.service;
 import java.util.List;
 
 import com.careerform.quality.QualityCollectionService.Report;
-import com.careerform.quality.domain.QualityCaptureBudget;
 import com.careerform.quality.domain.QualityExecution.Status;
 import com.careerform.quality.exception.QualityAdmissionException;
 

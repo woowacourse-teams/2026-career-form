@@ -35,16 +35,18 @@ import com.careerform.quality.service.QualityAccess;
 import com.careerform.quality.controller.QualityApiFilter;
 
 import tools.jackson.databind.json.JsonMapper;
+import com.careerform.quality.domain.QualitySession;
+import com.careerform.quality.repository.QualitySessionStore;
 
 @DisplayName("공고 관리 API와 품질 로그인 경계")
 class JobPostingAdminApiTest {
     private static final Instant NOW = Instant.parse("2030-01-01T00:00:00Z");
     private static final String HASH = "pbkdf2-sha256$600000$cXVhbGl0eS10ZXN0LXNhbHQ=$/lpJNQ22MGBxyHPYyp6YAZCUPj5Wxy6qAUnA421bHCk=";
     private static final String PASSWORD = "Basic " + Base64.getEncoder().encodeToString("quality:synthetic-only".getBytes(StandardCharsets.UTF_8));
-    private final Map<String, QualityAccess.Session> sessions = new HashMap<>();
-    private final QualityAccess.SessionStore sessionStore = new QualityAccess.SessionStore() {
-        public Optional<QualityAccess.Session> find(String id) { return Optional.ofNullable(sessions.get(id)); }
-        public void save(QualityAccess.Session session) { sessions.put(session.id(), session); }
+    private final Map<String, QualitySession> sessions = new HashMap<>();
+    private final QualitySessionStore sessionStore = new QualitySessionStore() {
+        public Optional<QualitySession> find(String id) { return Optional.ofNullable(sessions.get(id)); }
+        public void save(QualitySession session) { sessions.put(session.id(), session); }
         public void delete(String id) { sessions.remove(id); }
     };
     private final QualityAccess access = new QualityAccess(Clock.fixed(NOW, ZoneOffset.UTC), HASH, "", sessionStore);

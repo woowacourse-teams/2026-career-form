@@ -365,12 +365,12 @@ class JevClientTest {
         var client = new JevClient("synthetic-key", "jev-test", 8000, 0.8, true, metrics, null, false, 2, null);
         setHttp(client, new FixedResponseHttpClient(response("decision", 0.9, Map.of(FIELD, 0.9, "ABSTAIN", 0.1)).replace(SECRET, "jev-test")));
         var questions = Map.of("decision", new JevClient.Choice("synthetic", Map.of(FIELD, "synthetic", "ABSTAIN", "synthetic")));
-        try (var scope = com.careerform.quality.domain.QualityScope.open()) {
+        try (var scope = com.careerform.quality.service.QualityScope.open()) {
             assertThat(client.choose(Map.of(), questions)).containsEntry("decision", FIELD);
             assertThat(scope.calls()).hasSize(1);
             assertThat(scope.calls().getFirst().modelVersion()).matches("[0-9a-f]{64}");
         }
-        try (var scope = com.careerform.quality.domain.QualityScope.open()) {
+        try (var scope = com.careerform.quality.service.QualityScope.open()) {
             assertThatThrownBy(() -> client.choose("x".repeat(2_000_001), questions)).isInstanceOf(ResolverException.class);
             assertThat(scope.calls()).isEmpty();
         }

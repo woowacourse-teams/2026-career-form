@@ -1,4 +1,4 @@
-package com.careerform.quality.domain;
+package com.careerform.quality.service;
 
 import java.util.List;
 import java.util.function.Predicate;

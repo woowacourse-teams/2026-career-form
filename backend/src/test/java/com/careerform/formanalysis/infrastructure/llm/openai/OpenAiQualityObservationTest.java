@@ -16,7 +16,7 @@ import org.springframework.ai.chat.model.Generation;
 
 import com.careerform.monitoring.ExternalCallMetrics;
 import com.careerform.quality.service.QualityAiObserver;
-import com.careerform.quality.domain.QualityScope;
+import com.careerform.quality.service.QualityScope;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import tools.jackson.databind.ObjectMapper;

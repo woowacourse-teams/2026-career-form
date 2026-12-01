@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 import com.careerform.notification.MemoryNotificationStore;
 import com.careerform.notification.MutableClock;
 import com.careerform.notification.VapidTestKeys;
-import com.careerform.notification.config.PushSettings;
+import com.careerform.notification.domain.PushSettings;
 import com.careerform.notification.domain.JobCategories;
 
 @DisplayName("Web Push 구독 등록과 해지")

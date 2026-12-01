@@ -29,12 +29,11 @@ import com.careerform.notification.MemoryNotificationStore;
 import com.careerform.notification.MutableClock;
 import com.careerform.notification.VapidTestKeys;
 import com.careerform.notification.client.WebPushClient;
-import com.careerform.notification.config.PushSettings;
+import com.careerform.notification.domain.PushSettings;
 import com.careerform.notification.domain.JobCategories;
 import com.careerform.notification.domain.JobPosting;
 import com.careerform.notification.domain.PushDelivery;
 import com.careerform.notification.domain.PushSubscription;
-import com.careerform.notification.domain.RetryPolicy;
 import com.careerform.notification.repository.NotificationStore;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;

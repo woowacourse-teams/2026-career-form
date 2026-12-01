@@ -12,7 +12,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.junit.jupiter.api.Test;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
-import com.careerform.quality.config.QualityTaskQueue;
+import com.careerform.quality.service.QualityTaskQueue;
 import com.careerform.quality.domain.QualityExecution;
 import com.careerform.quality.domain.QualityRecord;
 import com.careerform.quality.repository.QualityDirtySources;

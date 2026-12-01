@@ -17,7 +17,7 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentMatchers;
 
-import com.careerform.quality.domain.QualityScope;
+import com.careerform.quality.service.QualityScope;
 
 class QualityObservationExecutorTest {
     @BeforeAll

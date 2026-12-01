@@ -24,17 +24,16 @@ import org.slf4j.LoggerFactory;
 import com.careerform.monitoring.ExternalCallMetrics;
 import com.careerform.notification.client.WebPushClient;
 import com.careerform.notification.client.WebPushClient.Response;
-import com.careerform.notification.config.PushSettings;
+import com.careerform.notification.domain.PushSettings;
 import com.careerform.notification.domain.JobPosting;
 import com.careerform.notification.domain.PushDelivery;
 import com.careerform.notification.domain.PushDelivery.Status;
 import com.careerform.notification.domain.PushPayload;
 import com.careerform.notification.domain.PushSubscription;
-import com.careerform.notification.domain.RetryPolicy;
-import com.careerform.notification.domain.RetryPolicy.Abandon;
-import com.careerform.notification.domain.RetryPolicy.Accepted;
-import com.careerform.notification.domain.RetryPolicy.Decision;
-import com.careerform.notification.domain.RetryPolicy.Retry;
+import com.careerform.notification.service.RetryPolicy.Abandon;
+import com.careerform.notification.service.RetryPolicy.Accepted;
+import com.careerform.notification.service.RetryPolicy.Decision;
+import com.careerform.notification.service.RetryPolicy.Retry;
 import com.careerform.notification.repository.NotificationStore;
 
 /**

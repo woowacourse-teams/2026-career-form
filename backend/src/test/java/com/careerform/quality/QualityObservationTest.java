@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 
 import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
 import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse;
-import com.careerform.quality.domain.QualityCaptureBudget;
+import com.careerform.quality.service.QualityCaptureBudget;
 import com.careerform.quality.domain.QualityCapturedSnapshot;
 import com.careerform.quality.domain.QualityMetrics;
 import com.careerform.quality.domain.QualityProjection;

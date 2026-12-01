@@ -26,6 +26,7 @@ import com.careerform.quality.domain.QualitySite;
 import com.careerform.quality.repository.QualityStore;
 import com.careerform.quality.service.QualityAccess;
 import com.careerform.quality.service.QualityStats;
+import com.careerform.quality.repository.QualitySessionStore;
 
 class QualityStatsHttpTest {
     @Test
@@ -40,7 +41,7 @@ class QualityStatsHttpTest {
         var record = new QualityRecord("record", QualityRecord.Kind.AGGREGATE, group, 0,
             Instant.parse("2029-12-31T15:00:00Z"), now.plusSeconds(86400), new QualityDailyAggregate(Map.of("run", source)));
         when(store.list(any(), any())).thenReturn(List.of(record));
-        var access = new QualityAccess(clock, "", QualityProjection.digest("synthetic-query-token"), mock(QualityAccess.SessionStore.class));
+        var access = new QualityAccess(clock, "", QualityProjection.digest("synthetic-query-token"), mock(QualitySessionStore.class));
         var mvc = MockMvcBuilders.standaloneSetup(new QualityStatsController(new QualityStats(store, clock, "test")))
             .addFilters(new QualityApiFilter(access)).build();
         mvc.perform(get("/api/v1/quality/stats/sites").header("Authorization", "Bearer synthetic-query-token"))

@@ -16,8 +16,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import lombok.RequiredArgsConstructor;
 
-import com.careerform.quality.domain.QualityObservationCapture;
-import com.careerform.quality.domain.QualityScope;
+import com.careerform.quality.service.QualityObservationCapture;
+import com.careerform.quality.service.QualityScope;
 import com.careerform.quality.service.QualityAsyncService;
 import com.careerform.quality.service.QualityAsyncService.Observation;
 import com.careerform.quality.QualityCollectionService.RequestEvent;

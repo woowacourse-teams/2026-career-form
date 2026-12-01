@@ -1,4 +1,4 @@
-package com.careerform.evaluation.domain;
+package com.careerform.evaluation.service;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -9,8 +9,14 @@ import java.util.Objects;
 
 import tools.jackson.databind.JsonNode;
 
+import com.careerform.evaluation.domain.AutofillOutcome;
+import com.careerform.evaluation.domain.CallKind;
 import com.careerform.evaluation.domain.CallKind.Stage;
-import com.careerform.evaluation.service.CallScorer;
+import com.careerform.evaluation.domain.CallResultRecord;
+import com.careerform.evaluation.domain.CaseCall;
+import com.careerform.evaluation.domain.EvaluationCase;
+import com.careerform.evaluation.domain.LoadedDataset;
+import com.careerform.evaluation.domain.ObservedItem;
 
 /**
  * 실행 하나의 답을 채점 항목마다 모은다. 화면에서 항목×모델 비교와 이전 실행 대비 개선·악화를 보는 데 쓴다.

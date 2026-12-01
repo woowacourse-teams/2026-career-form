@@ -25,12 +25,13 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 import tools.jackson.databind.json.JsonMapper;
 
+import com.careerform.evaluation.domain.EvaluationSettings;
 import com.careerform.evaluation.service.DatasetLoader;
 import com.careerform.evaluation.service.DatasetLoader.ResourceSource;
 import com.careerform.evaluation.domain.DatasetNames;
 import com.careerform.evaluation.domain.LoadedDataset;
 import com.careerform.evaluation.service.PromptCatalog;
-import com.careerform.evaluation.domain.EndpointPolicy;
+import com.careerform.evaluation.service.EndpointPolicy;
 import com.careerform.evaluation.repository.MongoProviderRegistrationStore;
 import com.careerform.evaluation.service.ProviderKeys;
 import com.careerform.evaluation.service.ProviderRegistry;

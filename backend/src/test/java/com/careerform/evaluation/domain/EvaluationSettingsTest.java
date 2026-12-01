@@ -1,4 +1,4 @@
-package com.careerform.evaluation.config;
+package com.careerform.evaluation.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

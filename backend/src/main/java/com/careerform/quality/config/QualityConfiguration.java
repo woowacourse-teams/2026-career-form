@@ -34,6 +34,7 @@ import com.careerform.quality.service.QualityRepair;
 import com.careerform.quality.service.QualityRollup;
 import com.careerform.quality.service.QualitySchedule;
 import com.careerform.quality.service.QualityStats;
+import com.careerform.quality.service.QualityTaskQueue;
 
 @Configuration(proxyBeanMethods = false)
 @EnableScheduling

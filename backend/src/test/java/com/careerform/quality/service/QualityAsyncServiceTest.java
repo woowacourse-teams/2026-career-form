@@ -17,10 +17,8 @@ import org.junit.jupiter.api.Test;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
 import com.careerform.quality.QualityCollectionService;
-import com.careerform.quality.config.QualityTaskQueue;
 import com.careerform.quality.domain.QualityCapturedSnapshot;
 import com.careerform.quality.domain.QualityExecution;
-import com.careerform.quality.domain.QualityObservationCapture;
 import com.careerform.quality.domain.QualityProjection;
 import com.careerform.quality.domain.QualityRecord;
 import com.careerform.quality.dto.QualityRegistrationRequest;

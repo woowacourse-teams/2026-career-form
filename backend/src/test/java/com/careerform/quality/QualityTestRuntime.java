@@ -9,7 +9,7 @@ import org.junit.jupiter.api.extension.AfterEachCallback;
 import org.junit.jupiter.api.extension.ExtensionContext;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
-import com.careerform.quality.config.QualityTaskQueue;
+import com.careerform.quality.service.QualityTaskQueue;
 import com.careerform.quality.service.QualityAsyncService;
 import com.careerform.quality.service.QualityRegistration;
 

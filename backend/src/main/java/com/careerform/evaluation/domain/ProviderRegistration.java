@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.SortedMap;
 import java.util.TreeMap;
 
-import com.careerform.evaluation.service.ProviderRegistry;
 import com.careerform.formanalysis.infrastructure.llm.openai.OpenAiChoiceModel;
 import com.careerform.formanalysis.infrastructure.llm.openai.OpenAiChoiceModel.ResponseFormat;
 
@@ -27,6 +26,8 @@ public record ProviderRegistration(
     Instant updatedAt
 ) {
 
+    public static final int RATE_LIMIT_RETRIES = 2;
+
     public ProviderRegistration {
         models = List.copyOf(models);
     }
@@ -44,7 +45,7 @@ public record ProviderRegistration(
         }
         settings.put("timeout-ms", String.valueOf(timeoutMs));
         settings.put("min-confidence", String.valueOf(minConfidence));
-        settings.put("rate-limit-retries", String.valueOf(ProviderRegistry.RATE_LIMIT_RETRIES));
+        settings.put("rate-limit-retries", String.valueOf(RATE_LIMIT_RETRIES));
         return settings;
     }
 }

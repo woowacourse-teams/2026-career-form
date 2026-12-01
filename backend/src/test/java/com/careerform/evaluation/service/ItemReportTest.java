@@ -1,4 +1,4 @@
-package com.careerform.evaluation.domain;
+package com.careerform.evaluation.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -9,6 +9,15 @@ import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
+
+import com.careerform.evaluation.domain.CallKind;
+import com.careerform.evaluation.domain.CallResultRecord;
+import com.careerform.evaluation.domain.CallScore;
+import com.careerform.evaluation.domain.CaseCall;
+import com.careerform.evaluation.domain.EvaluationCase;
+import com.careerform.evaluation.domain.FailureKind;
+import com.careerform.evaluation.domain.LoadedDataset;
+import com.careerform.evaluation.domain.ObservedItem;
 
 @DisplayName("항목별 답 모음")
 class ItemReportTest {

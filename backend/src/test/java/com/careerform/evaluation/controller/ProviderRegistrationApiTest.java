@@ -25,13 +25,15 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
-import com.careerform.evaluation.domain.EndpointPolicy;
+import com.careerform.evaluation.service.EndpointPolicy;
 import com.careerform.evaluation.repository.InMemoryProviderRegistrationStore;
 import com.careerform.evaluation.service.ProviderKeys;
 import com.careerform.evaluation.service.ProviderRegistry;
 import com.careerform.formanalysis.infrastructure.llm.openai.OpenAiChoiceModel;
 import com.careerform.quality.service.QualityAccess;
 import com.careerform.quality.controller.QualityApiFilter;
+import com.careerform.quality.domain.QualitySession;
+import com.careerform.quality.repository.QualitySessionStore;
 
 @DisplayName("평가 공급자 등록 API와 품질 비밀번호 경계")
 class ProviderRegistrationApiTest {
@@ -47,11 +49,11 @@ class ProviderRegistrationApiTest {
          "models": ["deepseek-chat"], "format": "JSON_OBJECT", "reasoningEffort": null,
          "timeoutMs": 30000, "minConfidence": 0.8}""";
 
-    private final Map<String, QualityAccess.Session> sessions = new HashMap<>();
+    private final Map<String, QualitySession> sessions = new HashMap<>();
     private final QualityAccess access = new QualityAccess(Clock.fixed(NOW, ZoneOffset.UTC), HASH, "",
-        new QualityAccess.SessionStore() {
-            public Optional<QualityAccess.Session> find(String id) { return Optional.ofNullable(sessions.get(id)); }
-            public void save(QualityAccess.Session session) { sessions.put(session.id(), session); }
+        new QualitySessionStore() {
+            public Optional<QualitySession> find(String id) { return Optional.ofNullable(sessions.get(id)); }
+            public void save(QualitySession session) { sessions.put(session.id(), session); }
             public void delete(String id) { sessions.remove(id); }
         });
     private final ProviderRegistry registry = new ProviderRegistry(new InMemoryProviderRegistrationStore(),

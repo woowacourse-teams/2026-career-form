@@ -4,7 +4,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 
-import com.careerform.quality.domain.QualityObservedStats;
+import com.careerform.quality.service.QualityObservedStats;
 
 public record QualityStatsResponse(Instant from, Instant to, List<Row> rows, List<Failure> failures) {
     public QualityStatsResponse {

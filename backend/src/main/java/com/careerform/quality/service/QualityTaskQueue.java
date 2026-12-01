@@ -1,4 +1,4 @@
-package com.careerform.quality.config;
+package com.careerform.quality.service;
 
 import java.time.Clock;
 import java.time.Duration;
