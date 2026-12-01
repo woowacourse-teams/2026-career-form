@@ -10,4 +10,8 @@
 - 수집 정제: https://grafana.com/docs/alloy/latest/reference/components/otelcol/otelcol.processor.transform/
 
 버전 변경 시 checksum, 실제 MongoDB/HTTP/메서드 span 생성, 정제 후 속성과
-오류/지연 탐색을 함께 재검증한다. 기본 disabled, 활성화 후 기본 신규 trace 표본율 10%다.
+오류/지연 탐색을 함께 재검증한다. 기본 disabled, 활성화하면 모든 요청을 수집한다(`always_on`).
+
+요청 헤더는 `X-Career-Form-Fill-Id` 하나만 캡처한다. 자동기입 한 번의 요청을 묶는
+무작위 식별자이며 중앙 Alloy가 UUID 형식만 `fillId` 속성으로 남긴다. 다른 헤더를 추가하지 않는다.
+로그 패턴의 `traceId`는 agent가 Logback MDC에 넣는 `trace_id`다. agent가 꺼져 있으면 `none`이다.
