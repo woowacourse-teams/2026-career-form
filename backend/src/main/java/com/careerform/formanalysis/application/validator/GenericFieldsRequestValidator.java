@@ -6,9 +6,9 @@ import java.util.Set;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.Section;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Section;
 
 /** 범용 칸 요청의 섹션 관계와 ID 중복을 검사한다. */
 public final class GenericFieldsRequestValidator {

@@ -12,9 +12,9 @@ import org.junit.jupiter.api.Test;
 
 import com.careerform.formanalysis.domain.SectionCategories;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Role;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.TargetKind;
-import com.careerform.formanalysis.api.dto.SectionClassificationRequest.ControlKind;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Role;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.TargetKind;
+import com.careerform.formanalysis.api.dto.request.SectionClassificationRequest.ControlKind;
 import com.careerform.formanalysis.generic.GenericFieldsJevHttp;
 import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
 import com.careerform.formanalysis.infrastructure.llm.ChoiceInteractionDecisions;
@@ -105,10 +105,10 @@ class ChoiceModelPortTest {
         var resolution = decisions.decide(new InteractionDecisionProvider.Batch(2, List.of(
             new InteractionDecisionProvider.Decision("rowKind0", Role.ROW_KIND_OPTION, null,
                 List.of(new InteractionDecisionProvider.Candidate("rowKind0-option1",
-                    com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Element.SELECT,
-                    com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Control.OPTION,
-                    com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Visibility.VISIBLE, false, false, false,
-                    com.careerform.formanalysis.api.dto.InteractionDecisionRequest.RelationToTarget.SAME_REPEAT_ROW,
+                    com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Element.SELECT,
+                    com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Control.OPTION,
+                    com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Visibility.VISIBLE, false, false, false,
+                    com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.RelationToTarget.SAME_REPEAT_ROW,
                     List.of(new InteractionDecisionProvider.SemanticLabel("label", "고등학교")), false)),
                 TargetKind.HIGH_SCHOOL))));
 

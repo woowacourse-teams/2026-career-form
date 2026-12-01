@@ -17,8 +17,8 @@ import com.careerform.quality.exception.QualityAdmissionException;
 import com.careerform.quality.filter.QualityApiFilter;
 import com.careerform.quality.service.QualityAsyncService;
 import com.careerform.quality.service.QualityRegistration.Credentials;
-import com.careerform.quality.dto.QualityRegistrationRequest;
-import com.careerform.quality.dto.QualityReportRequest;
+import com.careerform.quality.dto.request.QualityRegistrationRequest;
+import com.careerform.quality.dto.request.QualityReportRequest;
 
 @RestController
 @ConditionalOnProperty(prefix = "career-form.quality", name = "enabled", havingValue = "true")

@@ -3,7 +3,7 @@ package com.careerform.formanalysis.application.port;
 import java.util.List;
 import java.util.Map;
 
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
 
 public interface ActionResolver {
 

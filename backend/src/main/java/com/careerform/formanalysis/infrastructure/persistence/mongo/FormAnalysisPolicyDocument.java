@@ -11,7 +11,7 @@ import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.FieldRule;
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.FieldsFingerprint;
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.PreparationFingerprint;
 import com.careerform.formanalysis.domain.policy.SectionContract;
-import com.careerform.formanalysis.api.dto.ExecutionPolicy;
+import com.careerform.formanalysis.api.dto.response.ExecutionPolicy;
 
 @Document("form_analysis_policies")
 @CompoundIndex(

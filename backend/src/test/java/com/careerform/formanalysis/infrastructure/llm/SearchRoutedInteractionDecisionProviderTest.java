@@ -14,8 +14,8 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
 import com.careerform.formanalysis.config.AnalysisProviderSelection;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Role;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.TargetKind;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Role;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.TargetKind;
 import com.careerform.formanalysis.infrastructure.llm.jev.JevClient;
 import com.careerform.formanalysis.infrastructure.llm.openai.OpenAiClient;
 

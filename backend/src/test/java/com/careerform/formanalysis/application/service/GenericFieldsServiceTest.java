@@ -25,17 +25,17 @@ import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
 import com.careerform.formanalysis.domain.FieldInteractionPolicy;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicyFixture;
-import com.careerform.formanalysis.api.dto.GenericFieldsResponse;
+import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse;
 import com.careerform.formanalysis.generic.GenericFieldsJevHttp;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.WriteCommand;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest;
-import com.careerform.formanalysis.api.dto.GenericFieldsResponse.AutofillPolicy;
-import com.careerform.formanalysis.api.dto.GenericFieldsResponse.Field;
-import com.careerform.formanalysis.api.dto.GenericFieldsResponse.InteractionStatus;
-import com.careerform.formanalysis.api.dto.GenericFieldsResponse.Reason;
-import com.careerform.formanalysis.api.dto.GenericFieldsResponse.Status;
-import com.careerform.formanalysis.api.dto.GenericFieldsResponse.WritePlan;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.WriteCommand;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
+import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.AutofillPolicy;
+import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.Field;
+import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.InteractionStatus;
+import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.Reason;
+import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.Status;
+import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.WritePlan;
 
 @DisplayName("범용 섹션별 칸 매칭 서비스")
 class GenericFieldsServiceTest {

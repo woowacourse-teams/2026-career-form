@@ -2,11 +2,11 @@ package com.careerform.formanalysis.domain.policy;
 
 import java.util.List;
 
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FieldCandidate;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Visibility;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Visibility;
 
 public final class GreetingFormFingerprint {
 

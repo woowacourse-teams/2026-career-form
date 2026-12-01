@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
 
-import com.careerform.quality.dto.QualityLoginRequest;
+import com.careerform.quality.dto.request.QualityLoginRequest;
 import com.careerform.quality.service.QualityAccess;
 import com.careerform.quality.service.QualityAccess.Login;
 

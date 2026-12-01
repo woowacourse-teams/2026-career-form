@@ -5,9 +5,9 @@ import java.util.List;
 
 import org.springframework.util.StringUtils;
 
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.ActionCandidate;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.Section;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.ActionCandidate;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.Section;
 import com.careerform.formanalysis.application.exception.InvalidSnapshotException;
 
 /** 준비 분석 요청의 형식과 ID 중복을 검사한다. */

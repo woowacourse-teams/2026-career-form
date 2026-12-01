@@ -13,23 +13,23 @@ import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FieldCandidate;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Visibility;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.InputType;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.SemanticContext;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.InteractionStatus;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.ReasonCode;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.WriteCommand;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.WritePlan;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Visibility;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.InputType;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.SemanticContext;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.InteractionStatus;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.ReasonCode;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.WriteCommand;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.WritePlan;
 
 @DisplayName("필드 상호작용 정책")
 class FieldInteractionPolicyTest {
 
     private final FieldInteractionPolicy policy = new FieldInteractionPolicy();
 
-    private static FieldCandidate customSelect(List<com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Option> options) {
+    private static FieldCandidate customSelect(List<com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Option> options) {
         return new FieldCandidate("field-1", FormElement.CUSTOM, FormControl.SELECT, Visibility.VISIBLE, "구분",
             null, null, null, null, null, null, options, null);
     }
@@ -38,8 +38,8 @@ class FieldInteractionPolicyTest {
     @DisplayName("범용 커스텀 선택 칸은 선택지가 있을 때만 SELECT_OPTION을 받는다")
     void genericCustomSelectWithOptionsUsesSelectOption() {
         var options = List.of(
-            new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Option("option-1", "가 항목"),
-            new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Option("option-2", "나 항목"));
+            new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Option("option-1", "가 항목"),
+            new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Option("option-2", "나 항목"));
         var match = new FieldMappingResolver.Match("field-1", "careers.career.employmentType");
 
         assertThat(policy.evaluate(customSelect(options), match, true).writePlan())

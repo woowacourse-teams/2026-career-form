@@ -18,12 +18,12 @@ import com.careerform.formanalysis.application.routing.FormAnalysisRouter.FieldR
 import com.careerform.formanalysis.application.port.ExecutionPolicySource;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.Resolution;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Site;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.FieldAnalysis;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.MappingStatus;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.Mode;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Site;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.FieldAnalysis;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.MappingStatus;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.Mode;
 import com.careerform.formanalysis.application.exception.ResolverException;
 import com.careerform.formanalysis.config.AnalysisProviderSelection;
 

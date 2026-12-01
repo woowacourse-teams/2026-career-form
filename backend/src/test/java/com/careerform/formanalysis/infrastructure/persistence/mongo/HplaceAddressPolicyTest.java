@@ -13,9 +13,9 @@ import com.careerform.formanalysis.application.resolver.StoredPolicyFieldMapping
 import com.careerform.formanalysis.application.port.ActionResolver;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
 import com.careerform.formanalysis.infrastructure.persistence.mongo.factory.HplaceCompanyFormPolicyFactory;
-import com.careerform.formanalysis.api.dto.ExecutionPolicy;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest;
+import com.careerform.formanalysis.api.dto.response.ExecutionPolicy;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
 
 class HplaceAddressPolicyTest {
     private static final ObjectMapper MAPPER = new ObjectMapper();

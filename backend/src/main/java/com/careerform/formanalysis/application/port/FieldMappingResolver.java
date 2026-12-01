@@ -9,7 +9,7 @@ import com.fasterxml.jackson.annotation.JsonSubTypes;
 import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.annotation.Nulls;
 
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
 
 public interface FieldMappingResolver {
 

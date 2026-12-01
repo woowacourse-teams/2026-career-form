@@ -15,9 +15,9 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest;
-import com.careerform.formanalysis.api.dto.InteractionDecisionResponse;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.TargetKind;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest;
+import com.careerform.formanalysis.api.dto.response.InteractionDecisionResponse;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.TargetKind;
 import com.careerform.formanalysis.config.AnalysisProviderSelection;
 import com.careerform.formanalysis.infrastructure.llm.jev.JevClient;
 import com.careerform.formanalysis.infrastructure.llm.jev.JevInteractionDecisionProvider;

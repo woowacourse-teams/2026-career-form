@@ -11,7 +11,7 @@ import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
-import com.careerform.quality.dto.QualityRegistrationRequest;
+import com.careerform.quality.dto.request.QualityRegistrationRequest;
 import com.careerform.quality.exception.QualityAdmissionException;
 
 class QualityRegistrationTest {

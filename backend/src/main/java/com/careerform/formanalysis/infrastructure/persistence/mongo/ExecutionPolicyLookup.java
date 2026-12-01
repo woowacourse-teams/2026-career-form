@@ -14,7 +14,7 @@ import com.careerform.formanalysis.application.port.ExecutionPolicySource;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.domain.policy.HplaceApplicantSite;
 import com.careerform.formanalysis.application.port.GreetingDomainEvidence;
-import com.careerform.formanalysis.api.dto.ExecutionPolicy;
+import com.careerform.formanalysis.api.dto.response.ExecutionPolicy;
 
 @Component
 public final class ExecutionPolicyLookup implements ExecutionPolicySource {

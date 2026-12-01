@@ -17,15 +17,15 @@ import org.springframework.ai.openai.OpenAiChatOptions;
 
 import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FieldCandidate;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Item;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Option;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Section;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Site;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Visibility;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Item;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Option;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Section;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Site;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Visibility;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;

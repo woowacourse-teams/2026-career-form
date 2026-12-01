@@ -13,14 +13,14 @@ import java.util.concurrent.TimeUnit;
 
 import org.springframework.stereotype.Service;
 
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.Section;
-import com.careerform.formanalysis.api.dto.GenericFieldsResponse;
-import com.careerform.formanalysis.api.dto.GenericFieldsResponse.Diagnostics;
-import com.careerform.formanalysis.api.dto.GenericFieldsResponse.Field;
-import com.careerform.formanalysis.api.dto.GenericFieldsResponse.Inference;
-import com.careerform.formanalysis.api.dto.GenericFieldsResponse.Reason;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Section;
+import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse;
+import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.Diagnostics;
+import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.Field;
+import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.Inference;
+import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.Reason;
 import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
 import com.careerform.formanalysis.application.routing.GenericRouteKind;
 import com.careerform.formanalysis.application.rule.GenericAbstainRules;

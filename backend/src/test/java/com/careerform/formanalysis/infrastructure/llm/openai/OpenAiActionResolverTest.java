@@ -16,14 +16,14 @@ import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.openai.OpenAiChatOptions;
 
 import com.careerform.formanalysis.application.port.ActionResolver;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.ActionCandidate;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.FormControl;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.FormElement;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.Item;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.Section;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.Site;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.Visibility;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.ActionCandidate;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.FormControl;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.FormElement;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.Item;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.Section;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.Site;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.Visibility;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;

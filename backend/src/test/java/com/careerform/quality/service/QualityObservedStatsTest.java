@@ -18,7 +18,7 @@ import com.careerform.quality.domain.QualityExecution;
 import com.careerform.quality.domain.QualityHistogram;
 import com.careerform.quality.domain.QualityMetrics;
 import com.careerform.quality.domain.QualityRecord;
-import com.careerform.quality.dto.QualityStatsResponse;
+import com.careerform.quality.dto.response.QualityStatsResponse;
 import com.careerform.quality.repository.QualityStore;
 
 class QualityObservedStatsTest {

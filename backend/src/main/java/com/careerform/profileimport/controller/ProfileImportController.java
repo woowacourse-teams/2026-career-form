@@ -19,8 +19,8 @@ import com.careerform.address.service.AddressRateLimiter;
 import com.careerform.profileimport.service.ProfileImportService;
 import com.careerform.profileimport.service.ProfileImportService.Outcome;
 import com.careerform.profileimport.service.ProfileImportService.Result;
-import com.careerform.profileimport.dto.DraftResponse;
-import com.careerform.profileimport.dto.ProfileImportRequest;
+import com.careerform.profileimport.dto.response.DraftResponse;
+import com.careerform.profileimport.dto.request.ProfileImportRequest;
 
 /** 확장용 API. 이력서 글자는 개인정보이므로 POST 본문으로만 받고, 요청·응답 객체의 문자열 표현에 값을 싣지 않는다. */
 @RestController

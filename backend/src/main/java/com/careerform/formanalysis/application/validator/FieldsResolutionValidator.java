@@ -12,8 +12,8 @@ import com.careerform.formanalysis.application.port.FieldMappingResolver.Match;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.Resolution;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.Result;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FieldCandidate;
 import com.careerform.formanalysis.application.exception.ResolverException;
 
 /** 필드 분석 답이 후보마다 하나씩이고, 지원하는 프로필 항목만 가리키는지 검사한다. */

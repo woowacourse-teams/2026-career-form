@@ -4,8 +4,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.Section;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Section;
 import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver.Mapping;
 
 /** 범용 칸 보정 규칙이 함께 쓰는 판단. */

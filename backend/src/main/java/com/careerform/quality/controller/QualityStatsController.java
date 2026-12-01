@@ -13,8 +13,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
 
-import com.careerform.quality.dto.QualityStatsResponse;
-import com.careerform.quality.dto.QualityStatsResponse.SiteOption;
+import com.careerform.quality.dto.response.QualityStatsResponse;
+import com.careerform.quality.dto.response.QualityStatsResponse.SiteOption;
 import com.careerform.quality.service.QualityStats;
 
 @RestController

@@ -21,11 +21,11 @@ import com.careerform.notification.service.JobPostingService.Draft;
 import com.careerform.notification.service.JobPostingService.Duplicate;
 import com.careerform.notification.service.JobPostingService.InvalidPosting;
 import com.careerform.notification.service.JobPostingService.InvalidRange;
-import com.careerform.notification.dto.JobPostingRegistrationRequest;
-import com.careerform.notification.dto.JobPostingRowResponse;
-import com.careerform.notification.dto.JobPostingRowsResponse;
-import com.careerform.notification.dto.RegisteredPostingResponse;
-import com.careerform.notification.dto.SummaryResponse;
+import com.careerform.notification.dto.request.JobPostingRegistrationRequest;
+import com.careerform.notification.dto.response.JobPostingRowResponse;
+import com.careerform.notification.dto.response.JobPostingRowsResponse;
+import com.careerform.notification.dto.response.RegisteredPostingResponse;
+import com.careerform.notification.dto.response.SummaryResponse;
 import com.careerform.notification.service.JobPostingService.Outcome;
 
 /** 팀용 공고 관리 API. 경로는 QualityApiFilter가 품질 관리 비밀번호로 보호한다. */

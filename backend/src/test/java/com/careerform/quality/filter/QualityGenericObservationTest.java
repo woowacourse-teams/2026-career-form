@@ -35,10 +35,10 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.careerform.formanalysis.application.routing.RouteKind;
 import com.careerform.formanalysis.application.port.AnalysisRouteObserver;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest;
-import com.careerform.formanalysis.api.dto.GenericFieldsResponse;
-import com.careerform.formanalysis.api.dto.SectionClassificationRequest;
-import com.careerform.formanalysis.api.dto.SectionClassificationResponse;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
+import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse;
+import com.careerform.formanalysis.api.dto.request.SectionClassificationRequest;
+import com.careerform.formanalysis.api.dto.response.SectionClassificationResponse;
 import com.careerform.monitoring.ExternalCallMetrics;
 import com.careerform.quality.QualityCollectionService;
 import com.careerform.quality.QualityTestRuntime;

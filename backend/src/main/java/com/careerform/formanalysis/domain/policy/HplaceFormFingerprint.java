@@ -12,12 +12,12 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Section;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Visibility;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Section;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Visibility;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
 
 public final class HplaceFormFingerprint {
 

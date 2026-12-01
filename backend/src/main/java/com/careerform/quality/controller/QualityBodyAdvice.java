@@ -23,12 +23,12 @@ import lombok.RequiredArgsConstructor;
 
 import com.careerform.formanalysis.application.port.AnalysisRouteObserver.Decision;
 import com.careerform.formanalysis.application.routing.RouteKind;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest;
-import com.careerform.formanalysis.api.dto.InteractionDecisionResponse;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisResponse;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest;
+import com.careerform.formanalysis.api.dto.response.InteractionDecisionResponse;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
+import com.careerform.formanalysis.api.dto.response.PreparationAnalysisResponse;
 import com.careerform.quality.QualityCollectionService.AiCall;
 import com.careerform.quality.service.QualityCaptureBudget;
 import com.careerform.quality.service.QualityCapturedSnapshot;

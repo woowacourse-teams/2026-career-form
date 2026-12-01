@@ -23,9 +23,9 @@ import com.careerform.formanalysis.application.service.InteractionDecisionServic
 import com.careerform.formanalysis.application.mapper.InteractionObservationProjector;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.application.port.ChoiceModel;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest;
-import com.careerform.formanalysis.api.dto.SectionClassificationRequest;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest;
+import com.careerform.formanalysis.api.dto.request.SectionClassificationRequest;
 import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
 import com.careerform.formanalysis.infrastructure.llm.ChoiceInteractionDecisions;
 import com.careerform.formanalysis.infrastructure.llm.ChoiceSectionClassifier;

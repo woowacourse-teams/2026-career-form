@@ -19,14 +19,14 @@ import com.careerform.formanalysis.application.port.SectionClassifier;
 import com.careerform.formanalysis.application.routing.TestRouters;
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicyFixture;
 import com.careerform.formanalysis.domain.SectionCategories;
-import com.careerform.formanalysis.api.dto.SectionClassificationResponse;
+import com.careerform.formanalysis.api.dto.response.SectionClassificationResponse;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.application.exception.ResolverException;
 import com.careerform.formanalysis.application.exception.TokenLimitExceeded;
-import com.careerform.formanalysis.api.dto.SectionClassificationRequest.ControlKind;
-import com.careerform.formanalysis.api.dto.SectionClassificationRequest.Section;
-import com.careerform.formanalysis.api.dto.SectionClassificationRequest;
-import com.careerform.formanalysis.api.dto.SectionClassificationResponse.Status;
+import com.careerform.formanalysis.api.dto.request.SectionClassificationRequest.ControlKind;
+import com.careerform.formanalysis.api.dto.request.SectionClassificationRequest.Section;
+import com.careerform.formanalysis.api.dto.request.SectionClassificationRequest;
+import com.careerform.formanalysis.api.dto.response.SectionClassificationResponse.Status;
 
 @DisplayName("범용 섹션 분류 서비스")
 class SectionClassificationServiceTest {

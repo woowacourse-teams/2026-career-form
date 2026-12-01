@@ -29,7 +29,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.careerform.formanalysis.application.port.ActionResolver;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
 import com.careerform.formanalysis.config.AnalysisProviderSelection;
 
 @SpringBootTest(properties = {

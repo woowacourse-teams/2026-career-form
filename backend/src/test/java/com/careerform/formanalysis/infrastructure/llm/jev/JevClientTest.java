@@ -32,7 +32,7 @@ import tools.jackson.databind.json.JsonMapper;
 import com.careerform.monitoring.tracing.LangSmithTraceRecorder;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;

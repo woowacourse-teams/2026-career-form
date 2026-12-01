@@ -26,7 +26,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
 import com.careerform.formanalysis.config.AnalysisProviderSelection;
 
 @SpringBootTest(properties = {

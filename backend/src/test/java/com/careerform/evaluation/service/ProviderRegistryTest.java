@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 
 import com.careerform.evaluation.domain.ProviderChange;
 import com.careerform.evaluation.domain.ProviderRegistration;
-import com.careerform.evaluation.dto.ProviderRegistrationRequest;
+import com.careerform.evaluation.dto.request.ProviderRegistrationRequest;
 import com.careerform.evaluation.exception.ProviderRejected;
 import com.careerform.evaluation.repository.InMemoryProviderRegistrationStore;
 import com.careerform.formanalysis.application.port.ChoiceModel;

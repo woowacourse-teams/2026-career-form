@@ -11,8 +11,8 @@ import java.util.Set;
 import tools.jackson.databind.JsonNode;
 
 import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Role;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Role;
 import com.careerform.formanalysis.domain.masking.ProviderSemanticSanitizer;
 
 /** Closed trace vocabulary. No original identifier or arbitrary text is returned. */

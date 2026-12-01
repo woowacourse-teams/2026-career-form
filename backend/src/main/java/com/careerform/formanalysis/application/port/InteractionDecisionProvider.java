@@ -4,15 +4,15 @@ import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.CalendarStructure;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Control;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Element;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.RelationToTarget;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.ResultStructure;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Role;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.TargetKind;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Visibility;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.CalendarStructure;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Control;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Element;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.RelationToTarget;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.ResultStructure;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Role;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.TargetKind;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Visibility;
 
 public interface InteractionDecisionProvider {
 

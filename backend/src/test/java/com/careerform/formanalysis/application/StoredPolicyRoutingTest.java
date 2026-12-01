@@ -16,9 +16,9 @@ import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Av
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.NotRegistered;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Unavailable;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisResponse;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
+import com.careerform.formanalysis.api.dto.response.PreparationAnalysisResponse;
 import com.careerform.formanalysis.config.AnalysisProviderSelection;
 import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
 import com.careerform.formanalysis.application.service.PreparationAnalysisService;

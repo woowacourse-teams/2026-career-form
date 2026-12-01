@@ -8,14 +8,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FieldCandidate;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Item;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Section;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Site;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Visibility;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Item;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Section;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Site;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Visibility;
 
 class GreetingFormFingerprintTest {
 

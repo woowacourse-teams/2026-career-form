@@ -13,8 +13,8 @@ import lombok.RequiredArgsConstructor;
 
 import com.careerform.evaluation.domain.EvaluationRun;
 import com.careerform.evaluation.domain.RunVersions;
-import com.careerform.evaluation.dto.RunRequest;
-import com.careerform.evaluation.dto.RunRequest.Target;
+import com.careerform.evaluation.dto.request.RunRequest;
+import com.careerform.evaluation.dto.request.RunRequest.Target;
 import com.careerform.evaluation.exception.RunRejected;
 import com.careerform.evaluation.repository.RunStore;
 import com.careerform.evaluation.service.RunService.Registered;

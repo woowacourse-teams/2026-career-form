@@ -17,7 +17,7 @@ import lombok.RequiredArgsConstructor;
 import com.careerform.address.client.AddressSearchClient;
 import com.careerform.address.client.AddressSearchClient.NotConfigured;
 import com.careerform.address.client.AddressSearchClient.Unavailable;
-import com.careerform.address.dto.AddressSearchRequest;
+import com.careerform.address.dto.request.AddressSearchRequest;
 import com.careerform.address.service.AddressRateLimiter;
 
 /** 확장용 API. 검색어는 개인정보이므로 URL에 실리지 않게 POST 본문으로만 받는다. */

@@ -5,16 +5,16 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.InteractionStatus;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.MatchedFieldAnalysis;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.WriteCommand;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.InteractionStatus;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.MatchedFieldAnalysis;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.WriteCommand;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicy;
 import com.careerform.formanalysis.application.resolver.GreetingFieldMappingResolver;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.*;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
 import com.careerform.formanalysis.infrastructure.persistence.mongo.factory.GreetingCompanyFormPolicyFactory;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.*;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.*;
 
 class GreetingExpandedMappingTest {
     @Test
@@ -256,11 +256,11 @@ class GreetingExpandedMappingTest {
                 + edge + "Date", FormControl.BUTTON, null);
             var mapping = resolve(List.of(candidate), null).getFirst();
             assertThat(interaction.evaluateGreeting(candidate, mapping, List.of(WriteCommand.SELECT_DATE)).writePlan().command())
-                .isEqualTo(com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.WriteCommand.SELECT_DATE);
+                .isEqualTo(com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.WriteCommand.SELECT_DATE);
             var hidden = new FieldCandidate(edge, FormElement.INPUT, FormControl.BUTTON, Visibility.HIDDEN,
                 null, null, candidate.domName(), null, null, null, null, null, null);
             assertThat(interaction.evaluateGreeting(hidden, mapping, List.of(WriteCommand.SELECT_DATE)).interactionStatus())
-                .isEqualTo(com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.InteractionStatus.MANUAL_REVEAL_REQUIRED);
+                .isEqualTo(com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.InteractionStatus.MANUAL_REVEAL_REQUIRED);
         }
     }
 
@@ -284,7 +284,7 @@ class GreetingExpandedMappingTest {
             new NoMatch("third"), new NoMatch("wrong-row"), new Match("university", new DerivedBinding(DerivedRecipe.UNIVERSITY_ADDITIONAL_MAJOR_1_NAME)));
         assertThat(new com.careerform.formanalysis.domain.FieldInteractionPolicy()
             .evaluateGreeting(major, results.getFirst(), List.of()).writePlan().command())
-            .isEqualTo(com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.WriteCommand.SEARCH_SELECTION);
+            .isEqualTo(com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.WriteCommand.SEARCH_SELECTION);
     }
 
     private List<Result> resolve(List<FieldCandidate> fields, List<Item> items) {

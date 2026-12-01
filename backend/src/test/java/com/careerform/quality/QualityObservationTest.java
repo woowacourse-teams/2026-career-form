@@ -8,8 +8,8 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse;
 import com.careerform.quality.service.QualityCaptureBudget;
 import com.careerform.quality.service.QualityCapturedSnapshot;
 import com.careerform.quality.domain.QualityMetrics;

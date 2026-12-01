@@ -8,7 +8,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import com.careerform.formanalysis.application.port.GreetingDomainEvidence;
-import com.careerform.formanalysis.api.dto.ExecutionPolicy;
+import com.careerform.formanalysis.api.dto.response.ExecutionPolicy;
 import com.careerform.formanalysis.infrastructure.persistence.mongo.factory.HplaceCompanyFormPolicyFactory;
 
 class ExecutionPolicyLookupTest {

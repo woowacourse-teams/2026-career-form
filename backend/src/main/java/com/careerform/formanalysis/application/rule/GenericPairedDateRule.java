@@ -13,13 +13,13 @@ import java.util.regex.Pattern;
 
 import lombok.RequiredArgsConstructor;
 
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.SemanticContext;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.InputType;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.SemanticSource;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticContext;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.InputType;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticSource;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
 import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver.Mapping;
 
 import com.careerform.formanalysis.domain.SupportedProfileFields;

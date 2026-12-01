@@ -41,10 +41,10 @@ class LocalCompanyFormPolicySeederTest {
             if (entry.getKey().equals("lngExamScoreSel")) {
                 assertThat(rule.requiredDomName()).isNull();
                 assertThat(rule.element()).isEqualTo(
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement.SELECT
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement.SELECT
                 );
                 assertThat(rule.control()).isEqualTo(
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.SELECT
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.SELECT
                 );
             } else {
                 assertThat(rule.requiredDomName()).isEqualTo(entry.getKey());
@@ -300,24 +300,24 @@ class LocalCompanyFormPolicySeederTest {
             .extracting("structuralName", "requiredDomName", "element", "control", "profileFieldKey")
             .containsExactlyInAnyOrder(
                 org.assertj.core.groups.Tuple.tuple("eduEducationRegion", null,
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement.SELECT,
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.SELECT,
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement.SELECT,
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.SELECT,
                     "education.university.schoolRegion"),
                 org.assertj.core.groups.Tuple.tuple("eduhgEducationRegion", null,
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement.SELECT,
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.SELECT,
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement.SELECT,
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.SELECT,
                     "education.highSchool.schoolRegion"),
                 org.assertj.core.groups.Tuple.tuple("edugdEducationRegion", null,
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement.SELECT,
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.SELECT,
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement.SELECT,
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.SELECT,
                     "education.graduateSchool.schoolRegion"),
                 org.assertj.core.groups.Tuple.tuple("eduDaytimeYN", null,
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement.SELECT,
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.SELECT,
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement.SELECT,
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.SELECT,
                     null),
                 org.assertj.core.groups.Tuple.tuple("edugdDaytimeYN", null,
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement.SELECT,
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.SELECT,
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement.SELECT,
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.SELECT,
                     null)
             );
         assertThat(sk.fieldRules().stream().filter(rule -> java.util.Set.of(
@@ -336,24 +336,24 @@ class LocalCompanyFormPolicySeederTest {
             sk.companyKey(), sk.version(), sk.preparationFingerprint(), sk.fieldsFingerprint(),
             sk.actionRules(), sk.fieldRules(), ignored -> true
         );
-        var request = new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest(
+        var request = new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest(
             2, "sk-name-only-education-selects",
-            new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Site(
+            new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Site(
                 "www.skcareers.com", "/Application/Index/"
             ),
-            java.util.List.of(new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Section(
+            java.util.List.of(new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Section(
                 "section-1", null, null,
                 java.util.List.of(
-                    new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FieldCandidate(
-                        "university-region", com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement.SELECT,
-                        com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.SELECT,
-                        com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Visibility.VISIBLE,
+                    new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FieldCandidate(
+                        "university-region", com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement.SELECT,
+                        com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.SELECT,
+                        com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Visibility.VISIBLE,
                         null, null, "eduEducationRegion", null, null, null, null, null
                     ),
-                    new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FieldCandidate(
-                        "graduate-attendance", com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement.SELECT,
-                        com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.SELECT,
-                        com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Visibility.VISIBLE,
+                    new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FieldCandidate(
+                        "graduate-attendance", com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement.SELECT,
+                        com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.SELECT,
+                        com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Visibility.VISIBLE,
                         null, null, "edugdDaytimeYN", null, null, null, null, null
                     )
                 ), null

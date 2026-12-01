@@ -8,9 +8,9 @@ import com.careerform.formanalysis.application.routing.TestRouters;
 import com.careerform.formanalysis.application.port.GreetingDomainEvidence.Decision;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.*;
 import com.careerform.formanalysis.application.port.ActionResolver.*;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicyFixture;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.*;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.*;
 
 class GreetingActionResolverTest {
     @Test

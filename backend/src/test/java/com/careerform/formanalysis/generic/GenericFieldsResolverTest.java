@@ -30,10 +30,10 @@ import org.junit.jupiter.api.Test;
 
 import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
 import com.careerform.formanalysis.domain.SectionCategories;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.Item;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest;
-import com.careerform.formanalysis.api.dto.GenericFieldsResponse.Reason;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Item;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
+import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.Reason;
 import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver.Mapping;
 import com.careerform.formanalysis.infrastructure.llm.jev.JevClient;
 

@@ -49,7 +49,7 @@ class SkFormAnalysisApiTest {
     @org.junit.jupiter.api.BeforeEach
     void loadExecutionPolicyWithoutAnExternalDatabase() {
         org.mockito.Mockito.when(executionPolicies.find(org.mockito.ArgumentMatchers.eq("www.skcareers.com"), org.mockito.ArgumentMatchers.anyString()))
-            .thenReturn(com.careerform.formanalysis.api.dto.ExecutionPolicy.sk());
+            .thenReturn(com.careerform.formanalysis.api.dto.response.ExecutionPolicy.sk());
     }
 
     @Test

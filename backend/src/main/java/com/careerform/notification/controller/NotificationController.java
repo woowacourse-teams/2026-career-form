@@ -18,11 +18,11 @@ import com.careerform.notification.domain.JobPosting;
 import com.careerform.notification.service.JobPostingService;
 import com.careerform.notification.service.PushSubscriptionService;
 import com.careerform.notification.service.PushSubscriptionService.InvalidSubscription;
-import com.careerform.notification.dto.CategoriesResponse;
-import com.careerform.notification.dto.PostingsResponse;
-import com.careerform.notification.dto.SubscriptionRequest;
-import com.careerform.notification.dto.SubscriptionResponse;
-import com.careerform.notification.dto.UnsubscribeRequest;
+import com.careerform.notification.dto.response.CategoriesResponse;
+import com.careerform.notification.dto.response.PostingsResponse;
+import com.careerform.notification.dto.request.SubscriptionRequest;
+import com.careerform.notification.dto.response.SubscriptionResponse;
+import com.careerform.notification.dto.request.UnsubscribeRequest;
 import com.careerform.notification.service.PushSubscriptionService.Registration;
 
 /** 확장용 API. 토글이 꺼지면 bean이 없어 404가 되고 확장은 ENDPOINT_UNAVAILABLE로 처리한다. */

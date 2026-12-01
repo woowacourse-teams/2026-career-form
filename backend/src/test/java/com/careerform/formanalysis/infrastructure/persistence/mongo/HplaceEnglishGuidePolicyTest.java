@@ -10,7 +10,7 @@ import com.careerform.formanalysis.domain.policy.CompanyFormPolicy;
 import com.careerform.formanalysis.domain.policy.HplaceFormFingerprint;
 import com.careerform.formanalysis.application.resolver.StoredPolicyFieldMappingResolver;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
 import com.careerform.formanalysis.infrastructure.persistence.mongo.factory.HplaceCompanyFormPolicyFactory;
 
 class HplaceEnglishGuidePolicyTest {

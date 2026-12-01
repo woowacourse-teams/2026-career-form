@@ -13,12 +13,12 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
 import com.careerform.formanalysis.domain.GenericProfileSemantics;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.Option;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Option;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
 import com.careerform.formanalysis.application.service.GenericFieldsService;
 
 class GenericMilitaryCompositeTest {

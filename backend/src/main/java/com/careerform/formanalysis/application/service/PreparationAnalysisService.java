@@ -16,9 +16,9 @@ import com.careerform.formanalysis.application.routing.RouteKind;
 import com.careerform.formanalysis.application.routing.FormAnalysisRouter.ActionRoute;
 import com.careerform.formanalysis.application.port.ActionResolver;
 import com.careerform.formanalysis.application.port.ActionResolver.Resolution;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisResponse;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisResponse.Mode;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
+import com.careerform.formanalysis.api.dto.response.PreparationAnalysisResponse;
+import com.careerform.formanalysis.api.dto.response.PreparationAnalysisResponse.Mode;
 import com.careerform.formanalysis.application.exception.ResolverException;
 import com.careerform.formanalysis.config.AnalysisProviderSelection;
 

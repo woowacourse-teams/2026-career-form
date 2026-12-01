@@ -8,8 +8,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
 
-import com.careerform.formanalysis.api.dto.SectionClassificationRequest;
-import com.careerform.formanalysis.api.dto.SectionClassificationResponse;
+import com.careerform.formanalysis.api.dto.request.SectionClassificationRequest;
+import com.careerform.formanalysis.api.dto.response.SectionClassificationResponse;
 import com.careerform.formanalysis.application.service.SectionClassificationService;
 
 @RestController

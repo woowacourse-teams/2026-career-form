@@ -18,13 +18,13 @@ import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.FieldRule;
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.FieldStructure;
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.FieldsFingerprint;
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.PreparationFingerprint;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FieldCandidate;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Section;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Site;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Visibility;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Section;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Site;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Visibility;
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicyFixture;
 
 import tools.jackson.databind.ObjectMapper;
@@ -349,8 +349,8 @@ class StoredPolicyFieldMappingResolverTest {
                 java.util.Set.of("section-root"),
                 List.of(new ActionStructure(
                     "synthetic-action",
-                    com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.FormElement.BUTTON,
-                    com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.FormControl.BUTTON
+                    com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.FormElement.BUTTON,
+                    com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.FormControl.BUTTON
                 ))
             ),
             new FieldsFingerprint(
@@ -398,8 +398,8 @@ class StoredPolicyFieldMappingResolverTest {
                 java.util.Set.of("section-root"),
                 List.of(new ActionStructure(
                     "synthetic-action",
-                    com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.FormElement.BUTTON,
-                    com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.FormControl.BUTTON
+                    com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.FormElement.BUTTON,
+                    com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.FormControl.BUTTON
                 ))
             ),
             new FieldsFingerprint(

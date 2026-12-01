@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.AutofillPolicy;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.AutofillPolicy;
 
 @DisplayName("지원 프로필 필드 목록")
 class SupportedProfileFieldsTest {

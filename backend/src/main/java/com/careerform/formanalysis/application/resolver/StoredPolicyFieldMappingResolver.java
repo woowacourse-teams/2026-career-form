@@ -9,10 +9,10 @@ import java.util.stream.Collectors;
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicy;
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.FieldRule;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FieldCandidate;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Item;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Section;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Item;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Section;
 import com.careerform.formanalysis.domain.policy.PolicyStructuralMetadata;
 import com.careerform.formanalysis.domain.policy.SectionContract;
 

@@ -16,9 +16,9 @@ import com.careerform.formanalysis.application.port.ActionResolver.Resolution;
 import com.careerform.formanalysis.application.port.ActionResolver.Result;
 import com.careerform.formanalysis.application.port.ActionResolver.RevealAction;
 import com.careerform.formanalysis.application.port.ActionResolver.SelectOptionAction;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.ActionCandidate;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.Section;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.ActionCandidate;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.Section;
 import com.careerform.formanalysis.application.exception.ResolverException;
 
 /** 준비 분석 답이 후보마다 하나씩이고, 그 동작을 실제로 할 수 있는지 검사한다. */

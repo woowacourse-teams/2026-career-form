@@ -22,8 +22,8 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-import com.careerform.address.dto.AddressSearchResponse;
-import com.careerform.address.dto.AddressSearchResponse.Address;
+import com.careerform.address.dto.response.AddressSearchResponse;
+import com.careerform.address.dto.response.AddressSearchResponse.Address;
 import com.careerform.monitoring.ExternalCallMetrics;
 
 /**

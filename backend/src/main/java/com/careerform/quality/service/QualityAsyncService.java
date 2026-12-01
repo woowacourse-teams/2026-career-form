@@ -21,7 +21,7 @@ import com.careerform.quality.exception.QualityAdmissionException;
 import com.careerform.quality.service.QualityRegistration.Context;
 import com.careerform.quality.service.QualityRegistration.Credentials;
 import com.careerform.quality.service.QualityTaskQueue.Prepared;
-import com.careerform.quality.dto.QualityRegistrationRequest;
+import com.careerform.quality.dto.request.QualityRegistrationRequest;
 
 public final class QualityAsyncService {
     private final QualityRegistration registration;

@@ -20,7 +20,7 @@ import com.careerform.evaluation.domain.CallKind;
 import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
 import com.careerform.formanalysis.application.port.ChoiceModel;
 import com.careerform.formanalysis.infrastructure.llm.SectionAnswerCache;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 

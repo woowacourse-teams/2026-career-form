@@ -26,7 +26,7 @@ import com.careerform.evaluation.domain.CallTarget;
 import com.careerform.evaluation.domain.EvaluationRun;
 import com.careerform.evaluation.domain.ExecutedCall;
 import com.careerform.evaluation.domain.RunStatus;
-import com.careerform.evaluation.dto.RunRequest;
+import com.careerform.evaluation.dto.request.RunRequest;
 import com.careerform.evaluation.domain.CallKind;
 import com.careerform.evaluation.domain.FailureKind;
 import com.careerform.evaluation.repository.InMemoryResultStore;

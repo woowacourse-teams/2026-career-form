@@ -10,12 +10,12 @@ import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
 
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.Section;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.Section;
 import com.careerform.formanalysis.application.port.ActionResolver;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.ActionCandidate;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.FormControl;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.Visibility;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.ActionCandidate;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.FormControl;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.Visibility;
 import com.careerform.formanalysis.config.SelectedJev;
 import com.careerform.formanalysis.domain.masking.ProviderSemanticSanitizer;
 import com.careerform.formanalysis.infrastructure.llm.jev.JevClient.Choice;

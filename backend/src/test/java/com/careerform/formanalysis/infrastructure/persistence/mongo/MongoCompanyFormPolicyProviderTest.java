@@ -26,8 +26,8 @@ import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.PreparationFi
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Available;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.NotRegistered;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Unavailable;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
 
 @DisplayName("MongoDB 회사별 지원서 정책 조회")
 class MongoCompanyFormPolicyProviderTest {

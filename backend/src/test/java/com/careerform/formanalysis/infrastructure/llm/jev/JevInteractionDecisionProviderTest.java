@@ -15,12 +15,12 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Control;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Element;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.RelationToTarget;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Role;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.TargetKind;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Visibility;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Control;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Element;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.RelationToTarget;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Role;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.TargetKind;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Visibility;
 
 import tools.jackson.databind.json.JsonMapper;
 

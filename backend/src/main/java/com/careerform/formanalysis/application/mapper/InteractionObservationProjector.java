@@ -15,7 +15,7 @@ import com.careerform.formanalysis.application.port.InteractionDecisionProvider.
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Result;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Selected;
 import com.careerform.formanalysis.domain.masking.RawLabelMask;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest;
 
 @Component
 public final class InteractionObservationProjector {

@@ -6,11 +6,11 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.careerform.formanalysis.application.port.ActionResolver;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.ActionCandidate;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.FormControl;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.FormElement;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.Visibility;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.ActionCandidate;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.FormControl;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.FormElement;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.Visibility;
 
 /** Only FE-verified repeated-section add buttons participate in Greeting preparation. */
 public final class GreetingActionResolver implements ActionResolver {

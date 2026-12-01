@@ -31,14 +31,14 @@ import tools.jackson.databind.json.JsonMapper;
 
 import com.careerform.formanalysis.domain.SectionCategories;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.Item;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.Section;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Item;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Section;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
 import com.careerform.formanalysis.application.port.ChoiceModel;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
 import com.careerform.formanalysis.infrastructure.llm.jev.JevChoiceModel;
 import com.careerform.formanalysis.infrastructure.llm.jev.JevClient;
 

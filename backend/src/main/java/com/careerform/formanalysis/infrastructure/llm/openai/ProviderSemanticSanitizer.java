@@ -2,8 +2,8 @@ package com.careerform.formanalysis.infrastructure.llm.openai;
 
 import java.util.List;
 
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
 
 /** Compatibility facade for existing OpenAI input records. */
 public final class ProviderSemanticSanitizer {

@@ -10,15 +10,15 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.InputType;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.Option;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.SemanticContext;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.SemanticSource;
-import com.careerform.formanalysis.api.dto.GenericFieldsResponse.DatePart;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.InputType;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Option;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticContext;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticSource;
+import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.DatePart;
 import com.careerform.formanalysis.domain.masking.RawLabelMask;
 
 /**

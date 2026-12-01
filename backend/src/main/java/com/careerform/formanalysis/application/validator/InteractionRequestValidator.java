@@ -12,12 +12,12 @@ import java.util.stream.Stream;
 import org.springframework.util.StringUtils;
 
 import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Candidate;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Control;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Decision;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Element;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Role;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Candidate;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Control;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Decision;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Element;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Role;
 import com.careerform.formanalysis.application.exception.InvalidSnapshotException;
 
 /** AI에게 묻기 전에 요청의 형식, 개수 상한, 역할과 후보의 조합을 검사한다. */

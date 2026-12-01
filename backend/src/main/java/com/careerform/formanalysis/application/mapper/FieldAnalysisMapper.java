@@ -14,15 +14,15 @@ import com.careerform.formanalysis.application.port.FieldMappingResolver.Resolut
 import com.careerform.formanalysis.application.port.FieldMappingResolver.Result;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.ValueBinding;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FieldCandidate;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.AutofillPolicy;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.FieldAnalysis;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.MappingStatus;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.MatchType;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.MatchedFieldAnalysis;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.NoMatchFieldAnalysis;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.WriteCommand;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.AutofillPolicy;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.FieldAnalysis;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.MappingStatus;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.MatchType;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.MatchedFieldAnalysis;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.NoMatchFieldAnalysis;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.WriteCommand;
 
 /** 답을 요청의 후보 순서대로 필드별 분석 결과로 옮긴다. */
 @RequiredArgsConstructor

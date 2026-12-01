@@ -13,7 +13,7 @@ import java.util.regex.Pattern;
 
 import org.springframework.stereotype.Component;
 
-import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.AutofillPolicy;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.AutofillPolicy;
 
 @Component
 public final class SupportedProfileFields {

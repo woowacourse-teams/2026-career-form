@@ -44,15 +44,15 @@ class FormAnalysisRouterTest {
         assertThat(router.route(resumeForm("hplace-v1-basic")).kind()).isEqualTo(RouteKind.ADAPTER);
     }
 
-    private static com.careerform.formanalysis.api.dto.FieldsAnalysisRequest resumeForm(String section) {
+    private static com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest resumeForm(String section) {
         String name = section.equals("hplace-v1-basic") ? "hplace.v1.birthday" : "hplace.detail.birthday";
-        return new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest(2, "fields",
-            new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Site("ahnlab.recruiter.co.kr", "/v1/applicant/resume-form/*"),
-            java.util.List.of(new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Section(section, null, null, java.util.List.of(
-                new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FieldCandidate("birthday",
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement.INPUT,
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.TEXT,
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Visibility.VISIBLE,
+        return new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest(2, "fields",
+            new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Site("ahnlab.recruiter.co.kr", "/v1/applicant/resume-form/*"),
+            java.util.List.of(new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Section(section, null, null, java.util.List.of(
+                new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FieldCandidate("birthday",
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement.INPUT,
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.TEXT,
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Visibility.VISIBLE,
                     null, name, name, null, null, null, null, null)), null)));
     }
 

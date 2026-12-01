@@ -18,7 +18,7 @@ import com.careerform.formanalysis.infrastructure.llm.ChoiceSectionClassifier;
 import com.careerform.formanalysis.application.port.PromptSource;
 import com.careerform.formanalysis.generic.GenericFieldsJevHttp.Call;
 import com.careerform.formanalysis.application.port.SectionClassifier.SectionShape;
-import com.careerform.formanalysis.api.dto.SectionClassificationRequest.ControlKind;
+import com.careerform.formanalysis.api.dto.request.SectionClassificationRequest.ControlKind;
 import tools.jackson.databind.JsonNode;
 
 @DisplayName("범용 매칭 프롬프트 조각이 실제 모델 요청 문구를 모두 담는다")

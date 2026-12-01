@@ -11,12 +11,12 @@ import lombok.RequiredArgsConstructor;
 
 import com.careerform.formanalysis.domain.GenericProfileSemantics;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.Section;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Section;
 import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver.Mapping;
-import com.careerform.formanalysis.api.dto.GenericFieldsResponse.DatePart;
-import com.careerform.formanalysis.api.dto.GenericFieldsResponse.DatePartBinding;
-import com.careerform.formanalysis.api.dto.GenericFieldsResponse.NameBinding;
+import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.DatePart;
+import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.DatePartBinding;
+import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.NameBinding;
 
 import com.careerform.formanalysis.domain.SupportedProfileFields;
 

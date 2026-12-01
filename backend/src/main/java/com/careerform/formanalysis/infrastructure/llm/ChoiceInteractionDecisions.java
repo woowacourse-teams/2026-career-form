@@ -12,8 +12,8 @@ import com.careerform.formanalysis.application.port.ChoiceModel;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
 import com.careerform.formanalysis.application.port.PromptSource;
 import com.careerform.formanalysis.application.port.ChoiceModel.Question;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Role;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.TargetKind;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Role;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.TargetKind;
 
 /**
  * 버튼·선택지 결정 질문을 만들고 선택 모델 포트의 choose()로 묻는다(공급자 중립).

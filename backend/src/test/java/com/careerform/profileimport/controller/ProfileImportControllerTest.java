@@ -17,8 +17,8 @@ import com.careerform.address.service.AddressRateLimiter;
 import com.careerform.formanalysis.infrastructure.llm.openai.OpenAiChoiceModel;
 import com.careerform.profileimport.client.ResumeExtractionModel;
 import com.careerform.profileimport.domain.ProfileDraftSchema;
-import com.careerform.profileimport.dto.ProfileImportRequest;
-import com.careerform.profileimport.dto.DraftResponse;
+import com.careerform.profileimport.dto.request.ProfileImportRequest;
+import com.careerform.profileimport.dto.response.DraftResponse;
 import com.careerform.profileimport.service.ProfileImportService;
 
 @ExtendWith(OutputCaptureExtension.class)

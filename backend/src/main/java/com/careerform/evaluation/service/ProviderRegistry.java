@@ -17,7 +17,7 @@ import lombok.RequiredArgsConstructor;
 
 import com.careerform.evaluation.domain.ProviderChange;
 import com.careerform.evaluation.domain.ProviderRegistration;
-import com.careerform.evaluation.dto.ProviderRegistrationRequest;
+import com.careerform.evaluation.dto.request.ProviderRegistrationRequest;
 import com.careerform.evaluation.domain.ProviderChange.Action;
 import com.careerform.evaluation.exception.ProviderRejected;
 import com.careerform.evaluation.exception.ProviderRejected.Code;

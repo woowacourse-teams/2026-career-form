@@ -13,8 +13,8 @@ import com.careerform.quality.client.QualityDiscord;
 import com.careerform.quality.controller.QualityRegistryController;
 import com.careerform.quality.domain.QualityRecord;
 import com.careerform.quality.domain.QualitySite;
-import com.careerform.quality.dto.RegistryRow;
-import com.careerform.quality.dto.RegistrySiteRow;
+import com.careerform.quality.dto.response.RegistryRow;
+import com.careerform.quality.dto.response.RegistrySiteRow;
 import com.careerform.quality.repository.QualityStore;
 import com.careerform.quality.service.QualityPublicLinks;
 

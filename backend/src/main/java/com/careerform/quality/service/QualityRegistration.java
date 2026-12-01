@@ -18,7 +18,7 @@ import java.util.stream.Stream;
 import io.micrometer.core.instrument.MeterRegistry;
 
 import com.careerform.quality.domain.QualityDigest;
-import com.careerform.quality.dto.QualityRegistrationRequest;
+import com.careerform.quality.dto.request.QualityRegistrationRequest;
 import com.careerform.quality.exception.QualityAdmissionException;
 
 public final class QualityRegistration {

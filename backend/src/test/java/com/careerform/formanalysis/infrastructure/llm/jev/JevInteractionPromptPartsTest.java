@@ -16,12 +16,12 @@ import com.careerform.formanalysis.application.port.PromptSource;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Batch;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Candidate;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Decision;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Control;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Element;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.RelationToTarget;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Role;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.TargetKind;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Visibility;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Control;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Element;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.RelationToTarget;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Role;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.TargetKind;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Visibility;
 
 @DisplayName("버튼 선택 프롬프트 조각이 모든 역할의 실제 요청 문구를 담는다")
 class JevInteractionPromptPartsTest {

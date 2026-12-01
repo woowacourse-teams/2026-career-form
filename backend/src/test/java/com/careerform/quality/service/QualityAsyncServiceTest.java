@@ -20,7 +20,7 @@ import com.careerform.quality.QualityCollectionService;
 import com.careerform.quality.domain.QualityDigest;
 import com.careerform.quality.domain.QualityExecution;
 import com.careerform.quality.domain.QualityRecord;
-import com.careerform.quality.dto.QualityRegistrationRequest;
+import com.careerform.quality.dto.request.QualityRegistrationRequest;
 import com.careerform.quality.exception.QualityAdmissionException;
 import com.careerform.quality.repository.QualityStore;
 
@@ -119,21 +119,21 @@ class QualityAsyncServiceTest {
             service.reportBatch(credentials.runId(), credentials.token(), batch);
             for (var id : List.of("first", "last")) {
                 service.observeCaptured(budget -> {
-                    var request = new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest(2, id,
-                        new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Site("synthetic.test", "/"), List.of(
-                        new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Section("section", null, null, List.of(
-                            new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FieldCandidate("field",
-                                com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement.INPUT,
-                                com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.TEXT,
-                                com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Visibility.VISIBLE,
+                    var request = new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest(2, id,
+                        new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Site("synthetic.test", "/"), List.of(
+                        new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Section("section", null, null, List.of(
+                            new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FieldCandidate("field",
+                                com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement.INPUT,
+                                com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.TEXT,
+                                com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Visibility.VISIBLE,
                                 null, null, null, null, null, null, null, null)), null)));
-                    var response = com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.complete(id, List.of(
-                        new com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.MatchedFieldAnalysis("field",
-                            com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.MatchType.MATCH, "personal.name",
-                            com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.AutofillPolicy.ALLOWED,
-                            com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.MappingStatus.LLM_SUGGESTED,
-                            com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.InteractionStatus.READY,
-                            new com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.WritePlan(com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.WriteCommand.SET_TEXT))));
+                    var response = com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.complete(id, List.of(
+                        new com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.MatchedFieldAnalysis("field",
+                            com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.MatchType.MATCH, "personal.name",
+                            com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.AutofillPolicy.ALLOWED,
+                            com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.MappingStatus.LLM_SUGGESTED,
+                            com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.InteractionStatus.READY,
+                            new com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.WritePlan(com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.WriteCommand.SET_TEXT))));
                     return new QualityObservationCapture(new QualityAsyncService.Observation(connection, "synthetic.test", null, false, "GENERIC", null, "1.0", null,
                         new QualityCollectionService.RequestEvent("FIELDS", 200, 2, null, List.of()), null), QualityCapturedSnapshot.from(request, response, budget));
                 });
@@ -214,17 +214,17 @@ class QualityAsyncServiceTest {
         try (var queue = queue()) {
             var service = service(queue);
             var fields = java.util.stream.IntStream.range(0, 1200).mapToObj(index ->
-                new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FieldCandidate("c" + index,
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement.INPUT,
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.TEXT,
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Visibility.VISIBLE,
+                new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FieldCandidate("c" + index,
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement.INPUT,
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.TEXT,
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Visibility.VISIBLE,
                     null, null, null, null, null, null, null, null)).toList();
-            var request = new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest(2, "snapshot",
-                new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Site("synthetic.test", "/"), List.of(
-                    new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Section("section", null, null, fields, null)));
+            var request = new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest(2, "snapshot",
+                new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Site("synthetic.test", "/"), List.of(
+                    new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Section("section", null, null, fields, null)));
             assertThat(service.observeCaptured(budget -> new QualityObservationCapture(new QualityAsyncService.Observation(null, "synthetic.test", null,
                 false, "GENERIC", null, "1.0", null, new QualityCollectionService.RequestEvent("FIELDS", 200, 2, null, List.of()), null),
-                QualityCapturedSnapshot.from(request, com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.complete("snapshot", List.of()), budget)))).isTrue();
+                QualityCapturedSnapshot.from(request, com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.complete("snapshot", List.of()), budget)))).isTrue();
             org.awaitility.Awaitility.await().atMost(Duration.ofSeconds(3)).untilAsserted(() -> {
                 var rejected = meters.find("quality.tasks").tag("outcome", "rejected").counter();
                 assertThat(rejected).isNotNull();

@@ -47,8 +47,8 @@ class CompanyFormPolicyTest {
             FieldsFingerprint.anySections(List.of(
                 new FieldStructure(
                     "basicInformation.name",
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement.INPUT,
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.TEXT
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement.INPUT,
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.TEXT
                 )
             )), List.of(), fieldRules(), ignored -> true
         ).fieldsFingerprint().requiredSectionIds()).isEmpty();
@@ -57,8 +57,8 @@ class CompanyFormPolicyTest {
             FieldsFingerprint.anySections(List.of(
                 new FieldStructure(
                     "basicInformation.name",
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement.INPUT,
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.TEXT
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement.INPUT,
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.TEXT
                 )
             )), actionRules(), fieldRules(), ignored -> true
         )).isInstanceOf(IllegalArgumentException.class);
@@ -69,8 +69,8 @@ class CompanyFormPolicyTest {
     void preservesActionStructureAliases() {
         ActionStructure structure = new ActionStructure(
             List.of("btnAddCert", "자격/면허 추가"),
-            com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.FormElement.BUTTON,
-            com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.FormControl.BUTTON
+            com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.FormElement.BUTTON,
+            com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.FormControl.BUTTON
         );
 
         assertThat(structure.structuralNames())
@@ -82,8 +82,8 @@ class CompanyFormPolicyTest {
     void preservesRequiredActionDomName() {
         ActionStructure structure = new ActionStructure(
             List.of("hyundai:search:address"),
-            com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.FormElement.INPUT,
-            com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.FormControl.BUTTON,
+            com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.FormElement.INPUT,
+            com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.FormControl.BUTTON,
             "postCd"
         );
 
@@ -241,8 +241,8 @@ class CompanyFormPolicyTest {
     void acceptsDerivedValueBinding() {
         FieldRule rule = new FieldRule(
             "applicant-full-name",
-            com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement.INPUT,
-            com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.TEXT,
+            com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement.INPUT,
+            com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.TEXT,
             new DerivedBinding(DerivedRecipe.KOREAN_FULL_NAME)
         );
 
@@ -261,8 +261,8 @@ class CompanyFormPolicyTest {
     void acceptsLookupValueBinding() {
         FieldRule rule = new FieldRule(
             "education-type",
-            com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement.SELECT,
-            com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.SELECT,
+            com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement.SELECT,
+            com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.SELECT,
             new LookupBinding(
                 "education.university.degreeLevel",
                 java.util.Map.of(
@@ -356,8 +356,8 @@ class CompanyFormPolicyTest {
             Set.of("section-profile"),
             List.of(new FieldStructure(
                 "applicant-email",
-                com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement.INPUT,
-                com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.TEXT
+                com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement.INPUT,
+                com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.TEXT
             ))
         );
     }
@@ -377,8 +377,8 @@ class CompanyFormPolicyTest {
     private static FieldRule textRule(String structuralName, String profileFieldKey) {
         return new FieldRule(
             structuralName,
-            com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement.INPUT,
-            com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.TEXT,
+            com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement.INPUT,
+            com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.TEXT,
             profileFieldKey
         );
     }
@@ -390,8 +390,8 @@ class CompanyFormPolicyTest {
     ) {
         return new FieldRule(
             structuralName,
-            com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement.INPUT,
-            com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.TEXT,
+            com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement.INPUT,
+            com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.TEXT,
             new com.careerform.formanalysis.application.port.FieldMappingResolver.DirectBinding(profileFieldKey),
             false,
             requiredDomName
@@ -406,8 +406,8 @@ class CompanyFormPolicyTest {
     ) {
         return new FieldRule(
             structuralName,
-            com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement.INPUT,
-            com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.TEXT,
+            com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement.INPUT,
+            com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.TEXT,
             new com.careerform.formanalysis.application.port.FieldMappingResolver.DirectBinding(profileFieldKey),
             false,
             requiredDomName,
@@ -418,8 +418,8 @@ class CompanyFormPolicyTest {
     private static ActionStructure actionStructure(String structuralName) {
         return new ActionStructure(
             structuralName,
-            com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.FormElement.BUTTON,
-            com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.FormControl.BUTTON
+            com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.FormElement.BUTTON,
+            com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.FormControl.BUTTON
         );
     }
 }

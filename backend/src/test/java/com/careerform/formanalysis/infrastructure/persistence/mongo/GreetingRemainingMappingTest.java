@@ -11,9 +11,9 @@ import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicy;
 import com.careerform.formanalysis.application.resolver.GreetingFieldMappingResolver;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.*;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.*;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.WriteCommand;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.*;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.WriteCommand;
 import com.careerform.formanalysis.infrastructure.persistence.mongo.factory.GreetingCompanyFormPolicyFactory;
 
 class GreetingRemainingMappingTest {

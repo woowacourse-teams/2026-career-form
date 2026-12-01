@@ -23,16 +23,16 @@ import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
 import com.careerform.formanalysis.application.service.GenericFieldsService;
 import com.careerform.formanalysis.application.routing.TestRouters;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.Option;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.Section;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.SemanticContext;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.SemanticLabel;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.SemanticSource;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.api.dto.GenericFieldsRequest;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Option;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Section;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticContext;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticLabel;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticSource;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
 
 class GenericChoiceSemanticsTest {
 

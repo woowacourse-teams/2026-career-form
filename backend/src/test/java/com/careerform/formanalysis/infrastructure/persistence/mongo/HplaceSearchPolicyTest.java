@@ -7,8 +7,8 @@ import org.junit.jupiter.api.Test;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DirectBinding;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.MatchedFieldAnalysis;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.MatchedFieldAnalysis;
 import com.careerform.formanalysis.infrastructure.persistence.mongo.factory.HplaceCompanyFormPolicyFactory;
 
 class HplaceSearchPolicyTest {
@@ -52,7 +52,7 @@ class HplaceSearchPolicyTest {
             var field=java.util.stream.StreamSupport.stream(tree.path("browserPolicy").path("nativeForm").path("sections").spliterator(),false).filter(s->s.path("id").asText().equals("hplace-mrs2-foreignExam")).findFirst().orElseThrow().path("fields").get(0);
             var search=(com.fasterxml.jackson.databind.node.ObjectNode)field.path("search");
             if(property.equals("protocol"))search.put("protocol","SUBMIT");else if(property.equals("metadata"))search.putObject("metadata").put("setup","data-unsafe");else ((com.fasterxml.jackson.databind.node.ObjectNode)field).putObject("gate").put("search","unknown").put("mode","COMMITTED");
-            var response=service(doc.withExecutionPolicy(MAPPER.treeToValue(tree,com.careerform.formanalysis.api.dto.ExecutionPolicy.class))).analyze(request("foreignExam","foreignExam","languageExamName"));
+            var response=service(doc.withExecutionPolicy(MAPPER.treeToValue(tree,com.careerform.formanalysis.api.dto.response.ExecutionPolicy.class))).analyze(request("foreignExam","foreignExam","languageExamName"));
             assertThat(response.analysisStatus().name()).isEqualTo("BLOCKED");
         }
     }
@@ -63,7 +63,7 @@ class HplaceSearchPolicyTest {
         var service=service(HplaceCompanyFormPolicyFactory.createNative());
         var response=service.analyze(MAPPER.treeToValue(tree,FieldsAnalysisRequest.class));
         assertThat(response.analysisStatus().name()).isEqualTo("COMPLETE");
-        assertThat(response.fields().getFirst()).isInstanceOf(com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.NoMatchFieldAnalysis.class);
+        assertThat(response.fields().getFirst()).isInstanceOf(com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.NoMatchFieldAnalysis.class);
         candidate.put("displayName","arbitrary");
         assertThat(service.analyze(MAPPER.treeToValue(tree,FieldsAnalysisRequest.class)).analysisStatus().name()).isEqualTo("BLOCKED");
     }

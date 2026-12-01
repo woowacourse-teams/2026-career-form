@@ -27,12 +27,12 @@ import com.careerform.quality.service.QualityObservedStats.Sample;
 import com.careerform.quality.domain.QualityRecord;
 import com.careerform.quality.domain.QualityRecord.Group;
 import com.careerform.quality.domain.QualityRecord.Kind;
-import com.careerform.quality.dto.QualityStatsResponse;
-import com.careerform.quality.dto.QualityStatsResponse.Dimension;
-import com.careerform.quality.dto.QualityStatsResponse.Failure;
-import com.careerform.quality.dto.QualityStatsResponse.HumanSample;
-import com.careerform.quality.dto.QualityStatsResponse.Row;
-import com.careerform.quality.dto.QualityStatsResponse.SiteOption;
+import com.careerform.quality.dto.response.QualityStatsResponse;
+import com.careerform.quality.dto.response.QualityStatsResponse.Dimension;
+import com.careerform.quality.dto.response.QualityStatsResponse.Failure;
+import com.careerform.quality.dto.response.QualityStatsResponse.HumanSample;
+import com.careerform.quality.dto.response.QualityStatsResponse.Row;
+import com.careerform.quality.dto.response.QualityStatsResponse.SiteOption;
 import com.careerform.quality.repository.QualityStore;
 import com.careerform.quality.repository.QualityStore.Query;
 

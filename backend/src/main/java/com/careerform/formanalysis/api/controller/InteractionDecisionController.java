@@ -9,8 +9,8 @@ import org.springframework.web.bind.annotation.RestController;
 import lombok.RequiredArgsConstructor;
 
 import com.careerform.formanalysis.application.service.InteractionDecisionService;
-import com.careerform.formanalysis.api.dto.InteractionDecisionRequest;
-import com.careerform.formanalysis.api.dto.InteractionDecisionResponse;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest;
+import com.careerform.formanalysis.api.dto.response.InteractionDecisionResponse;
 
 @RestController
 @RequiredArgsConstructor

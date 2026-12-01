@@ -19,9 +19,9 @@ import org.springframework.web.bind.annotation.RestController;
 import lombok.RequiredArgsConstructor;
 
 import com.careerform.evaluation.config.ConditionalOnProtectedEvaluation;
-import com.careerform.evaluation.dto.KeyView;
-import com.careerform.evaluation.dto.ProviderRegistrationRequest;
-import com.careerform.evaluation.dto.RegistrationsView;
+import com.careerform.evaluation.dto.response.KeyView;
+import com.careerform.evaluation.dto.request.ProviderRegistrationRequest;
+import com.careerform.evaluation.dto.response.RegistrationsView;
 import com.careerform.evaluation.domain.ProviderChange;
 import com.careerform.evaluation.domain.ProviderRegistration;
 import com.careerform.evaluation.service.ProviderRegistry;

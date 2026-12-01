@@ -10,7 +10,7 @@ import com.careerform.formanalysis.application.resolver.StoredPolicyFieldMapping
 import com.careerform.formanalysis.domain.policy.HplaceFormFingerprint;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.Match;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.NoMatch;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
 import com.careerform.formanalysis.infrastructure.persistence.mongo.factory.HplaceCompanyFormPolicyFactory;
 
 class HplaceEducationPolicyTest {
@@ -49,7 +49,7 @@ class HplaceEducationPolicyTest {
             assertThat(target).isPresent();
             if(mutation.equals("depth")) ((ObjectNode)target.orElseThrow()).put("rawName","college[{index}].collegeMajor[0].child[0].majorName");
             else ((ObjectNode)target.orElseThrow().path("gpa")).put("peer","hplace.mrs2.graduateSchool.perfectScore");
-            var bad=doc.withExecutionPolicy(MAPPER.treeToValue(tree,com.careerform.formanalysis.api.dto.ExecutionPolicy.class));
+            var bad=doc.withExecutionPolicy(MAPPER.treeToValue(tree,com.careerform.formanalysis.api.dto.response.ExecutionPolicy.class));
             assertThatThrownBy(()->policy(bad)).isInstanceOf(RuntimeException.class);
         }
     }
@@ -60,11 +60,11 @@ class HplaceEducationPolicyTest {
         var item=s.putArray("items").addObject().put("itemId","hplace-mrs2-college-item-1");
         var a=item.putArray("actionCandidates").addObject().put("candidateId","major-add").put("element","button").put("control","button").put("visibility","visible").put("domId","hplace.mrs2.college.major.add.1");
         var fingerprint=new HplaceFormFingerprint();
-        assertThat(fingerprint.matches(policy,MAPPER.treeToValue(r,com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.class))).isTrue();
+        assertThat(fingerprint.matches(policy,MAPPER.treeToValue(r,com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.class))).isTrue();
         item.put("itemId","hplace-mrs2-college-item-0");
-        assertThat(fingerprint.matches(policy,MAPPER.treeToValue(r,com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.class))).isFalse();
+        assertThat(fingerprint.matches(policy,MAPPER.treeToValue(r,com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.class))).isFalse();
         item.put("itemId","hplace-mrs2-college-item-1");a.put("domId","hplace.mrs2.graduateSchool.major.add.1");
-        assertThat(fingerprint.matches(policy,MAPPER.treeToValue(r,com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.class))).isFalse();
+        assertThat(fingerprint.matches(policy,MAPPER.treeToValue(r,com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.class))).isFalse();
     }
 
     @Test void acceptsMajorDescendantsWithOwnershipInsteadOfFixedWrapperDepth() throws Exception {
@@ -75,7 +75,7 @@ class HplaceEducationPolicyTest {
             ((ObjectNode)section.path("nested")).put("wrapperSelector", "div.subject[data-wrap=\"major\"]")
                 .put("rowSelector", "div.row.loop[data-loop=\"collegeMajor\"]");
         }
-        var updated=doc.withExecutionPolicy(MAPPER.treeToValue(tree,com.careerform.formanalysis.api.dto.ExecutionPolicy.class));
+        var updated=doc.withExecutionPolicy(MAPPER.treeToValue(tree,com.careerform.formanalysis.api.dto.response.ExecutionPolicy.class));
         assertThatCode(()->policy(updated)).doesNotThrowAnyException();
     }
 

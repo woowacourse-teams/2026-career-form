@@ -95,22 +95,22 @@ class HyundaiCompanyFormPolicyFactoryTest {
             hyundai.fieldsFingerprint(), hyundai.actionRules(), hyundai.fieldRules(), ignored -> true
         );
         var candidates = java.util.List.of(
-            candidate("reason-select", com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.BUTTON,
+            candidate("reason-select", com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.BUTTON,
                 "retResCd_1", null),
-            candidate("reason-text", com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.TEXT,
+            candidate("reason-text", com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.TEXT,
                 "retResEtcCont_1", "retResEtcCont"),
-            candidate("start", com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.TEXT,
+            candidate("start", com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.TEXT,
                 "tranStartDt_1", "tranStartDt"),
-            candidate("licence-grade", com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.BUTTON,
+            candidate("licence-grade", com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.BUTTON,
                 "grade_1", null),
-            candidate("language-grade", com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.BUTTON,
+            candidate("language-grade", com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.BUTTON,
                 "gradeForeLang_1", null)
         );
         var resolution = new com.careerform.formanalysis.application.resolver.StoredPolicyFieldMappingResolver(policy)
-            .resolve(new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest(
+            .resolve(new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest(
                 2, "hyundai-career-and-licence-rows",
-                new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Site("talent.hyundai.com", "/apply/applyWrite.hc"),
-                java.util.List.of(new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Section(
+                new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Site("talent.hyundai.com", "/apply/applyWrite.hc"),
+                java.util.List.of(new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Section(
                     "section-root", null, null, candidates, null))
             ));
         assertThat(resolution.results()).extracting("candidateId").containsExactly(
@@ -131,13 +131,13 @@ class HyundaiCompanyFormPolicyFactoryTest {
                 "careers.career.startDate"));
     }
 
-    private static com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FieldCandidate candidate(
-        String id, com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl control,
+    private static com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FieldCandidate candidate(
+        String id, com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl control,
         String domId, String domName
     ) {
-        return new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FieldCandidate(
-            id, com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement.INPUT, control,
-            com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Visibility.VISIBLE,
+        return new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FieldCandidate(
+            id, com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement.INPUT, control,
+            com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Visibility.VISIBLE,
             null, domId, domName, null, null, null, null, null, null
         );
     }
@@ -176,8 +176,8 @@ class HyundaiCompanyFormPolicyFactoryTest {
             .findFirst().orElseThrow())
             .extracting("element", "control", "requiredDomName")
             .containsExactly(
-                com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.FormElement.INPUT,
-                com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.FormControl.BUTTON,
+                com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.FormElement.INPUT,
+                com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.FormControl.BUTTON,
                 "postCd"
             );
         assertThat(hyundaiPolicy.preparationFingerprint().optionalActions())
@@ -185,8 +185,8 @@ class HyundaiCompanyFormPolicyFactoryTest {
             .contains(
                 org.assertj.core.groups.Tuple.tuple(
                     "hyundai:add:academic",
-                    com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.FormElement.BUTTON,
-                    com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.FormControl.BUTTON
+                    com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.FormElement.BUTTON,
+                    com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.FormControl.BUTTON
                 )
             );
         assertThat(hyundaiPolicy.actionRules())
@@ -448,23 +448,23 @@ class HyundaiCompanyFormPolicyFactoryTest {
             .extracting("structuralName", "requiredDomName", "requiredItemGroupId", "element", "control")
             .containsExactlyInAnyOrder(
                 org.assertj.core.groups.Tuple.tuple("schClass", null, "educationuniversity",
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement.INPUT,
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.BUTTON),
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement.INPUT,
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.BUTTON),
                 org.assertj.core.groups.Tuple.tuple("schClass", null, "educationgraduateschool",
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement.INPUT,
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.BUTTON),
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement.INPUT,
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.BUTTON),
                 org.assertj.core.groups.Tuple.tuple("locNation", null, "educationuniversity",
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement.INPUT,
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.TEXT),
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement.INPUT,
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.TEXT),
                 org.assertj.core.groups.Tuple.tuple("locNation", null, "educationgraduateschool",
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement.INPUT,
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.TEXT),
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement.INPUT,
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.TEXT),
                 org.assertj.core.groups.Tuple.tuple("locCity", null, "educationuniversity",
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement.INPUT,
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.TEXT),
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement.INPUT,
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.TEXT),
                 org.assertj.core.groups.Tuple.tuple("locCity", null, "educationgraduateschool",
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement.INPUT,
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.TEXT)
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement.INPUT,
+                    com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.TEXT)
             );
         assertThat(buttonBinding(hyundai, "schClass")).isEqualTo(
             new com.careerform.formanalysis.application.port.FieldMappingResolver.ButtonOptionBinding(
@@ -479,32 +479,32 @@ class HyundaiCompanyFormPolicyFactoryTest {
             hyundai.fieldsFingerprint(), hyundai.actionRules(), hyundai.fieldRules(), ignored -> true
         );
         var rawLocations = java.util.List.of(
-            new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FieldCandidate(
-                "university-nation", com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement.INPUT,
-                com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.TEXT,
-                com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Visibility.VISIBLE,
+            new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FieldCandidate(
+                "university-nation", com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement.INPUT,
+                com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.TEXT,
+                com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Visibility.VISIBLE,
                 null, "locNation_1", null, null, null, null, null, null
             ),
-            new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FieldCandidate(
-                "graduate-city", com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement.INPUT,
-                com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.TEXT,
-                com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Visibility.VISIBLE,
+            new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FieldCandidate(
+                "graduate-city", com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement.INPUT,
+                com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.TEXT,
+                com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Visibility.VISIBLE,
                 null, "locCity_2", null, null, null, null, null, null
             )
         );
         var resolution = new com.careerform.formanalysis.application.resolver.StoredPolicyFieldMappingResolver(policy)
-            .resolve(new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest(
+            .resolve(new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest(
                 2, "hyundai-raw-location-triggers",
-                new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Site(
+                new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Site(
                     "talent.hyundai.com", "/apply/applyWrite.hc"
                 ),
-                java.util.List.of(new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Section(
+                java.util.List.of(new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Section(
                     "section-root", null, null, java.util.List.of(),
                     java.util.List.of(
-                        new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Item(
+                        new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Item(
                             "university", java.util.List.of(rawLocations.getFirst()), "educationuniversity"
                         ),
-                        new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Item(
+                        new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Item(
                             "graduate", java.util.List.of(rawLocations.getLast()), "educationgraduateschool"
                         )
                     )
@@ -520,15 +520,15 @@ class HyundaiCompanyFormPolicyFactoryTest {
             .extracting("interactionStatus", "writePlan")
             .containsExactly(
                 org.assertj.core.groups.Tuple.tuple(
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.InteractionStatus.READY,
-                    new com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.WritePlan(
-                        com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.WriteCommand.SELECT_BUTTON_OPTION
+                    com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.InteractionStatus.READY,
+                    new com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.WritePlan(
+                        com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.WriteCommand.SELECT_BUTTON_OPTION
                     )
                 ),
                 org.assertj.core.groups.Tuple.tuple(
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.InteractionStatus.READY,
-                    new com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.WritePlan(
-                        com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.WriteCommand.SELECT_BUTTON_OPTION
+                    com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.InteractionStatus.READY,
+                    new com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.WritePlan(
+                        com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.WriteCommand.SELECT_BUTTON_OPTION
                     )
                 )
             );
@@ -549,25 +549,25 @@ class HyundaiCompanyFormPolicyFactoryTest {
             hyundai.fieldsFingerprint(), hyundai.actionRules(), hyundai.fieldRules(), ignored -> true
         );
         var valid = rawField("attendance-valid", "schClass_1",
-            com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.BUTTON);
+            com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.BUTTON);
         var wrongGroup = rawField("attendance-wrong-group", "schClass_2",
-            com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.BUTTON);
+            com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.BUTTON);
         var wrongControl = rawField("attendance-wrong-control", "schClass_3",
-            com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.TEXT);
+            com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.TEXT);
         var wrongId = rawField("attendance-wrong-id", "schoolClass_4",
-            com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl.BUTTON);
+            com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.BUTTON);
         var resolution = new com.careerform.formanalysis.application.resolver.StoredPolicyFieldMappingResolver(policy)
-            .resolve(new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest(
+            .resolve(new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest(
                 2, "hyundai-raw-attendance-trigger",
-                new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Site(
+                new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Site(
                     "talent.hyundai.com", "/apply/applyWrite.hc"
                 ),
-                java.util.List.of(new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Section(
+                java.util.List.of(new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Section(
                     "section-root", null, null, java.util.List.of(), java.util.List.of(
-                        new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Item(
+                        new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Item(
                             "university", java.util.List.of(valid, wrongControl, wrongId), "educationuniversity"
                         ),
-                        new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Item(
+                        new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Item(
                             "high-school", java.util.List.of(wrongGroup), "educationhighschool"
                         )
                     )
@@ -590,21 +590,21 @@ class HyundaiCompanyFormPolicyFactoryTest {
             .evaluate(valid, resolution.results().getFirst()))
             .extracting("interactionStatus", "writePlan")
             .containsExactly(
-                com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.InteractionStatus.READY,
-                new com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.WritePlan(
-                    com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.WriteCommand.SELECT_BUTTON_OPTION
+                com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.InteractionStatus.READY,
+                new com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.WritePlan(
+                    com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.WriteCommand.SELECT_BUTTON_OPTION
                 )
             );
     }
 
-    private static com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FieldCandidate rawField(
+    private static com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FieldCandidate rawField(
         String candidateId,
         String domId,
-        com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl control
+        com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl control
     ) {
-        return new com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FieldCandidate(
-            candidateId, com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement.INPUT,
-            control, com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Visibility.VISIBLE,
+        return new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FieldCandidate(
+            candidateId, com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement.INPUT,
+            control, com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Visibility.VISIBLE,
             null, domId, null, null, null, null, null, null
         );
     }

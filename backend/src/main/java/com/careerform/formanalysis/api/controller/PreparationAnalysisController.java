@@ -11,8 +11,8 @@ import lombok.RequiredArgsConstructor;
 
 import com.careerform.formanalysis.domain.ClientCapabilities;
 import com.careerform.formanalysis.application.service.PreparationAnalysisService;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisResponse;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
+import com.careerform.formanalysis.api.dto.response.PreparationAnalysisResponse;
 
 @RestController
 @RequiredArgsConstructor

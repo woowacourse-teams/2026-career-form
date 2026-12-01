@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 import lombok.RequiredArgsConstructor;
 
 import com.careerform.evaluation.config.ConditionalOnProtectedEvaluation;
-import com.careerform.evaluation.dto.RecordNoteRequest;
+import com.careerform.evaluation.dto.request.RecordNoteRequest;
 import com.careerform.evaluation.repository.RecordNoteStore;
 import com.careerform.evaluation.repository.RunStore;
 

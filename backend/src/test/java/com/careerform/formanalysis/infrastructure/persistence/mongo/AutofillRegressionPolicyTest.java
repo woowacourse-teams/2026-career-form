@@ -17,12 +17,12 @@ import com.careerform.formanalysis.application.resolver.StoredPolicyFieldMapping
 import com.careerform.formanalysis.application.resolver.StoredPolicyActionResolver;
 import com.careerform.formanalysis.application.port.ActionResolver;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
-import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FieldCandidate;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement;
-import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Visibility;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Visibility;
 import com.careerform.formanalysis.infrastructure.persistence.mongo.seed.LocalCompanyFormPolicySeeder;
 
 class AutofillRegressionPolicyTest {
@@ -135,11 +135,11 @@ class AutofillRegressionPolicyTest {
             new FieldMappingResolver.NoMatch("wrong-control")
         );
         assertThat(new SupportedProfileFields().policyOf("disability.disability.disabilityStatus"))
-            .contains(com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.AutofillPolicy.ALLOWED);
+            .contains(com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.AutofillPolicy.ALLOWED);
         assertThat(new SupportedProfileFields().policyOf("disability.disability.disabilityGrade"))
-            .contains(com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.AutofillPolicy.ALLOWED);
+            .contains(com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.AutofillPolicy.ALLOWED);
         assertThat(new SupportedProfileFields().policyOf("disability.disability.disabilityType"))
-            .contains(com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.AutofillPolicy.ALLOWED);
+            .contains(com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.AutofillPolicy.ALLOWED);
     }
 
     @Test

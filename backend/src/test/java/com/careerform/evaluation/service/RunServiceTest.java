@@ -15,7 +15,7 @@ import com.careerform.evaluation.domain.EvaluationSettings;
 import com.careerform.evaluation.domain.EvaluationRun;
 import com.careerform.evaluation.domain.RunStatus;
 import com.careerform.evaluation.domain.RunVersions;
-import com.careerform.evaluation.dto.RunRequest;
+import com.careerform.evaluation.dto.request.RunRequest;
 import com.careerform.evaluation.exception.RunRejected;
 import com.careerform.evaluation.repository.InMemoryRunStore;
 import com.careerform.formanalysis.application.port.PromptSource;
