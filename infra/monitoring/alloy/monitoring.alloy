@@ -60,7 +60,10 @@ otelcol.processor.transform "safe_traces" {
   trace_statements {
     context = "span"
     statements = [
-      `keep_keys(attributes, ["http.request.method", "http.response.status_code", "http.route", "db.system", "db.system.name", "db.operation", "db.operation.name", "code.function", "code.namespace", "code.function.name", "error.type"])`,
+      // One autofill run shares a fillId. Keep it only when it is a well-formed UUID.
+      `set(attributes["fillId"], attributes["http.request.header.x-career-form-fill-id"][0]) where IsList(attributes["http.request.header.x-career-form-fill-id"]) and Len(attributes["http.request.header.x-career-form-fill-id"]) == 1`,
+      `delete_key(attributes, "fillId") where attributes["fillId"] != nil and not IsMatch(attributes["fillId"], "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")`,
+      `keep_keys(attributes, ["http.request.method", "http.response.status_code", "http.route", "db.system", "db.system.name", "db.operation", "db.operation.name", "code.function", "code.namespace", "code.function.name", "error.type", "fillId"])`,
       `set(status.message, "")`,
       `set(name, "internal")`,
       `set(name, "HTTP") where attributes["http.request.method"] != nil`,
@@ -104,7 +107,11 @@ otelcol.exporter.otlphttp "tempo" {
 otelcol.processor.filter "safe_traces" {
   error_mode = "propagate"
   traces {
-    span = ["Len(links) > 0"]
+    // Health and metrics scrapes would otherwise dominate full sampling.
+    span = [
+      "Len(links) > 0",
+      `IsMatch(attributes["url.path"], "^/actuator(/|$)")`,
+    ]
     spanevent = ["true"]
   }
   output {

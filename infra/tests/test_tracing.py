@@ -76,5 +76,58 @@ class TracingComposeTest(unittest.TestCase):
         self.assertFalse(data['bind']['create_host_path'])
 
 
+class TracingCorrelationConfigTest(unittest.TestCase):
+    FILL_ID = '0b9f6c1e-3d2a-4f5b-8c7d-9e0f1a2b3c4d'
+
+    def agent(self):
+        lines = (ROOT / 'backend/otel/agent.properties').read_text().splitlines()
+        return dict(line.split('=', 1) for line in lines if '=' in line)
+
+    def test_agent_collects_every_trace_and_captures_only_the_fill_header(self):
+        agent = self.agent()
+        self.assertEqual('always_on', agent['otel.traces.sampler'])
+        self.assertNotIn('otel.traces.sampler.arg', agent)
+        self.assertEqual('X-Career-Form-Fill-Id',
+                         agent['otel.instrumentation.http.server.capture-request-headers'])
+
+    def test_alloy_keeps_only_validated_fill_id_and_drops_actuator_spans(self):
+        import re
+        alloy = (ROOT / 'infra/monitoring/alloy/monitoring.alloy').read_text()
+        kept = re.search(r'keep_keys\(attributes, \[("http\.request\.method".*?)\]\)', alloy).group(1)
+        self.assertIn('"fillId"', kept)
+        self.assertNotIn('http.request.header', kept)
+        self.assertNotIn('url.path', kept)
+        pattern = re.search(r'not IsMatch\(attributes\["fillId"\], "([^"]+)"\)', alloy).group(1)
+        self.assertRegex(self.FILL_ID, pattern)
+        for unsafe in ('synthetic', self.FILL_ID.upper(), self.FILL_ID + ' extra', 'x' + self.FILL_ID):
+            self.assertNotRegex(unsafe, pattern)
+        self.assertLess(alloy.index('not IsMatch(attributes["fillId"]'), alloy.index('keep_keys(attributes, ["http'))
+        actuator = re.search(r'IsMatch\(attributes\["url\.path"\], "([^"]+)"\)', alloy).group(1)
+        for path in ('/actuator', '/actuator/health', '/actuator/prometheus'):
+            self.assertRegex(path, actuator)
+        for path in ('/api/v1/fields/analyze', '/actuators', '/api/actuator/health'):
+            self.assertNotRegex(path, actuator)
+
+    def test_loki_links_log_trace_id_to_tempo(self):
+        import re
+        import yaml
+        sources = yaml.safe_load((ROOT / 'infra/monitoring/grafana/provisioning/datasources/datasources.yaml')
+                                 .read_text())['datasources']
+        fields = {field['name']: field for field in
+                  next(source for source in sources if source['uid'] == 'loki')['jsonData']['derivedFields']}
+        self.assertIn('requestId', fields)
+        trace = fields['traceId']
+        self.assertEqual('tempo', trace['datasourceUid'])
+        line = ('INFO [requestId=11111111-2222-3333-4444-555555555555 fillId=' + self.FILL_ID +
+                ' traceId=0af7651916cd43dd8448eb211c80319c] 1 --- API_RESULT')
+        self.assertEqual('0af7651916cd43dd8448eb211c80319c', re.search(trace['matcherRegex'], line).group(1))
+        self.assertIsNone(re.search(trace['matcherRegex'], line.replace('0af7651916cd43dd8448eb211c80319c', 'none')))
+        self.assertEqual(self.FILL_ID, re.search(fields['fillId']['matcherRegex'], line).group(1))
+        self.assertIsNone(re.search(fields['fillId']['matcherRegex'], line.replace(self.FILL_ID, 'none')))
+        pattern = yaml.safe_load((ROOT / 'backend/src/main/resources/application.yml').read_text())
+        self.assertEqual('%5p [requestId=%X{requestId:-none} fillId=%X{fillId:-none} traceId=%X{trace_id:-none}]',
+                         pattern['logging']['pattern']['level'])
+
+
 if __name__ == '__main__':
     unittest.main()
