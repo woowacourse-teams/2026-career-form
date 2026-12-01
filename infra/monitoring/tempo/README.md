@@ -100,6 +100,25 @@ INFO [requestId=<요청 UUID> fillId=<실행 UUID> traceId=<trace ID>] ... API_R
 `fillId`는 HTTP 진입 span에만 붙는다. 비동기 스레드의 로그에는 `fillId`가 없을 수
 있으므로 같은 `requestId`로 이어서 본다. 메트릭 라벨에는 `fillId`를 넣지 않는다.
 
+## 계측하는 내부 구간
+
+HTTP·MongoDB·HTTP client 자동 계측 외에 agent.properties의 `otel.instrumentation.methods.include`에
+적은 메서드가 span이 된다. 자동기입이 호출하는 분석 API 다섯 개의 서비스 진입과 정책 확인,
+범용 칸 분석의 모델 단계, 공급자 호출을 포함한다.
+
+| span | 읽는 법 |
+| --- | --- |
+| `*Service.analyze`, `classify`, `decide` | API별 서비스 구간. HTTP span과의 차이는 역직렬화와 필터 시간이다 |
+| `FormAnalysisRouter.route`, `routeGeneric` | 회사 정책 확인 구간 |
+| `ChoiceFieldResolver.resolve` | 범용 칸 분석에서 모델에 묻는 단계 전체 |
+| `ChoiceFieldResolver.resolveSection` | 섹션 하나. 자식 span 없이 짧게 끝나면 섹션 답 캐시에서 찾은 것이다 |
+| `ChoiceFieldResolver.call` | 동시 호출 허가 대기와 모델 호출. 자식 `JevClient` span과의 차이가 대기 시간이다 |
+| `JevClient.choose`, `answer` | 429 재시도와 대기를 포함한 공급자 호출 한 번. 자식 HTTP client span이 시도 하나다 |
+
+목록은 클래스와 메서드 이름 문자열이라 이름을 바꾸면 span이 사라진다. `infra/tests/test_tracing.py`가
+목록의 모든 메서드가 소스에 있는지 검사한다. 섹션 작업은 가상 스레드에서 돌지만 같은 trace로 이어진다.
+`ChoiceFieldResolver`와 `JevClient` span은 모델이 켜진 환경에서만 생기므로 로컬 통합 검증에는 나오지 않는다.
+
 ## 메트릭에서 트레이스로 이동
 
 백엔드는 요청 처리 중 기록하는 히스토그램과 카운터에 그 요청의 trace ID를 견본(exemplar)으로
