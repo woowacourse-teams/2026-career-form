@@ -54,14 +54,22 @@ public final class GenericFieldsService {
         if (route == GenericRouteKind.POLICY_UNAVAILABLE) {
             return GenericFieldsResponse.policyUnavailable(request.snapshotId());
         }
+        return analyzeFields(request);
+    }
+
+    private GenericFieldsResponse analyzeFields(GenericFieldsRequest request) {
         long startedAt = System.nanoTime();
         Map<String, Mapping> mappings = new HashMap<>();
         pipeline.beforeModel(request, mappings);
         int modelCalls = askModel(request, mappings);
         Inferences inferences = pipeline.afterModel(request, mappings);
         List<Field> fields = mapper.inRequestOrder(request, mappings, inferences);
-        long elapsedMs = TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt);
-        return GenericFieldsResponse.complete(request.snapshotId(), fields, new Diagnostics(modelCalls, elapsedMs));
+        Diagnostics diagnostics = new Diagnostics(modelCalls, elapsedMs(startedAt));
+        return GenericFieldsResponse.complete(request.snapshotId(), fields, diagnostics);
+    }
+
+    private static long elapsedMs(long startedAt) {
+        return TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt);
     }
 
     /** 모델의 답은 이미 정해진 칸을 덮어쓰지 않는다. 돌려주는 값은 모델 호출 수다. */
