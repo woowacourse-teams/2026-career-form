@@ -249,4 +249,19 @@ class GenericFieldsApiTest {
             return (host, path) -> GreetingDomainEvidence.Decision.NO_POSITIVE_EVIDENCE;
         }
     }
+
+    @Test
+    @DisplayName("지원하지 않는 요청 형식은 415, 받을 수 없는 응답 형식은 406을 그대로 돌려준다")
+    void keepsContentNegotiationStatuses() throws Exception {
+        for (String url : new String[] {"/api/v1/generic/fields/analyze", "/api/v1/generic/sections/classify"}) {
+            mockMvc.perform(post(url).contentType("text/plain").content("x"))
+                .andExpect(status().isUnsupportedMediaType());
+        }
+        http.respond(call -> GenericFieldsJevHttp.answers(call, Map.of("field_0", SCHOOL), 0.42));
+        mockMvc.perform(post("/api/v1/generic/fields/analyze")
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.TEXT_PLAIN)
+                .content(requestJson("example.test", false)))
+            .andExpect(status().isNotAcceptable());
+    }
 }

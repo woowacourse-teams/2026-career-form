@@ -11,7 +11,9 @@ import lombok.RequiredArgsConstructor;
 import com.careerform.formanalysis.application.port.policy.ExecutionPolicySource;
 import com.careerform.formanalysis.api.dto.request.ExecutionPolicyRequest;
 import com.careerform.formanalysis.api.dto.response.ExecutionPolicyResponse;
+import com.careerform.formanalysis.exception.InternalErrorAsApiError;
 
+@InternalErrorAsApiError
 @RestController
 @RequiredArgsConstructor
 public final class ExecutionPolicyController {

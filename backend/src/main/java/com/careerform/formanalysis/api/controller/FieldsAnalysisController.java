@@ -11,7 +11,9 @@ import lombok.RequiredArgsConstructor;
 import com.careerform.formanalysis.application.service.FieldsAnalysisService;
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
 import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse;
+import com.careerform.formanalysis.exception.InternalErrorAsApiError;
 
+@InternalErrorAsApiError
 @RestController
 @RequiredArgsConstructor
 public final class FieldsAnalysisController {

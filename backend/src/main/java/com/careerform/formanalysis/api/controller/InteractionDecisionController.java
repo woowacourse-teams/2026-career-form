@@ -11,7 +11,9 @@ import lombok.RequiredArgsConstructor;
 import com.careerform.formanalysis.application.service.InteractionDecisionService;
 import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest;
 import com.careerform.formanalysis.api.dto.response.InteractionDecisionResponse;
+import com.careerform.formanalysis.exception.InternalErrorAsApiError;
 
+@InternalErrorAsApiError
 @RestController
 @RequiredArgsConstructor
 public final class InteractionDecisionController {
