@@ -5,15 +5,15 @@ import com.careerform.formanalysis.application.routing.RouteKind;
 @FunctionalInterface
 public interface AnalysisRouteObserver {
 
-    public void selected(Decision decision);
+    void selected(Decision decision);
 
-    public enum Operation {
+    enum Operation {
         PREPARATION,
         FIELDS,
         INTERACTION
     }
 
-    public record Decision(Operation operation, RouteKind kind, boolean greeting, String companyKey, Long policyVersion) {
+    record Decision(Operation operation, RouteKind kind, boolean greeting, String companyKey, Long policyVersion) {
         public static Decision of(
             Operation operation,
             RouteKind kind,

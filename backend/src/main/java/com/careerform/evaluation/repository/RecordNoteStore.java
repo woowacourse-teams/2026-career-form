@@ -9,9 +9,9 @@ import java.util.Map;
  */
 public interface RecordNoteStore {
 
-    public Map<String, String> all();
+    Map<String, String> all();
 
-    public void save(String recordKey, String note, String updatedBy);
+    void save(String recordKey, String note, String updatedBy);
 
-    public void delete(Collection<String> recordKeys);
+    void delete(Collection<String> recordKeys);
 }

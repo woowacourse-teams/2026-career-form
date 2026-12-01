@@ -4,5 +4,5 @@ import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProv
 
 public interface GreetingPolicyProvider {
 
-    public LookupResult find();
+    LookupResult find();
 }

@@ -9,15 +9,15 @@ import com.careerform.evaluation.domain.ProviderRegistration;
 /** 평가 공급자 등록과 변경 기록 저장소. */
 public interface ProviderRegistrationStore {
 
-    public Optional<ProviderRegistration> find(String name);
+    Optional<ProviderRegistration> find(String name);
 
     /** 이름 순서. */
-    public List<ProviderRegistration> list();
+    List<ProviderRegistration> list();
 
-    public void save(ProviderRegistration registration);
+    void save(ProviderRegistration registration);
 
-    public void appendChange(ProviderChange change);
+    void appendChange(ProviderChange change);
 
     /** 오래된 순서. */
-    public List<ProviderChange> changes(String name);
+    List<ProviderChange> changes(String name);
 }

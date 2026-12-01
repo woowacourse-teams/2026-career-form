@@ -16,9 +16,9 @@ import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Vi
 
 public interface InteractionDecisionProvider {
 
-    public Resolution decide(Batch batch);
+    Resolution decide(Batch batch);
 
-    public record Batch(
+    record Batch(
         int schemaVersion,
         List<Decision> decisions
     ) {
@@ -31,7 +31,7 @@ public interface InteractionDecisionProvider {
         }
     }
 
-    public record Decision(
+    record Decision(
         String decisionId,
         Role role,
         String canonicalFieldKey,
@@ -57,7 +57,7 @@ public interface InteractionDecisionProvider {
         }
     }
 
-    public record Candidate(
+    record Candidate(
         String candidateId,
         Element element,
         Control control,
@@ -126,13 +126,13 @@ public interface InteractionDecisionProvider {
         }
     }
 
-    public record SemanticLabel(String source, String text) {
+    record SemanticLabel(String source, String text) {
         public static SemanticLabel of(String source, String text) {
             return new SemanticLabel(source, text);
         }
     }
 
-    public record Resolution(
+    record Resolution(
         int schemaVersion,
         List<Result> results
     ) {
@@ -145,12 +145,12 @@ public interface InteractionDecisionProvider {
         }
     }
 
-    public sealed interface Result permits Selected, Abstained {
+    sealed interface Result permits Selected, Abstained {
         String decisionId();
         Role role();
     }
 
-    public record Selected(
+    record Selected(
         String decisionId,
         Role role,
         String candidateId
@@ -160,7 +160,7 @@ public interface InteractionDecisionProvider {
         }
     }
 
-    public record Abstained(String decisionId, Role role) implements Result {
+    record Abstained(String decisionId, Role role) implements Result {
         public static Abstained of(String decisionId, Role role) {
             return new Abstained(decisionId, role);
         }

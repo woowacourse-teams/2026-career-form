@@ -7,7 +7,7 @@ import org.springframework.data.mongodb.repository.MongoRepository;
 public interface FormAnalysisPolicyMongoRepository
     extends MongoRepository<FormAnalysisPolicyDocument, String> {
 
-    public Optional<FormAnalysisPolicyDocument> findByCompanyKeyAndVersion(
+    Optional<FormAnalysisPolicyDocument> findByCompanyKeyAndVersion(
         String companyKey,
         long version
     );

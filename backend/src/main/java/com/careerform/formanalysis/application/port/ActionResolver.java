@@ -7,32 +7,32 @@ import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
 
 public interface ActionResolver {
 
-    public Resolution resolve(PreparationAnalysisRequest request);
+    Resolution resolve(PreparationAnalysisRequest request);
 
-    public record Resolution(
+    record Resolution(
         int schemaVersion,
         String snapshotId,
         List<Result> results
     ) {
     }
 
-    public sealed interface Result permits RevealAction, AddAction, SelectOptionAction, SearchAddressAction, NoAction {
+    sealed interface Result permits RevealAction, AddAction, SelectOptionAction, SearchAddressAction, NoAction {
         String candidateId();
     }
 
-    public record RevealAction(
+    record RevealAction(
         String candidateId,
         String targetSectionId
     ) implements Result {
     }
 
-    public record AddAction(String candidateId, List<String> expectedFieldNames) implements Result {
+    record AddAction(String candidateId, List<String> expectedFieldNames) implements Result {
         public AddAction(String candidateId) {
             this(candidateId, null);
         }
     }
 
-    public record SelectOptionAction(
+    record SelectOptionAction(
         String candidateId,
         String profileFieldKey,
         String optionDisplayName,
@@ -62,9 +62,9 @@ public interface ActionResolver {
         }
     }
 
-    public record SearchAddressAction(String candidateId) implements Result {
+    record SearchAddressAction(String candidateId) implements Result {
     }
 
-    public record NoAction(String candidateId) implements Result {
+    record NoAction(String candidateId) implements Result {
     }
 }

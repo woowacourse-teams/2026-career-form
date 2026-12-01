@@ -12,5 +12,5 @@ import com.careerform.evaluation.domain.CallTarget;
 @FunctionalInterface
 public interface ProductCallGateway {
 
-    public JsonNode call(CallKind kind, JsonNode request, CallTarget target);
+    JsonNode call(CallKind kind, JsonNode request, CallTarget target);
 }

@@ -7,9 +7,9 @@ import java.util.Optional;
 @FunctionalInterface
 public interface DatasetCatalog {
 
-    public Optional<DatasetSummary> find(String datasetId, int version);
+    Optional<DatasetSummary> find(String datasetId, int version);
 
-    public record DatasetSummary(String datasetId, int version, String digest, Map<String, SplitSummary> splits) {
+    record DatasetSummary(String datasetId, int version, String digest, Map<String, SplitSummary> splits) {
 
         public DatasetSummary {
             splits = Map.copyOf(splits);
@@ -17,6 +17,6 @@ public interface DatasetCatalog {
     }
 
     /** 분할 하나의 사례 수, 채점할 제품 API 호출 수, 수집 때 기록한 내부 모델 호출 수. */
-    public record SplitSummary(int cases, int productCalls, int recordedModelCalls) {
+    record SplitSummary(int cases, int productCalls, int recordedModelCalls) {
     }
 }

@@ -11,7 +11,7 @@ public interface PromptSource {
 
     String QUESTION_ID_PLACEHOLDER = "{questionId}";
 
-    public String promptSourceId();
+    String promptSourceId();
 
-    public Map<String, String> promptParts();
+    Map<String, String> promptParts();
 }

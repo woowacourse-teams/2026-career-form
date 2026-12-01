@@ -5,13 +5,13 @@ import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProv
 
 public interface HplacePolicyProvider {
 
-    public LookupResult find();
+    LookupResult find();
 
     /**
      * Policy for the v1 applicant app resume form, kept apart from the stored MRS2 documents.
      * Providers without one keep the page closed.
      */
-    public default LookupResult findV1ResumeForm() {
+    default LookupResult findV1ResumeForm() {
         return Unavailable.of();
     }
 }

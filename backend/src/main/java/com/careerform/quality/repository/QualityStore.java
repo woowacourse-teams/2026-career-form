@@ -8,15 +8,15 @@ import com.careerform.quality.domain.QualityRecord;
 import com.careerform.quality.domain.QualityRecord.Kind;
 
 public interface QualityStore {
-    public boolean insert(QualityRecord record);
+    boolean insert(QualityRecord record);
 
-    public Optional<QualityRecord> find(String id, Instant now);
+    Optional<QualityRecord> find(String id, Instant now);
 
-    public boolean replace(QualityRecord previous, QualityRecord next);
+    boolean replace(QualityRecord previous, QualityRecord next);
 
-    public List<QualityRecord> list(Query query, Instant now);
+    List<QualityRecord> list(Query query, Instant now);
 
-    public record Query(
+    record Query(
         Kind kind,
         String environment,
         String site,

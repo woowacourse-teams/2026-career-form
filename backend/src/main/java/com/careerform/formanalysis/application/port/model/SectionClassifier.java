@@ -8,9 +8,9 @@ import com.careerform.formanalysis.api.dto.request.SectionClassificationRequest.
 /** 정제된 섹션 구조를 범주로 분류하는 공급자 포트다. 결과 키는 sectionId다. */
 public interface SectionClassifier {
 
-    public Map<String, Classification> classify(List<SectionShape> sections);
+    Map<String, Classification> classify(List<SectionShape> sections);
 
-    public record SectionShape(
+    record SectionShape(
         String sectionId,
         String parentSectionId,
         String title,
@@ -20,6 +20,6 @@ public interface SectionClassifier {
     ) {
     }
 
-    public record Classification(String category, double confidence) {
+    record Classification(String category, double confidence) {
     }
 }
