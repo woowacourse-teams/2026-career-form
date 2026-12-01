@@ -1,20 +1,19 @@
 package com.careerform.formanalysis.application.resolver;
 
+import java.util.List;
 import java.util.Map;
-import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicy;
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.ActionKind;
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.ActionRule;
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.ActionStructure;
-import com.careerform.formanalysis.application.port.ActionResolver;
 import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
 import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.ActionCandidate;
 import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.FormControl;
 import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.FormElement;
-import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.Visibility;
+import com.careerform.formanalysis.application.port.ActionResolver;
+import com.careerform.formanalysis.domain.policy.CompanyFormPolicy;
+import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.ActionKind;
+import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.ActionRule;
+import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.ActionStructure;
 import com.careerform.formanalysis.domain.policy.PolicyStructuralMetadata;
 import com.careerform.formanalysis.domain.policy.SectionContract;
 import com.careerform.formanalysis.domain.policy.StagedAddressContract;
@@ -37,83 +36,66 @@ public final class StoredPolicyActionResolver implements ActionResolver {
 
     @Override
     public Resolution resolve(PreparationAnalysisRequest request) {
-        return new Resolution(
-            request.schemaVersion(),
-            request.snapshotId(),
-            request.actionCandidatesInTraversalOrder().stream()
-                .map(this::resolve)
-                .toList()
-        );
+        List<Result> results = request.actionCandidatesInTraversalOrder().stream()
+            .map(this::toResult)
+            .toList();
+        return new Resolution(request.schemaVersion(), request.snapshotId(), results);
     }
 
-    private Result resolve(ActionCandidate candidate) {
-        ActionRule rule = PolicyStructuralMetadata.find(
-            rules,
-            candidate.domId(),
-            candidate.domName(),
-            candidate.displayName()
-        );
-        if (rule == null && candidate.domName() != null) {
-            String baseName = baseStructuralName(candidate.domName());
-            rule = rules.entrySet().stream()
-                .filter(entry -> baseStructuralName(entry.getKey()).equals(baseName))
-                .map(Map.Entry::getValue)
-                .findFirst()
-                .orElse(null);
-        }
-        ActionStructure structure = PolicyStructuralMetadata.find(
-            structures,
-            candidate.domId(),
-            candidate.domName(),
-            candidate.displayName()
-        );
-        boolean structureMatches = structure != null
-            && structure.element() == candidate.element()
-            && structure.control() == candidate.control()
-            && (structure.requiredDomName() == null
-                || structure.requiredDomName().equals(candidate.domName()));
-        if (!isEligible(candidate) || rule == null || !structureMatches) {
+    private Result toResult(ActionCandidate candidate) {
+        ActionRule rule = findRule(candidate);
+        if (rule == null || !actionable(candidate) || !matchesStructure(candidate)) {
             return new NoAction(candidate.candidateId());
         }
-        if (rule.kind() == ActionKind.CHOOSE_RADIO
-            && !rule.optionDisplayName().equals(candidate.displayName())) {
+        if (rule.kind() == ActionKind.CHOOSE_RADIO && !rule.optionDisplayName().equals(candidate.displayName())) {
             return new NoAction(candidate.candidateId());
         }
         return switch (rule.kind()) {
             case SEARCH_ADDRESS -> new SearchAddressAction(candidate.candidateId());
             case REVEAL -> new RevealAction(candidate.candidateId(), rule.targetSectionId());
             case ADD -> new AddAction(candidate.candidateId(), rule.expectedFieldNames());
-            case SELECT_OPTION -> new SelectOptionAction(
-                candidate.candidateId(), rule.profileFieldKey(), rule.optionDisplayName(), rule.targetSectionId(),
-                rule.expectedFieldNames(), rule.selectableProfileValues(), rule.revealedFieldBindings());
-            case CHOOSE_RADIO -> new SelectOptionAction(
-                candidate.candidateId(), rule.profileFieldKey(), rule.optionDisplayName(), rule.targetSectionId(),
-                rule.expectedFieldNames(), rule.selectableProfileValues(), rule.revealedFieldBindings());
+            case SELECT_OPTION, CHOOSE_RADIO -> selectOption(candidate, rule);
         };
     }
 
-    private static boolean isEligible(ActionCandidate candidate) {
-        return (candidate.element() == FormElement.BUTTON
-                && candidate.control() == FormControl.BUTTON
-            || candidate.element() == FormElement.INPUT
-                && candidate.control() == FormControl.BUTTON
-            || candidate.element() == FormElement.SELECT
-                && candidate.control() == FormControl.SELECT
-            || candidate.element() == FormElement.INPUT
-                && candidate.control() == FormControl.RADIO)
-            && candidate.visibility() == Visibility.VISIBLE
-            && !Boolean.TRUE.equals(candidate.disabled())
-            && !Boolean.TRUE.equals(candidate.readonly())
-            && !Boolean.TRUE.equals(candidate.inert());
+    /** DOM 이름으로 못 찾으면 행 번호 같은 접미사를 뗀 이름으로 다시 찾는다. */
+    private ActionRule findRule(ActionCandidate candidate) {
+        ActionRule rule = PolicyStructuralMetadata.find(
+            rules, candidate.domId(), candidate.domName(), candidate.displayName());
+        if (rule != null || candidate.domName() == null) {
+            return rule;
+        }
+        String baseName = PolicyStructuralMetadata.baseName(candidate.domName());
+        return rules.entrySet().stream()
+            .filter(entry -> PolicyStructuralMetadata.baseName(entry.getKey()).equals(baseName))
+            .map(Map.Entry::getValue)
+            .findFirst()
+            .orElse(null);
     }
 
-    private static String baseStructuralName(String value) {
-        int separator = value.lastIndexOf('_');
-        if (separator < 0 || separator == value.length() - 1) return value;
-        String suffix = value.substring(separator + 1);
-        return (suffix.matches("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
-                || suffix.matches("[1-9][0-9]*"))
-            ? value.substring(0, separator)
-            : value;
+    private boolean matchesStructure(ActionCandidate candidate) {
+        ActionStructure structure = PolicyStructuralMetadata.find(
+            structures, candidate.domId(), candidate.domName(), candidate.displayName());
+        return structure != null && structure.matches(candidate);
+    }
+
+    /** 누를 수 있는 버튼, 선택칸, 라디오만 동작 대상이다. */
+    private static boolean actionable(ActionCandidate candidate) {
+        return supportedKind(candidate.element(), candidate.control()) && candidate.operable();
+    }
+
+    private static boolean supportedKind(FormElement element, FormControl control) {
+        return switch (element) {
+            case BUTTON -> control == FormControl.BUTTON;
+            case INPUT -> control == FormControl.BUTTON || control == FormControl.RADIO;
+            case SELECT -> control == FormControl.SELECT;
+            default -> false;
+        };
+    }
+
+    private static SelectOptionAction selectOption(ActionCandidate candidate, ActionRule rule) {
+        return new SelectOptionAction(
+            candidate.candidateId(), rule.profileFieldKey(), rule.optionDisplayName(), rule.targetSectionId(),
+            rule.expectedFieldNames(), rule.selectableProfileValues(), rule.revealedFieldBindings());
     }
 }

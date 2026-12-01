@@ -40,4 +40,19 @@ public final class PolicyStructuralMetadata {
         }
         return matchedKey == null ? null : values.get(matchedKey);
     }
+
+    /** 이름 끝의 행 번호나 UUID 접미사를 뗀 구조 이름. */
+    public static String baseName(String value) {
+        if (value == null) {
+            return null;
+        }
+        int separator = value.lastIndexOf('_');
+        if (separator < 0 || separator == value.length() - 1) {
+            return value;
+        }
+        String suffix = value.substring(separator + 1);
+        boolean generated = suffix.matches("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
+            || suffix.matches("[1-9][0-9]*");
+        return generated ? value.substring(0, separator) : value;
+    }
 }

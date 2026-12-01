@@ -372,6 +372,14 @@ public final class CompanyFormPolicy {
         @JsonInclude(JsonInclude.Include.NON_NULL) String requiredDomName
     ) {
 
+        /** 후보의 요소, 컨트롤, 필수 DOM 이름이 이 구조와 같다. */
+        public boolean matches(PreparationAnalysisRequest.ActionCandidate candidate) {
+            return element == candidate.element()
+                && control == candidate.control()
+                && (requiredDomName == null || requiredDomName.equals(candidate.domName()));
+        }
+
+
         public ActionStructure {
             if (structuralNames == null || structuralNames.isEmpty()
                 || structuralNames.stream().anyMatch(CompanyFormPolicy::isBlank)
@@ -565,6 +573,15 @@ public final class CompanyFormPolicy {
         @JsonInclude(JsonInclude.Include.NON_NULL) String requiredItemGroupId,
         @JsonInclude(JsonInclude.Include.NON_NULL) Boolean enabledOnly
     ) {
+
+        /** 후보에 이 규칙으로 쓸 수 있다. 활성 칸 전용 규칙은 비활성 후보를 거른다. */
+        public boolean fits(FieldsAnalysisRequest.FieldCandidate candidate) {
+            if (Boolean.TRUE.equals(enabledOnly) && Boolean.TRUE.equals(candidate.disabled())) {
+                return false;
+            }
+            return element == candidate.element() && control == candidate.control();
+        }
+
         public FieldRule(
             String structuralName,
             FieldsAnalysisRequest.FormElement element,

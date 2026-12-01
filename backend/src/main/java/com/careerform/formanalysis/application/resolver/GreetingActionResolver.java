@@ -1,19 +1,20 @@
 package com.careerform.formanalysis.application.resolver;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
-import com.careerform.formanalysis.application.port.ActionResolver;
 import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
 import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.ActionCandidate;
 import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.FormControl;
 import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.FormElement;
-import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.Visibility;
+import com.careerform.formanalysis.application.port.ActionResolver;
 
-/** Only FE-verified repeated-section add buttons participate in Greeting preparation. */
 public final class GreetingActionResolver implements ActionResolver {
+
     private static final Set<String> ADD_IDS = Set.of(
         "greeting:add:universities", "greeting:add:graduateSchools", "greeting:add:workExperiences",
         "greeting:add:certifiedLanguageTests", "greeting:add:foreignLanguageProficiencies", "greeting:add:certificatesLicenses",
@@ -27,28 +28,39 @@ public final class GreetingActionResolver implements ActionResolver {
     @Override
     public Resolution resolve(PreparationAnalysisRequest request) {
         List<ActionCandidate> candidates = request.actionCandidatesInTraversalOrder();
-        return new Resolution(request.schemaVersion(), request.snapshotId(), candidates.stream()
-            .<Result>map(candidate -> eligible(candidate)
-                && candidates.stream().filter(GreetingActionResolver::eligible)
-                    .filter(other -> candidate.domId().equals(other.domId())).count() == 1
-                    ? ADDRESS_SEARCH_ID.equals(candidate.domId())
-                        ? new SearchAddressAction(candidate.candidateId())
-                        : new AddAction(candidate.candidateId())
-                    : new NoAction(candidate.candidateId()))
-            .toList());
+        Map<String, Long> eligibleCounts = candidates.stream()
+            .filter(GreetingActionResolver::eligible)
+            .collect(Collectors.groupingBy(ActionCandidate::domId, Collectors.counting()));
+        List<Result> results = candidates.stream()
+            .map(candidate -> toResult(candidate, eligibleCounts))
+            .toList();
+        return new Resolution(request.schemaVersion(), request.snapshotId(), results);
     }
 
-    private static boolean supportedAddId(String domId) {
-        if (ADD_IDS.contains(domId) || ADDRESS_SEARCH_ID.equals(domId)) return true;
-        Matcher majorAdd = MAJOR_ADD.matcher(domId);
-        return majorAdd.matches() && Integer.parseInt(majorAdd.group(1)) <= 127;
+    /** 같은 DOM id의 누를 수 있는 버튼이 하나일 때만 누른다. */
+    private static Result toResult(ActionCandidate candidate, Map<String, Long> eligibleCounts) {
+        if (!eligible(candidate) || eligibleCounts.get(candidate.domId()) != 1) {
+            return new NoAction(candidate.candidateId());
+        }
+        if (ADDRESS_SEARCH_ID.equals(candidate.domId())) {
+            return new SearchAddressAction(candidate.candidateId());
+        }
+        return new AddAction(candidate.candidateId());
     }
 
     private static boolean eligible(ActionCandidate candidate) {
-        return candidate.domId() != null && supportedAddId(candidate.domId())
-            && candidate.element() == FormElement.BUTTON && candidate.control() == FormControl.BUTTON
-            && candidate.visibility() == Visibility.VISIBLE
-            && !Boolean.TRUE.equals(candidate.disabled()) && !Boolean.TRUE.equals(candidate.readonly())
-            && !Boolean.TRUE.equals(candidate.inert());
+        return candidate.domId() != null
+            && supportedAddId(candidate.domId())
+            && candidate.element() == FormElement.BUTTON
+            && candidate.control() == FormControl.BUTTON
+            && candidate.operable();
+    }
+
+    private static boolean supportedAddId(String domId) {
+        if (ADD_IDS.contains(domId) || ADDRESS_SEARCH_ID.equals(domId)) {
+            return true;
+        }
+        Matcher majorAdd = MAJOR_ADD.matcher(domId);
+        return majorAdd.matches() && Integer.parseInt(majorAdd.group(1)) <= 127;
     }
 }
