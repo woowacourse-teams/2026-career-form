@@ -1,69 +1,91 @@
 package com.careerform.formanalysis.infrastructure.llm.jev;
 
-import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 
-import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FieldCandidate;
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.SemanticContext;
-import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
 import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.ActionCandidate;
 import com.careerform.formanalysis.domain.masking.ProviderSemanticSanitizer;
 import com.careerform.formanalysis.domain.masking.ProviderSemanticSanitizer.SafeLabel;
 
 public final class JevObservations {
-    private JevObservations() {}
+
+    private JevObservations() {
+    }
 
     public static Map<String, Object> field(String section, int row, FieldCandidate field) {
-        Map<String, Object> result = new LinkedHashMap<>();
-        text(result, "section", section);
-        result.put("rowIndex", row);
-        text(result, "label", field.displayName());
+        Map<String, Object> result = identity(section, row, field.displayName());
         text(result, "placeholder", field.placeholder());
-        result.put("element", field.element());
-        result.put("control", field.control());
-        result.put("visibility", field.visibility());
-        result.put("disabled", Boolean.TRUE.equals(field.disabled()));
-        result.put("readonly", Boolean.TRUE.equals(field.readonly()));
-        result.put("inert", Boolean.TRUE.equals(field.inert()));
+        state(result, field.element(), field.control(), field.visibility(),
+            field.disabled(), field.readonly(), field.inert());
         if (field.semanticContext() != null) {
-            SemanticContext context = field.semanticContext();
-            List<SafeLabel> labels = ProviderSemanticSanitizer.sanitizeFields(context.labels());
-            if (labels != null) result.put("labels", labels);
-            if (context.inputType() != null) result.put("inputType", context.inputType());
-            if (context.autocomplete() != null) result.put("autocomplete", context.autocomplete());
-            if (context.repeat() != null) result.put("repeat", Map.of(
-                "rowIndex", context.repeat().rowIndex(), "rowCount", context.repeat().rowCount()));
+            context(result, field.semanticContext());
         }
         if (field.options() != null) {
-            List<String> options = new ArrayList<>();
-            field.options().forEach(option -> {
-                String value = ProviderSemanticSanitizer.sanitize(option.displayName());
-                if (value != null) options.add(value);
-            });
-            result.put("options", options);
+            result.put("options", field.options().stream()
+                .map(option -> ProviderSemanticSanitizer.sanitize(option.displayName()))
+                .filter(Objects::nonNull)
+                .toList());
         }
         return result;
     }
 
     public static Map<String, Object> action(String section, int row, ActionCandidate action) {
+        Map<String, Object> result = identity(section, row, action.displayName());
+        state(result, action.element(), action.control(), action.visibility(),
+            action.disabled(), action.readonly(), action.inert());
+        if (action.semanticContext() != null) {
+            labels(result, ProviderSemanticSanitizer.sanitizeActions(action.semanticContext().labels()));
+        }
+        return result;
+    }
+
+    private static Map<String, Object> identity(String section, int row, String label) {
         Map<String, Object> result = new LinkedHashMap<>();
         text(result, "section", section);
         result.put("rowIndex", row);
-        text(result, "label", action.displayName());
-        result.put("element", action.element());
-        result.put("control", action.control());
-        result.put("visibility", action.visibility());
-        result.put("disabled", Boolean.TRUE.equals(action.disabled()));
-        result.put("readonly", Boolean.TRUE.equals(action.readonly()));
-        result.put("inert", Boolean.TRUE.equals(action.inert()));
-        if (action.semanticContext() != null) {
-            List<SafeLabel> labels = ProviderSemanticSanitizer.sanitizeActions(action.semanticContext().labels());
-            if (labels != null) result.put("labels", labels);
-        }
+        text(result, "label", label);
         return result;
+    }
+
+    private static void state(
+        Map<String, Object> result,
+        Object element,
+        Object control,
+        Object visibility,
+        Boolean disabled,
+        Boolean readonly,
+        Boolean inert
+    ) {
+        result.put("element", element);
+        result.put("control", control);
+        result.put("visibility", visibility);
+        result.put("disabled", Boolean.TRUE.equals(disabled));
+        result.put("readonly", Boolean.TRUE.equals(readonly));
+        result.put("inert", Boolean.TRUE.equals(inert));
+    }
+
+    private static void context(Map<String, Object> result, SemanticContext context) {
+        labels(result, ProviderSemanticSanitizer.sanitizeFields(context.labels()));
+        if (context.inputType() != null) {
+            result.put("inputType", context.inputType());
+        }
+        if (context.autocomplete() != null) {
+            result.put("autocomplete", context.autocomplete());
+        }
+        if (context.repeat() != null) {
+            result.put("repeat", Map.of(
+                "rowIndex", context.repeat().rowIndex(), "rowCount", context.repeat().rowCount()));
+        }
+    }
+
+    private static void labels(Map<String, Object> result, List<SafeLabel> labels) {
+        if (labels != null) {
+            result.put("labels", labels);
+        }
     }
 
     public static boolean conflicts(String key, Map<String, Object> observation) {
