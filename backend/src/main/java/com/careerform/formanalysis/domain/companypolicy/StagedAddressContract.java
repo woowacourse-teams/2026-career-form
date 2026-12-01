@@ -125,7 +125,7 @@ public final class StagedAddressContract {
                 || Boolean.TRUE.equals(c.readonly()) != f.path("readonly").asBoolean()
                 || (c.visibility() == FieldsAnalysisRequest.Visibility.HIDDEN) != f.path("hidden").asBoolean()
                 || Boolean.TRUE.equals(c.disabled()) || Boolean.TRUE.equals(c.inert())
-                || c.semanticContext() != null && c.semanticContext().repeat() != null) return false;
+                || c.repeat() != null) return false;
         }
         if (!names.contains(a.path("fields").get(0).path("name").asText())
             || !names.contains(a.path("fields").get(1).path("name").asText())) return false;

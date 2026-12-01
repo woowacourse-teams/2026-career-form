@@ -130,7 +130,7 @@ public final class GreetingFieldMappingResolver implements FieldMappingResolver 
     }
 
     private boolean validRow(FieldCandidate candidate, String itemGroupId, String group, int index, boolean singleton) {
-        RepeatContext repeat = candidate.semanticContext() == null ? null : candidate.semanticContext().repeat();
+        RepeatContext repeat = candidate.repeat();
         return group.equals(itemGroupId) && repeat != null && group.equals(repeat.groupId())
             && repeat.rowIndex() != null && repeat.rowIndex() == index && index <= 127
             && repeat.rowCount() != null && repeat.rowCount() > index && repeat.rowCount() <= 128

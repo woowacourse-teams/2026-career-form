@@ -11,7 +11,6 @@ import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FieldCandidate;
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.RepeatContext;
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Section;
-import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.SemanticContext;
 import com.careerform.formanalysis.exception.InvalidSnapshotException;
 
 /** 필드 분석 요청의 형식, 후보 ID 중복, 반복 행 정보를 검사한다. */
@@ -49,7 +48,7 @@ public final class FieldsRequestValidator {
     private static void validateCandidate(FieldCandidate candidate) {
         require(candidate != null);
         require(StringUtils.hasText(candidate.candidateId()));
-        RepeatContext repeat = repeatOf(candidate);
+        RepeatContext repeat = candidate.repeat();
         if (repeat != null) {
             validateRepeat(repeat);
         }
@@ -71,21 +70,13 @@ public final class FieldsRequestValidator {
     private static void requireConsistentRowCounts(List<FieldCandidate> candidates) {
         Map<String, Integer> rowCounts = new HashMap<>();
         for (FieldCandidate candidate : candidates) {
-            RepeatContext repeat = repeatOf(candidate);
+            RepeatContext repeat = candidate.repeat();
             if (repeat == null) {
                 continue;
             }
             Integer known = rowCounts.putIfAbsent(repeat.groupId(), repeat.rowCount());
             require(known == null || known.equals(repeat.rowCount()));
         }
-    }
-
-    private static RepeatContext repeatOf(FieldCandidate candidate) {
-        SemanticContext context = candidate.semanticContext();
-        if (context == null) {
-            return null;
-        }
-        return context.repeat();
     }
 
     private static void require(boolean condition) {

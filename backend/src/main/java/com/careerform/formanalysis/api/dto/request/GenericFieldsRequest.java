@@ -168,6 +168,11 @@ public record GenericFieldsRequest(
                 domName, placeholder, disabled, readonly, inert, options, null
             );
         }
+
+        /** 반복 행 안의 칸이면 그 행 정보, 아니면 null. */
+        public RepeatContext repeat() {
+            return semanticContext == null ? null : semanticContext.repeat();
+        }
     }
 
     public record SemanticContext(

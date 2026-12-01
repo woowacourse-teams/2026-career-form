@@ -28,7 +28,6 @@ public final class GenericMappingSupport {
     }
 
     public static boolean sameRow(FieldCandidate first, FieldCandidate second) {
-        return Objects.equals(first.semanticContext() == null ? null : first.semanticContext().repeat(),
-            second.semanticContext() == null ? null : second.semanticContext().repeat());
+        return Objects.equals(first.repeat(), second.repeat());
     }
 }

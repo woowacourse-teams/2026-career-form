@@ -53,7 +53,7 @@ public final class NativeSectionFingerprint {
                 || rule.element() != f.element() || rule.control() != f.control()
                 || f.visibility() != FieldsAnalysisRequest.Visibility.VISIBLE || Boolean.TRUE.equals(f.disabled())
                 || Boolean.TRUE.equals(f.readonly()) || c.enabled() && Boolean.TRUE.equals(f.inert()) && !excluded) return false;
-            RepeatContext repeat = f.semanticContext() == null ? null : f.semanticContext().repeat();
+            RepeatContext repeat = f.repeat();
             if (group == null && repeat != null || group != null && (repeat == null || !group.equals(repeat.groupId())
                 || !Integer.valueOf(index).equals(repeat.rowIndex()) || !Integer.valueOf(count).equals(repeat.rowCount()))) return false;
         }
