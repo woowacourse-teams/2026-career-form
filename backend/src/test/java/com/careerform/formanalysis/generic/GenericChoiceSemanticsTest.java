@@ -16,7 +16,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
 import com.careerform.formanalysis.domain.FieldInteractionPolicy;
 import com.careerform.formanalysis.domain.GenericProfileSemantics;
 import com.careerform.formanalysis.application.routing.FormAnalysisRouter;

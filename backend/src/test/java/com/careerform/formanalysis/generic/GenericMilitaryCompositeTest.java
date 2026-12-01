@@ -11,7 +11,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
 import com.careerform.formanalysis.domain.GenericProfileSemantics;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormControl;

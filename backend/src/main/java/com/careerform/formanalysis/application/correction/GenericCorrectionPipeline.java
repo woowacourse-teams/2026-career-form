@@ -13,7 +13,7 @@ import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCan
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Section;
 import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.Inference;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver.Mapping;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver.Mapping;
 
 /** 범용 칸 보정 규칙을 정해진 순서로 적용한다. 순서가 결과를 바꾼다. */
 public final class GenericCorrectionPipeline {

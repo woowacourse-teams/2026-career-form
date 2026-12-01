@@ -62,12 +62,12 @@ import com.careerform.formanalysis.application.mapper.InteractionAliasMapper;
 import com.careerform.formanalysis.application.port.model.PromptSource;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.application.port.model.ChoiceModel;
-import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
-import com.careerform.formanalysis.infrastructure.llm.ChoiceInteractionDecisions;
-import com.careerform.formanalysis.infrastructure.llm.ChoiceSectionClassifier;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceInteractionDecisions;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceSectionClassifier;
 import com.careerform.formanalysis.domain.SectionCategories;
-import com.careerform.formanalysis.infrastructure.llm.jev.JevChoiceModel;
-import com.careerform.formanalysis.infrastructure.llm.openai.OpenAiChoiceModel;
+import com.careerform.formanalysis.infrastructure.ai.jev.client.JevChoiceModel;
+import com.careerform.formanalysis.infrastructure.ai.openai.client.OpenAiChoiceModel;
 
 /**
  * 모델 평가 조립. career-form.evaluation.enabled=true일 때만 뜬다. 사용자 요청과 동시 호출 상한을 나눠 쓰므로

@@ -20,7 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import com.careerform.formanalysis.application.port.ActionResolver;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
-import com.careerform.formanalysis.infrastructure.llm.openai.OpenAiClient;
+import com.careerform.formanalysis.infrastructure.ai.openai.client.OpenAiClient;
 
 @SpringBootTest(properties = {
     "spring.mongodb.uri=mongodb://localhost/career-form-test",

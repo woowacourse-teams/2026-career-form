@@ -9,7 +9,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormControl;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormElement;

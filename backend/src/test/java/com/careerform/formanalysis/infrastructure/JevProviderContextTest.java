@@ -11,7 +11,7 @@ import org.springframework.context.ApplicationContext;
 import com.careerform.formanalysis.application.port.ActionResolver;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
-import com.careerform.formanalysis.infrastructure.llm.openai.OpenAiClient;
+import com.careerform.formanalysis.infrastructure.ai.openai.client.OpenAiClient;
 
 @SpringBootTest(properties = {
     "spring.mongodb.uri=mongodb://localhost/career-form-test",
@@ -39,6 +39,6 @@ class JevProviderContextTest {
         var beans = context.getBeansOfType(port);
         assertThat(beans).hasSize(1);
         assertThat(beans.values().iterator().next().getClass().getPackageName())
-            .endsWith(".llm.jev");
+            .contains(".ai.jev.");
     }
 }

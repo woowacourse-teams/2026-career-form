@@ -13,7 +13,7 @@ import com.careerform.formanalysis.domain.GenericProfileSemantics;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Section;
-import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver.Mapping;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver.Mapping;
 import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.DatePart;
 import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.DatePartBinding;
 import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.NameBinding;

@@ -28,14 +28,14 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
 import com.careerform.formanalysis.domain.SectionCategories;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Item;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
 import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.Reason;
-import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver.Mapping;
-import com.careerform.formanalysis.infrastructure.llm.jev.JevClient;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver.Mapping;
+import com.careerform.formanalysis.infrastructure.ai.jev.client.JevClient;
 
 @DisplayName("범용 섹션별 칸 매칭 resolver")
 class GenericFieldsResolverTest {

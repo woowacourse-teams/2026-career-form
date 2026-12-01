@@ -12,7 +12,7 @@ import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.Reason
 import com.careerform.formanalysis.application.correction.GenericCorrectionPipeline.Inferences;
 import com.careerform.formanalysis.domain.GenericFieldPolicy;
 import com.careerform.formanalysis.domain.GenericFieldPolicy.Assessment;
-import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver.Mapping;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver.Mapping;
 
 /** 보정을 마친 답에 입력 판정을 붙여 요청의 칸 순서대로 응답 칸을 만든다. */
 @RequiredArgsConstructor

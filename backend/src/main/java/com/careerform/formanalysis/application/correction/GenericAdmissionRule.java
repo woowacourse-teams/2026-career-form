@@ -11,7 +11,7 @@ import com.careerform.formanalysis.domain.GenericProfileSemantics;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Item;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Section;
-import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver.Mapping;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver.Mapping;
 
 import com.careerform.formanalysis.domain.SupportedProfileFields;
 

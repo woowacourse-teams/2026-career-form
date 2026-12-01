@@ -9,7 +9,7 @@ import java.util.regex.Pattern;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormElement;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver.Mapping;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver.Mapping;
 import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.Inference;
 
 /** 어학 점수 칸과 등급 칸을 결과 후보로 함께 표시한다. */

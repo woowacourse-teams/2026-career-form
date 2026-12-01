@@ -21,7 +21,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import com.careerform.formanalysis.application.mapper.FieldAnalysisAssembler;
-import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
 import com.careerform.formanalysis.domain.FieldInteractionPolicy;
 import com.careerform.formanalysis.domain.GenericFieldPolicy;
 import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse;

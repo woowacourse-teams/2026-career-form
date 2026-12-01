@@ -49,7 +49,7 @@ import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicyFixture
 import com.careerform.formanalysis.domain.SectionCategories;
 import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.application.port.routing.GreetingDomainEvidence;
-import com.careerform.formanalysis.infrastructure.llm.jev.JevClient;
+import com.careerform.formanalysis.infrastructure.ai.jev.client.JevClient;
 
 @SpringBootTest(properties = {
     "spring.mongodb.uri=mongodb://localhost/career-form-test",

@@ -11,7 +11,7 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
-import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
 import com.careerform.formanalysis.domain.FieldInteractionPolicy;
 import com.careerform.formanalysis.domain.GenericProfileSemantics;
 import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse;
@@ -28,7 +28,7 @@ import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Semantic
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.WriteCommand;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
-import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver.Mapping;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver.Mapping;
 
 /** 값 없는 안내 선택지와 같은 섹션의 상세칸 구조로 보훈·장애 상태 칸을 정하고, 예/아니오 상태 키의 경계를 지킨다. */
 class GenericStatusChoiceStructureTest {

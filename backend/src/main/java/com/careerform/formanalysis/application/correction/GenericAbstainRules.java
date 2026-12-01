@@ -8,7 +8,7 @@ import com.careerform.formanalysis.domain.GenericProfileSemantics;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver.Mapping;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver.Mapping;
 import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.NameBinding;
 
 /** 모델 답을 쓰면 안 되는 칸을 기권으로 되돌린다. */

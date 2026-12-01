@@ -20,8 +20,8 @@ import org.springframework.core.env.Environment;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
-import com.careerform.formanalysis.infrastructure.llm.SectionAnswerCache;
-import com.careerform.formanalysis.infrastructure.llm.jev.JevClient;
+import com.careerform.formanalysis.infrastructure.ai.SectionAnswerCache;
+import com.careerform.formanalysis.infrastructure.ai.jev.client.JevClient;
 import com.careerform.formanalysis.generic.GenericFieldsJevHttp;
 
 import io.micrometer.core.instrument.MeterRegistry;

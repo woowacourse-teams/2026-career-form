@@ -10,7 +10,7 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
-import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
 import com.careerform.formanalysis.domain.FieldInteractionPolicy;
 import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse;
 import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
@@ -26,7 +26,7 @@ import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Semantic
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.WriteCommand;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
-import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver.Mapping;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver.Mapping;
 
 class GenericPairedDateTest {
 

@@ -20,7 +20,7 @@ import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormElem
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.InputType;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticSource;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver.Mapping;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver.Mapping;
 
 import com.careerform.formanalysis.domain.SupportedProfileFields;
 

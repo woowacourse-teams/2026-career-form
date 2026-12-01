@@ -11,7 +11,7 @@ import org.springframework.core.env.Environment;
 import com.careerform.formanalysis.application.port.ActionResolver;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
-import com.careerform.formanalysis.infrastructure.llm.SearchRoutedInteractionDecisionProvider;
+import com.careerform.formanalysis.infrastructure.ai.SearchRoutedInteractionDecisionProvider;
 
 @Configuration(proxyBeanMethods = false)
 public class AnalysisProviderConfiguration {
@@ -30,7 +30,7 @@ public class AnalysisProviderConfiguration {
                 if (beans.size() != 1 ||
                     beans.values().stream().anyMatch(bean -> port == InteractionDecisionProvider.class && selected.splitInteractions()
                         ? !(bean instanceof SearchRoutedInteractionDecisionProvider)
-                        : !bean.getClass().getPackageName().endsWith(".llm." + selected.provider())))
+                        : !bean.getClass().getPackageName().contains(".ai." + selected.provider() + ".")))
                     throw new IllegalStateException("Incomplete or mixed analysis provider configuration");
             }
         };

@@ -21,7 +21,7 @@ import org.junit.jupiter.api.Test;
 
 import com.careerform.formanalysis.exception.InvalidSnapshotException;
 import com.careerform.formanalysis.application.routing.TestRouters;
-import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
 import com.careerform.formanalysis.domain.FieldInteractionPolicy;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicyFixture;

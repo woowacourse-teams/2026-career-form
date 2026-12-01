@@ -18,9 +18,9 @@ import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Ro
 import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.TargetKind;
 import com.careerform.formanalysis.api.dto.request.SectionClassificationRequest.ControlKind;
 import com.careerform.formanalysis.generic.GenericFieldsJevHttp;
-import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
-import com.careerform.formanalysis.infrastructure.llm.ChoiceInteractionDecisions;
-import com.careerform.formanalysis.infrastructure.llm.ChoiceSectionClassifier;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceInteractionDecisions;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceSectionClassifier;
 
 @DisplayName("범용 매칭 로직은 공급자 중립 선택 모델 포트만 부른다")
 class ChoiceModelPortTest {

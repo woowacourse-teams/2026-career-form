@@ -21,9 +21,9 @@ import com.careerform.formanalysis.application.validator.GenericFieldsRequestVal
 import com.careerform.formanalysis.domain.FieldInteractionPolicy;
 import com.careerform.formanalysis.domain.GenericFieldPolicy;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
-import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver.Mapping;
-import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver.Resolution;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver.Mapping;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver.Resolution;
 
 @Service
 public final class GenericFieldsService {
