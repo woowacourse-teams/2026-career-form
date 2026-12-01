@@ -52,7 +52,7 @@ class HplaceSearchPolicyTest {
             var field=java.util.stream.StreamSupport.stream(tree.path("browserPolicy").path("nativeForm").path("sections").spliterator(),false).filter(s->s.path("id").asText().equals("hplace-mrs2-foreignExam")).findFirst().orElseThrow().path("fields").get(0);
             var search=(com.fasterxml.jackson.databind.node.ObjectNode)field.path("search");
             if(property.equals("protocol"))search.put("protocol","SUBMIT");else if(property.equals("metadata"))search.putObject("metadata").put("setup","data-unsafe");else ((com.fasterxml.jackson.databind.node.ObjectNode)field).putObject("gate").put("search","unknown").put("mode","COMMITTED");
-            var response=service(doc.withExecutionPolicy(MAPPER.treeToValue(tree,com.careerform.formanalysis.domain.policy.ExecutionPolicy.class))).analyze(request("foreignExam","foreignExam","languageExamName"));
+            var response=service(doc.withExecutionPolicy(MAPPER.treeToValue(tree,com.careerform.formanalysis.domain.companypolicy.ExecutionPolicy.class))).analyze(request("foreignExam","foreignExam","languageExamName"));
             assertThat(response.analysisStatus().name()).isEqualTo("BLOCKED");
         }
     }

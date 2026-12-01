@@ -45,7 +45,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import tools.jackson.databind.json.JsonMapper;
 
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicyFixture;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicyFixture;
 import com.careerform.formanalysis.domain.SectionCategories;
 import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.application.port.routing.GreetingDomainEvidence;

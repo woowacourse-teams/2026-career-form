@@ -9,10 +9,10 @@ import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
 
-import com.careerform.formanalysis.application.mapper.InteractionObservationProjector;
+import com.careerform.formanalysis.application.mapper.InteractionAliasMapper;
 import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
 import com.careerform.formanalysis.application.routing.GenericRouteKind;
-import com.careerform.formanalysis.application.mapper.InteractionObservationProjector.Projection;
+import com.careerform.formanalysis.application.mapper.InteractionAliasMapper.AliasedBatch;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Resolution;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Result;
@@ -31,7 +31,7 @@ public final class InteractionDecisionService {
 
     private final Optional<InteractionDecisionProvider> provider;
     private final FormAnalysisRouter router;
-    private final InteractionObservationProjector projector;
+    private final InteractionAliasMapper aliasMapper;
     private final AnalysisProviderSelection selection;
 
     /**
@@ -63,10 +63,10 @@ public final class InteractionDecisionService {
         }
 
         try {
-            Projection projection = projector.project(request);
-            Resolution providerResolution = provider.orElseThrow().decide(projection.batch());
-            InteractionResolutionValidator.validateProjected(projection.batch(), providerResolution);
-            Resolution resolution = projection.restore(providerResolution);
+            AliasedBatch aliased = aliasMapper.toAliasedBatch(request);
+            Resolution providerResolution = provider.orElseThrow().decide(aliased.batch());
+            InteractionResolutionValidator.validateProjected(aliased.batch(), providerResolution);
+            Resolution resolution = aliased.restoreOriginalIds(providerResolution);
             InteractionResolutionValidator.validate(request, resolution);
             return InteractionDecisionResponse.complete(request.snapshotId(), responseDecisions(request, resolution));
         }

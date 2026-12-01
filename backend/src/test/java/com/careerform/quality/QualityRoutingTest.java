@@ -12,7 +12,7 @@ import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
 import com.careerform.formanalysis.application.routing.GenericRouteKind;
 import com.careerform.formanalysis.application.routing.RouteKind;
 import com.careerform.formanalysis.application.routing.TestRouters;
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicyFixture;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicyFixture;
 import com.careerform.formanalysis.application.port.routing.AnalysisRouteObserver;
 import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.application.port.routing.GreetingDomainEvidence;

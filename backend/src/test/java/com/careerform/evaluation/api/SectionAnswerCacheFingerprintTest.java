@@ -69,7 +69,7 @@ class SectionAnswerCacheFingerprintTest {
     void evaluationCopiesKeepBehaviorFingerprint() {
         var dataset = datasets.load("generic-matching", 5);
         var withoutCache = new ServiceProductCallGateway.ProductParts(parts.router(), parts.categories(),
-            parts.projector(), parts.interactionPolicy(), parts.fields(),
+            parts.aliasMapper(), parts.interactionPolicy(), parts.fields(),
             (model, concurrency, batch) -> new ChoiceFieldResolver(model, parts.fields(), parts.categories(),
                 concurrency, batch, 10, 8000));
 

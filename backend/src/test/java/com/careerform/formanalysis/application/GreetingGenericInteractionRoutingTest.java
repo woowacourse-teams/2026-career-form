@@ -7,7 +7,7 @@ import com.careerform.formanalysis.application.port.routing.GreetingDomainEviden
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicyFixture;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicyFixture;
 import com.careerform.formanalysis.application.routing.GenericRouteKind;
 import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Available;
 import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.NotRegistered;

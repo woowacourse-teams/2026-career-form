@@ -2,7 +2,7 @@ package com.careerform.formanalysis.application.port.policy;
 
 import java.util.Objects;
 
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicy;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy;
 
 public interface CompanyFormPolicyProvider {
 

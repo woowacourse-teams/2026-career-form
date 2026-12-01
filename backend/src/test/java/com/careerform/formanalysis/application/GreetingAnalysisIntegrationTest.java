@@ -12,7 +12,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.core.io.ClassPathResource;
 
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicyFixture;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicyFixture;
 import com.careerform.formanalysis.domain.FieldInteractionPolicy;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Available;

@@ -90,7 +90,7 @@ class HyundaiCompanyFormPolicyFactoryTest {
 
         // Candidates as the page presents them: button triggers have an indexed id and no name
         // (the hidden value input holds the name); text inputs have both.
-        var policy = com.careerform.formanalysis.domain.policy.CompanyFormPolicy.create(
+        var policy = com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.create(
             hyundai.companyKey(), hyundai.version(), hyundai.preparationFingerprint(),
             hyundai.fieldsFingerprint(), hyundai.actionRules(), hyundai.fieldRules(), ignored -> true
         );
@@ -106,7 +106,7 @@ class HyundaiCompanyFormPolicyFactoryTest {
             candidate("language-grade", com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.BUTTON,
                 "gradeForeLang_1", null)
         );
-        var resolution = new com.careerform.formanalysis.application.resolver.StoredPolicyFieldMappingResolver(policy)
+        var resolution = new com.careerform.formanalysis.application.policyresolver.StoredPolicyFieldMappingResolver(policy)
             .resolve(new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest(
                 2, "hyundai-career-and-licence-rows",
                 new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Site("talent.hyundai.com", "/apply/applyWrite.hc"),
@@ -194,12 +194,12 @@ class HyundaiCompanyFormPolicyFactoryTest {
             .contains(
                 org.assertj.core.groups.Tuple.tuple(
                     "hyundai:search:address",
-                    com.careerform.formanalysis.domain.policy.CompanyFormPolicy.ActionKind.SEARCH_ADDRESS,
+                    com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.ActionKind.SEARCH_ADDRESS,
                     null
                 ),
                 org.assertj.core.groups.Tuple.tuple(
                     "hyundai:add:academic",
-                    com.careerform.formanalysis.domain.policy.CompanyFormPolicy.ActionKind.ADD,
+                    com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.ActionKind.ADD,
                     java.util.List.of("schGb")
                 )
             );
@@ -474,7 +474,7 @@ class HyundaiCompanyFormPolicyFactoryTest {
             )
         );
 
-        var policy = com.careerform.formanalysis.domain.policy.CompanyFormPolicy.create(
+        var policy = com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.create(
             hyundai.companyKey(), hyundai.version(), hyundai.preparationFingerprint(),
             hyundai.fieldsFingerprint(), hyundai.actionRules(), hyundai.fieldRules(), ignored -> true
         );
@@ -492,7 +492,7 @@ class HyundaiCompanyFormPolicyFactoryTest {
                 null, "locCity_2", null, null, null, null, null, null
             )
         );
-        var resolution = new com.careerform.formanalysis.application.resolver.StoredPolicyFieldMappingResolver(policy)
+        var resolution = new com.careerform.formanalysis.application.policyresolver.StoredPolicyFieldMappingResolver(policy)
             .resolve(new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest(
                 2, "hyundai-raw-location-triggers",
                 new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Site(
@@ -544,7 +544,7 @@ class HyundaiCompanyFormPolicyFactoryTest {
         org.mockito.Mockito.verify(policies, org.mockito.Mockito.times(2)).insert(captured.capture());
         var hyundai = captured.getAllValues().stream()
             .filter(policy -> policy.companyKey().equals("hyundai")).findFirst().orElseThrow();
-        var policy = com.careerform.formanalysis.domain.policy.CompanyFormPolicy.create(
+        var policy = com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.create(
             hyundai.companyKey(), hyundai.version(), hyundai.preparationFingerprint(),
             hyundai.fieldsFingerprint(), hyundai.actionRules(), hyundai.fieldRules(), ignored -> true
         );
@@ -556,7 +556,7 @@ class HyundaiCompanyFormPolicyFactoryTest {
             com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.TEXT);
         var wrongId = rawField("attendance-wrong-id", "schoolClass_4",
             com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl.BUTTON);
-        var resolution = new com.careerform.formanalysis.application.resolver.StoredPolicyFieldMappingResolver(policy)
+        var resolution = new com.careerform.formanalysis.application.policyresolver.StoredPolicyFieldMappingResolver(policy)
             .resolve(new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest(
                 2, "hyundai-raw-attendance-trigger",
                 new com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Site(

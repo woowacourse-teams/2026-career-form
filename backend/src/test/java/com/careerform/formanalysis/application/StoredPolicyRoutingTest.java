@@ -10,7 +10,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicyFixture;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicyFixture;
 import com.careerform.formanalysis.application.routing.RouteKind;
 import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Available;
 import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.NotRegistered;

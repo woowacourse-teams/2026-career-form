@@ -22,7 +22,7 @@ import com.careerform.formanalysis.application.service.PreparationAnalysisServic
 import com.careerform.formanalysis.application.routing.RouteKind;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.application.routing.TestRouters;
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicy;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy;
 import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Available;
 import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.LookupResult;
 import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.NotRegistered;

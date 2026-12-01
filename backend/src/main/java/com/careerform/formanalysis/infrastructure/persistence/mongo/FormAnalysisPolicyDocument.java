@@ -6,12 +6,12 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.mapping.Document;
 
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.ActionRule;
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.FieldRule;
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.FieldsFingerprint;
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.PreparationFingerprint;
-import com.careerform.formanalysis.domain.policy.SectionContract;
-import com.careerform.formanalysis.domain.policy.ExecutionPolicy;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.ActionRule;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.FieldRule;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.FieldsFingerprint;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.PreparationFingerprint;
+import com.careerform.formanalysis.domain.companypolicy.SectionContract;
+import com.careerform.formanalysis.domain.companypolicy.ExecutionPolicy;
 
 @Document("form_analysis_policies")
 @CompoundIndex(

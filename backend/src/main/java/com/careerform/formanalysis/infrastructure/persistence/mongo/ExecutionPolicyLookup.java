@@ -12,9 +12,9 @@ import org.springframework.stereotype.Component;
 
 import com.careerform.formanalysis.application.port.policy.ExecutionPolicySource;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.domain.policy.HplaceApplicantSite;
+import com.careerform.formanalysis.domain.companypolicy.HplaceApplicantSite;
 import com.careerform.formanalysis.application.port.routing.GreetingDomainEvidence;
-import com.careerform.formanalysis.domain.policy.ExecutionPolicy;
+import com.careerform.formanalysis.domain.companypolicy.ExecutionPolicy;
 
 @Component
 public final class ExecutionPolicyLookup implements ExecutionPolicySource {

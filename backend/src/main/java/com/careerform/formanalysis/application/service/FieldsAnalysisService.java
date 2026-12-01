@@ -7,7 +7,7 @@ import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
 
-import com.careerform.formanalysis.application.mapper.FieldAnalysisMapper;
+import com.careerform.formanalysis.application.mapper.FieldAnalysisAssembler;
 import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
 import com.careerform.formanalysis.application.validator.FieldsRequestValidator;
 import com.careerform.formanalysis.application.validator.FieldsResolutionValidator;
@@ -40,11 +40,11 @@ public final class FieldsAnalysisService {
 
     public FieldsAnalysisResponse analyze(FieldsAnalysisRequest request) {
         FieldsRequestValidator.validate(request);
-        return withExecutionPolicy(request, analyzeFields(request));
+        return attachExecutionPolicy(request, analyzeByRoute(request));
     }
 
     /** router가 담지 않은 회사 전용 응답에만 실행 정책을 찾아 붙인다. */
-    private FieldsAnalysisResponse withExecutionPolicy(FieldsAnalysisRequest request, FieldsAnalysisResponse response) {
+    private FieldsAnalysisResponse attachExecutionPolicy(FieldsAnalysisRequest request, FieldsAnalysisResponse response) {
         if (!response.needsExecutionPolicy()) {
             return response;
         }
@@ -52,7 +52,7 @@ public final class FieldsAnalysisService {
         return response.withExecutionPolicy(executionPolicies.find(site.host(), site.pathPattern()));
     }
 
-    private FieldsAnalysisResponse analyzeFields(FieldsAnalysisRequest request) {
+    private FieldsAnalysisResponse analyzeByRoute(FieldsAnalysisRequest request) {
         FieldRoute route = router.route(request);
         if (route.kind() == RouteKind.STRUCTURE_MISMATCH) {
             return FieldsAnalysisResponse.adapterStructureMismatch(request.snapshotId());
@@ -66,7 +66,7 @@ public final class FieldsAnalysisService {
         }
         Mode mode = route.kind() == RouteKind.ADAPTER ? Mode.ADAPTER : Mode.GENERIC;
         if (request.fieldCandidatesInTraversalOrder().isEmpty()) {
-            return completed(request, route, mode, List.of());
+            return completedResponse(request, route, mode, List.of());
         }
         return resolve(request, selected.get(), route, mode);
     }
@@ -90,7 +90,7 @@ public final class FieldsAnalysisService {
         try {
             Resolution resolution = selected.resolve(request);
             FieldsResolutionValidator.validate(request, resolution, supportedProfileFields);
-            return completed(request, route, mode, analyses(request, resolution, route, mode));
+            return completedResponse(request, route, mode, analyses(request, resolution, route, mode));
         }
         catch (ResolverException exception) {
             if (mode == Mode.ADAPTER) {
@@ -101,7 +101,7 @@ public final class FieldsAnalysisService {
     }
 
     /** 성공 응답에는 router가 정한 실행 정책을 담는다. 없으면 analyze가 찾아 붙인다. */
-    private static FieldsAnalysisResponse completed(
+    private static FieldsAnalysisResponse completedResponse(
         FieldsAnalysisRequest request,
         FieldRoute route,
         Mode mode,
@@ -118,7 +118,7 @@ public final class FieldsAnalysisService {
         Mode mode
     ) {
         MappingStatus status = mode == Mode.ADAPTER ? MappingStatus.ADAPTER_VERIFIED : MappingStatus.LLM_SUGGESTED;
-        FieldAnalysisMapper mapper = new FieldAnalysisMapper(interactionPolicy, supportedProfileFields);
+        FieldAnalysisAssembler mapper = new FieldAnalysisAssembler(interactionPolicy, supportedProfileFields);
         return mapper.inRequestOrder(request, resolution, status, route.greeting());
     }
 }

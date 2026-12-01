@@ -7,8 +7,8 @@ import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
 
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicy;
-import com.careerform.formanalysis.domain.policy.HplaceApplicantSite;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy;
+import com.careerform.formanalysis.domain.companypolicy.HplaceApplicantSite;
 import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Available;
 import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.LookupResult;
@@ -30,23 +30,23 @@ public final class CompanyPolicyLocator {
     private final HplacePolicyProvider hplacePolicyProvider;
 
     /** 세 경로가 함께 쓰는 정책 조회. 회사 정책이 없으면 공용 플랫폼 정책을 찾는다. */
-    public Located locate(String host, String pathPattern) {
+    public LocatedPolicy locate(String host, String pathPattern) {
         LookupResult lookup = policyProvider.find(host, pathPattern);
         if (lookup instanceof RegisteredPathMismatch mismatch) {
-            return Located.without(registeredMismatchKind(mismatch, host), false);
+            return LocatedPolicy.without(registeredMismatchKind(mismatch, host), false);
         }
         boolean greetingCandidate = false;
         if (lookup instanceof NotRegistered) {
             lookup = sharedLookup(host, pathPattern);
             if (lookup instanceof NotRegistered) {
-                return Located.without(RouteKind.GENERIC, false);
+                return LocatedPolicy.without(RouteKind.GENERIC, false);
             }
             greetingCandidate = !isHplaceApplicant(host, pathPattern);
         }
         if (lookup instanceof Available available) {
-            return new Located(RouteKind.ADAPTER, available.policy(), greetingCandidate);
+            return new LocatedPolicy(RouteKind.ADAPTER, available.policy(), greetingCandidate);
         }
-        return Located.without(RouteKind.POLICY_UNAVAILABLE, greetingCandidate);
+        return LocatedPolicy.without(RouteKind.POLICY_UNAVAILABLE, greetingCandidate);
     }
 
     private static RouteKind registeredMismatchKind(RegisteredPathMismatch mismatch, String host) {
@@ -93,18 +93,18 @@ public final class CompanyPolicyLocator {
     }
 
     /** 정책 조회 결과. 쓸 수 있는 정책이 없으면 policy가 null이고 kind가 그 이유다. */
-    public record Located(RouteKind kind, CompanyFormPolicy policy, boolean greetingCandidate) {
+    public record LocatedPolicy(RouteKind kind, CompanyFormPolicy policy, boolean greetingCandidate) {
 
-        static Located without(RouteKind kind, boolean greetingCandidate) {
-            return new Located(kind, null, greetingCandidate);
+        static LocatedPolicy without(RouteKind kind, boolean greetingCandidate) {
+            return new LocatedPolicy(kind, null, greetingCandidate);
         }
 
         /** 정책이 있는데 화면 구조가 맞지 않으면 STRUCTURE_MISMATCH로 바꾼다. */
-        Located verify(Predicate<CompanyFormPolicy> matcher) {
+        LocatedPolicy checkStructure(Predicate<CompanyFormPolicy> matcher) {
             if (policy == null || matcher.test(policy)) {
                 return this;
             }
-            return new Located(RouteKind.STRUCTURE_MISMATCH, policy, greetingCandidate);
+            return new LocatedPolicy(RouteKind.STRUCTURE_MISMATCH, policy, greetingCandidate);
         }
     }
 }

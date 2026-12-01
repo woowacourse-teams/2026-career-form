@@ -1,6 +1,6 @@
 package com.careerform.formanalysis.application.validator;
 
-import static com.careerform.formanalysis.domain.InteractionCandidatePolicy.eligible;
+import static com.careerform.formanalysis.domain.InteractionCandidateRules.eligible;
 import static com.careerform.formanalysis.application.validator.InteractionRequestValidator.SCHEMA_VERSION;
 import static java.util.function.Function.identity;
 import static java.util.stream.Collectors.toMap;

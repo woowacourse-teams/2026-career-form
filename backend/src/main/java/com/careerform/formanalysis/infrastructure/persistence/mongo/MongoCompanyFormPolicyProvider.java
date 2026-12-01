@@ -10,7 +10,7 @@ import lombok.RequiredArgsConstructor;
 
 import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicy;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy;
 
 @Component
 @RequiredArgsConstructor

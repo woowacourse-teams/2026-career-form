@@ -39,7 +39,7 @@ import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Semanti
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Visibility;
 import com.careerform.formanalysis.exception.ResolverException;
 import com.careerform.formanalysis.config.SelectedOpenAi;
-import com.careerform.formanalysis.infrastructure.llm.openai.ProviderSemanticSanitizer.SafeLabel;
+import com.careerform.formanalysis.infrastructure.llm.openai.OpenAiSemanticSanitizer.SafeLabel;
 
 @Component
 @Conditional(SelectedOpenAi.class)
@@ -230,7 +230,7 @@ public final class OpenAiFieldMappingResolver implements FieldMappingResolver {
             return new FieldSection(
                 section.sectionId(),
                 section.parentSectionId(),
-                ProviderSemanticSanitizer.sanitize(section.displayName()),
+                OpenAiSemanticSanitizer.sanitize(section.displayName()),
                 section.fields().stream()
                     .map(field -> FieldCandidateInput.from(field, repeatGroups))
                     .toList(),
@@ -281,7 +281,7 @@ public final class OpenAiFieldMappingResolver implements FieldMappingResolver {
         ) {
             return new FieldCandidateInput(
                 field.candidateId(),
-                ProviderSemanticSanitizer.sanitize(field.displayName()),
+                OpenAiSemanticSanitizer.sanitize(field.displayName()),
                 field.element(),
                 field.control(),
                 field.visibility(),
@@ -322,7 +322,7 @@ public final class OpenAiFieldMappingResolver implements FieldMappingResolver {
         ) {
             SemanticContext context = field.semanticContext();
             Set<SafeLabel> labels = new LinkedHashSet<>();
-            String legacyDisplayName = ProviderSemanticSanitizer.sanitize(
+            String legacyDisplayName = OpenAiSemanticSanitizer.sanitize(
                 field.displayName()
             );
             if (legacyDisplayName != null) {
@@ -330,7 +330,7 @@ public final class OpenAiFieldMappingResolver implements FieldMappingResolver {
                     "label", legacyDisplayName
                 ));
             }
-            String legacyPlaceholder = ProviderSemanticSanitizer.sanitize(
+            String legacyPlaceholder = OpenAiSemanticSanitizer.sanitize(
                 field.placeholder()
             );
             if (legacyPlaceholder != null) {
@@ -340,7 +340,7 @@ public final class OpenAiFieldMappingResolver implements FieldMappingResolver {
             }
             if (context != null) {
                 List<SafeLabel> safe =
-                    ProviderSemanticSanitizer.sanitizeFields(context.labels());
+                    OpenAiSemanticSanitizer.sanitizeFields(context.labels());
                 if (safe != null) {
                     labels.addAll(safe);
                 }
@@ -481,7 +481,7 @@ public final class OpenAiFieldMappingResolver implements FieldMappingResolver {
 
         static FieldOption from(Option option) {
             return new FieldOption(
-                ProviderSemanticSanitizer.sanitize(option.displayName())
+                OpenAiSemanticSanitizer.sanitize(option.displayName())
             );
         }
     }

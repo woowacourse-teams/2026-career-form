@@ -6,7 +6,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DirectBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.ValueBinding;
-import com.careerform.formanalysis.domain.policy.ExecutionPolicy;
+import com.careerform.formanalysis.domain.companypolicy.ExecutionPolicy;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record FieldsAnalysisResponse(

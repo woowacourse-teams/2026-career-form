@@ -58,7 +58,7 @@ import com.careerform.evaluation.service.ServiceProductCallGateway;
 import com.careerform.evaluation.service.ServiceProductCallGateway.ProductParts;
 import com.careerform.formanalysis.domain.FieldInteractionPolicy;
 import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
-import com.careerform.formanalysis.application.mapper.InteractionObservationProjector;
+import com.careerform.formanalysis.application.mapper.InteractionAliasMapper;
 import com.careerform.formanalysis.application.port.model.PromptSource;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.application.port.model.ChoiceModel;
@@ -314,14 +314,14 @@ public class EvaluationConfiguration {
     public ProductParts evaluationProductParts(
         FormAnalysisRouter router,
         SectionCategories categories,
-        InteractionObservationProjector projector,
+        InteractionAliasMapper aliasMapper,
         FieldInteractionPolicy interactionPolicy,
         SupportedProfileFields fields,
         Optional<ChoiceFieldResolver> resolver,
         @Value("${career-form.analysis.jev.max-concurrent:10}") int maxConcurrent,
         @Value("${career-form.analysis.jev.timeout-ms:8000}") long permitTimeoutMs
     ) {
-        return ProductParts.of(router, categories, projector, interactionPolicy, fields,
+        return ProductParts.of(router, categories, aliasMapper, interactionPolicy, fields,
             (model, concurrency, batch) -> resolver
                 .map(product -> product.withModel(model, concurrency, batch))
                 .orElseGet(() -> new ChoiceFieldResolver(model, fields, categories, concurrency, batch,

@@ -10,7 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import com.careerform.formanalysis.application.mapper.InteractionObservationProjector;
+import com.careerform.formanalysis.application.mapper.InteractionAliasMapper;
 import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
 import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest;
@@ -26,7 +26,7 @@ import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Vi
 import com.careerform.formanalysis.api.dto.response.InteractionDecisionResponse;
 import com.careerform.formanalysis.exception.InvalidSnapshotException;
 import com.careerform.formanalysis.application.routing.TestRouters;
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicyFixture;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicyFixture;
 import com.careerform.formanalysis.config.AnalysisProviderSelection;
 
 import jakarta.validation.Validation;
@@ -134,7 +134,7 @@ class InteractionDecisionServiceTest {
                 throw new AssertionError("Disabled analysis must not call a provider");
             }),
             TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
-            new InteractionObservationProjector(),
+            new InteractionAliasMapper(),
             new AnalysisProviderSelection(false, "openai")
         ).decide(request("education.university.majorName"));
 
@@ -214,7 +214,7 @@ class InteractionDecisionServiceTest {
                 throw new AssertionError("Static policy site must not call a provider");
             }),
             TestRouters.router((host, path) -> new CompanyFormPolicyProvider.Available(CompanyFormPolicyFixture.sk())),
-            new InteractionObservationProjector(),
+            new InteractionAliasMapper(),
             AnalysisProviderSelection.alwaysEnabled()
         ).decide(structureRequest(new Decision("add-row", Role.REPEAT_ADD, "education.university.schoolName",
             List.of(candidate("add-button", Element.BUTTON, Control.BUTTON, RelationToTarget.SAME_CONTAINER)))));
@@ -238,7 +238,7 @@ class InteractionDecisionServiceTest {
     private static InteractionDecisionService service(InteractionDecisionProvider provider) {
         return new InteractionDecisionService(Optional.of(provider),
             TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
-            new InteractionObservationProjector(),
+            new InteractionAliasMapper(),
             AnalysisProviderSelection.alwaysEnabled());
     }
 

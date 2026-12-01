@@ -23,7 +23,7 @@ import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.Se
 import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.Visibility;
 import com.careerform.formanalysis.exception.ResolverException;
 import com.careerform.formanalysis.config.SelectedOpenAi;
-import com.careerform.formanalysis.infrastructure.llm.openai.ProviderSemanticSanitizer.SafeLabel;
+import com.careerform.formanalysis.infrastructure.llm.openai.OpenAiSemanticSanitizer.SafeLabel;
 
 @Component
 @Conditional(SelectedOpenAi.class)
@@ -104,7 +104,7 @@ public final class OpenAiActionResolver implements ActionResolver {
             return new ActionSection(
                 section.sectionId(),
                 section.parentSectionId(),
-                ProviderSemanticSanitizer.sanitize(section.displayName()),
+                OpenAiSemanticSanitizer.sanitize(section.displayName()),
                 section.actionCandidates().stream()
                     .map(ActionCandidateInput::from)
                     .toList(),
@@ -148,7 +148,7 @@ public final class OpenAiActionResolver implements ActionResolver {
         static ActionCandidateInput from(ActionCandidate candidate) {
             return new ActionCandidateInput(
                 candidate.candidateId(),
-                ProviderSemanticSanitizer.sanitize(candidate.displayName()),
+                OpenAiSemanticSanitizer.sanitize(candidate.displayName()),
                 candidate.element(),
                 candidate.control(),
                 candidate.visibility(),
@@ -181,7 +181,7 @@ public final class OpenAiActionResolver implements ActionResolver {
             ActionCandidate candidate
         ) {
             Set<SafeLabel> labels = new LinkedHashSet<>();
-            String legacy = ProviderSemanticSanitizer.sanitize(
+            String legacy = OpenAiSemanticSanitizer.sanitize(
                 candidate.displayName()
             );
             if (legacy != null) {
@@ -189,7 +189,7 @@ public final class OpenAiActionResolver implements ActionResolver {
             }
             if (candidate.semanticContext() != null) {
                 List<SafeLabel> safe =
-                    ProviderSemanticSanitizer.sanitizeActions(
+                    OpenAiSemanticSanitizer.sanitizeActions(
                         candidate.semanticContext().labels()
                     );
                 if (safe != null) {
@@ -217,7 +217,7 @@ public final class OpenAiActionResolver implements ActionResolver {
 
         static ActionOption from(Option option) {
             return new ActionOption(
-                ProviderSemanticSanitizer.sanitize(option.displayName())
+                OpenAiSemanticSanitizer.sanitize(option.displayName())
             );
         }
     }

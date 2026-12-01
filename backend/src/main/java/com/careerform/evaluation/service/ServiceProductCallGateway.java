@@ -20,7 +20,7 @@ import com.careerform.evaluation.domain.CallKind;
 import com.careerform.formanalysis.domain.FieldInteractionPolicy;
 import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
 import com.careerform.formanalysis.application.service.InteractionDecisionService;
-import com.careerform.formanalysis.application.mapper.InteractionObservationProjector;
+import com.careerform.formanalysis.application.mapper.InteractionAliasMapper;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.application.port.model.ChoiceModel;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
@@ -52,7 +52,7 @@ public final class ServiceProductCallGateway implements ProductCallGateway {
     public record ProductParts(
         FormAnalysisRouter router,
         SectionCategories categories,
-        InteractionObservationProjector projector,
+        InteractionAliasMapper aliasMapper,
         FieldInteractionPolicy interactionPolicy,
         SupportedProfileFields fields,
         FieldResolverFactory resolvers
@@ -60,12 +60,12 @@ public final class ServiceProductCallGateway implements ProductCallGateway {
         public static ProductParts of(
             FormAnalysisRouter router,
             SectionCategories categories,
-            InteractionObservationProjector projector,
+            InteractionAliasMapper aliasMapper,
             FieldInteractionPolicy interactionPolicy,
             SupportedProfileFields fields,
             FieldResolverFactory resolvers
         ) {
-            return new ProductParts(router, categories, projector, interactionPolicy, fields, resolvers);
+            return new ProductParts(router, categories, aliasMapper, interactionPolicy, fields, resolvers);
         }
     }
 
@@ -137,7 +137,7 @@ public final class ServiceProductCallGateway implements ProductCallGateway {
                 new SectionClassificationService(Optional.of(new ChoiceSectionClassifier(model, parts.categories())),
                     parts.router(), parts.categories()),
                 new InteractionDecisionService(Optional.of(new ChoiceInteractionDecisions(model)), parts.router(),
-                    parts.projector(), AnalysisProviderSelection.alwaysEnabled()),
+                    parts.aliasMapper(), AnalysisProviderSelection.alwaysEnabled()),
                 new GenericFieldsService(Optional.of(parts.resolvers().create(model, concurrency, batch)),
                     parts.router(), parts.interactionPolicy(), parts.fields()));
         });

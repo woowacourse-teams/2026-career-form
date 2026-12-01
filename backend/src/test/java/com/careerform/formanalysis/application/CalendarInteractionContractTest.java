@@ -24,7 +24,7 @@ import com.careerform.formanalysis.api.dto.response.InteractionDecisionResponse;
 import com.careerform.formanalysis.exception.InvalidSnapshotException;
 import com.careerform.formanalysis.config.AnalysisProviderSelection;
 import com.careerform.formanalysis.application.service.InteractionDecisionService;
-import com.careerform.formanalysis.application.mapper.InteractionObservationProjector;
+import com.careerform.formanalysis.application.mapper.InteractionAliasMapper;
 import com.careerform.formanalysis.application.routing.TestRouters;
 
 import tools.jackson.databind.ObjectMapper;
@@ -141,7 +141,7 @@ class CalendarInteractionContractTest {
     private static InteractionDecisionService service(InteractionDecisionProvider provider) {
         return new InteractionDecisionService(Optional.of(provider),
             TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
-            new InteractionObservationProjector(),
+            new InteractionAliasMapper(),
             AnalysisProviderSelection.alwaysEnabled());
     }
 }

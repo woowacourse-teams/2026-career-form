@@ -332,7 +332,7 @@ class LocalCompanyFormPolicySeederTest {
                 )
             );
 
-        var policy = com.careerform.formanalysis.domain.policy.CompanyFormPolicy.create(
+        var policy = com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.create(
             sk.companyKey(), sk.version(), sk.preparationFingerprint(), sk.fieldsFingerprint(),
             sk.actionRules(), sk.fieldRules(), ignored -> true
         );
@@ -359,7 +359,7 @@ class LocalCompanyFormPolicySeederTest {
                 ), null
             ))
         );
-        assertThat(new com.careerform.formanalysis.application.resolver.StoredPolicyFieldMappingResolver(policy)
+        assertThat(new com.careerform.formanalysis.application.policyresolver.StoredPolicyFieldMappingResolver(policy)
             .resolve(request).results())
             .containsExactly(
                 new com.careerform.formanalysis.application.port.FieldMappingResolver.Match(

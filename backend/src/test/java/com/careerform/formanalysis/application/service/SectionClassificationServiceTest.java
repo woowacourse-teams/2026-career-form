@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 import com.careerform.formanalysis.exception.InvalidSnapshotException;
 import com.careerform.formanalysis.application.port.model.SectionClassifier;
 import com.careerform.formanalysis.application.routing.TestRouters;
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicyFixture;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicyFixture;
 import com.careerform.formanalysis.domain.SectionCategories;
 import com.careerform.formanalysis.api.dto.response.SectionClassificationResponse;
 import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;

@@ -24,7 +24,7 @@ import com.careerform.formanalysis.application.routing.TestRouters;
 import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
 import com.careerform.formanalysis.domain.FieldInteractionPolicy;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicyFixture;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicyFixture;
 import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse;
 import com.careerform.formanalysis.generic.GenericFieldsJevHttp;
 import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;

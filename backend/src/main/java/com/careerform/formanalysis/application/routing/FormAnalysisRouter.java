@@ -8,15 +8,15 @@ import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
 
-import com.careerform.formanalysis.application.resolver.CompanyResolverFactory;
+import com.careerform.formanalysis.application.policyresolver.CompanyResolverFactory;
 import com.careerform.formanalysis.application.port.routing.AnalysisRouteObserver;
-import com.careerform.formanalysis.application.routing.CompanyPolicyLocator.Located;
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicy;
-import com.careerform.formanalysis.domain.policy.HplaceApplicantSite;
+import com.careerform.formanalysis.application.routing.CompanyPolicyLocator.LocatedPolicy;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy;
+import com.careerform.formanalysis.domain.companypolicy.HplaceApplicantSite;
 import com.careerform.formanalysis.application.port.ActionResolver;
 import com.careerform.formanalysis.application.port.routing.AnalysisRouteObserver.Operation;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
-import com.careerform.formanalysis.domain.policy.ExecutionPolicy;
+import com.careerform.formanalysis.domain.companypolicy.ExecutionPolicy;
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
 import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
 
@@ -30,37 +30,37 @@ public final class FormAnalysisRouter {
     private final Optional<AnalysisRouteObserver> observer;
 
     public ActionRoute route(PreparationAnalysisRequest request) {
-        Located located = locator.locate(request.site().host(), request.site().pathPattern())
-            .verify(policy -> policy.matches(request));
-        CompanyFormPolicy policy = located.policy();
-        if (located.kind() != RouteKind.ADAPTER) {
-            return observed(new ActionRoute(located.kind(), null, located.greetingCandidate()), policy);
+        LocatedPolicy found = locator.locate(request.site().host(), request.site().pathPattern())
+            .checkStructure(policy -> policy.matches(request));
+        CompanyFormPolicy policy = found.policy();
+        if (found.kind() != RouteKind.ADAPTER) {
+            return reported(new ActionRoute(found.kind(), null, found.greetingCandidate()), policy);
         }
-        return observed(new ActionRoute(RouteKind.ADAPTER, CompanyResolverFactory.actionResolver(policy), policy.greeting()), policy);
+        return reported(new ActionRoute(RouteKind.ADAPTER, CompanyResolverFactory.actionResolver(policy), policy.greeting()), policy);
     }
 
     public FieldRoute route(FieldsAnalysisRequest request) {
-        Located located = locator.locate(request.site().host(), request.site().pathPattern())
-            .verify(policy -> policy.matches(request));
-        CompanyFormPolicy policy = located.policy();
-        if (located.kind() != RouteKind.ADAPTER) {
-            boolean greeting = policy == null ? located.greetingCandidate() : policy.greeting();
-            return observed(new FieldRoute(located.kind(), null), policy, greeting);
+        LocatedPolicy found = locator.locate(request.site().host(), request.site().pathPattern())
+            .checkStructure(policy -> policy.matches(request));
+        CompanyFormPolicy policy = found.policy();
+        if (found.kind() != RouteKind.ADAPTER) {
+            boolean greeting = policy == null ? found.greetingCandidate() : policy.greeting();
+            return reported(new FieldRoute(found.kind(), null), policy, greeting);
         }
         FieldRoute route = new FieldRoute(
             RouteKind.ADAPTER, CompanyResolverFactory.fieldResolver(policy), policy.greeting(), executionPolicy(policy, request));
-        return observed(route, policy, policy.greeting());
+        return reported(route, policy, policy.greeting());
     }
 
     public GenericRouteKind routeGeneric(String host, String pathPattern) {
-        Located located = locator.locate(host, pathPattern);
-        CompanyFormPolicy policy = located.policy();
+        LocatedPolicy found = locator.locate(host, pathPattern);
+        CompanyFormPolicy policy = found.policy();
         if (policy != null) {
-            observe(Operation.INTERACTION, located.kind(), policy.greeting(), policy);
+            notifyObserver(Operation.INTERACTION, found.kind(), policy.greeting(), policy);
             return GenericRouteKind.STATIC_POLICY_PRESENT;
         }
-        observe(Operation.INTERACTION, located.kind(), located.greetingCandidate(), null);
-        if (located.kind() == RouteKind.GENERIC) {
+        notifyObserver(Operation.INTERACTION, found.kind(), found.greetingCandidate(), null);
+        if (found.kind() == RouteKind.GENERIC) {
             return GenericRouteKind.GENERIC;
         }
         return GenericRouteKind.POLICY_UNAVAILABLE;
@@ -74,18 +74,18 @@ public final class FormAnalysisRouter {
         return null;
     }
 
-    private ActionRoute observed(ActionRoute route, CompanyFormPolicy policy) {
+    private ActionRoute reported(ActionRoute route, CompanyFormPolicy policy) {
         boolean greeting = route.greeting() || (policy != null && policy.greeting());
-        observe(Operation.PREPARATION, route.kind(), greeting, policy);
+        notifyObserver(Operation.PREPARATION, route.kind(), greeting, policy);
         return route;
     }
 
-    private FieldRoute observed(FieldRoute route, CompanyFormPolicy policy, boolean greeting) {
-        observe(Operation.FIELDS, route.kind(), greeting, policy);
+    private FieldRoute reported(FieldRoute route, CompanyFormPolicy policy, boolean greeting) {
+        notifyObserver(Operation.FIELDS, route.kind(), greeting, policy);
         return route;
     }
 
-    private void observe(Operation operation, RouteKind kind, boolean greeting, CompanyFormPolicy policy) {
+    private void notifyObserver(Operation operation, RouteKind kind, boolean greeting, CompanyFormPolicy policy) {
         try {
             observer.ifPresent(value -> value.selected(AnalysisRouteObserver.Decision.of(
                 operation, kind, greeting, policy == null ? null : policy.companyKey(),

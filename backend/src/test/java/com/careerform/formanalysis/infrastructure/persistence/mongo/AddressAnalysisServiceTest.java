@@ -11,7 +11,7 @@ import com.careerform.formanalysis.domain.ClientCapabilities;
 import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
 import com.careerform.formanalysis.application.service.PreparationAnalysisService;
 import com.careerform.formanalysis.application.routing.TestRouters;
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicy;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy;
 import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
 import com.careerform.formanalysis.config.AnalysisProviderSelection;
 import com.careerform.formanalysis.infrastructure.persistence.mongo.seed.LocalCompanyFormPolicySeeder;

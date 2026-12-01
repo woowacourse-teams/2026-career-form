@@ -80,18 +80,18 @@ class HplaceNativePolicyTest {
         var doc=HplaceCompanyFormPolicyFactory.createNative();
         var tree=new ObjectMapper().valueToTree(doc.executionPolicy());
         ((com.fasterxml.jackson.databind.node.ObjectNode)tree.path("browserPolicy").path("nativeForm").path("sections").get(1)).put("enabled",false).put("reason","실DOM 확인 대기");
-        var execution=new ObjectMapper().treeToValue(tree,com.careerform.formanalysis.domain.policy.ExecutionPolicy.class);
+        var execution=new ObjectMapper().treeToValue(tree,com.careerform.formanalysis.domain.companypolicy.ExecutionPolicy.class);
         var response=service(doc.withExecutionPolicy(execution)).analyze(career("hplace.mrs2.career",0,1));
         assertThat(response.mode().name()).isEqualTo("ADAPTER");
         assertThat(response.fields()).allMatch(f->f instanceof com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.NoMatchFieldAnalysis);
     }
     @Test void resolvesOnlyTheOwnedAddActionForAnEmptyNativeSection() throws Exception {
         var doc=HplaceCompanyFormPolicyFactory.createNative();
-        var policy=com.careerform.formanalysis.domain.policy.CompanyFormPolicy.create(doc.companyKey(),doc.version(),doc.preparationFingerprint(),doc.fieldsFingerprint(),doc.actionRules(),doc.fieldRules(),doc.sectionContracts(),doc.executionPolicy(),new SupportedProfileFields()::contains);
+        var policy=com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.create(doc.companyKey(),doc.version(),doc.preparationFingerprint(),doc.fieldsFingerprint(),doc.actionRules(),doc.fieldRules(),doc.sectionContracts(),doc.executionPolicy(),new SupportedProfileFields()::contains);
         var request=new ObjectMapper().readValue("""
           {"schemaVersion":2,"snapshotId":"prep","site":{"host":"tenant.recruiter.im","pathPattern":"/mrs2/applicant/resume/writeResume"},"sections":[{"sectionId":"hplace-mrs2-career","actionCandidates":[{"candidateId":"add-opaque","domId":"hplace.mrs2.career.add","element":"button","control":"button","visibility":"visible"}]}]}
           """,com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.class);
-        var result=new com.careerform.formanalysis.application.resolver.StoredPolicyActionResolver(policy).resolve(request);
+        var result=new com.careerform.formanalysis.application.policyresolver.StoredPolicyActionResolver(policy).resolve(request);
         assertThat(result.results().getFirst()).isInstanceOf(com.careerform.formanalysis.application.port.ActionResolver.AddAction.class);
     }
 
@@ -106,7 +106,7 @@ class HplaceNativePolicyTest {
                 var driver = (com.fasterxml.jackson.databind.node.ObjectNode) form.path("sections").get(1).path("fields").get(0).path("driver");
                 driver.withArray("dependencies").add("hplace.mrs2.career.careerCriteriaCodeSn");
             }
-            var execution = mapper.treeToValue(tree,com.careerform.formanalysis.domain.policy.ExecutionPolicy.class);
+            var execution = mapper.treeToValue(tree,com.careerform.formanalysis.domain.companypolicy.ExecutionPolicy.class);
             var repository = mock(FormAnalysisPolicyMongoRepository.class);
             when(repository.findByCompanyKeyAndVersion("hplace",4)).thenReturn(Optional.of(doc.withExecutionPolicy(execution)));
             assertThat(new MongoHplacePolicyProvider(repository,new SupportedProfileFields(),4).find()).isInstanceOf(com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Unavailable.class);

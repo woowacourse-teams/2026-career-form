@@ -9,7 +9,7 @@ import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
 import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.Field;
 import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.Reason;
-import com.careerform.formanalysis.application.rule.GenericCorrectionPipeline.Inferences;
+import com.careerform.formanalysis.application.correction.GenericCorrectionPipeline.Inferences;
 import com.careerform.formanalysis.domain.GenericFieldPolicy;
 import com.careerform.formanalysis.domain.GenericFieldPolicy.Assessment;
 import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver.Mapping;

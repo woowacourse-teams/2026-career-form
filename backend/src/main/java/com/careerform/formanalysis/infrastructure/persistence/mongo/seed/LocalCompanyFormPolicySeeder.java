@@ -11,19 +11,19 @@ import org.springframework.dao.DuplicateKeyException;
 
 import lombok.RequiredArgsConstructor;
 
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.ActionKind;
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.ActionRule;
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.ActionStructure;
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.FieldRule;
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.FieldStructure;
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.FieldsFingerprint;
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.PreparationFingerprint;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.ActionKind;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.ActionRule;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.ActionStructure;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.FieldRule;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.FieldStructure;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.FieldsFingerprint;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.PreparationFingerprint;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.ButtonOptionBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DirectBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.LookupBinding;
-import com.careerform.formanalysis.domain.policy.ExecutionPolicy;
+import com.careerform.formanalysis.domain.companypolicy.ExecutionPolicy;
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
 import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
 import com.careerform.formanalysis.infrastructure.persistence.mongo.FormAnalysisCompanyDocument;

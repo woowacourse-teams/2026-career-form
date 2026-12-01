@@ -1,8 +1,8 @@
 package com.careerform.formanalysis.application.validator;
 
-import static com.careerform.formanalysis.domain.InteractionCandidatePolicy.validCalendarCandidate;
-import static com.careerform.formanalysis.domain.InteractionCandidatePolicy.validStructure;
-import static com.careerform.formanalysis.domain.InteractionCandidatePolicy.validStructureAction;
+import static com.careerform.formanalysis.domain.InteractionCandidateRules.validCalendarCandidate;
+import static com.careerform.formanalysis.domain.InteractionCandidateRules.validStructure;
+import static com.careerform.formanalysis.domain.InteractionCandidateRules.validStructureAction;
 
 import java.util.HashSet;
 import java.util.List;

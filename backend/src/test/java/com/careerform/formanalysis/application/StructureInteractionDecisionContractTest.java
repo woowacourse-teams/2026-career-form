@@ -22,7 +22,7 @@ import com.careerform.formanalysis.config.AnalysisProviderSelection;
 import com.careerform.formanalysis.infrastructure.llm.jev.JevClient;
 import com.careerform.formanalysis.infrastructure.llm.jev.JevInteractionDecisionProvider;
 import com.careerform.formanalysis.application.service.InteractionDecisionService;
-import com.careerform.formanalysis.application.mapper.InteractionObservationProjector;
+import com.careerform.formanalysis.application.mapper.InteractionAliasMapper;
 import com.careerform.formanalysis.application.routing.TestRouters;
 
 import tools.jackson.databind.JsonNode;
@@ -122,7 +122,7 @@ class StructureInteractionDecisionContractTest {
     private static InteractionDecisionService service(JevClient client) {
         return new InteractionDecisionService(Optional.of(new JevInteractionDecisionProvider(client)),
             TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
-            new InteractionObservationProjector(),
+            new InteractionAliasMapper(),
             AnalysisProviderSelection.alwaysEnabled());
     }
 }

@@ -10,11 +10,11 @@ import org.springframework.stereotype.Component;
 
 import com.careerform.formanalysis.application.port.policy.GreetingPolicyProvider;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicy;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy;
 import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Available;
 import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.LookupResult;
 import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Unavailable;
-import com.careerform.formanalysis.domain.policy.ExecutionPolicy;
+import com.careerform.formanalysis.domain.companypolicy.ExecutionPolicy;
 
 @Component
 public final class MongoGreetingPolicyProvider implements GreetingPolicyProvider {

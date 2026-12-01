@@ -12,9 +12,9 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
 import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicy;
-import com.careerform.formanalysis.application.resolver.StoredPolicyFieldMappingResolver;
-import com.careerform.formanalysis.application.resolver.StoredPolicyActionResolver;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy;
+import com.careerform.formanalysis.application.policyresolver.StoredPolicyFieldMappingResolver;
+import com.careerform.formanalysis.application.policyresolver.StoredPolicyActionResolver;
 import com.careerform.formanalysis.application.port.ActionResolver;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
 import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;

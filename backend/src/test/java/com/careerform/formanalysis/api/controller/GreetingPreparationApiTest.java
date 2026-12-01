@@ -23,7 +23,7 @@ import com.careerform.formanalysis.application.service.FieldsAnalysisService;
 import com.careerform.formanalysis.domain.FieldInteractionPolicy;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.application.service.PreparationAnalysisService;
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicyFixture;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicyFixture;
 import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.exception.FormAnalysisExceptionHandler;
 import com.careerform.formanalysis.config.AnalysisProviderSelection;

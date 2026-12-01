@@ -6,8 +6,8 @@ import org.junit.jupiter.api.Test;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.application.resolver.StoredPolicyFieldMappingResolver;
-import com.careerform.formanalysis.domain.policy.HplaceFormFingerprint;
+import com.careerform.formanalysis.application.policyresolver.StoredPolicyFieldMappingResolver;
+import com.careerform.formanalysis.domain.companypolicy.HplaceFormFingerprint;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.Match;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.NoMatch;
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
@@ -15,8 +15,8 @@ import com.careerform.formanalysis.infrastructure.persistence.mongo.factory.Hpla
 
 class HplaceEducationPolicyTest {
     private static final ObjectMapper MAPPER=new ObjectMapper();
-    private com.careerform.formanalysis.domain.policy.CompanyFormPolicy policy(FormAnalysisPolicyDocument d) {
-        return com.careerform.formanalysis.domain.policy.CompanyFormPolicy.create(d.companyKey(),d.version(),d.preparationFingerprint(),d.fieldsFingerprint(),d.actionRules(),d.fieldRules(),d.sectionContracts(),d.executionPolicy(),new SupportedProfileFields()::contains);
+    private com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy policy(FormAnalysisPolicyDocument d) {
+        return com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.create(d.companyKey(),d.version(),d.preparationFingerprint(),d.fieldsFingerprint(),d.actionRules(),d.fieldRules(),d.sectionContracts(),d.executionPolicy(),new SupportedProfileFields()::contains);
     }
     private FieldsAnalysisRequest request(String section,String group,String name) throws Exception {
         var r=MAPPER.createObjectNode();r.put("schemaVersion",2).put("snapshotId","synthetic");r.putObject("site").put("host","synthetic.recruiter.im").put("pathPattern","/mrs2/applicant/resume/writeResume");
@@ -49,7 +49,7 @@ class HplaceEducationPolicyTest {
             assertThat(target).isPresent();
             if(mutation.equals("depth")) ((ObjectNode)target.orElseThrow()).put("rawName","college[{index}].collegeMajor[0].child[0].majorName");
             else ((ObjectNode)target.orElseThrow().path("gpa")).put("peer","hplace.mrs2.graduateSchool.perfectScore");
-            var bad=doc.withExecutionPolicy(MAPPER.treeToValue(tree,com.careerform.formanalysis.domain.policy.ExecutionPolicy.class));
+            var bad=doc.withExecutionPolicy(MAPPER.treeToValue(tree,com.careerform.formanalysis.domain.companypolicy.ExecutionPolicy.class));
             assertThatThrownBy(()->policy(bad)).isInstanceOf(RuntimeException.class);
         }
     }
@@ -75,7 +75,7 @@ class HplaceEducationPolicyTest {
             ((ObjectNode)section.path("nested")).put("wrapperSelector", "div.subject[data-wrap=\"major\"]")
                 .put("rowSelector", "div.row.loop[data-loop=\"collegeMajor\"]");
         }
-        var updated=doc.withExecutionPolicy(MAPPER.treeToValue(tree,com.careerform.formanalysis.domain.policy.ExecutionPolicy.class));
+        var updated=doc.withExecutionPolicy(MAPPER.treeToValue(tree,com.careerform.formanalysis.domain.companypolicy.ExecutionPolicy.class));
         assertThatCode(()->policy(updated)).doesNotThrowAnyException();
     }
 

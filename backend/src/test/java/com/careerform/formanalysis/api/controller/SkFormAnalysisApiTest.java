@@ -23,7 +23,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.careerform.formanalysis.application.port.ActionResolver;
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicyFixture;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicyFixture;
 import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Available;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
@@ -49,7 +49,7 @@ class SkFormAnalysisApiTest {
     @org.junit.jupiter.api.BeforeEach
     void loadExecutionPolicyWithoutAnExternalDatabase() {
         org.mockito.Mockito.when(executionPolicies.find(org.mockito.ArgumentMatchers.eq("www.skcareers.com"), org.mockito.ArgumentMatchers.anyString()))
-            .thenReturn(com.careerform.formanalysis.domain.policy.ExecutionPolicy.sk());
+            .thenReturn(com.careerform.formanalysis.domain.companypolicy.ExecutionPolicy.sk());
     }
 
     @Test

@@ -6,12 +6,12 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import com.careerform.formanalysis.application.resolver.StoredPolicyFieldMappingResolver;
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicy;
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.FieldRule;
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.FieldStructure;
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.FieldsFingerprint;
-import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.PreparationFingerprint;
+import com.careerform.formanalysis.application.policyresolver.StoredPolicyFieldMappingResolver;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.FieldRule;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.FieldStructure;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.FieldsFingerprint;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.PreparationFingerprint;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DirectBinding;
@@ -25,7 +25,7 @@ import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Item;
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Section;
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Site;
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Visibility;
-import com.careerform.formanalysis.domain.policy.GreetingFormFingerprint;
+import com.careerform.formanalysis.domain.companypolicy.GreetingFormFingerprint;
 
 class GreetingStoredPolicyResolverTest {
 

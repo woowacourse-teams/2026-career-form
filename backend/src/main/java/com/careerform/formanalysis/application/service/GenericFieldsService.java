@@ -15,8 +15,8 @@ import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.Field;
 import com.careerform.formanalysis.application.mapper.GenericFieldMapper;
 import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
 import com.careerform.formanalysis.application.routing.GenericRouteKind;
-import com.careerform.formanalysis.application.rule.GenericCorrectionPipeline;
-import com.careerform.formanalysis.application.rule.GenericCorrectionPipeline.Inferences;
+import com.careerform.formanalysis.application.correction.GenericCorrectionPipeline;
+import com.careerform.formanalysis.application.correction.GenericCorrectionPipeline.Inferences;
 import com.careerform.formanalysis.application.validator.GenericFieldsRequestValidator;
 import com.careerform.formanalysis.domain.FieldInteractionPolicy;
 import com.careerform.formanalysis.domain.GenericFieldPolicy;
@@ -54,10 +54,10 @@ public final class GenericFieldsService {
         if (route == GenericRouteKind.POLICY_UNAVAILABLE) {
             return GenericFieldsResponse.policyUnavailable(request.snapshotId());
         }
-        return analyzeFields(request);
+        return analyzeGeneric(request);
     }
 
-    private GenericFieldsResponse analyzeFields(GenericFieldsRequest request) {
+    private GenericFieldsResponse analyzeGeneric(GenericFieldsRequest request) {
         long startedAt = System.nanoTime();
         Map<String, Mapping> mappings = new HashMap<>();
         pipeline.beforeModel(request, mappings);
