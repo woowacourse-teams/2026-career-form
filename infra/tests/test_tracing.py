@@ -161,5 +161,46 @@ class MetricExemplarConfigTest(unittest.TestCase):
         self.assertFalse(any(target.get('exemplar') for target in targets if target not in latency))
 
 
+class TracedMethodListTest(unittest.TestCase):
+    SOURCES = ROOT / 'backend/src/main/java'
+    ANALYSIS = 'com.careerform.formanalysis.'
+
+    def traced(self):
+        lines = (ROOT / 'backend/otel/agent.properties').read_text().splitlines()
+        value = next(line.split('=', 1)[1] for line in lines
+                     if line.startswith('otel.instrumentation.methods.include='))
+        traced = {}
+        for entry in value.split(';'):
+            name, methods = entry.rstrip(']').split('[')
+            self.assertNotIn(name, traced, 'class listed twice')
+            traced[name] = methods.split(',')
+        return traced
+
+    def test_every_traced_method_is_defined_in_the_named_class(self):
+        import re
+        for name, methods in self.traced().items():
+            source = self.SOURCES / (name.replace('.', '/') + '.java')
+            self.assertTrue(source.is_file(), name)
+            text = source.read_text()
+            for method in methods:
+                definition = r'^[ \t]+(?:(?:public|private|protected|static|final)[ \t]+)*[\w<>\[\], .?]+[ \t]+%s\(' % method
+                self.assertRegex(text, re.compile(definition, re.M), f'{name}[{method}]')
+
+    def test_every_autofill_api_and_the_shared_model_call_are_traced(self):
+        traced = self.traced()
+        expected = {
+            'application.service.FieldsAnalysisService': {'analyze'},
+            'application.service.PreparationAnalysisService': {'analyze'},
+            'application.service.GenericFieldsService': {'analyze'},
+            'application.service.SectionClassificationService': {'classify'},
+            'application.service.InteractionDecisionService': {'decide'},
+            'application.routing.FormAnalysisRouter': {'route', 'routeGeneric'},
+            'infrastructure.ai.ChoiceFieldResolver': {'resolve', 'resolveSection', 'call'},
+            'infrastructure.ai.jev.client.JevClient': {'choose', 'answer'},
+        }
+        for name, methods in expected.items():
+            self.assertEqual(methods, set(traced.get(self.ANALYSIS + name, [])), name)
+
+
 if __name__ == '__main__':
     unittest.main()

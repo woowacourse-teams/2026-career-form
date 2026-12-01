@@ -118,6 +118,38 @@ class TracingRuntimeTest(MonitoringFixture, unittest.TestCase):
         self.assertIn('FieldsAnalysisService', encoded)
         self.assertIn('analyze', encoded)
 
+    def test_every_autofill_api_shows_its_service_and_routing_spans(self):
+        # The model is disabled here, so ChoiceFieldResolver and JevClient spans cannot appear.
+        site = {'host': 'synthetic.example.test', 'pathPattern': '/apply'}
+        resources = ROOT / 'backend/src/test/resources'
+        requests = {
+            '/api/v1/preparation/analyze': (
+                (resources / 'formanalysis/preparation-request-v2.json').read_bytes(),
+                ('PreparationAnalysisService', 'route')),
+            '/api/v1/generic/fields/analyze': (
+                (resources / 'generic/independent-synthetic-sections.request.json').read_bytes(),
+                ('GenericFieldsService', 'routeGeneric')),
+            '/api/v1/generic/sections/classify': (json.dumps({
+                'schemaVersion': 1, 'snapshotId': 'synthetic', 'site': site,
+                'sections': [{'sectionId': 's1', 'labels': ['synthetic'], 'controlKinds': ['TEXT'],
+                              'repeated': False}]}).encode(),
+                ('SectionClassificationService', 'routeGeneric')),
+            '/api/v1/generic/interaction-decisions': (json.dumps({
+                'schemaVersion': 2, 'snapshotId': 'synthetic', 'site': site,
+                'decisions': [{'decisionId': 'd1', 'role': 'SEARCH_POPUP_OPENER',
+                               'canonicalFieldKey': 'education.school.name',
+                               'candidates': [{'candidateId': 'c1', 'element': 'button', 'control': 'button',
+                                               'visibility': 'visible',
+                                               'relationToTarget': 'SAME_FIELD_GROUP'}]}]}).encode(),
+                ('InteractionDecisionService',)),
+        }
+        for path, (body, expected) in requests.items():
+            identifier = uuid.uuid4().hex
+            status = self.backend(path, body, identifier)[0]
+            encoded = json.dumps(self.trace(identifier))
+            for name in expected:
+                self.assertIn(name, encoded, f'{path} status={status}')
+
     def test_request_duration_buckets_carry_the_request_trace_as_exemplar(self):
         identifier = uuid.uuid4().hex
         body = (ROOT / 'backend/src/test/resources/formanalysis/fields-request-v2.json').read_bytes()
