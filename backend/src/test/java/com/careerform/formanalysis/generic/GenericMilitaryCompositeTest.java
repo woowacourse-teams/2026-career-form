@@ -63,7 +63,7 @@ class GenericMilitaryCompositeTest {
                 null)), 1));
         var response = new GenericFieldsService(java.util.Optional.of(resolver),
             com.careerform.formanalysis.application.routing.TestRouters.router(
-                (host, path) -> new com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.NotRegistered()),
+                (host, path) -> new com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.NotRegistered()),
             new com.careerform.formanalysis.domain.FieldInteractionPolicy(),
             new com.careerform.formanalysis.domain.SupportedProfileFields()).analyze(request);
 

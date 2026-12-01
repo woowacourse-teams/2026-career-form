@@ -3,7 +3,7 @@ package com.careerform.formanalysis.application;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.charset.StandardCharsets;
-import com.careerform.formanalysis.application.port.GreetingDomainEvidence.Decision;
+import com.careerform.formanalysis.application.port.routing.GreetingDomainEvidence.Decision;
 import java.util.Optional;
 
 import org.junit.jupiter.api.DisplayName;
@@ -12,9 +12,9 @@ import org.springframework.core.io.ClassPathResource;
 
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicyFixture;
 import com.careerform.formanalysis.application.routing.RouteKind;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Available;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.NotRegistered;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Unavailable;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Available;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.NotRegistered;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Unavailable;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
 import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;

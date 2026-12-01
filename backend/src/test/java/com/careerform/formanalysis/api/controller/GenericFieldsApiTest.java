@@ -26,8 +26,8 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicyFixture;
 import com.careerform.formanalysis.generic.GenericFieldsJevHttp;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
-import com.careerform.formanalysis.application.port.GreetingDomainEvidence;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.application.port.routing.GreetingDomainEvidence;
 import com.careerform.formanalysis.infrastructure.llm.jev.JevClient;
 
 @SpringBootTest(properties = {

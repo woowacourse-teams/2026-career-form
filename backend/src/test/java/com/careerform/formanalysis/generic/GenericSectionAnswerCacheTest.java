@@ -24,7 +24,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
-import com.careerform.formanalysis.application.port.ChoiceModel;
+import com.careerform.formanalysis.application.port.model.ChoiceModel;
 import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver.Mapping;
 import com.careerform.formanalysis.infrastructure.llm.SectionAnswerCache;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;

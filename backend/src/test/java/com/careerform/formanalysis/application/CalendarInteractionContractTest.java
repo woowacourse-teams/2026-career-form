@@ -9,7 +9,7 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
 import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest;
 import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.CalendarStructure;

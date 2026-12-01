@@ -4,8 +4,8 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
 
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.NotRegistered;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.NotRegistered;
 
 @TestConfiguration(proxyBeanMethods = false)
 class NotRegisteredPolicyConfiguration {

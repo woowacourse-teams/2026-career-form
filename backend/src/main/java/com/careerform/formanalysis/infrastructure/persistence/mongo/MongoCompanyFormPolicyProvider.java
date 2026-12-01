@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
 
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicy;
 

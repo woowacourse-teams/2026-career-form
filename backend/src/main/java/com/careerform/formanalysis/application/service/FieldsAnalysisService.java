@@ -15,7 +15,7 @@ import com.careerform.formanalysis.domain.FieldInteractionPolicy;
 import com.careerform.formanalysis.application.routing.RouteKind;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.application.routing.FormAnalysisRouter.FieldRoute;
-import com.careerform.formanalysis.application.port.ExecutionPolicySource;
+import com.careerform.formanalysis.application.port.policy.ExecutionPolicySource;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.Resolution;
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;

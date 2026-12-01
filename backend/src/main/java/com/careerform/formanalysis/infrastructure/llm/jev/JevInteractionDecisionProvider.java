@@ -5,7 +5,7 @@ import java.util.Map;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 
-import com.careerform.formanalysis.application.port.PromptSource;
+import com.careerform.formanalysis.application.port.model.PromptSource;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
 import com.careerform.formanalysis.infrastructure.llm.ChoiceInteractionDecisions;
 import com.careerform.formanalysis.config.InteractionProviderConditions;

@@ -8,12 +8,12 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import com.careerform.formanalysis.application.port.HplacePolicyProvider;
+import com.careerform.formanalysis.application.port.policy.HplacePolicyProvider;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicy;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Available;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.LookupResult;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Unavailable;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Available;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.LookupResult;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Unavailable;
 import com.careerform.formanalysis.domain.policy.ExecutionPolicy;
 import com.careerform.formanalysis.infrastructure.persistence.mongo.factory.HplaceV1CompanyFormPolicyFactory;
 

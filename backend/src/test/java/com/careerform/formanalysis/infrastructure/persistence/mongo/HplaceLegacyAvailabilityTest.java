@@ -8,9 +8,9 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Available;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Unavailable;
-import com.careerform.formanalysis.application.port.GreetingDomainEvidence;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Available;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Unavailable;
+import com.careerform.formanalysis.application.port.routing.GreetingDomainEvidence;
 import com.careerform.formanalysis.domain.policy.ExecutionPolicy;
 import com.careerform.formanalysis.infrastructure.persistence.mongo.factory.HplaceCompanyFormPolicyFactory;
 

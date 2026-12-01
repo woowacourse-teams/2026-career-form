@@ -266,7 +266,7 @@ class PreparationAnalysisServiceTest {
         return new PreparationAnalysisService(
             resolver,
             TestRouters.router((host, path) ->
-                new com.careerform.formanalysis.application.port
+                new com.careerform.formanalysis.application.port.policy
                     .CompanyFormPolicyProvider.NotRegistered()),
             AnalysisProviderSelection.alwaysEnabled()
         );

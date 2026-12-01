@@ -9,7 +9,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import com.careerform.formanalysis.application.port.GreetingDomainEvidence.Decision;
+import com.careerform.formanalysis.application.port.routing.GreetingDomainEvidence.Decision;
 import com.careerform.formanalysis.infrastructure.dns.GreetingDnsEvidence.Alias;
 import com.careerform.formanalysis.infrastructure.dns.GreetingDnsEvidence.NoAlias;
 import com.careerform.formanalysis.infrastructure.dns.GreetingDnsEvidence.LookupFailure;

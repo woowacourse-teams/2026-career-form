@@ -27,7 +27,7 @@ import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicyFixture;
 import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse;
 import com.careerform.formanalysis.generic.GenericFieldsJevHttp;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.WriteCommand;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
 import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.AutofillPolicy;

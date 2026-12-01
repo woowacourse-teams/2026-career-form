@@ -25,7 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
 import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse;
 import com.careerform.formanalysis.application.routing.RouteKind;
-import com.careerform.formanalysis.application.port.AnalysisRouteObserver;
+import com.careerform.formanalysis.application.port.routing.AnalysisRouteObserver;
 import com.careerform.monitoring.ExternalCallMetrics;
 import com.careerform.quality.service.QualityTaskQueue;
 import com.careerform.quality.controller.QualityBodyAdvice;

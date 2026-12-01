@@ -11,7 +11,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import com.careerform.formanalysis.application.mapper.InteractionObservationProjector;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
 import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest;
 import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.CalendarStructure;

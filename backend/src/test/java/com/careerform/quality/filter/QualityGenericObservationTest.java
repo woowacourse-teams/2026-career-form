@@ -34,7 +34,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.careerform.formanalysis.application.routing.RouteKind;
-import com.careerform.formanalysis.application.port.AnalysisRouteObserver;
+import com.careerform.formanalysis.application.port.routing.AnalysisRouteObserver;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
 import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse;
 import com.careerform.formanalysis.api.dto.request.SectionClassificationRequest;

@@ -14,8 +14,8 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.dao.DataAccessResourceFailureException;
 
 import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Available;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Unavailable;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Available;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Unavailable;
 import com.careerform.formanalysis.infrastructure.persistence.mongo.factory.GreetingCompanyFormPolicyFactory;
 
 @DisplayName("Greeting 공통 정책 조회")

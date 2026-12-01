@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
 
-import com.careerform.formanalysis.application.port.AnalysisRouteObserver;
+import com.careerform.formanalysis.application.port.routing.AnalysisRouteObserver;
 import com.careerform.formanalysis.application.routing.CompanyPolicyLocator.Located;
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicy;
 import com.careerform.formanalysis.application.resolver.GreetingActionResolver;
@@ -17,7 +17,7 @@ import com.careerform.formanalysis.domain.policy.HplaceApplicantSite;
 import com.careerform.formanalysis.application.resolver.StoredPolicyActionResolver;
 import com.careerform.formanalysis.application.resolver.StoredPolicyFieldMappingResolver;
 import com.careerform.formanalysis.application.port.ActionResolver;
-import com.careerform.formanalysis.application.port.AnalysisRouteObserver.Operation;
+import com.careerform.formanalysis.application.port.routing.AnalysisRouteObserver.Operation;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
 import com.careerform.formanalysis.domain.policy.ExecutionPolicy;
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;

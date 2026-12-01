@@ -6,7 +6,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Available;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Available;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.ValueBinding;
 import com.careerform.formanalysis.infrastructure.persistence.mongo.factory.HplaceCompanyFormPolicyFactory;
 
@@ -26,8 +26,8 @@ class HplaceNativePolicyTest {
     private com.careerform.formanalysis.application.service.FieldsAnalysisService service(FormAnalysisPolicyDocument document) {
         var repository = mock(FormAnalysisPolicyMongoRepository.class);
         when(repository.findByCompanyKeyAndVersion("hplace",4)).thenReturn(Optional.of(document));
-        var router = com.careerform.formanalysis.application.routing.TestRouters.router((h,p)->new com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.NotRegistered(),
-            (h,p)->{throw new AssertionError("DNS fallback");}, com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Unavailable::new,
+        var router = com.careerform.formanalysis.application.routing.TestRouters.router((h,p)->new com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.NotRegistered(),
+            (h,p)->{throw new AssertionError("DNS fallback");}, com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Unavailable::new,
             new MongoHplacePolicyProvider(repository,new SupportedProfileFields(),4));
         return new com.careerform.formanalysis.application.service.FieldsAnalysisService(Optional.empty(),router,
             new com.careerform.formanalysis.domain.FieldInteractionPolicy(),new SupportedProfileFields(),
@@ -109,7 +109,7 @@ class HplaceNativePolicyTest {
             var execution = mapper.treeToValue(tree,com.careerform.formanalysis.domain.policy.ExecutionPolicy.class);
             var repository = mock(FormAnalysisPolicyMongoRepository.class);
             when(repository.findByCompanyKeyAndVersion("hplace",4)).thenReturn(Optional.of(doc.withExecutionPolicy(execution)));
-            assertThat(new MongoHplacePolicyProvider(repository,new SupportedProfileFields(),4).find()).isInstanceOf(com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Unavailable.class);
+            assertThat(new MongoHplacePolicyProvider(repository,new SupportedProfileFields(),4).find()).isInstanceOf(com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Unavailable.class);
         }
     }
 

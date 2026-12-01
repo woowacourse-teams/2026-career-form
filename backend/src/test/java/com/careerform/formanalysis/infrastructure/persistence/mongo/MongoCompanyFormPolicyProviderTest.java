@@ -23,9 +23,9 @@ import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.FieldRule;
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.FieldStructure;
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.FieldsFingerprint;
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.PreparationFingerprint;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Available;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.NotRegistered;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Unavailable;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Available;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.NotRegistered;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Unavailable;
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
 import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
 

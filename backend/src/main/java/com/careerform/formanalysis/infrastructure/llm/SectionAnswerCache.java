@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
 import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
-import com.careerform.formanalysis.application.port.ChoiceModel.Judgement;
+import com.careerform.formanalysis.application.port.model.ChoiceModel.Judgement;
 import com.careerform.formanalysis.config.InteractionProviderConditions;
 import com.careerform.formanalysis.config.InteractionProviderConditions.JevClient;
 

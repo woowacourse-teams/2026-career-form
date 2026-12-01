@@ -9,15 +9,15 @@ import lombok.RequiredArgsConstructor;
 
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicy;
 import com.careerform.formanalysis.domain.policy.HplaceApplicantSite;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Available;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.LookupResult;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.NotRegistered;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.RegisteredPathMismatch;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Unavailable;
-import com.careerform.formanalysis.application.port.GreetingDomainEvidence;
-import com.careerform.formanalysis.application.port.GreetingPolicyProvider;
-import com.careerform.formanalysis.application.port.HplacePolicyProvider;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Available;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.LookupResult;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.NotRegistered;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.RegisteredPathMismatch;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Unavailable;
+import com.careerform.formanalysis.application.port.routing.GreetingDomainEvidence;
+import com.careerform.formanalysis.application.port.policy.GreetingPolicyProvider;
+import com.careerform.formanalysis.application.port.policy.HplacePolicyProvider;
 
 /** 사이트에 적용할 회사 정책을 찾는다. 회사 정책이 없으면 공용 플랫폼 정책을 본다. */
 @Component

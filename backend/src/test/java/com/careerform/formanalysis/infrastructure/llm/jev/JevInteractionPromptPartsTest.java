@@ -12,7 +12,7 @@ import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import com.careerform.formanalysis.application.port.PromptSource;
+import com.careerform.formanalysis.application.port.model.PromptSource;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Batch;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Candidate;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Decision;

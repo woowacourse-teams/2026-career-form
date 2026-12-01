@@ -500,7 +500,7 @@ class FieldsAnalysisServiceTest {
         return new FieldsAnalysisService(
             resolver,
             TestRouters.router((host, path) ->
-                new com.careerform.formanalysis.application.port
+                new com.careerform.formanalysis.application.port.policy
                     .CompanyFormPolicyProvider.NotRegistered()),
             new FieldInteractionPolicy(),
             new SupportedProfileFields(),

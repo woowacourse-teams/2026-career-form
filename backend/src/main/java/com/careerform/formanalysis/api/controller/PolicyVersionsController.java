@@ -5,7 +5,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
 
-import com.careerform.formanalysis.application.port.PolicyVersionSource;
+import com.careerform.formanalysis.application.port.policy.PolicyVersionSource;
 import com.careerform.formanalysis.api.dto.response.PolicyVersionsResponse;
 
 /** Read-only view for release checks: the deployed seed's active versions next to the database's. */

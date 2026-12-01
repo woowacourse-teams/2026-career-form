@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 import lombok.RequiredArgsConstructor;
 
 import com.careerform.formanalysis.api.dto.response.PolicyVersionEntry;
-import com.careerform.formanalysis.application.port.PolicyVersionSource;
+import com.careerform.formanalysis.application.port.policy.PolicyVersionSource;
 import com.careerform.formanalysis.infrastructure.persistence.mongo.seed.StartupPolicySeed;
 
 /** Pairs each company's seed active version (deployed commit) with the version the database serves. */

@@ -11,7 +11,7 @@ import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.careerform.formanalysis.application.port.ChoiceModel;
+import com.careerform.formanalysis.application.port.model.ChoiceModel;
 import com.careerform.formanalysis.exception.ResolverException;
 import com.careerform.formanalysis.exception.TokenLimitExceeded;
 import com.careerform.monitoring.ModelCallRecording;

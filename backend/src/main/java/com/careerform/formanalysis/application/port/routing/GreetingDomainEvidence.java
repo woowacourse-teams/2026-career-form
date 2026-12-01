@@ -1,4 +1,4 @@
-package com.careerform.formanalysis.application.port;
+package com.careerform.formanalysis.application.port.routing;
 
 public interface GreetingDomainEvidence {
     public Decision classify(String host, String pathPattern);

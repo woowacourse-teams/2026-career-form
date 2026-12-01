@@ -1,4 +1,4 @@
-package com.careerform.formanalysis.application.port;
+package com.careerform.formanalysis.application.port.model;
 
 import java.util.List;
 import java.util.Map;

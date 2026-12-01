@@ -24,9 +24,9 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
-import com.careerform.formanalysis.application.port.ChoiceModel.Question;
-import com.careerform.formanalysis.application.port.PromptSource;
-import com.careerform.formanalysis.application.port.ChoiceModel;
+import com.careerform.formanalysis.application.port.model.ChoiceModel.Question;
+import com.careerform.formanalysis.application.port.model.PromptSource;
+import com.careerform.formanalysis.application.port.model.ChoiceModel;
 import com.careerform.formanalysis.exception.ResolverException;
 import com.careerform.formanalysis.exception.TokenLimitExceeded;
 import com.careerform.monitoring.ExternalCallMetrics;

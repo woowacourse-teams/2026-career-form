@@ -8,7 +8,7 @@ import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import com.careerform.evaluation.domain.PromptSnapshot;
-import com.careerform.formanalysis.application.port.PromptSource;
+import com.careerform.formanalysis.application.port.model.PromptSource;
 
 @DisplayName("모델 프롬프트 스냅샷과 버전 해시")
 class PromptCatalogTest {

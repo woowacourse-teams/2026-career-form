@@ -31,13 +31,13 @@ import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticContext;
-import com.careerform.formanalysis.application.port.ChoiceModel;
+import com.careerform.formanalysis.application.port.model.ChoiceModel;
 import com.careerform.formanalysis.domain.GenericProfileSemantics;
-import com.careerform.formanalysis.application.port.PromptSource;
+import com.careerform.formanalysis.application.port.model.PromptSource;
 import com.careerform.formanalysis.domain.masking.RawLabelMask;
 import com.careerform.formanalysis.domain.SectionCategories;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.application.port.ChoiceModel.Judgement;
+import com.careerform.formanalysis.application.port.model.ChoiceModel.Judgement;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;

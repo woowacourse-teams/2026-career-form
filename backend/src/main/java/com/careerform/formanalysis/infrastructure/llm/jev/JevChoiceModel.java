@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
 
-import com.careerform.formanalysis.application.port.ChoiceModel;
+import com.careerform.formanalysis.application.port.model.ChoiceModel;
 import com.careerform.formanalysis.config.InteractionProviderConditions;
 import com.careerform.formanalysis.infrastructure.llm.jev.JevClient.Choice;
 

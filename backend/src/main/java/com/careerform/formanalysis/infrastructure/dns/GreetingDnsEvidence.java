@@ -18,7 +18,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import com.careerform.formanalysis.application.port.GreetingDomainEvidence;
+import com.careerform.formanalysis.application.port.routing.GreetingDomainEvidence;
 
 @Component
 public final class GreetingDnsEvidence implements GreetingDomainEvidence {

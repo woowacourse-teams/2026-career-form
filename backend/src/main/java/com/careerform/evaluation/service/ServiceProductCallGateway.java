@@ -22,7 +22,7 @@ import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
 import com.careerform.formanalysis.application.service.InteractionDecisionService;
 import com.careerform.formanalysis.application.mapper.InteractionObservationProjector;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.application.port.ChoiceModel;
+import com.careerform.formanalysis.application.port.model.ChoiceModel;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
 import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest;
 import com.careerform.formanalysis.api.dto.request.SectionClassificationRequest;

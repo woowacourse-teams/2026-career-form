@@ -1,4 +1,4 @@
-package com.careerform.formanalysis.application.port;
+package com.careerform.formanalysis.application.port.routing;
 
 import com.careerform.formanalysis.application.routing.RouteKind;
 

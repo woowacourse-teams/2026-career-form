@@ -9,7 +9,7 @@ import java.util.Set;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-import com.careerform.formanalysis.application.port.PromptSource;
+import com.careerform.formanalysis.application.port.model.PromptSource;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
 import com.careerform.formanalysis.infrastructure.llm.ChoiceSectionClassifier;

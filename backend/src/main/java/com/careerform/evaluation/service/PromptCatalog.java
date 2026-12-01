@@ -12,7 +12,7 @@ import java.util.SortedMap;
 import java.util.TreeMap;
 
 import com.careerform.evaluation.domain.PromptSnapshot;
-import com.careerform.formanalysis.application.port.PromptSource;
+import com.careerform.formanalysis.application.port.model.PromptSource;
 
 /**
  * 프롬프트 출처들의 조각을 "출처/조각" 이름으로 모아 sha256 해시를 만든다.

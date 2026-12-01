@@ -20,7 +20,7 @@ import com.careerform.formanalysis.application.service.FieldsAnalysisService;
 import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
 import com.careerform.formanalysis.application.service.GenericFieldsService;
 import com.careerform.formanalysis.application.routing.TestRouters;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
 import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse;

@@ -8,7 +8,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
 
-import com.careerform.formanalysis.application.port.ExecutionPolicySource;
+import com.careerform.formanalysis.application.port.policy.ExecutionPolicySource;
 import com.careerform.formanalysis.api.dto.request.ExecutionPolicyRequest;
 import com.careerform.formanalysis.api.dto.response.ExecutionPolicyResponse;
 

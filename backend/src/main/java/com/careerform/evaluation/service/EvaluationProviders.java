@@ -10,8 +10,8 @@ import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.careerform.formanalysis.application.port.PromptSource;
-import com.careerform.formanalysis.application.port.ChoiceModel;
+import com.careerform.formanalysis.application.port.model.PromptSource;
+import com.careerform.formanalysis.application.port.model.ChoiceModel;
 
 /**
  * 평가에서 고를 수 있는 공급자 목록. 첫 공급자가 기본값이다. 새 공급자는 {@link ChoiceModel} 구현과 이 목록의

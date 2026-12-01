@@ -37,7 +37,7 @@ import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormElem
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Item;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Section;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.application.port.ChoiceModel;
+import com.careerform.formanalysis.application.port.model.ChoiceModel;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
 import com.careerform.formanalysis.infrastructure.llm.jev.JevChoiceModel;
 import com.careerform.formanalysis.infrastructure.llm.jev.JevClient;

@@ -1,7 +1,7 @@
-package com.careerform.formanalysis.application.port;
+package com.careerform.formanalysis.application.port.policy;
 
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.LookupResult;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Unavailable;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.LookupResult;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Unavailable;
 
 public interface HplacePolicyProvider {
 

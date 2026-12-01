@@ -10,6 +10,8 @@ import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.careerform.formanalysis.application.port.model.ChoiceModel;
+import com.careerform.formanalysis.application.port.model.SectionClassifier;
 import com.careerform.formanalysis.domain.SectionCategories;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Role;

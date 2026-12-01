@@ -5,7 +5,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
 
 class FormAnalysisRouterTest {
     @Test
@@ -33,7 +33,7 @@ class FormAnalysisRouterTest {
     @Test
     void resumeFormWithTheV1PolicyRoutesOnlyTheV1SectionToTheAdapter() {
         var router = TestRouters.router((host, route) -> new CompanyFormPolicyProvider.NotRegistered(),
-            (host, route) -> com.careerform.formanalysis.application.port.GreetingDomainEvidence.Decision.NO_POSITIVE_EVIDENCE,
+            (host, route) -> com.careerform.formanalysis.application.port.routing.GreetingDomainEvidence.Decision.NO_POSITIVE_EVIDENCE,
             CompanyFormPolicyProvider.Unavailable::new,
             new com.careerform.formanalysis.infrastructure.persistence.mongo.MongoHplacePolicyProvider(
                 org.mockito.Mockito.mock(com.careerform.formanalysis.infrastructure.persistence.mongo.FormAnalysisPolicyMongoRepository.class),

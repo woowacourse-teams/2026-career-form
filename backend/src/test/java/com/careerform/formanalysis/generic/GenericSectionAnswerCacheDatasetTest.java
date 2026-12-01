@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 import com.careerform.evaluation.service.DatasetLoader;
 import com.careerform.evaluation.domain.CallKind;
 import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
-import com.careerform.formanalysis.application.port.ChoiceModel;
+import com.careerform.formanalysis.application.port.model.ChoiceModel;
 import com.careerform.formanalysis.infrastructure.llm.SectionAnswerCache;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
 

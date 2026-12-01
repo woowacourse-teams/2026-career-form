@@ -20,7 +20,7 @@ import com.careerform.evaluation.domain.ProviderRegistration;
 import com.careerform.evaluation.dto.request.ProviderRegistrationRequest;
 import com.careerform.evaluation.exception.ProviderRejected;
 import com.careerform.evaluation.repository.InMemoryProviderRegistrationStore;
-import com.careerform.formanalysis.application.port.ChoiceModel;
+import com.careerform.formanalysis.application.port.model.ChoiceModel;
 import com.careerform.formanalysis.infrastructure.llm.openai.OpenAiChoiceModel;
 
 @DisplayName("평가 공급자 등록: 화면에서 등록한 OpenAI 호환 공급자를 평가 공급자로 만든다")
