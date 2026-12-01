@@ -16,7 +16,12 @@ import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.FieldS
 public final class NativeSectionFingerprint {
     private NativeSectionFingerprint() { }
 
-    public static boolean fields(SectionContract contract, FieldsAnalysisRequest.Section section, Set<String> candidateIds, Set<String> itemIds) {
+    public static boolean fields(
+        SectionContract contract,
+        FieldsAnalysisRequest.Section section,
+        Set<String> candidateIds,
+        Set<String> itemIds
+    ) {
         if (!Objects.equals(contract.parentSectionId(), section.parentSectionId())) return false;
         if (contract.itemGroupId() == null) {
             return (section.items() == null || section.items().isEmpty())

@@ -84,8 +84,8 @@ public final class QualityRegistryController {
             .filter(record -> QualityCandidateGroups.groupKey(record)
                 .equals(QualityCandidateGroups.groupKey(site.candidates().getFirst())))
             .filter(record -> !QualityPostings.urls(record).isEmpty()).map(record -> row(record, request)).toList();
-        return new RegistrySiteRow(site.id(), candidates.getFirst().site(), company, candidates.getFirst().homepage(), candidates, links.links(),
-            links.overflow(), observations);
+        return new RegistrySiteRow(site.id(), candidates.getFirst().site(), company, candidates.getFirst().homepage(), candidates,
+            links.links(), links.overflow(), observations);
     }
 
     @GetMapping("/api/v1/quality/sites")
@@ -150,7 +150,8 @@ public final class QualityRegistryController {
         Candidate candidate = (Candidate) record.payload();
         String session = QualityApiFilter.claimant(request);
         Instant now = registry.time();
-        return new RegistryRow(candidate.id(), record.group().host(), record.group().structure(), record.group().route(), record.group().version(),
+        return new RegistryRow(candidate.id(), record.group().host(), record.group().structure(), record.group().route(),
+            record.group().version(),
             candidate.homepage(), candidate.publicLink(), candidate.firstSeen(), candidate.lastSeen(), candidate.statusAt(now),
             record.group().identity(), candidate.recheck(),
             session != null && candidate.claimedAt(now) && access.validClaimant(session)

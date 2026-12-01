@@ -5,15 +5,8 @@ import java.util.List;
 import java.util.Map;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
-import com.careerform.formanalysis.domain.FieldInteractionPolicy;
-import com.careerform.formanalysis.domain.FieldInteractionPolicy.Decision;
-import com.careerform.formanalysis.application.port.FieldMappingResolver.Match;
-import com.careerform.formanalysis.application.port.FieldMappingResolver.NoMatch;
-import com.careerform.formanalysis.application.port.FieldMappingResolver.Resolution;
-import com.careerform.formanalysis.application.port.FieldMappingResolver.Result;
-import com.careerform.formanalysis.application.port.FieldMappingResolver.ValueBinding;
-import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FieldCandidate;
 import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.AutofillPolicy;
@@ -23,8 +16,14 @@ import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.Match
 import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.MatchedFieldAnalysis;
 import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.NoMatchFieldAnalysis;
 import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.WriteCommand;
-
-import org.springframework.stereotype.Component;
+import com.careerform.formanalysis.application.port.FieldMappingResolver.Match;
+import com.careerform.formanalysis.application.port.FieldMappingResolver.NoMatch;
+import com.careerform.formanalysis.application.port.FieldMappingResolver.Resolution;
+import com.careerform.formanalysis.application.port.FieldMappingResolver.Result;
+import com.careerform.formanalysis.application.port.FieldMappingResolver.ValueBinding;
+import com.careerform.formanalysis.domain.FieldInteractionPolicy;
+import com.careerform.formanalysis.domain.FieldInteractionPolicy.Decision;
+import com.careerform.formanalysis.domain.SupportedProfileFields;
 
 /** 답을 요청의 후보 순서대로 필드별 분석 결과로 옮긴다. */
 @Component

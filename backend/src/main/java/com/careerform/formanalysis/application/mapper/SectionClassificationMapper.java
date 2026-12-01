@@ -5,6 +5,7 @@ import java.util.Map;
 import java.util.Objects;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
 
 import com.careerform.formanalysis.api.dto.request.SectionClassificationRequest;
 import com.careerform.formanalysis.api.dto.response.SectionClassificationResponse;
@@ -12,8 +13,6 @@ import com.careerform.formanalysis.application.port.model.SectionClassifier.Clas
 import com.careerform.formanalysis.application.port.model.SectionClassifier.SectionShape;
 import com.careerform.formanalysis.domain.SectionCategories;
 import com.careerform.formanalysis.domain.masking.ProviderSemanticSanitizer;
-
-import org.springframework.stereotype.Component;
 
 /** 요청을 분류기에 보낼 비식별 섹션 구조로, 분류 답을 응답 섹션으로 옮긴다. */
 @Component

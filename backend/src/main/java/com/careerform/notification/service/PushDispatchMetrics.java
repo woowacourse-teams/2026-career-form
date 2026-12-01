@@ -32,7 +32,9 @@ public final class PushDispatchMetrics {
     public PushDispatchMetrics(MeterRegistry registry, ExternalCallMetrics external) {
         this.registry = registry;
         this.external = external;
-        for (String[] outcome : KNOWN_OUTCOMES) { registry.counter("career.form.push.delivery", "outcome", outcome[0], "reason", outcome[1]); }
+        for (String[] outcome : KNOWN_OUTCOMES) {
+            registry.counter("career.form.push.delivery", "outcome", outcome[0], "reason", outcome[1]);
+        }
         registry.counter("career.form.external.timeouts", "provider", PROVIDER, "operation", OPERATION);
         Gauge.builder("career.form.push.backlog", pendingBacklog, AtomicLong::get).tag("status", "pending").register(registry);
         Gauge.builder("career.form.push.backlog", sendingBacklog, AtomicLong::get).tag("status", "sending").register(registry);

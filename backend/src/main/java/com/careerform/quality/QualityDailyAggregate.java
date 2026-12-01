@@ -164,7 +164,9 @@ public record QualityDailyAggregate(Map<String, Contribution> contributions) {
 
     public QualityDailyAggregate plus(QualityDailyAggregate other) {
         QualityDailyAggregate combined = this;
-        for (Entry<String, Contribution> entry : other.contributions.entrySet()) { combined = combined.replace(entry.getKey(), entry.getValue()); }
+        for (Entry<String, Contribution> entry : other.contributions.entrySet()) {
+            combined = combined.replace(entry.getKey(), entry.getValue());
+        }
         return combined;
     }
 

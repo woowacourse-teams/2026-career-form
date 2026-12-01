@@ -55,7 +55,11 @@ public final class JevTraceProjection {
                 values.collectIdentifiers(entry.getValue());
             }
         }
-        if (stage.equals("interaction")) for (Entry<String, JsonNode> entry : tree.properties()) values.collectIdentifiers(entry.getValue());
+        if (stage.equals("interaction")) {
+            for (Entry<String, JsonNode> entry : tree.properties()) {
+                values.collectIdentifiers(entry.getValue());
+            }
+        }
         Map<String, Object> safeState = new LinkedHashMap<>();
         if (stage.equals("interaction")) {
             for (Entry<String, JsonNode> entry : tree.properties()) safeState.put(values.reference("decisionId", entry.getKey()),

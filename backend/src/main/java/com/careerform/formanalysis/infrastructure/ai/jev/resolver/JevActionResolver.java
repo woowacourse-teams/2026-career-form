@@ -27,7 +27,8 @@ public final class JevActionResolver implements ActionResolver {
     private static final String ADD = "ADD";
     private static final String REVEAL_PREFIX = "REVEAL_";
 
-    public static final String ABSTAIN_CRITERION = "No safe preparation action; search/save/submit/reset/auth/file/selection are not preparation.";
+    public static final String ABSTAIN_CRITERION =
+        "No safe preparation action; search/save/submit/reset/auth/file/selection are not preparation.";
     public static final String ADD_CRITERION = "Explicit add-one-repeatable-entry button with a clear repeat-group relationship.";
 
     public static String instructions(String id) {

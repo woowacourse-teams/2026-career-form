@@ -31,7 +31,9 @@ public final class HplaceFormPolicySeeder implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments arguments) {
-        for (FormAnalysisPolicyDocument document : List.of(HplaceCompanyFormPolicyFactory.create(), HplaceCompanyFormPolicyFactory.createNative())) {
+        List<FormAnalysisPolicyDocument> documents =
+            List.of(HplaceCompanyFormPolicyFactory.create(), HplaceCompanyFormPolicyFactory.createNative());
+        for (FormAnalysisPolicyDocument document : documents) {
             if (policies.findByCompanyKeyAndVersion(document.companyKey(), document.version()).isEmpty()) {
                 try {
                     policies.insert(document);

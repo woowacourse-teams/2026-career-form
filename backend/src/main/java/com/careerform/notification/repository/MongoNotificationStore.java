@@ -7,6 +7,8 @@ import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 
+import com.mongodb.client.MongoCollection;
+import lombok.RequiredArgsConstructor;
 import org.bson.Document;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.domain.Sort;
@@ -21,16 +23,12 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 
-import lombok.RequiredArgsConstructor;
-
 import com.careerform.notification.domain.DeliveryProgress;
 import com.careerform.notification.domain.DeliverySummary;
 import com.careerform.notification.domain.JobPosting;
 import com.careerform.notification.domain.PushDelivery;
 import com.careerform.notification.domain.PushDelivery.Status;
 import com.careerform.notification.domain.PushSubscription;
-
-import com.mongodb.client.MongoCollection;
 
 @RequiredArgsConstructor
 public final class MongoNotificationStore implements NotificationStore {

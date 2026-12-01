@@ -42,7 +42,9 @@ public final class JobPostingAdminController {
     }
 
     @GetMapping("/api/v1/notifications/admin/postings")
-    public JobPostingRowsResponse list() { return new JobPostingRowsResponse(postings.list().stream().map(JobPostingRowResponse::from).toList()); }
+    public JobPostingRowsResponse list() {
+        return new JobPostingRowsResponse(postings.list().stream().map(JobPostingRowResponse::from).toList());
+    }
 
     @PostMapping("/api/v1/notifications/admin/postings")
     public ResponseEntity<?> register(@RequestBody JobPostingRegistrationRequest registration) {
@@ -50,7 +52,8 @@ public final class JobPostingAdminController {
             registration.opensAt(), registration.closesAt()));
         return switch (outcome) {
             case JobPostingService.Registered registered -> ResponseEntity.status(201)
-                .body(new RegisteredPostingResponse(registered.posting().id(), registered.posting().scheduledAt(), registered.deliveries()));
+                .body(new RegisteredPostingResponse(
+                    registered.posting().id(), registered.posting().scheduledAt(), registered.deliveries()));
             case Duplicate duplicate -> ResponseEntity.status(409)
                 .body(Map.of("error", "DUPLICATE_LINK", "postingId", duplicate.existingId()));
         };
