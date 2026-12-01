@@ -61,10 +61,12 @@ public final class GenericFieldsService {
         long startedAt = System.nanoTime();
         Map<String, Mapping> mappings = new HashMap<>();
         pipeline.beforeModel(request, mappings);
-        int modelCalls = askModel(request, mappings);
+        Resolution answer = askModel(request);
+        // 구조만으로 정한 답은 모델의 답이 덮어쓰지 않는다.
+        answer.mappings().forEach(mappings::putIfAbsent);
         Inferences inferences = pipeline.afterModel(request, mappings);
         List<Field> fields = mapper.inRequestOrder(request, mappings, inferences);
-        Diagnostics diagnostics = new Diagnostics(modelCalls, elapsedMs(startedAt));
+        Diagnostics diagnostics = new Diagnostics(answer.modelCalls(), elapsedMs(startedAt));
         return GenericFieldsResponse.complete(request.snapshotId(), fields, diagnostics);
     }
 
@@ -72,13 +74,10 @@ public final class GenericFieldsService {
         return TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt);
     }
 
-    /** 모델의 답은 이미 정해진 칸을 덮어쓰지 않는다. 돌려주는 값은 모델 호출 수다. */
-    private int askModel(GenericFieldsRequest request, Map<String, Mapping> mappings) {
+    private Resolution askModel(GenericFieldsRequest request) {
         if (resolver.isEmpty()) {
-            return 0;
+            return Resolution.empty();
         }
-        Resolution resolution = resolver.get().resolve(request);
-        resolution.mappings().forEach(mappings::putIfAbsent);
-        return resolution.modelCalls();
+        return resolver.get().resolve(request);
     }
 }

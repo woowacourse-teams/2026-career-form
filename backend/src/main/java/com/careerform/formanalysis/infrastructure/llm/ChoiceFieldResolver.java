@@ -202,6 +202,11 @@ public final class ChoiceFieldResolver implements PromptSource {
         public Resolution {
             mappings = Map.copyOf(mappings);
         }
+
+        /** 모델에 묻지 않았다. 답이 없고 호출은 0회다. */
+        public static Resolution empty() {
+            return new Resolution(Map.of(), 0);
+        }
     }
 
     public Resolution resolve(GenericFieldsRequest request) {
