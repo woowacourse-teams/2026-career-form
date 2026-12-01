@@ -46,6 +46,11 @@ public interface InteractionDecisionProvider {
             candidates = List.copyOf(candidates);
         }
 
+        /** 이 문제에 실어 보낸 후보인지 본다. */
+        public boolean offers(String candidateId) {
+            return candidates.stream().anyMatch(candidate -> candidate.candidateId().equals(candidateId));
+        }
+
         public static Decision of(
             String decisionId,
             Role role,

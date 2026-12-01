@@ -37,7 +37,7 @@ public final class InteractionResolutionValidator {
             .collect(toMap(InteractionDecisionProvider.Decision::decisionId, identity()));
         validateAnswers(resolution, decisions.keySet(), result -> decisions.get(result.decisionId()).role());
         selections(resolution).forEach(selected -> require(
-            sent(decisions.get(selected.decisionId()), selected.candidateId())));
+            decisions.get(selected.decisionId()).offers(selected.candidateId())));
     }
 
     /** 원래 ID로 되돌린 답에 더해, 고른 요소를 그 역할에 써도 되는지 본다. */
@@ -75,15 +75,8 @@ public final class InteractionResolutionValidator {
             .map(Selected.class::cast);
     }
 
-    private static boolean sent(InteractionDecisionProvider.Decision decision, String candidateId) {
-        return decision.candidates().stream()
-            .anyMatch(candidate -> candidate.candidateId().equals(candidateId));
-    }
-
     private static boolean usableFor(Decision decision, String candidateId) {
-        return decision.candidates().stream()
-            .filter(candidate -> candidate.candidateId().equals(candidateId))
-            .findFirst()
+        return decision.candidate(candidateId)
             .filter(candidate -> eligible(decision.role(), candidate))
             .isPresent();
     }

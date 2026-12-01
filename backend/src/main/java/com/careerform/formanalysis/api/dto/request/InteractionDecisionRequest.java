@@ -10,6 +10,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Optional;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
@@ -51,6 +52,12 @@ public record InteractionDecisionRequest(
     ) {
         public Decision(String decisionId, Role role, String canonicalFieldKey, List<Candidate> candidates) {
             this(decisionId, role, canonicalFieldKey, candidates, null);
+        }
+
+        public Optional<Candidate> candidate(String candidateId) {
+            return candidates.stream()
+                .filter(candidate -> candidate.candidateId().equals(candidateId))
+                .findFirst();
         }
     }
 
