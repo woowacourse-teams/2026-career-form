@@ -107,7 +107,7 @@ class OpenAiTracingTest {
     }
 
     private static OpenAiClient client(ChatModel model, LangSmithTraceRecorder recorder) {
-        return new OpenAiClient(ChatClient.builder(model), JsonMapper.builder().build(), null, null, recorder, "approved-model");
+        return OpenAiClients.of(ChatClient.builder(model), JsonMapper.builder().build(), null, null, recorder, "approved-model");
     }
 
     private static ChatResponse response(String text) {

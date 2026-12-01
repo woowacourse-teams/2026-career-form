@@ -25,6 +25,7 @@ import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormElem
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Section;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolvers;
 
 class GenericEnglishNameTest {
 
@@ -95,7 +96,7 @@ class GenericEnglishNameTest {
     private static GenericFieldsResponse analyze(String category, List<FieldCandidate> fields, String answer) {
         var http = new GenericFieldsJevHttp();
         http.respond(call -> answerAll(call, answer, 0.95));
-        var resolver = new ChoiceFieldResolver(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES,
+        var resolver = ChoiceFieldResolvers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES,
             3, 5, 10, 8000);
         var service = new GenericFieldsService(Optional.of(resolver),
             TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),

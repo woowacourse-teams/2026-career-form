@@ -27,6 +27,7 @@ import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
 import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
 import com.careerform.formanalysis.config.AnalysisProviderSelection;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolvers;
 
 /**
  * 같은 칸 구조, 같은 매핑 키, 같은 supportedWriteCommands라면 범용 칸 매칭 응답과
@@ -210,7 +211,7 @@ class GenericFieldPolicyContractTest {
             testCase.commands().stream().map(GenericFieldsRequest.WriteCommand::valueOf).toList());
         var http = new GenericFieldsJevHttp();
         http.respond(call -> answerAll(call, testCase.key(), 0.9));
-        var resolver = new ChoiceFieldResolver(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 3, 5, 10,
+        var resolver = ChoiceFieldResolvers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 3, 5, 10,
             8000);
         var service = new GenericFieldsService(Optional.of(resolver), TestRouters.router(notRegistered()),
             new FieldInteractionPolicy(), new SupportedProfileFields());

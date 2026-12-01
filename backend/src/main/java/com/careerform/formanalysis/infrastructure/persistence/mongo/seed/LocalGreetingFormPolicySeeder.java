@@ -2,7 +2,6 @@ package com.careerform.formanalysis.infrastructure.persistence.mongo.seed;
 
 import java.util.List;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.dao.DuplicateKeyException;
@@ -20,14 +19,9 @@ public final class LocalGreetingFormPolicySeeder implements ApplicationRunner {
 
     private final FormAnalysisCompanyMongoRepository companies;
 
-    @Autowired
     public LocalGreetingFormPolicySeeder(FormAnalysisCompanyMongoRepository companies, FormAnalysisPolicyMongoRepository policies) {
         this.policies = policies;
         this.companies = companies;
-    }
-
-    public LocalGreetingFormPolicySeeder(FormAnalysisPolicyMongoRepository policies) {
-        this(null, policies);
     }
 
     @Override

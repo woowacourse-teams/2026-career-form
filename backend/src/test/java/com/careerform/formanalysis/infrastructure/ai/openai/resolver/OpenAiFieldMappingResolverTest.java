@@ -27,6 +27,7 @@ import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Section
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Site;
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Visibility;
 import com.careerform.formanalysis.infrastructure.ai.openai.client.OpenAiClient;
+import com.careerform.formanalysis.infrastructure.ai.openai.client.OpenAiClients;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -185,7 +186,7 @@ class OpenAiFieldMappingResolverTest {
 
     private OpenAiFieldMappingResolver resolver(ChatModel model) {
         return new OpenAiFieldMappingResolver(
-            new OpenAiClient(ChatClient.builder(model), objectMapper),
+            OpenAiClients.of(ChatClient.builder(model), objectMapper),
             new SupportedProfileFields()
         );
     }

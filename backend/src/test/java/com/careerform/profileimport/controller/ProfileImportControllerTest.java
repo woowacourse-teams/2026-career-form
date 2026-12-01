@@ -2,6 +2,7 @@ package com.careerform.profileimport.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -16,6 +17,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import com.careerform.address.service.AddressRateLimiter;
 import com.careerform.formanalysis.infrastructure.ai.openai.client.OpenAiChoiceModel;
 import com.careerform.profileimport.client.ResumeExtractionModel;
+import com.careerform.profileimport.config.ProfileImportRateLimit;
 import com.careerform.profileimport.domain.ProfileDraftSchema;
 import com.careerform.profileimport.dto.request.ProfileImportRequest;
 import com.careerform.profileimport.dto.response.DraftResponse;
@@ -49,7 +51,7 @@ class ProfileImportControllerTest {
         var controller = new ProfileImportController(service(body -> {
             calls.incrementAndGet();
             return new OpenAiChoiceModel.Reply(200, REPLY);
-        }), new AddressRateLimiter(1, Duration.ofHours(1), 100));
+        }), new ProfileImportRateLimit(new AddressRateLimiter(1, Duration.ofHours(1), 100, Clock.systemUTC())));
 
         var first = controller.importResume(new ProfileImportRequest(TEXT), client("192.0.2.1"));
         var limited = controller.importResume(new ProfileImportRequest(TEXT), client("192.0.2.1"));
@@ -68,7 +70,7 @@ class ProfileImportControllerTest {
     @Test
     @DisplayName("OpenAI 키가 없으면 503 PROFILE_IMPORT_NOT_CONFIGURED로 알린다")
     void reportsMissingConfiguration(CapturedOutput output) {
-        var controller = new ProfileImportController(service(null), new AddressRateLimiter(10, Duration.ofHours(1), 100));
+        var controller = new ProfileImportController(service(null), new ProfileImportRateLimit(new AddressRateLimiter(10, Duration.ofHours(1), 100, Clock.systemUTC())));
 
         var response = controller.importResume(new ProfileImportRequest(TEXT), client("192.0.2.1"));
 

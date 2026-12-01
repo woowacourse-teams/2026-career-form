@@ -71,7 +71,7 @@ class JevClientTest {
             var model = new JevChoiceModel(client);
             var parts = classification
                 ? new com.careerform.formanalysis.infrastructure.ai.ChoiceSectionClassifier(model, categories).promptParts()
-                : new com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver(model, fields, categories,
+                : com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolvers.of(model, fields, categories,
                     1, 5, 10, 8000).promptParts();
             var questions = Map.of(SECRET, new JevClient.Choice(
                 parts.get("instructions").replace("{questionId}", SECRET),
@@ -363,7 +363,7 @@ class JevClientTest {
     void observesActualCallAndModelWithoutCountingOversizedUnsentPayload() throws Exception {
         var metrics = new com.careerform.monitoring.ExternalCallMetrics(new io.micrometer.core.instrument.simple.SimpleMeterRegistry(),
             Optional.of(new com.careerform.quality.service.QualityAiObserver()));
-        var client = new JevClient("synthetic-key", "jev-test", 8000, 0.8, true, metrics, null, false, 2, null);
+        var client = JevClients.of("synthetic-key", "jev-test", 8000, 0.8, true, metrics, null, false, 2, null);
         setHttp(client, new FixedResponseHttpClient(response("decision", 0.9, Map.of(FIELD, 0.9, "ABSTAIN", 0.1)).replace(SECRET, "jev-test")));
         var questions = Map.of("decision", new JevClient.Choice("synthetic", Map.of(FIELD, "synthetic", "ABSTAIN", "synthetic")));
         try (var scope = com.careerform.quality.service.QualityScope.open()) {
@@ -395,7 +395,7 @@ class JevClientTest {
     }
 
     private static JevClient tracedClient(String body, LangSmithTraceRecorder recorder, boolean enabled) throws Exception {
-        var client = new JevClient("synthetic-key", "jev-test", 8000, 0.8, true, null, recorder, enabled, 2, null);
+        var client = JevClients.of("synthetic-key", "jev-test", 8000, 0.8, true, null, recorder, enabled, 2, null);
         setHttp(client, new FixedResponseHttpClient(body));
         return client;
     }
@@ -551,7 +551,7 @@ class JevClientTest {
         var http = new FixedResponseHttpClient(List.of(
             Map.entry(429, "{}"), Map.entry(200, choiceBody(0.9, 0.9, 0.1))));
         var sleeps = new ArrayList<Duration>();
-        var client = new JevClient("synthetic-key", "jev-test", 8000, 0.8, true,
+        var client = JevClients.of("synthetic-key", "jev-test", 8000, 0.8, true,
             (com.careerform.monitoring.ExternalCallMetrics) null, null, false, 0, null);
         setField(client, "http", http);
         setField(client, "sleeper", (JevClient.Sleeper) sleeps::add);
@@ -671,7 +671,7 @@ class JevClientTest {
     }
 
     private static JevClient answerClient(HttpClient http, List<Duration> sleeps) throws Exception {
-        JevClient client = new JevClient("synthetic-key", "jev-test", 8000, 0.8, true);
+        JevClient client = JevClients.of("synthetic-key", "jev-test", 8000, 0.8, true);
         setField(client, "http", http);
         setField(client, "sleeper", (JevClient.Sleeper) sleeps::add);
         return client;
@@ -684,7 +684,7 @@ class JevClientTest {
     }
 
     private static JevClient clientWith(String body) throws Exception {
-        JevClient client = new JevClient("synthetic-key", "jev-test", 8000, 0.8, true);
+        JevClient client = JevClients.of("synthetic-key", "jev-test", 8000, 0.8, true);
         Field field = JevClient.class.getDeclaredField("http");
         field.setAccessible(true);
         field.set(client, new FixedResponseHttpClient(body));

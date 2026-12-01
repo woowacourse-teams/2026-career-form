@@ -41,6 +41,7 @@ import com.careerform.formanalysis.application.port.model.ChoiceModel;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
 import com.careerform.formanalysis.infrastructure.ai.jev.client.JevChoiceModel;
 import com.careerform.formanalysis.infrastructure.ai.jev.client.JevClient;
+import com.careerform.formanalysis.infrastructure.ai.jev.client.JevClients;
 
 /** 모의 JEV HTTP. 공급자 요청 본문을 캡처하고 호출한 스레드에서 응답을 만든다. */
 public final class GenericFieldsJevHttp extends HttpClient {
@@ -89,7 +90,7 @@ public final class GenericFieldsJevHttp extends HttpClient {
     }
 
     public static JevClient jevClient(GenericFieldsJevHttp http) {
-        JevClient client = new JevClient("synthetic-test-key", "jev-test", 8000, 0.8, true);
+        JevClient client = JevClients.of("synthetic-test-key", "jev-test", 8000, 0.8, true);
         install(client, http);
         return client;
     }

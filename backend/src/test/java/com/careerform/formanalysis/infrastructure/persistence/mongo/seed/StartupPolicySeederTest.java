@@ -44,7 +44,7 @@ class StartupPolicySeederTest {
         var mongo = mock(MongoTemplate.class);
         when(mongo.exists(any(Query.class), anyString())).thenReturn(true);
         existingCompanies(mongo, 38L, 25L, 19L);
-        new StartupPolicySeeder(mongo).run(null);
+        new StartupPolicySeeder(mongo, new StartupPolicySeed()).run(null);
         verify(mongo, never()).insert(any(Document.class), anyString());
         verify(mongo, never()).updateFirst(any(Query.class), any(Update.class), anyString());
     }
@@ -70,7 +70,7 @@ class StartupPolicySeederTest {
         var mongo = mock(MongoTemplate.class);
         when(mongo.exists(any(Query.class), anyString())).thenReturn(true);
         existingCompanies(mongo, 40L, 26L, 20L);
-        new StartupPolicySeeder(mongo).run(null);
+        new StartupPolicySeeder(mongo, new StartupPolicySeed()).run(null);
         assertThat(activeVersionUpdates(mongo)).containsExactly(38L, 25L, 19L);
     }
 
@@ -81,7 +81,7 @@ class StartupPolicySeederTest {
         when(mongo.exists(argThat(q -> q != null && q.getQueryObject().toJson().contains("\"version\": 38")), eq(POLICIES)))
             .thenReturn(false);
         existingCompanies(mongo, 37L, 25L, 17L);
-        new StartupPolicySeeder(mongo).run(null);
+        new StartupPolicySeeder(mongo, new StartupPolicySeed()).run(null);
         assertThat(activeVersionUpdates(mongo)).containsExactly(19L);
         assertThat(output.getOut()).contains("POLICY_ACTIVE_VERSION", "company=sk", "missing-policy", "to=38");
     }
@@ -91,7 +91,7 @@ class StartupPolicySeederTest {
         var mongo = mock(MongoTemplate.class);
         when(mongo.insert(any(Document.class), eq(POLICIES)))
             .thenThrow(new IllegalStateException("unavailable"));
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> new StartupPolicySeeder(mongo).run(null))
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> new StartupPolicySeeder(mongo, new StartupPolicySeed()).run(null))
             .isInstanceOf(IllegalStateException.class);
         verify(mongo, never()).insert(any(Document.class), eq(COMPANIES));
         verify(mongo, never()).updateFirst(any(Query.class), any(Update.class), eq(COMPANIES));
@@ -136,7 +136,7 @@ class StartupPolicySeederTest {
         when(mongo.exists(any(Query.class), anyString())).thenReturn(false, true, true, true, true, true, true, true, true);
         when(mongo.insert(any(Document.class), eq(POLICIES)))
             .thenThrow(new org.springframework.dao.DuplicateKeyException("concurrent startup"));
-        new StartupPolicySeeder(mongo).run(null);
+        new StartupPolicySeeder(mongo, new StartupPolicySeed()).run(null);
         verify(mongo, times(1)).insert(any(Document.class), eq(POLICIES));
     }
 

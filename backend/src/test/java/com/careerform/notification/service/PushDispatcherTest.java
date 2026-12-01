@@ -11,6 +11,7 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
@@ -46,7 +47,7 @@ class PushDispatcherTest {
     private final MutableClock clock = new MutableClock(NOW);
     private final FakeWebPushClient client = new FakeWebPushClient();
     private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
-    private final PushDispatchMetrics metrics = new PushDispatchMetrics(meters, new ExternalCallMetrics(meters));
+    private final PushDispatchMetrics metrics = new PushDispatchMetrics(meters, new ExternalCallMetrics(meters, Optional.empty()));
     private final PushSettings settings = PushSettings.defaults();
     private final PushDispatcher dispatcher = new PushDispatcher(store, client, new RetryPolicy(settings.maxAttempts()), settings, clock, Runnable::run,
         metrics);

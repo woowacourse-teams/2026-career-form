@@ -11,6 +11,7 @@ import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -35,8 +36,6 @@ import org.springframework.ai.openai.OpenAiChatModel.ResponseFormat;
 import org.springframework.ai.openai.OpenAiChatModel.ResponseFormat.Type;
 import org.springframework.ai.openai.OpenAiChatOptions;
 import org.springframework.ai.util.JacksonUtils;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Conditional;
@@ -63,9 +62,6 @@ import com.careerform.monitoring.tracing.LangSmithTraceRecorder.Trace;
 @Component
 @Conditional(InteractionProviderConditions.OpenAiClient.class)
 public final class OpenAiClient {
-    @Autowired(required = false)
-    private LocalLlmDiagnostics localDiagnostics;
-
     private static final String INVALID_RESPONSE_MESSAGE =
         "LLM 분석 응답 계약을 확인할 수 없습니다";
     private static final Logger log = LoggerFactory.getLogger(OpenAiClient.class);
@@ -76,50 +72,26 @@ public final class OpenAiClient {
     private final ExternalCallMetrics metrics;
     private final LangSmithTraceRecorder traces;
     private final String requestedModel;
-
-    public OpenAiClient(
-        ChatClient.Builder chatClientBuilder,
-        ObjectMapper objectMapper
-    ) {
-        this(chatClientBuilder, objectMapper, (ChatClient) null, null, null, "");
-    }
-
-    @Autowired
-    public OpenAiClient(
-        ChatClient.Builder chatClientBuilder,
-        ObjectMapper objectMapper,
-        @Qualifier(OpenAiInteractionChatClientConfiguration.INTERACTION_CHAT_CLIENT)
-        ObjectProvider<ChatClient> interactionChatClient,
-        ObjectProvider<ExternalCallMetrics> metrics,
-        ObjectProvider<LangSmithTraceRecorder> traces,
-        @Value("${spring.ai.openai.chat.model:}") String requestedModel
-    ) {
-        this(
-            chatClientBuilder,
-            objectMapper,
-            interactionChatClient.getObject(),
-            metrics.getIfAvailable(),
-            traces.getIfAvailable(),
-            requestedModel
-        );
-    }
+    private final LocalLlmDiagnostics localDiagnostics;
 
     public OpenAiClient(
         ChatClient.Builder chatClientBuilder,
         ObjectMapper objectMapper,
-        ChatClient interactionChatClient,
-        ExternalCallMetrics metrics,
-        LangSmithTraceRecorder traces,
-        String requestedModel
+        @Qualifier(OpenAiInteractionChatClientConfiguration.INTERACTION_CHAT_CLIENT) ChatClient interactionChatClient,
+        Optional<ExternalCallMetrics> metrics,
+        Optional<LangSmithTraceRecorder> traces,
+        @Value("${spring.ai.openai.chat.model:}") String requestedModel,
+        Optional<LocalLlmDiagnostics> localDiagnostics
     ) {
         this.chatClient = chatClientBuilder.build();
         this.interactionChatClient = interactionChatClient == null
             ? this.chatClient
             : interactionChatClient;
         this.objectMapper = objectMapper;
-        this.metrics = metrics;
-        this.traces = traces;
+        this.metrics = metrics.orElse(null);
+        this.traces = traces.orElse(null);
         this.requestedModel = requestedModel;
+        this.localDiagnostics = localDiagnostics.orElse(null);
     }
 
     public <O> O generate(

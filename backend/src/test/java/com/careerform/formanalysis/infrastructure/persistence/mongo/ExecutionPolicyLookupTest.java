@@ -8,6 +8,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import com.careerform.formanalysis.application.port.routing.GreetingDomainEvidence;
+import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.domain.companypolicy.ExecutionPolicy;
 import com.careerform.formanalysis.infrastructure.persistence.mongo.factory.HplaceCompanyFormPolicyFactory;
 
@@ -17,7 +18,8 @@ class ExecutionPolicyLookupTest {
     private final GreetingDomainEvidence domains = mock(GreetingDomainEvidence.class);
     private final MongoGreetingPolicyProvider greeting = mock(MongoGreetingPolicyProvider.class);
     private final MongoTemplate mongo = mock(MongoTemplate.class);
-    private final ExecutionPolicyLookup lookup = new ExecutionPolicyLookup(companies, policies, domains, greeting, mongo);
+    private final ExecutionPolicyLookup lookup = new ExecutionPolicyLookup(companies, policies, domains, greeting, mongo,
+            new MongoHplacePolicyProvider(policies, new SupportedProfileFields(), 4));
 
     @Test void resolvesUnregisteredHplaceTenant() {
         var doc = HplaceCompanyFormPolicyFactory.createNative();

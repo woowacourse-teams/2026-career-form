@@ -17,7 +17,7 @@ class LocalGreetingFormPolicySeederTest {
         var policies = mock(FormAnalysisPolicyMongoRepository.class);
         var document = ArgumentCaptor.forClass(FormAnalysisPolicyDocument.class);
 
-        new LocalGreetingFormPolicySeeder(policies).run(null);
+        new LocalGreetingFormPolicySeeder(null, policies).run(null);
 
         verify(policies).insert(document.capture());
         assertThat(document.getValue().companyKey()).isEqualTo("greeting");

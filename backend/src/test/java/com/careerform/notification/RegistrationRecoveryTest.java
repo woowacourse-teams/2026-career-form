@@ -8,6 +8,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -44,7 +45,7 @@ class RegistrationRecoveryTest {
     private final MutableClock clock = new MutableClock(NOW);
     private final FakeWebPushClient client = new FakeWebPushClient();
     private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
-    private final PushDispatchMetrics metrics = new PushDispatchMetrics(meters, new ExternalCallMetrics(meters));
+    private final PushDispatchMetrics metrics = new PushDispatchMetrics(meters, new ExternalCallMetrics(meters, Optional.empty()));
     private final PushSettings settings = PushSettings.defaults();
     private final PushDispatcher dispatcher = dispatcher(store);
     private final String p256dh = VapidTestKeys.generate().publicKey;

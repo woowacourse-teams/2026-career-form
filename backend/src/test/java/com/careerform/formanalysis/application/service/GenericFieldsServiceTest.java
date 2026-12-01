@@ -36,6 +36,7 @@ import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.Intera
 import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.Reason;
 import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.Status;
 import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.WritePlan;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolvers;
 
 @DisplayName("범용 섹션별 칸 매칭 서비스")
 class GenericFieldsServiceTest {
@@ -153,7 +154,7 @@ class GenericFieldsServiceTest {
     }
 
     private GenericFieldsService service(CompanyFormPolicyProvider policies) {
-        var resolver = new ChoiceFieldResolver(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 3, 5, 10,
+        var resolver = ChoiceFieldResolvers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 3, 5, 10,
             8000);
         return new GenericFieldsService(Optional.of(resolver), TestRouters.router(policies),
             new FieldInteractionPolicy(), new SupportedProfileFields());

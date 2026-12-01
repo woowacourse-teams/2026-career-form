@@ -42,6 +42,7 @@ import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormElem
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Option;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
 import com.careerform.formanalysis.config.AnalysisProviderSelection;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolvers;
 
 class GenericSyntheticBindingTest {
 
@@ -197,7 +198,7 @@ class GenericSyntheticBindingTest {
     }
 
     private GenericFieldsService service() {
-        return new GenericFieldsService(Optional.of(new ChoiceFieldResolver(
+        return new GenericFieldsService(Optional.of(ChoiceFieldResolvers.of(
             client(http), FIELDS, CATEGORIES, 3, 5, 10, 8000)), TestRouters.router(POLICIES),
             new FieldInteractionPolicy(), FIELDS);
     }

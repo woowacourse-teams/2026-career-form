@@ -64,7 +64,7 @@ class OpenAiClientTransportTest {
                 "spring.ai.openai.max-retries=0"
             );
         AtomicReference<OpenAiClient> client = new AtomicReference<>();
-        runner.run(context -> client.set(new OpenAiClient(
+        runner.run(context -> client.set(OpenAiClients.of(
             ChatClient.builder(context.getBean(OpenAiChatModel.class)), JsonMapper.builder().build()
         )));
         return client.get();

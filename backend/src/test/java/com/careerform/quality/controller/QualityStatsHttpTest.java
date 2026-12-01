@@ -24,6 +24,7 @@ import com.careerform.quality.domain.QualityMetrics;
 import com.careerform.quality.domain.QualityRecord;
 import com.careerform.quality.domain.QualitySite;
 import com.careerform.quality.filter.QualityApiFilter;
+import com.careerform.quality.filter.QualityApiFilters;
 import com.careerform.quality.repository.QualityStore;
 import com.careerform.quality.service.QualityAccess;
 import com.careerform.quality.service.QualityStats;
@@ -44,7 +45,7 @@ class QualityStatsHttpTest {
         when(store.list(any(), any())).thenReturn(List.of(record));
         var access = new QualityAccess(clock, "", QualityDigest.of("synthetic-query-token"), mock(QualitySessionStore.class));
         var mvc = MockMvcBuilders.standaloneSetup(new QualityStatsController(new QualityStats(store, clock, "test")))
-            .addFilters(new QualityApiFilter(access)).build();
+            .addFilters(QualityApiFilters.of(access)).build();
         mvc.perform(get("/api/v1/quality/stats/sites").header("Authorization", "Bearer synthetic-query-token"))
             .andExpect(status().isOk()).andExpect(jsonPath("$[0].value").value("site.test|company=company-a"))
             .andExpect(jsonPath("$[0].text").value("site.test (company-a)"));

@@ -66,6 +66,7 @@ import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
 import com.careerform.formanalysis.infrastructure.ai.ChoiceInteractionDecisions;
 import com.careerform.formanalysis.infrastructure.ai.ChoiceSectionClassifier;
 import com.careerform.formanalysis.domain.SectionCategories;
+import com.careerform.formanalysis.infrastructure.ai.SectionAnswerCache;
 import com.careerform.formanalysis.infrastructure.ai.jev.client.JevChoiceModel;
 import com.careerform.formanalysis.infrastructure.ai.openai.client.OpenAiChoiceModel;
 
@@ -148,7 +149,8 @@ public class EvaluationConfiguration {
         @Value("${career-form.analysis.jev.max-concurrent:10}") int maxConcurrent
     ) {
         return new EvaluationPromptSources(List.of(new ChoiceSectionClassifier(PROMPT_ONLY, categories),
-            new ChoiceFieldResolver(PROMPT_ONLY, fields, categories, 1, 1, maxConcurrent, 0),
+            new ChoiceFieldResolver(PROMPT_ONLY, fields, categories, 1, 1,
+                ChoiceFieldResolver.permits(maxConcurrent), 0, SectionAnswerCache.disabled()),
             new ChoiceInteractionDecisions(PROMPT_ONLY)));
     }
 
@@ -325,7 +327,7 @@ public class EvaluationConfiguration {
             (model, concurrency, batch) -> resolver
                 .map(product -> product.withModel(model, concurrency, batch))
                 .orElseGet(() -> new ChoiceFieldResolver(model, fields, categories, concurrency, batch,
-                    maxConcurrent, permitTimeoutMs)));
+                    ChoiceFieldResolver.permits(maxConcurrent), permitTimeoutMs, SectionAnswerCache.disabled())));
     }
 
     @Bean

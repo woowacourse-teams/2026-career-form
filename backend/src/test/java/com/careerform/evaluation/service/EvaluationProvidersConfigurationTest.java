@@ -13,13 +13,14 @@ import com.careerform.evaluation.dto.request.ProviderRegistrationRequest;
 import com.careerform.evaluation.repository.InMemoryProviderRegistrationStore;
 import com.careerform.formanalysis.infrastructure.ai.jev.client.JevChoiceModel;
 import com.careerform.formanalysis.infrastructure.ai.jev.client.JevClient;
+import com.careerform.formanalysis.infrastructure.ai.jev.client.JevClients;
 import com.careerform.formanalysis.infrastructure.ai.openai.client.OpenAiChoiceModel;
 
 @DisplayName("평가 공급자 목록 조립")
 class EvaluationProvidersConfigurationTest {
 
     private final EvaluationConfiguration configuration = new EvaluationConfiguration();
-    private final JevChoiceModel jev = new JevChoiceModel(new JevClient("synthetic-key", "jev-latest", 8000, 0.8, true));
+    private final JevChoiceModel jev = new JevChoiceModel(JevClients.of("synthetic-key", "jev-latest", 8000, 0.8, true));
 
     private final InMemoryProviderRegistrationStore registered = new InMemoryProviderRegistrationStore();
     private final ProviderRegistry registry = new ProviderRegistry(registered,

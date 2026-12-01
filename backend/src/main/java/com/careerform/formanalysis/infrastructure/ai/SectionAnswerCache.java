@@ -13,16 +13,10 @@ import com.github.benmanes.caffeine.cache.Caffeine;
 import com.github.benmanes.caffeine.cache.Ticker;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Conditional;
-import org.springframework.stereotype.Component;
 import tools.jackson.databind.SerializationFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 import com.careerform.formanalysis.application.port.model.ChoiceModel.Judgement;
-import com.careerform.formanalysis.config.InteractionProviderConditions;
-import com.careerform.formanalysis.config.InteractionProviderConditions.JevClient;
 
 /**
  * 범용 칸 분석에서 공급자에 보낼 내용이 같은 섹션의 답을 프로세스 안에 둔다. 요청에는 양식 구조만 있고 프로필 값이 없어
@@ -32,8 +26,6 @@ import com.careerform.formanalysis.config.InteractionProviderConditions.JevClien
  * 다른 쓰기 일부가 막힐 수 있는데, 그 함수 안에서 공급자를 부르게 되기 때문이다. 같은 섹션이 처음에 동시에 오면 각자
  * 공급자를 부른다.
  */
-@Component
-@Conditional(JevClient.class)
 public final class SectionAnswerCache {
 
     public static final String METRIC = "career.form.analysis.section.cache";
@@ -45,16 +37,6 @@ public final class SectionAnswerCache {
     private final Cache<String, Map<String, Judgement>> answers;
     private final Counter hits;
     private final Counter misses;
-
-    @Autowired
-    public SectionAnswerCache(
-        @Value("${career-form.analysis.jev.section-cache.enabled:true}") boolean enabled,
-        @Value("${career-form.analysis.jev.section-cache.max-sections:5000}") long maxSections,
-        @Value("${career-form.analysis.jev.section-cache.ttl:7d}") Duration ttl,
-        MeterRegistry registry
-    ) {
-        this(enabled, maxSections, ttl, registry, Ticker.systemTicker());
-    }
 
     public SectionAnswerCache(boolean enabled, long maxSections, Duration ttl, MeterRegistry registry, Ticker ticker) {
         if (enabled && (maxSections < 1 || ttl == null || ttl.isZero() || ttl.isNegative() || registry == null)) {

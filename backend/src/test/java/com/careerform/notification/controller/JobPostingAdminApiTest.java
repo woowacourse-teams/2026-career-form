@@ -31,6 +31,7 @@ import com.careerform.notification.domain.JobPosting;
 import com.careerform.notification.domain.PushDelivery;
 import com.careerform.notification.domain.PushSubscription;
 import com.careerform.notification.service.JobPostingService;
+import com.careerform.quality.filter.QualityApiFilters;
 import com.careerform.quality.service.QualityAccess;
 import com.careerform.quality.filter.QualityApiFilter;
 
@@ -53,7 +54,7 @@ class JobPostingAdminApiTest {
     private final MemoryNotificationStore store = new MemoryNotificationStore();
     private final JobPostingService postings = new JobPostingService(store, JobCategories.load(), Clock.fixed(NOW, ZoneOffset.UTC));
     private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new JobPostingAdminController(postings), new Fixture())
-        .setControllerAdvice(new NotificationInputErrors()).addFilters(new QualityApiFilter(access)).build();
+        .setControllerAdvice(new NotificationInputErrors()).addFilters(QualityApiFilters.of(access)).build();
 
     @RestController
     static class Fixture {
@@ -82,11 +83,11 @@ class JobPostingAdminApiTest {
     void failsClosedWithoutQualityAccess() throws Exception {
         var unconfigured = new QualityAccess(Clock.systemUTC(), "", "", sessionStore);
         var unavailable = MockMvcBuilders.standaloneSetup(new JobPostingAdminController(postings), new Fixture())
-            .addFilters(new QualityApiFilter(unconfigured)).build();
+            .addFilters(QualityApiFilters.of(unconfigured)).build();
         unavailable.perform(get("/notifications/")).andExpect(status().isServiceUnavailable());
         unavailable.perform(get("/api/v1/notifications/admin/postings").header("Authorization", PASSWORD)).andExpect(status().isServiceUnavailable());
         var disabled = MockMvcBuilders.standaloneSetup(new JobPostingAdminController(postings), new Fixture())
-            .addFilters(new QualityApiFilter((QualityAccess) null)).build();
+            .addFilters(QualityApiFilters.of((QualityAccess) null)).build();
         disabled.perform(get("/notifications/")).andExpect(status().isNotFound());
         disabled.perform(get("/api/v1/notifications/admin/postings").header("Authorization", PASSWORD)).andExpect(status().isNotFound());
         disabled.perform(get("/api/v1/notifications/postings")).andExpect(status().isOk());

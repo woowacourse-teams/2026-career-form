@@ -19,8 +19,10 @@ import com.careerform.evaluation.service.DatasetLoader;
 import com.careerform.evaluation.domain.CallKind;
 import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
 import com.careerform.formanalysis.application.port.model.ChoiceModel;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolvers;
 import com.careerform.formanalysis.infrastructure.ai.SectionAnswerCache;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
+import com.github.benmanes.caffeine.cache.Ticker;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
@@ -45,9 +47,9 @@ class GenericSectionAnswerCacheDatasetTest {
         var registry = new SimpleMeterRegistry();
         var countedWithout = new CountingModel();
         var countedWith = new CountingModel();
-        var without = new ChoiceFieldResolver(countedWithout, FIELDS, CATEGORIES, 1, FIELD_BATCH_SIZE, 10, 8000);
-        var with = new ChoiceFieldResolver(countedWith, FIELDS, CATEGORIES, 1, FIELD_BATCH_SIZE, new Semaphore(10), 8000,
-            new SectionAnswerCache(true, 5000, Duration.ofDays(7), registry));
+        var without = ChoiceFieldResolvers.of(countedWithout, FIELDS, CATEGORIES, 1, FIELD_BATCH_SIZE, 10, 8000);
+        var with = ChoiceFieldResolvers.of(countedWith, FIELDS, CATEGORIES, 1, FIELD_BATCH_SIZE, new Semaphore(10), 8000,
+            new SectionAnswerCache(true, 5000, Duration.ofDays(7), registry, Ticker.systemTicker()));
 
         var hit = registry.counter(SectionAnswerCache.METRIC, "outcome", "hit");
         var miss = registry.counter(SectionAnswerCache.METRIC, "outcome", "miss");

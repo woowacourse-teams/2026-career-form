@@ -24,6 +24,7 @@ import com.careerform.evaluation.repository.RunStore;
 import com.careerform.evaluation.repository.ScoringStore;
 import com.careerform.evaluation.service.ServiceProductCallGateway;
 import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolvers;
 import com.careerform.formanalysis.infrastructure.persistence.mongo.FormAnalysisCompanyMongoRepository;
 import io.micrometer.core.instrument.MeterRegistry;
 import tools.jackson.databind.json.JsonMapper;
@@ -70,7 +71,7 @@ class SectionAnswerCacheFingerprintTest {
         var dataset = datasets.load("generic-matching", 5);
         var withoutCache = new ServiceProductCallGateway.ProductParts(parts.router(), parts.categories(),
             parts.aliasMapper(), parts.interactionPolicy(), parts.fields(),
-            (model, concurrency, batch) -> new ChoiceFieldResolver(model, parts.fields(), parts.categories(),
+            (model, concurrency, batch) -> ChoiceFieldResolvers.of(model, parts.fields(), parts.categories(),
                 concurrency, batch, 10, 8000));
 
         String fromProductCopies = new BehaviorFingerprint(mapper, validator, parts).digest(dataset, 3, 5);

@@ -14,13 +14,9 @@ import javax.naming.directory.Attributes;
 import javax.naming.directory.DirContext;
 import javax.naming.directory.InitialDirContext;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
 
 import com.careerform.formanalysis.application.port.routing.GreetingDomainEvidence;
 
-@Component
 public final class GreetingDnsEvidence implements GreetingDomainEvidence {
 
     private static final Pattern GREETING_HOST = Pattern.compile(
@@ -43,14 +39,6 @@ public final class GreetingDnsEvidence implements GreetingDomainEvidence {
 
     public int cachedHostCount() {
         return cache.size();
-    }
-
-    @Autowired
-    public GreetingDnsEvidence(
-        @Value("${careerform.greeting.dns-provider-url:dns://1.1.1.1 dns://8.8.8.8}")
-        String dnsProviderUrl
-    ) {
-        this(host -> queryCname(host, dnsProviderUrl));
     }
 
     public GreetingDnsEvidence(CnameLookup lookup) {
@@ -132,6 +120,10 @@ public final class GreetingDnsEvidence implements GreetingDomainEvidence {
         finally {
             queries.release();
         }
+    }
+
+    public static CnameLookup dnsLookup(String dnsProviderUrl) {
+        return host -> queryCname(host, dnsProviderUrl);
     }
 
     private static LookupResult queryCname(String host, String dnsProviderUrl) {

@@ -21,6 +21,7 @@ import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
 import com.careerform.formanalysis.domain.GenericProfileSemantics;
 import com.careerform.formanalysis.domain.SectionCategories;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Section;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolvers;
 import com.careerform.formanalysis.infrastructure.ai.jev.client.JevClient;
 
 @DisplayName("범용 학력 섹션의 기록 종류 힌트와 학력·병역 키 의미")
@@ -29,7 +30,7 @@ class GenericEducationRecordHintTest {
     private Set<String> criteriaFor(Section section) {
         var http = new GenericFieldsJevHttp();
         http.respond(call -> answerAll(call, null, 0.9));
-        new ChoiceFieldResolver(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 3, 5, 10, 8000)
+        ChoiceFieldResolvers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 3, 5, 10, 8000)
             .resolve(request("example.test", List.of(section)));
         var call = http.calls().getFirst();
         return new HashSet<>(call.criteria(call.questionIds().getFirst()));

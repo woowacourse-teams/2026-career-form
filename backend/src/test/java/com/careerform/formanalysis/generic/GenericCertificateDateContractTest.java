@@ -34,6 +34,7 @@ import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.Autofi
 import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.Field;
 import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.InteractionStatus;
 import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.WritePlan;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolvers;
 
 @DisplayName("취득 자격증의 범용 날짜 결정 계약")
 class GenericCertificateDateContractTest {
@@ -93,7 +94,7 @@ class GenericCertificateDateContractTest {
         String choice, boolean supportsDate) {
         var http = new GenericFieldsJevHttp();
         http.respond(call -> answerAll(call, choice, "ABSTAIN".equals(choice) ? 0.46 : 0.48));
-        var resolver = new ChoiceFieldResolver(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES,
+        var resolver = ChoiceFieldResolvers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES,
             3, 5, 10, 8000);
         var service = new GenericFieldsService(Optional.of(resolver),
             TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),

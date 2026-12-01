@@ -3,7 +3,6 @@ package com.careerform.formanalysis.infrastructure.persistence.mongo.seed;
 import org.bson.Document;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
@@ -30,11 +29,6 @@ public final class StartupPolicySeeder implements ApplicationRunner {
     private final MongoTemplate mongo;
     private final StartupPolicySeed seed;
 
-    public StartupPolicySeeder(MongoTemplate mongo) {
-        this(mongo, new StartupPolicySeed());
-    }
-
-    @Autowired
     public StartupPolicySeeder(MongoTemplate mongo, StartupPolicySeed seed) {
         this.mongo = mongo;
         this.seed = seed;

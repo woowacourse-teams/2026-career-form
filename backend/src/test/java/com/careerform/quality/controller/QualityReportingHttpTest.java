@@ -23,6 +23,7 @@ import com.careerform.quality.domain.QualityExecution;
 import com.careerform.quality.domain.QualityRecord;
 import com.careerform.quality.dto.request.QualityRegistrationRequest;
 import com.careerform.quality.filter.QualityApiFilter;
+import com.careerform.quality.filter.QualityApiFilters;
 import com.careerform.quality.repository.QualityStore;
 import com.careerform.quality.service.QualityAccess;
 import com.careerform.quality.service.QualityRegistration;
@@ -43,7 +44,7 @@ class QualityReportingHttpTest {
         var collector = new QualityCollectionService(store, Clock.systemUTC(), "test", "build");
         var access = new QualityAccess(Clock.systemUTC(), "", "", org.mockito.Mockito.mock(QualitySessionStore.class));
         var service = runtime.service(collector, null);
-        var mvc = MockMvcBuilders.standaloneSetup(new QualityReportingController(service)).addFilters(new QualityApiFilter(access)).build();
+        var mvc = MockMvcBuilders.standaloneSetup(new QualityReportingController(service)).addFilters(QualityApiFilters.of(access)).build();
         var credentials = service.register(new QualityRegistrationRequest("a".repeat(32), "b".repeat(64)));
         var endpoint = "/api/v1/quality/executions/" + credentials.runId() + "/report";
         var reports = java.util.stream.IntStream.range(0, 50).mapToObj(index ->
@@ -79,7 +80,7 @@ class QualityReportingHttpTest {
         var collector = new QualityCollectionService(store, Clock.systemUTC(), "test", "build");
         var access = new QualityAccess(Clock.systemUTC(), "", "", org.mockito.Mockito.mock(QualitySessionStore.class));
         var mvc = MockMvcBuilders.standaloneSetup(new QualityReportingController(runtime.service(collector, null)))
-            .addFilters(new QualityApiFilter(access)).build();
+            .addFilters(QualityApiFilters.of(access)).build();
         var registration = "{\"clientRun\":\"" + "a".repeat(32) + "\",\"key\":\"" + "b".repeat(64) + "\"}";
         var response = mvc.perform(post("/api/v1/quality/executions").header("Origin", "chrome-extension://synthetic")
             .contentType(MediaType.APPLICATION_JSON).content(registration)).andExpect(status().isCreated()).andReturn().getResponse();

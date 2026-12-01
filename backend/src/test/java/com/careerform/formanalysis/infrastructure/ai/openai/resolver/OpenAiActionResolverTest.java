@@ -25,6 +25,7 @@ import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.Se
 import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.Site;
 import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.Visibility;
 import com.careerform.formanalysis.infrastructure.ai.openai.client.OpenAiClient;
+import com.careerform.formanalysis.infrastructure.ai.openai.client.OpenAiClients;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -157,7 +158,7 @@ class OpenAiActionResolverTest {
     }
 
     private OpenAiActionResolver resolver(ChatModel model) {
-        return new OpenAiActionResolver(new OpenAiClient(
+        return new OpenAiActionResolver(OpenAiClients.of(
             ChatClient.builder(model),
             objectMapper
         ));

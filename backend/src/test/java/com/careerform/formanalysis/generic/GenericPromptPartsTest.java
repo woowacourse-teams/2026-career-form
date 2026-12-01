@@ -14,6 +14,7 @@ import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolvers;
 import com.careerform.formanalysis.infrastructure.ai.ChoiceSectionClassifier;
 import com.careerform.formanalysis.application.port.model.PromptSource;
 import com.careerform.formanalysis.generic.GenericFieldsJevHttp.Call;
@@ -28,7 +29,7 @@ class GenericPromptPartsTest {
     @DisplayName("필드 매핑 요청의 지시문, 선택지 설명, 혼동 기준은 모두 프롬프트 조각에 있다")
     void fieldMappingPromptIsCovered() {
         var http = new GenericFieldsJevHttp();
-        var resolver = new ChoiceFieldResolver(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 3, 5, 10, 8000);
+        var resolver = ChoiceFieldResolvers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 3, 5, 10, 8000);
         resolver.resolve(GenericFieldsJevHttp.fixture("naver-career-sections.request.json"));
         resolver.resolve(GenericFieldsJevHttp.fixture("independent-synthetic-sections.request.json"));
         resolver.resolve(GenericFieldsJevHttp.fixture("naver-career.synthetic-adversarial.request.json"));
@@ -66,7 +67,7 @@ class GenericPromptPartsTest {
     @Test
     @DisplayName("프롬프트 출처 이름은 서로 다르다")
     void sourceIdsAreDistinct() {
-        PromptSource fields = new ChoiceFieldResolver(GenericFieldsJevHttp.client(new GenericFieldsJevHttp()),
+        PromptSource fields = ChoiceFieldResolvers.of(GenericFieldsJevHttp.client(new GenericFieldsJevHttp()),
             FIELDS, CATEGORIES, 3, 5, 10, 8000);
         PromptSource sections = new ChoiceSectionClassifier(GenericFieldsJevHttp.client(new GenericFieldsJevHttp()), CATEGORIES);
 

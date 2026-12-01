@@ -30,6 +30,7 @@ import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Semantic
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
 import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.NameBinding;
 import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver.Mapping;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolvers;
 
 @DisplayName("범용 영문 이름 선택 경계")
 class GenericEnglishNameBoundaryTest {
@@ -155,7 +156,7 @@ class GenericEnglishNameBoundaryTest {
     }
 
     private Mapping resolve(FieldCandidate candidate) {
-        return new ChoiceFieldResolver(client(http), FIELDS, CATEGORIES, 1, 5, 10, 8000)
+        return ChoiceFieldResolvers.of(client(http), FIELDS, CATEGORIES, 1, 5, 10, 8000)
             .resolve(request("example.test", List.of(section("personal", "PERSONAL", List.of(candidate)))))
             .mappings().get("name");
     }

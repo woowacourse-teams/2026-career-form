@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.careerform.quality.filter.QualityApiFilter;
+import com.careerform.quality.filter.QualityApiFilters;
 import com.careerform.quality.service.QualityAccess;
 import com.careerform.quality.domain.QualitySession;
 import com.careerform.quality.repository.QualitySessionStore;
@@ -48,7 +49,7 @@ class QualityManagementApiTest {
 
     @Test
     void readonlyCredentialsNeverPermitManagementOrWriting() throws Exception {
-        var mvc = MockMvcBuilders.standaloneSetup(new Controller()).addFilters(new QualityApiFilter(access)).build();
+        var mvc = MockMvcBuilders.standaloneSetup(new Controller()).addFilters(QualityApiFilters.of(access)).build();
         mvc.perform(get("/api/v1/quality/stats").header("Authorization", "Bearer synthetic-readonly"))
             .andExpect(status().isOk());
         mvc.perform(get("/api/v1/quality/stats/sites").header("Authorization", "Bearer synthetic-readonly"))
@@ -62,24 +63,24 @@ class QualityManagementApiTest {
     @Test
     @DisplayName("길이 없는 chunked 보고도 본문 제한을 적용한다")
     void capsActualBodyBytes() throws Exception {
-        var mvc = MockMvcBuilders.standaloneSetup(new Controller()).addFilters(new QualityApiFilter(access)).build();
+        var mvc = MockMvcBuilders.standaloneSetup(new Controller()).addFilters(QualityApiFilters.of(access)).build();
         mvc.perform(post("/api/v1/quality/executions/fixture/report").secure(true).contentType(MediaType.APPLICATION_JSON)
             .content(new byte[128 * 1024 + 1])).andExpect(status().isPayloadTooLarge());
     }
 
     @Test
     void protectsManagementScreenAndUnconfiguredLogin() throws Exception {
-        var mvc = MockMvcBuilders.standaloneSetup(new Controller()).addFilters(new QualityApiFilter(access)).build();
+        var mvc = MockMvcBuilders.standaloneSetup(new Controller()).addFilters(QualityApiFilters.of(access)).build();
         mvc.perform(get("/quality/login.html")).andExpect(status().isNotFound());
         var disabled = new QualityAccess(Clock.systemUTC(), "", "", store);
-        var unavailable = MockMvcBuilders.standaloneSetup(new Controller()).addFilters(new QualityApiFilter(disabled)).build();
+        var unavailable = MockMvcBuilders.standaloneSetup(new Controller()).addFilters(QualityApiFilters.of(disabled)).build();
         unavailable.perform(get("/quality/login.html").secure(true)).andExpect(status().isServiceUnavailable());
     }
 
     @Test
     void neverLogsRejectedPasswordBodies(org.springframework.boot.test.system.CapturedOutput output) throws Exception {
         var mvc = MockMvcBuilders.standaloneSetup(new QualityLoginController(access)).setControllerAdvice(new QualityInputErrors())
-            .addFilters(new QualityApiFilter(access)).build();
+            .addFilters(QualityApiFilters.of(access)).build();
         mvc.perform(post("/api/v1/quality/login").secure(true).contentType(MediaType.APPLICATION_JSON)
             .content("{\"password\":\"synthetic-sensitive-login" + "x".repeat(1050) + "\"}"))
             .andExpect(status().isUnauthorized());

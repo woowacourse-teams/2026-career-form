@@ -27,6 +27,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 import com.careerform.formanalysis.application.mapper.SectionClassificationMapper;
 import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolvers;
 import com.careerform.formanalysis.infrastructure.ai.ChoiceSectionClassifier;
 import com.careerform.formanalysis.domain.masking.RawLabelMask;
 import com.careerform.formanalysis.domain.FieldInteractionPolicy;
@@ -296,7 +297,7 @@ class GenericDateTextMatchingTest {
     }
 
     private GenericFieldsService service() {
-        return new GenericFieldsService(Optional.of(new ChoiceFieldResolver(
+        return new GenericFieldsService(Optional.of(ChoiceFieldResolvers.of(
             client(http), FIELDS, CATEGORIES, 3, 5, 10, 8000)), TestRouters.router(POLICIES),
             new FieldInteractionPolicy(), FIELDS);
     }

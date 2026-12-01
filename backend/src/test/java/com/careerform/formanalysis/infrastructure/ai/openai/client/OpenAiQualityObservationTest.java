@@ -43,7 +43,7 @@ class OpenAiQualityObservationTest {
     private OpenAiClient client() {
         ChatModel model = prompt -> new ChatResponse(List.of(new Generation(new AssistantMessage("{\"schemaVersion\":2}"))),
             ChatResponseMetadata.builder().model("gpt-synthetic").build());
-        return new OpenAiClient(ChatClient.builder(model), new ObjectMapper(), null,
+        return OpenAiClients.of(ChatClient.builder(model), new ObjectMapper(), null,
             new ExternalCallMetrics(new SimpleMeterRegistry(), Optional.of(new QualityAiObserver())), null, "gpt-synthetic");
     }
 

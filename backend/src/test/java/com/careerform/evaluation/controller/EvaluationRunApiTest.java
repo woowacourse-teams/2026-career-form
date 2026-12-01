@@ -34,6 +34,7 @@ import com.careerform.evaluation.repository.InMemoryScoringStore;
 import com.careerform.evaluation.service.RescoringService;
 import com.careerform.evaluation.service.RunDeletionService;
 import com.careerform.evaluation.service.RunService;
+import com.careerform.quality.filter.QualityApiFilters;
 import com.careerform.quality.service.QualityAccess;
 import com.careerform.quality.filter.QualityApiFilter;
 import tools.jackson.databind.json.JsonMapper;
@@ -76,7 +77,7 @@ class EvaluationRunApiTest {
                 new DatasetLoader(DatasetLoader.classpath(getClass().getClassLoader())),
                 DatasetLoader.classpath(getClass().getClassLoader()), EvaluationTestData.PROVIDERS,
                 new RunDeletionService(runs, results, new InMemoryScoringStore()), recordDeleteEnabled))
-            .addFilters(new QualityApiFilter(access)).build();
+            .addFilters(QualityApiFilters.of(access)).build();
     }
 
     @Test

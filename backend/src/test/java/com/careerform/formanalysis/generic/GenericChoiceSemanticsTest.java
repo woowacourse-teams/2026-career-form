@@ -33,6 +33,7 @@ import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Semantic
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticSource;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolvers;
 
 class GenericChoiceSemanticsTest {
 
@@ -40,7 +41,7 @@ class GenericChoiceSemanticsTest {
     void serviceOverridesProviderGenderWithNationalityOptions() {
         var http = new GenericFieldsJevHttp();
         http.respond(call -> answerAll(call, "personal.personal.gender", 0.99));
-        var resolver = new ChoiceFieldResolver(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES,
+        var resolver = ChoiceFieldResolvers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES,
             3, 5, 10, 8000);
         var service = new GenericFieldsService(Optional.of(resolver),
             TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),

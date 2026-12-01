@@ -21,6 +21,7 @@ import com.careerform.quality.filter.QualityApiFilter;
 import com.careerform.quality.controller.QualityLoginController;
 import com.careerform.quality.controller.QualityRegistryController;
 import com.careerform.quality.domain.QualityRecord;
+import com.careerform.quality.filter.QualityApiFilters;
 import com.careerform.quality.repository.QualityStore;
 import com.careerform.quality.service.QualityAccess;
 import com.careerform.quality.domain.QualitySession;
@@ -49,7 +50,7 @@ class QualityHttpPasswordTest {
         };
         var access = new QualityAccess(Clock.systemUTC(), HASH, "", store);
         var mvc = MockMvcBuilders.standaloneSetup(new QualityLoginController(access), new Fixture())
-            .addFilters(new QualityApiFilter(access)).build();
+            .addFilters(QualityApiFilters.of(access)).build();
         var response = mvc.perform(post("/api/v1/quality/login").contentType(MediaType.APPLICATION_JSON)
             .content("{\"password\":\"synthetic-only\"}")).andExpect(status().isOk()).andReturn().getResponse();
         assertThat(response.getHeaders("Set-Cookie")).isEmpty();
@@ -67,7 +68,7 @@ class QualityHttpPasswordTest {
             public void delete(String id) { }
         };
         var access = new QualityAccess(Clock.systemUTC(), HASH, "", store);
-        var mvc = MockMvcBuilders.standaloneSetup(new Fixture()).addFilters(new QualityApiFilter(access)).build();
+        var mvc = MockMvcBuilders.standaloneSetup(new Fixture()).addFilters(QualityApiFilters.of(access)).build();
         var auth = "Basic " + Base64.getEncoder().encodeToString("quality:synthetic-only".getBytes(java.nio.charset.StandardCharsets.UTF_8));
         mvc.perform(get("/api/v1/quality/sites").header("Authorization", auth)).andExpect(status().isOk());
         mvc.perform(post("/api/v1/quality/sites/fixture/claim").header("Authorization", auth)
@@ -98,7 +99,7 @@ class QualityHttpPasswordTest {
         var registry = new QualityRegistry(store, Clock.systemUTC(), "test");
         var candidate = registry.observe(new QualityRecord.Group("test", "careers.example.test", "shape", "GENERIC", "build"));
         var mvc = MockMvcBuilders.standaloneSetup(new QualityRegistryController(registry, access))
-            .addFilters(new QualityApiFilter(access)).build();
+            .addFilters(QualityApiFilters.of(access)).build();
         var auth = "Basic " + Base64.getEncoder().encodeToString("quality:synthetic-only".getBytes(java.nio.charset.StandardCharsets.UTF_8));
         var first = access.claimant(null);
         var second = access.claimant(null);

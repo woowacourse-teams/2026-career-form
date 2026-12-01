@@ -20,6 +20,7 @@ import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Semantic
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticSource;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolvers;
 
 /** 범용 필드 매핑은 사전 정제 대신 마스킹한 원문 라벨을 공급자에 보낸다(2026-10-26 사용자 결정). */
 class GenericRawLabelObservationTest {
@@ -28,7 +29,7 @@ class GenericRawLabelObservationTest {
     void sendsMaskedRawLabelsInsteadOfVocabularyTerms() {
         var http = new GenericFieldsJevHttp();
         http.respond(call -> answerAll(call, "ABSTAIN", 0.9));
-        var resolver = new ChoiceFieldResolver(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES,
+        var resolver = ChoiceFieldResolvers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES,
             3, 5, 10, 8000);
         var school = new FieldCandidate("school", FormElement.INPUT, FormControl.TEXT, Visibility.VISIBLE, null,
             null, null, "학교명", null, null, null, null,

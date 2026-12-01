@@ -6,12 +6,10 @@ import java.util.Map;
 import java.util.Optional;
 
 import org.bson.Document;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.stereotype.Component;
 
 import com.careerform.formanalysis.application.port.policy.ExecutionPolicySource;
-import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.domain.companypolicy.HplaceApplicantSite;
 import com.careerform.formanalysis.application.port.routing.GreetingDomainEvidence;
 import com.careerform.formanalysis.domain.companypolicy.ExecutionPolicy;
@@ -25,18 +23,6 @@ public final class ExecutionPolicyLookup implements ExecutionPolicySource {
     private final MongoGreetingPolicyProvider greeting;
     private final MongoTemplate mongo;
 
-    public ExecutionPolicyLookup(
-        FormAnalysisCompanyMongoRepository companies,
-        FormAnalysisPolicyMongoRepository policies,
-        GreetingDomainEvidence domains,
-        MongoGreetingPolicyProvider greeting,
-        MongoTemplate mongo
-    ) {
-        this(companies, policies, domains, greeting, mongo,
-            new MongoHplacePolicyProvider(policies, new SupportedProfileFields(), 4));
-    }
-
-    @Autowired
     public ExecutionPolicyLookup(
         FormAnalysisCompanyMongoRepository companies,
         FormAnalysisPolicyMongoRepository policies,

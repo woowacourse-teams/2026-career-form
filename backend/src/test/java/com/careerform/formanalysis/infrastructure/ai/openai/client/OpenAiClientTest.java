@@ -406,7 +406,7 @@ class OpenAiClientTest {
     }
 
     private static OpenAiClient client(ChatModel model) {
-        return new OpenAiClient(
+        return OpenAiClients.of(
             ChatClient.builder(model),
             new ObjectMapper()
         );

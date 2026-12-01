@@ -7,6 +7,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
@@ -15,8 +16,6 @@ import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
@@ -71,50 +70,17 @@ public final class JevClient {
     private final HttpClient http;
     private final Sleeper sleeper = Thread::sleep;
 
-    /** 지표·트레이스·진단 없이 기본 재시도 횟수로 만든다. */
-    public JevClient(String apiKey, String model, int timeoutMs, double minConfidence, boolean dataPolicyReviewed) {
-        this(apiKey, model, timeoutMs, minConfidence, dataPolicyReviewed,
-            (ExternalCallMetrics) null, null, false, DEFAULT_RATE_LIMIT_RETRIES, null);
-    }
-
-    @Autowired
     public JevClient(
         @Value("${career-form.analysis.jev.api-key:}") String apiKey,
         @Value("${career-form.analysis.jev.model:jev-latest}") String model,
         @Value("${career-form.analysis.jev.timeout-ms:8000}") int timeoutMs,
         @Value("${career-form.analysis.jev.min-confidence:0.8}") double minConfidence,
         @Value("${career-form.analysis.jev.data-policy-reviewed:false}") boolean dataPolicyReviewed,
-        ObjectProvider<ExternalCallMetrics> metrics,
-        ObjectProvider<LangSmithTraceRecorder> traces,
+        Optional<ExternalCallMetrics> metrics,
+        Optional<LangSmithTraceRecorder> traces,
         @Value("${career-form.tracing.langsmith.enabled:false}") boolean tracingEnabled,
         @Value("${career-form.analysis.jev.rate-limit-retries:2}") int rateLimitRetries,
-        ObjectProvider<LocalLlmDiagnostics> localDiagnostics
-    ) {
-        this(
-            apiKey,
-            model,
-            timeoutMs,
-            minConfidence,
-            dataPolicyReviewed,
-            metrics.getIfAvailable(),
-            traces.getIfAvailable(),
-            tracingEnabled,
-            rateLimitRetries,
-            localDiagnostics.getIfAvailable()
-        );
-    }
-
-    public JevClient(
-        String apiKey,
-        String model,
-        int timeoutMs,
-        double minConfidence,
-        boolean dataPolicyReviewed,
-        ExternalCallMetrics metrics,
-        LangSmithTraceRecorder traces,
-        boolean tracingEnabled,
-        int rateLimitRetries,
-        LocalLlmDiagnostics localDiagnostics
+        Optional<LocalLlmDiagnostics> localDiagnostics
     ) {
         validateConfiguration(apiKey, model, timeoutMs, minConfidence, rateLimitRetries);
         this.apiKey = apiKey;
@@ -123,8 +89,8 @@ public final class JevClient {
         this.dataPolicyReviewed = dataPolicyReviewed;
         this.rateLimitRetries = rateLimitRetries;
         this.reader = new JevResponseReader(minConfidence);
-        this.recorder = new JevCallRecorder(metrics, localDiagnostics);
-        this.tracer = new JevCallTracer(traces, tracingEnabled, model, minConfidence);
+        this.recorder = new JevCallRecorder(metrics.orElse(null), localDiagnostics.orElse(null));
+        this.tracer = new JevCallTracer(traces.orElse(null), tracingEnabled, model, minConfidence);
         this.http = HttpClient.newBuilder()
             .connectTimeout(Duration.ofMillis(Math.min(timeoutMs, MAX_CONNECT_TIMEOUT_MS)))
             .followRedirects(HttpClient.Redirect.NEVER)

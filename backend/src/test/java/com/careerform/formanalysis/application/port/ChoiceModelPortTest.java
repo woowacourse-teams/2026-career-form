@@ -19,6 +19,7 @@ import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Ta
 import com.careerform.formanalysis.api.dto.request.SectionClassificationRequest.ControlKind;
 import com.careerform.formanalysis.generic.GenericFieldsJevHttp;
 import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolvers;
 import com.careerform.formanalysis.infrastructure.ai.ChoiceInteractionDecisions;
 import com.careerform.formanalysis.infrastructure.ai.ChoiceSectionClassifier;
 
@@ -86,7 +87,7 @@ class ChoiceModelPortTest {
     void mapsFieldsThroughPort() {
         FakeModel model = new FakeModel(question -> question.criteria().containsKey("personal.personal.birthDate")
             ? "personal.personal.birthDate" : ChoiceModel.ABSTAIN);
-        var resolver = new ChoiceFieldResolver(model, FIELDS, CATEGORIES, 1, 5, 10, 8000);
+        var resolver = ChoiceFieldResolvers.of(model, FIELDS, CATEGORIES, 1, 5, 10, 8000);
 
         var resolution = resolver.resolve(GenericFieldsJevHttp.request("example.com", List.of(
             GenericFieldsJevHttp.section("s1", "PERSONAL", List.of(GenericFieldsJevHttp.field("c1", "생년월일"))))));

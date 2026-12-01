@@ -19,7 +19,6 @@ import io.micrometer.core.instrument.Timer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import com.careerform.monitoring.ExternalCallObserver.Context;
@@ -31,11 +30,6 @@ public class ExternalCallMetrics {
     private final MeterRegistry registry;
     private final Optional<ExternalCallObserver> observer;
 
-    public ExternalCallMetrics(MeterRegistry registry) {
-        this(registry, Optional.empty());
-    }
-
-    @Autowired
     public ExternalCallMetrics(MeterRegistry registry, Optional<ExternalCallObserver> observer) {
         this.registry = registry;
         this.observer = observer;

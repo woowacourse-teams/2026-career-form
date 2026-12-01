@@ -6,15 +6,11 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
 
 /**
  * 모든 클라이언트가 같은 창을 공유하는 고정 창 제한이다. 창이 바뀌면 전체를 비우므로 메모리는 maxClients로 묶인다.
  * 이력서 초안 API(profileimport)는 빈으로 등록하지 않은 자기 인스턴스를 만들어 같은 방식을 쓴다.
  */
-@Component
 public final class AddressRateLimiter {
     private final int maxRequests;
     private final Duration window;
@@ -22,15 +18,6 @@ public final class AddressRateLimiter {
     private final Clock clock;
     private final Map<String, Integer> requests = new HashMap<>();
     private Instant windowStartedAt;
-
-    @Autowired
-    public AddressRateLimiter(
-        @Value("${career-form.address.rate-limit.max-requests:30}") int maxRequests,
-        @Value("${career-form.address.rate-limit.window:60s}") Duration window,
-        @Value("${career-form.address.rate-limit.max-clients:10000}") int maxClients
-    ) {
-        this(maxRequests, window, maxClients, Clock.systemUTC());
-    }
 
     public AddressRateLimiter(int maxRequests, Duration window, int maxClients, Clock clock) {
         if (maxRequests < 1 || window.isZero() || window.isNegative() || maxClients < 1) {

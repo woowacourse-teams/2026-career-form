@@ -4,7 +4,6 @@ import java.util.concurrent.TimeUnit;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
@@ -27,7 +26,6 @@ public final class MongoGreetingPolicyProvider implements GreetingPolicyProvider
     private final long fallbackVersion;
     private final FormAnalysisCompanyMongoRepository companies;
 
-    @Autowired
     public MongoGreetingPolicyProvider(
         FormAnalysisCompanyMongoRepository companies,
         FormAnalysisPolicyMongoRepository policies,
@@ -38,15 +36,6 @@ public final class MongoGreetingPolicyProvider implements GreetingPolicyProvider
         this.supportedProfileFields = supportedProfileFields;
         this.fallbackVersion = activeVersion;
         this.companies = companies;
-    }
-
-    // Retain the explicit-version constructor for isolated repository consumers.
-    public MongoGreetingPolicyProvider(
-        FormAnalysisPolicyMongoRepository policies,
-        SupportedProfileFields supportedProfileFields,
-        long activeVersion
-    ) {
-        this(null, policies, supportedProfileFields, activeVersion);
     }
 
     private long activeVersion() {

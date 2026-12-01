@@ -35,6 +35,7 @@ import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Item;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
 import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.Reason;
 import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver.Mapping;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolvers;
 import com.careerform.formanalysis.infrastructure.ai.jev.client.JevClient;
 
 @DisplayName("범용 섹션별 칸 매칭 resolver")
@@ -193,7 +194,7 @@ class GenericFieldsResolverTest {
     @DisplayName("평가용 배치 설정 사본은 배치 크기만 바꾸고 서버 전체 동시 호출 상한을 원본과 함께 쓴다")
     void batchingCopySharesServerWideLimit() throws Exception {
         var permits = new Semaphore(1);
-        var original = new ChoiceFieldResolver(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES,
+        var original = ChoiceFieldResolvers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES,
             3, 5, permits, 1);
         var copy = original.withBatching(1, 2);
         var fields = List.of(field("edu-1", "학교명"), field("edu-2", "전공"), field("edu-3", "입학일"));
@@ -212,7 +213,7 @@ class GenericFieldsResolverTest {
     @DisplayName("서버 전체 동시 호출 상한 대기가 timeout을 넘으면 JEV를 호출하지 않고 LLM_UNAVAILABLE로 응답한다")
     void serverWideLimitTimeoutIsUnavailable() throws Exception {
         var permits = new Semaphore(1);
-        var resolver = new ChoiceFieldResolver(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES,
+        var resolver = ChoiceFieldResolvers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES,
             3, 5, permits, 1);
         var request = request("example.test", List.of(
             section("edu", "EDUCATION", List.of(field("edu-1", "학교명")))));
@@ -366,7 +367,7 @@ class GenericFieldsResolverTest {
         for (String name : FIXTURES) {
             var local = new GenericFieldsJevHttp();
             local.respond(call -> answerAll(call, null, 0.9));
-            new ChoiceFieldResolver(GenericFieldsJevHttp.client(local), FIELDS, CATEGORIES, 3, 5, 10, 8000)
+            ChoiceFieldResolvers.of(GenericFieldsJevHttp.client(local), FIELDS, CATEGORIES, 3, 5, 10, 8000)
                 .resolve(fixture(name));
 
             assertThat(local.calls()).hasSize(3);
@@ -392,7 +393,7 @@ class GenericFieldsResolverTest {
             GenericFieldsRequest request = fixture(name);
             var local = new GenericFieldsJevHttp();
             local.respond(call -> idealReply(request, call));
-            var resolution = new ChoiceFieldResolver(GenericFieldsJevHttp.client(local), FIELDS, CATEGORIES,
+            var resolution = ChoiceFieldResolvers.of(GenericFieldsJevHttp.client(local), FIELDS, CATEGORIES,
                 3, 5, 10, 8000).resolve(request);
 
             Map<String, String> expected = expectedByCandidate(request);
@@ -438,7 +439,7 @@ class GenericFieldsResolverTest {
         // 기권: criteria에 키가 있으나 JEV가 ABSTAIN을 고른다.
         var abstainHttp = new GenericFieldsJevHttp();
         abstainHttp.respond(call -> answerAll(call, JevClient.ABSTAIN, 0.9));
-        var abstained = new ChoiceFieldResolver(GenericFieldsJevHttp.client(abstainHttp), FIELDS, CATEGORIES, 1, 5, 10, 8000)
+        var abstained = ChoiceFieldResolvers.of(GenericFieldsJevHttp.client(abstainHttp), FIELDS, CATEGORIES, 1, 5, 10, 8000)
             .resolve(careerOnly);
         assertThat(abstained.mappings().get("nv-career-job-0").profileFieldKey()).isNull();
         assertThat(abstainHttp.calls().getFirst().criteria(abstainHttp.calls().getFirst().questionIds().getFirst()))
@@ -447,7 +448,7 @@ class GenericFieldsResolverTest {
         // 단일 질문 토큰 초과: 축소 state로 한 번 더 묻고도 넘으면 null이 되며 호출 수가 늘어난다.
         var limitHttp = new GenericFieldsJevHttp();
         limitHttp.respond(call -> tokenLimit());
-        var limited = new ChoiceFieldResolver(GenericFieldsJevHttp.client(limitHttp), FIELDS, CATEGORIES, 1, 5, 10, 8000)
+        var limited = ChoiceFieldResolvers.of(GenericFieldsJevHttp.client(limitHttp), FIELDS, CATEGORIES, 1, 5, 10, 8000)
             .resolve(careerOnly);
         assertThat(limited.mappings().get("nv-career-job-0").profileFieldKey()).isNull();
         assertThat(limited.mappings().get("nv-career-job-0").reason()).isNull();
@@ -461,7 +462,7 @@ class GenericFieldsResolverTest {
         for (String name : FIXTURES) {
             var local = new GenericFieldsJevHttp();
             local.respond(call -> answerAll(call, null, 0.9));
-            new ChoiceFieldResolver(GenericFieldsJevHttp.client(local), FIELDS, CATEGORIES, 3, 5, 10, 8000)
+            ChoiceFieldResolvers.of(GenericFieldsJevHttp.client(local), FIELDS, CATEGORIES, 3, 5, 10, 8000)
                 .resolve(fixture(name));
 
             Set<String> descriptions = new HashSet<>();
@@ -488,7 +489,7 @@ class GenericFieldsResolverTest {
             GenericFieldsRequest request = fixture(name);
             var local = new GenericFieldsJevHttp();
             local.respond(call -> idealReply(request, call));
-            new ChoiceFieldResolver(GenericFieldsJevHttp.client(local), FIELDS, CATEGORIES, 3, 5, 10, 8000)
+            ChoiceFieldResolvers.of(GenericFieldsJevHttp.client(local), FIELDS, CATEGORIES, 3, 5, 10, 8000)
                 .resolve(request);
 
             for (var call : local.calls()) {
@@ -512,11 +513,11 @@ class GenericFieldsResolverTest {
     void observationProjectsStructureWithoutCounts() {
         var naverHttp = new GenericFieldsJevHttp();
         naverHttp.respond(call -> answerAll(call, null, 0.9));
-        new ChoiceFieldResolver(GenericFieldsJevHttp.client(naverHttp), FIELDS, CATEGORIES, 3, 5, 10, 8000)
+        ChoiceFieldResolvers.of(GenericFieldsJevHttp.client(naverHttp), FIELDS, CATEGORIES, 3, 5, 10, 8000)
             .resolve(fixture(FIXTURES.getFirst()));
         var syntheticHttp = new GenericFieldsJevHttp();
         syntheticHttp.respond(call -> answerAll(call, null, 0.9));
-        new ChoiceFieldResolver(GenericFieldsJevHttp.client(syntheticHttp), FIELDS, CATEGORIES, 3, 5, 10, 8000)
+        ChoiceFieldResolvers.of(GenericFieldsJevHttp.client(syntheticHttp), FIELDS, CATEGORIES, 3, 5, 10, 8000)
             .resolve(fixture(FIXTURES.getLast()));
 
         assertThat(naverHttp.bodies()).allSatisfy(body -> assertThat(body).doesNotContain("rowCount"));
@@ -563,7 +564,7 @@ class GenericFieldsResolverTest {
                 var local = new GenericFieldsJevHttp();
                 local.respond(GenericFieldsResolverTest::languageResultReply);
                 var request = languageRequest(fixture(name), omittedId);
-                var resolution = new ChoiceFieldResolver(GenericFieldsJevHttp.client(local), FIELDS,
+                var resolution = ChoiceFieldResolvers.of(GenericFieldsJevHttp.client(local), FIELDS,
                     CATEGORIES, 1, 5, 10, 8000).resolve(request);
 
                 String targetId = omittedId.equals(scoreId) ? gradeId : scoreId;
@@ -587,7 +588,7 @@ class GenericFieldsResolverTest {
         for (String name : FIXTURES) {
             var local = new GenericFieldsJevHttp();
             local.respond(GenericFieldsResolverTest::languageResultReply);
-            var resolution = new ChoiceFieldResolver(GenericFieldsJevHttp.client(local), FIELDS,
+            var resolution = ChoiceFieldResolvers.of(GenericFieldsJevHttp.client(local), FIELDS,
                 CATEGORIES, 1, 5, 10, 8000).resolve(languageRequest(fixture(name), null));
 
             String scoreId = name.equals(FIXTURES.getFirst()) ? "nv-lang-score" : "sy-lang-points";
@@ -661,7 +662,7 @@ class GenericFieldsResolverTest {
                 return answers(call, choices, 0.9);
             });
             var careerOnly = new GenericFieldsRequest(2, request.snapshotId(), request.site(), List.of(career));
-            var resolution = new ChoiceFieldResolver(GenericFieldsJevHttp.client(local), FIELDS,
+            var resolution = ChoiceFieldResolvers.of(GenericFieldsJevHttp.client(local), FIELDS,
                 CATEGORIES, 1, 5, 10, 8000).resolve(careerOnly);
 
             String dutyId = name.equals(FIXTURES.getLast()) ? "sy-exp-duty" : "nv-career-job-0";
@@ -683,7 +684,7 @@ class GenericFieldsResolverTest {
 
     private ChoiceFieldResolver resolver(int sectionConcurrency, int batchSize, int maxConcurrent) {
         var client = GenericFieldsJevHttp.client(http);
-        return new ChoiceFieldResolver(client, FIELDS, CATEGORIES, sectionConcurrency, batchSize,
+        return ChoiceFieldResolvers.of(client, FIELDS, CATEGORIES, sectionConcurrency, batchSize,
             maxConcurrent, 8000);
     }
 

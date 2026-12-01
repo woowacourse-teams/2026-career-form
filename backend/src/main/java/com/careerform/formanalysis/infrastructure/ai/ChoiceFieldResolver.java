@@ -25,10 +25,6 @@ import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.annotation.Conditional;
-import org.springframework.stereotype.Component;
 
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticContext;
 import com.careerform.formanalysis.application.port.model.ChoiceModel;
@@ -55,15 +51,11 @@ import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.DatePa
 import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.DatePartBinding;
 import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.NameBinding;
 import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.Reason;
-import com.careerform.formanalysis.config.InteractionProviderConditions;
-import com.careerform.formanalysis.config.InteractionProviderConditions.JevClient;
 
 /**
  * 섹션 범주 키로 선택지를 좁혀 칸을 선택 모델 포트의 answer()로 매칭한다(공급자 중립).
  * 섹션 단위 제한 병렬, 섹션 안 배치, 토큰 초과 반분 재시도, 서버 전체 동시 호출 상한을 이 클래스 안에서만 처리한다.
  */
-@Component
-@Conditional(JevClient.class)
 public final class ChoiceFieldResolver implements PromptSource {
 
     public static final String ABSTAIN_CRITERION =
@@ -100,48 +92,6 @@ public final class ChoiceFieldResolver implements PromptSource {
     private final long permitTimeoutMs;
     private final SectionAnswerCache answerCache;
 
-    /** Spring이 만드는 운영 분석기. 섹션 답 캐시는 여기에서만 붙는다. */
-    @Autowired
-    public ChoiceFieldResolver(
-        ChoiceModel client,
-        SupportedProfileFields fields,
-        SectionCategories categories,
-        @Value("${career-form.analysis.jev.section-concurrency:3}") int sectionConcurrency,
-        @Value("${career-form.analysis.jev.field-batch-size:5}") int fieldBatchSize,
-        @Value("${career-form.analysis.jev.max-concurrent:10}") int maxConcurrent,
-        @Value("${career-form.analysis.jev.timeout-ms:8000}") long permitTimeoutMs,
-        SectionAnswerCache answerCache
-    ) {
-        this(client, fields, categories, sectionConcurrency, fieldBatchSize, permits(maxConcurrent), permitTimeoutMs,
-            answerCache);
-    }
-
-    /** 캐시 없이 만든다. 평가 조립과 테스트가 쓴다. */
-    public ChoiceFieldResolver(
-        ChoiceModel client,
-        SupportedProfileFields fields,
-        SectionCategories categories,
-        int sectionConcurrency,
-        int fieldBatchSize,
-        int maxConcurrent,
-        long permitTimeoutMs
-    ) {
-        this(client, fields, categories, sectionConcurrency, fieldBatchSize, permits(maxConcurrent), permitTimeoutMs);
-    }
-
-    public ChoiceFieldResolver(
-        ChoiceModel client,
-        SupportedProfileFields fields,
-        SectionCategories categories,
-        int sectionConcurrency,
-        int fieldBatchSize,
-        Semaphore permits,
-        long permitTimeoutMs
-    ) {
-        this(client, fields, categories, sectionConcurrency, fieldBatchSize, permits, permitTimeoutMs,
-            SectionAnswerCache.disabled());
-    }
-
     public ChoiceFieldResolver(
         ChoiceModel client,
         SupportedProfileFields fields,
@@ -172,7 +122,7 @@ public final class ChoiceFieldResolver implements PromptSource {
      */
     public ChoiceFieldResolver withBatching(int sectionConcurrency, int fieldBatchSize) {
         return new ChoiceFieldResolver(client, fields, categories, sectionConcurrency, fieldBatchSize, permits,
-            permitTimeoutMs);
+            permitTimeoutMs, SectionAnswerCache.disabled());
     }
 
     /**
@@ -181,7 +131,7 @@ public final class ChoiceFieldResolver implements PromptSource {
      */
     public ChoiceFieldResolver withModel(ChoiceModel model, int sectionConcurrency, int fieldBatchSize) {
         return new ChoiceFieldResolver(model, fields, categories, sectionConcurrency, fieldBatchSize, permits,
-            permitTimeoutMs);
+            permitTimeoutMs, SectionAnswerCache.disabled());
     }
 
     public record Mapping(
@@ -704,7 +654,7 @@ public final class ChoiceFieldResolver implements PromptSource {
         }
     }
 
-    private static Semaphore permits(int maxConcurrent) {
+    public static Semaphore permits(int maxConcurrent) {
         if (maxConcurrent < 1) {
             throw new IllegalStateException("Invalid generic field analysis configuration");
         }

@@ -12,9 +12,8 @@ import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.Optional;
 
-import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -30,13 +29,8 @@ public final class QualityApiFilter extends OncePerRequestFilter {
     private static final String EVALUATION_PREFIX = "/api/v1/evaluations";
     private final QualityAccess access;
 
-    public QualityApiFilter(QualityAccess access) {
-        this.access = access;
-    }
-
-    @Autowired
-    public QualityApiFilter(ObjectProvider<QualityAccess> access) {
-        this.access = access.getIfAvailable();
+    public QualityApiFilter(Optional<QualityAccess> access) {
+        this.access = access.orElse(null);
     }
 
     @Override
