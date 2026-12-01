@@ -27,7 +27,7 @@ import com.careerform.formanalysis.domain.SectionCategories;
 @RequiredArgsConstructor
 public final class ChoiceSectionClassifier implements SectionClassifier, PromptSource {
 
-    public static final String BOUNDARIES = "Boundaries: the applicant's own name, birth date and contact details are "
+    private static final String BOUNDARIES = "Boundaries: the applicant's own name, birth date and contact details are "
         + "PERSONAL, while contact details of other people such as references, guardians or family are NONE. "
         + "Employment at an organization is CAREER, while individual project work is PROJECT even when it was "
         + "done during employment. Language tests and language skills are LANGUAGE, while overseas stays, study "
@@ -38,30 +38,6 @@ public final class ChoiceSectionClassifier implements SectionClassifier, PromptS
 
     private final ChoiceModel client;
     private final SectionCategories categories;
-
-    public static String instructions(String questionId) {
-        return "Classify section " + questionId + " of a job application form into exactly one applicant "
-            + "profile category using only its sanitized title, field labels, control kinds, repeated flag and "
-            + "parent section. " + BOUNDARIES;
-    }
-
-    @Override
-    public String promptSourceId() {
-        return "section-classification";
-    }
-
-    @Override
-    public Map<String, String> promptParts() {
-        return promptParts(categories);
-    }
-
-    /** 평가와 호출 추적이 실제 질문에 쓰는 고정 문구를 함께 읽는다. */
-    public static Map<String, String> promptParts(SectionCategories categories) {
-        Map<String, String> parts = new TreeMap<>();
-        parts.put("instructions", instructions(QUESTION_ID_PLACEHOLDER));
-        categories.names().forEach(category -> parts.put("criterion." + category, criterion(category, categories)));
-        return parts;
-    }
 
     @Override
     public Map<String, Classification> classify(List<SectionShape> sections) {
@@ -89,6 +65,30 @@ public final class ChoiceSectionClassifier implements SectionClassifier, PromptS
             }
         }
         return results;
+    }
+
+    @Override
+    public String promptSourceId() {
+        return "section-classification";
+    }
+
+    @Override
+    public Map<String, String> promptParts() {
+        return promptParts(categories);
+    }
+
+    /** 평가와 호출 추적이 실제 질문에 쓰는 고정 문구를 함께 읽는다. */
+    public static Map<String, String> promptParts(SectionCategories categories) {
+        Map<String, String> parts = new TreeMap<>();
+        parts.put("instructions", instructions(QUESTION_ID_PLACEHOLDER));
+        categories.names().forEach(category -> parts.put("criterion." + category, criterion(category, categories)));
+        return parts;
+    }
+
+    private static String instructions(String questionId) {
+        return "Classify section " + questionId + " of a job application form into exactly one applicant "
+            + "profile category using only its sanitized title, field labels, control kinds, repeated flag and "
+            + "parent section. " + BOUNDARIES;
     }
 
     private static Map<String, Object> sectionState(SectionShape section, Map<String, String> questionIds) {
