@@ -1,5 +1,6 @@
 package com.careerform.formanalysis.infrastructure.persistence.mongo;
 
+import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
 import org.slf4j.Logger;
@@ -44,7 +45,7 @@ public final class MongoHplacePolicyProvider implements HplacePolicyProvider {
     }
 
     public ExecutionPolicy executionPolicy() {
-        var result = find();
+        LookupResult result = find();
         if (result instanceof Available available) {
             return available.policy().executionPolicy();
         }
@@ -58,7 +59,8 @@ public final class MongoHplacePolicyProvider implements HplacePolicyProvider {
         }
         long startedAt = System.nanoTime();
         try {
-            var documentLookup = policies.findByCompanyKeyAndVersion(POLICY_KEY, activeVersion);
+            Optional<FormAnalysisPolicyDocument> documentLookup =
+                policies.findByCompanyKeyAndVersion(POLICY_KEY, activeVersion);
             // Only an absent v4 document permits the validated legacy contract.
             // Invalid documents and failed lookups must remain unavailable.
             long selectedVersion = activeVersion;
@@ -67,7 +69,7 @@ public final class MongoHplacePolicyProvider implements HplacePolicyProvider {
                 selectedVersion = 3;
             }
             final long expectedVersion = selectedVersion;
-            var result = documentLookup
+            LookupResult result = documentLookup
                 .filter(document -> POLICY_KEY.equals(document.companyKey())
                     && document.version() == expectedVersion
                     && (expectedVersion < 4 || document.executionPolicy() != null && !document.sectionContracts().isEmpty()))

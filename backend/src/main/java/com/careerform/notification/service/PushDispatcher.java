@@ -23,6 +23,7 @@ import org.slf4j.LoggerFactory;
 
 import com.careerform.monitoring.ExternalCallMetrics;
 import com.careerform.notification.client.WebPushClient;
+import com.careerform.notification.client.WebPushClient.Response;
 import com.careerform.notification.config.PushSettings;
 import com.careerform.notification.domain.JobPosting;
 import com.careerform.notification.domain.PushDelivery;
@@ -93,31 +94,33 @@ public final class PushDispatcher implements AutoCloseable {
         Clock clock,
         PushDispatchMetrics metrics
     ) {
-        var executor = Executors.newThreadPerTaskExecutor(Thread.ofVirtual().name("push-dispatch-", 0).factory());
+        ExecutorService executor =
+            Executors.newThreadPerTaskExecutor(Thread.ofVirtual().name("push-dispatch-", 0).factory());
         return new PushDispatcher(store, client, policy, settings, clock, executor, executor, metrics);
     }
 
     public record Cycle(int due, int claimed, int accepted, int retried, int abandoned, int skipped, int stale, Duration duration) { }
 
     public Cycle dispatch() {
-        var started = System.nanoTime();
-        var now = clock.instant();
+        long started = System.nanoTime();
+        Instant now = clock.instant();
         recoverRegistrations(now);
-        var counters = new Counters();
-        var processed = new HashSet<String>();
-        var postings = new ConcurrentHashMap<String, Optional<JobPosting>>();
-        var inFlight = new Semaphore(settings.concurrency());
-        var futures = new ArrayList<CompletableFuture<Void>>();
-        var interrupted = false;
+        Counters counters = new Counters();
+        HashSet<String> processed = new HashSet<String>();
+        ConcurrentHashMap<String, Optional<JobPosting>> postings =
+            new ConcurrentHashMap<String, Optional<JobPosting>>();
+        Semaphore inFlight = new Semaphore(settings.concurrency());
+        ArrayList<CompletableFuture<Void>> futures = new ArrayList<CompletableFuture<Void>>();
+        boolean interrupted = false;
         while (!interrupted && processed.size() < settings.maxPerCycle()) {
-            var due = store.findDueDeliveries(now, settings.batchSize()).stream()
+            List<PushDelivery> due = store.findDueDeliveries(now, settings.batchSize()).stream()
                 .filter(delivery -> !processed.contains(delivery.id()))
                 .toList();
             if (due.isEmpty()) { break; }
-            for (var observed : due) {
+            for (PushDelivery observed : due) {
                 processed.add(observed.id());
                 counters.due.incrementAndGet();
-                var claimed = store.claimDelivery(observed, now, now.plus(settings.lease()));
+                Optional<PushDelivery> claimed = store.claimDelivery(observed, now, now.plus(settings.lease()));
                 if (claimed.isEmpty()) {
                     counters.skipped.incrementAndGet();
                     continue;
@@ -130,16 +133,16 @@ public final class PushDispatcher implements AutoCloseable {
                     interrupted = true;
                     break;
                 }
-                var delivery = claimed.get();
+                PushDelivery delivery = claimed.get();
                 futures.add(CompletableFuture.runAsync(() -> {
                     try { deliver(delivery, now, postings, counters); }
                     finally { inFlight.release(); }
                 }, executor));
             }
         }
-        for (var future : futures) { future.join(); }
+        for (CompletableFuture<Void> future : futures) { future.join(); }
         refreshGauges();
-        var cycle = counters.cycle(Duration.ofNanos(System.nanoTime() - started));
+        Cycle cycle = counters.cycle(Duration.ofNanos(System.nanoTime() - started));
         metrics.cycle(cycle);
         log.info("PUSH_DISPATCH_CYCLE due={} claimed={} accepted={} retried={} abandoned={} skipped={} stale={} durationMs={}",
             cycle.due(), cycle.claimed(), cycle.accepted(), cycle.retried(), cycle.abandoned(), cycle.skipped(), cycle.stale(),
@@ -183,7 +186,7 @@ public final class PushDispatcher implements AutoCloseable {
 
     private void deliver(PushDelivery claimed, Instant now, Map<String, Optional<JobPosting>> postings, Counters counters) {
         try {
-            var posting = posting(claimed.postingId(), postings);
+            Optional<JobPosting> posting = posting(claimed.postingId(), postings);
             if (posting.isEmpty()) {
                 finish(claimed, claimed.abandoned(claimed.lastResponseCode(), "POSTING_MISSING"), counters, 0);
                 return;
@@ -192,7 +195,7 @@ public final class PushDispatcher implements AutoCloseable {
                 finish(claimed, claimed.abandoned(claimed.lastResponseCode(), "DEADLINE_PASSED"), counters, 0);
                 return;
             }
-            var subscription = store.findSubscription(claimed.subscriptionId());
+            Optional<PushSubscription> subscription = store.findSubscription(claimed.subscriptionId());
             if (subscription.isEmpty()) {
                 finish(claimed, claimed.abandoned(claimed.lastResponseCode(), "SUBSCRIPTION_MISSING"), counters, 0);
                 return;
@@ -201,16 +204,16 @@ public final class PushDispatcher implements AutoCloseable {
                 finish(claimed, claimed.abandoned(claimed.lastResponseCode(), "FILTER_MISMATCH"), counters, 0);
                 return;
             }
-            var ttl = Duration.between(now, posting.get().closesAt());
-            var payload = PushPayload.of(posting.get(), clock.instant());
-            var callStarted = System.nanoTime();
+            Duration ttl = Duration.between(now, posting.get().closesAt());
+            byte[] payload = PushPayload.of(posting.get(), clock.instant());
+            long callStarted = System.nanoTime();
             Decision decision;
             try {
-                var response = client.send(subscription.get(), payload, ttl);
+                Response response = client.send(subscription.get(), payload, ttl);
                 decision = policy.onResponse(response, claimed.attempts(), clock.instant());
                 metrics.send(sendOutcome(decision), System.nanoTime() - callStarted, response.statusCode() >= 400, false);
             } catch (IOException exception) {
-                var timeout = ExternalCallMetrics.isTimeout(exception);
+                boolean timeout = ExternalCallMetrics.isTimeout(exception);
                 decision = policy.onFailure(exception, claimed.attempts(), clock.instant());
                 metrics.send(timeout ? "timeout" : "error", System.nanoTime() - callStarted, true, timeout);
             } catch (InterruptedException exception) {
@@ -221,7 +224,7 @@ public final class PushDispatcher implements AutoCloseable {
             }
             apply(claimed, decision, counters, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - callStarted));
         } catch (RuntimeException exception) {
-            var decision = policy.onFailure(exception, claimed.attempts(), clock.instant());
+            Decision decision = policy.onFailure(exception, claimed.attempts(), clock.instant());
             log.warn("PUSH_DELIVERY_FAILED postingId={} deliveryId={} attempt={} failure={}", claimed.postingId(), claimed.id(),
                 claimed.attempts(), exception.getClass().getSimpleName());
             apply(claimed, decision, counters, 0);
@@ -233,17 +236,17 @@ public final class PushDispatcher implements AutoCloseable {
      * 가상 스레드는 그동안 운반 스레드를 놓지 못해 CPU가 적은 컨테이너에서 발송 전체가 멈춘다. 동시에 처음 조회하면 저장소를 여러 번 읽을 수 있지만 결과는 같다.
      */
     private Optional<JobPosting> posting(String id, Map<String, Optional<JobPosting>> postings) {
-        var cached = postings.get(id);
+        Optional<JobPosting> cached = postings.get(id);
         if (cached != null) { return cached; }
-        var found = store.findPosting(id);
-        var raced = postings.putIfAbsent(id, found);
+        Optional<JobPosting> found = store.findPosting(id);
+        Optional<JobPosting> raced = postings.putIfAbsent(id, found);
         return raced != null ? raced : found;
     }
 
     /** 선점 뒤 재검사. roles가 없는 레거시 공고와 받을 직무를 고르지 않은 구독은 통과하고, 직무를 고른 구독은 공고와 겹쳐야 한다. */
     private boolean receives(JobPosting posting, PushSubscription subscription) {
         if (posting.roles() == null) { return true; }
-        var selected = subscription.roles();
+        List<String> selected = subscription.roles();
         if (selected == null || selected.isEmpty()) { return true; }
         return selected.stream().anyMatch(posting.roles()::contains);
     }
@@ -271,7 +274,7 @@ public final class PushDispatcher implements AutoCloseable {
             log.info("PUSH_RESULT_STALE postingId={} deliveryId={} attempt={}", claimed.postingId(), claimed.id(), claimed.attempts());
             return;
         }
-        var outcome = switch (next.status()) {
+        String outcome = switch (next.status()) {
             case ACCEPTED -> {
                 counters.accepted.incrementAndGet();
                 metrics.latency(Duration.between(next.scheduledAt(), clock.instant()));

@@ -6,6 +6,7 @@ import java.util.Map;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
 import com.careerform.formanalysis.infrastructure.llm.openai.OpenAiChoiceModel;
@@ -137,7 +138,7 @@ public final class ResumeExtractionModel {
         if (reasoningEffort != null) root.put("reasoning_effort", reasoningEffort);
         root.put("store", false);
         root.put("max_completion_tokens", maxOutputTokens);
-        var messages = root.putArray("messages");
+        ArrayNode messages = root.putArray("messages");
         messages.addObject().put("role", "system").put("content", systemPrompt);
         messages.addObject().put("role", "user").put("content", text);
         root.putObject("response_format").put("type", "json_object");

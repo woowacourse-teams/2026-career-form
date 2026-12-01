@@ -32,8 +32,8 @@ public final class MongoPoolMetrics implements ConnectionPoolListener {
 
     @Override
     public void connectionPoolCreated(ConnectionPoolCreatedEvent event) {
-        var server = event.getServerId();
-        var name = Integer.toString(sequence.incrementAndGet());
+        ServerId server = event.getServerId();
+        String name = Integer.toString(sequence.incrementAndGet());
         states.put(server, new State(name, event.getSettings().getMaxSize(), Set.of(), 0, true));
         gauge("in.use", server, State::inUse);
         gauge("idle", server, state -> Math.max(0, state.ready().size() - state.inUse()));
@@ -52,7 +52,7 @@ public final class MongoPoolMetrics implements ConnectionPoolListener {
 
     @Override
     public void connectionReady(ConnectionReadyEvent event) {
-        var connection = event.getConnectionId();
+        ConnectionId connection = event.getConnectionId();
         states.computeIfPresent(connection.getServerId(), (server, state) -> new State(state.name(), state.maximum(),
             Stream.concat(state.ready().stream(), Stream.of(connection)).collect(Collectors.toUnmodifiableSet()),
             state.inUse(), state.open()));
@@ -60,7 +60,7 @@ public final class MongoPoolMetrics implements ConnectionPoolListener {
 
     @Override
     public void connectionClosed(ConnectionClosedEvent event) {
-        var connection = event.getConnectionId();
+        ConnectionId connection = event.getConnectionId();
         states.computeIfPresent(connection.getServerId(), (server, state) -> new State(state.name(), state.maximum(),
             state.ready().stream().filter(ready -> !ready.equals(connection)).collect(Collectors.toUnmodifiableSet()),
             state.inUse(), state.open()));
@@ -68,7 +68,7 @@ public final class MongoPoolMetrics implements ConnectionPoolListener {
 
     @Override
     public void connectionCheckedOut(ConnectionCheckedOutEvent event) {
-        var server = event.getConnectionId().getServerId();
+        ServerId server = event.getConnectionId().getServerId();
         update(server, 1);
         record(server, "success", event.getElapsedTime(TimeUnit.NANOSECONDS));
     }
@@ -80,11 +80,11 @@ public final class MongoPoolMetrics implements ConnectionPoolListener {
 
     @Override
     public void connectionCheckOutFailed(ConnectionCheckOutFailedEvent event) {
-        var state = states.get(event.getServerId());
+        State state = states.get(event.getServerId());
         if (state == null) {
             return;
         }
-        var timeout = event.getReason() == ConnectionCheckOutFailedEvent.Reason.TIMEOUT;
+        boolean timeout = event.getReason() == ConnectionCheckOutFailedEvent.Reason.TIMEOUT;
         metrics.registry().counter("career.form.mongo.checkout.failures", "pool", state.name()).increment();
         if (timeout) {
             metrics.registry().counter("career.form.mongo.checkout.timeouts", "pool", state.name()).increment();
@@ -104,7 +104,7 @@ public final class MongoPoolMetrics implements ConnectionPoolListener {
     }
 
     private void record(ServerId server, String outcome, long nanos) {
-        var state = states.get(server);
+        State state = states.get(server);
         if (state != null) {
             metrics.record("checkout", "pool", state.name(), outcome, nanos);
         }

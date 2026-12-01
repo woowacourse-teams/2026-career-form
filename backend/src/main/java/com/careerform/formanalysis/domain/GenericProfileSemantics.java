@@ -15,6 +15,8 @@ import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FieldCandidate;
 import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FormControl;
 import com.careerform.formanalysis.api.dto.GenericFieldsRequest.FormElement;
 import com.careerform.formanalysis.api.dto.GenericFieldsRequest.InputType;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.Option;
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.SemanticContext;
 import com.careerform.formanalysis.api.dto.GenericFieldsRequest.SemanticSource;
 import com.careerform.formanalysis.api.dto.GenericFieldsResponse.DatePart;
 import com.careerform.formanalysis.domain.masking.RawLabelMask;
@@ -114,7 +116,7 @@ public final class GenericProfileSemantics {
         // 섹션 제목만으로는 같은 섹션의 동의·증빙 같은 다른 예/아니오 질문과 구분되지 않는다.
         List<String> labels = new ArrayList<>();
         labels.add(labelText(candidate.displayName()));
-        var context = candidate.semanticContext();
+        SemanticContext context = candidate.semanticContext();
         if (context != null && context.labels() != null) {
             context.labels().stream()
                 .filter(label -> label.source() == SemanticSource.LABEL
@@ -148,7 +150,7 @@ public final class GenericProfileSemantics {
         }
         List<String> labels = new ArrayList<>();
         labels.add(candidate.displayName());
-        var context = candidate.semanticContext();
+        SemanticContext context = candidate.semanticContext();
         if (context != null && context.labels() != null) {
             context.labels().stream()
                 .filter(label -> label.source() == SemanticSource.LABEL
@@ -253,7 +255,7 @@ public final class GenericProfileSemantics {
     public static List<String> ownLabels(FieldCandidate candidate) {
         List<String> labels = new ArrayList<>();
         labels.add(labelText(candidate.displayName()));
-        var context = candidate.semanticContext();
+        SemanticContext context = candidate.semanticContext();
         if (context != null && context.labels() != null) {
             context.labels().stream()
                 .filter(label -> label.source() == SemanticSource.LABEL
@@ -286,7 +288,7 @@ public final class GenericProfileSemantics {
         }
         List<Integer> numbers = new ArrayList<>();
         int other = 0;
-        for (var option : candidate.options()) {
+        for (Option option : candidate.options()) {
             String label = option.displayName() == null ? "" : option.displayName().trim().replaceAll("[년월일]$", "");
             if (label.matches("[0-9]{1,4}")) {
                 numbers.add(Integer.parseInt(label));
@@ -354,7 +356,7 @@ public final class GenericProfileSemantics {
 
     /** 저장된 자격증은 취득한 항목이므로 취득·응시 공용 날짜도 자격 취득일에 연결한다. */
     public static String certificateDateKey(String category, FieldCandidate candidate) {
-        var context = candidate.semanticContext();
+        SemanticContext context = candidate.semanticContext();
         if (!"CERTIFICATE".equals(category) || candidate.element() != FormElement.INPUT
             || candidate.control() != FormControl.TEXT || context == null
             || !(context.inputType() == InputType.DATE

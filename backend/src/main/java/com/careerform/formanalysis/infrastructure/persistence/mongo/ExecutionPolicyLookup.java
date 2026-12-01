@@ -3,6 +3,7 @@ package com.careerform.formanalysis.infrastructure.persistence.mongo;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 
 import org.bson.Document;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -54,17 +55,17 @@ public final class ExecutionPolicyLookup implements ExecutionPolicySource {
 
     @Override
     public ExecutionPolicy find(String host, String path) {
-        var policy = findSite(host, path);
-        var provider = mongo.findById("address-provider-v1", Document.class, "execution_provider_policies");
+        ExecutionPolicy policy = findSite(host, path);
+        Document provider = mongo.findById("address-provider-v1", Document.class, "execution_provider_policies");
         if (provider == null) return policy;
         @SuppressWarnings("unchecked")
-        var data = (Map<String,Object>) provider.get("policy");
+        Map<String,Object> data = (Map<String,Object>) provider.get("policy");
         if (policy == null) policy = new ExecutionPolicy(1, List.of(), List.of(), null, null, null);
         return policy.withProvider(data);
     }
 
     private ExecutionPolicy findSite(String host, String path) {
-        var company = companies.findByHost(host.toLowerCase(Locale.ROOT));
+        Optional<FormAnalysisCompanyDocument> company = companies.findByHost(host.toLowerCase(Locale.ROOT));
         if (company.isPresent()) {
             return company.filter(c -> c.pathPrefixes() != null && c.pathPrefixes().stream().anyMatch(path::startsWith))
                 .flatMap(c -> policies.findByCompanyKeyAndVersion(c.companyKey(), c.activePolicyVersion()))

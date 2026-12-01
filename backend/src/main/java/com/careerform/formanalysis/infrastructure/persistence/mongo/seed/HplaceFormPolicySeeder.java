@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
 
+import com.careerform.formanalysis.infrastructure.persistence.mongo.FormAnalysisPolicyDocument;
 import com.careerform.formanalysis.infrastructure.persistence.mongo.FormAnalysisPolicyMongoRepository;
 import com.careerform.formanalysis.infrastructure.persistence.mongo.factory.HplaceCompanyFormPolicyFactory;
 
@@ -30,7 +31,7 @@ public final class HplaceFormPolicySeeder implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments arguments) {
-        for (var document : List.of(HplaceCompanyFormPolicyFactory.create(), HplaceCompanyFormPolicyFactory.createNative())) {
+        for (FormAnalysisPolicyDocument document : List.of(HplaceCompanyFormPolicyFactory.create(), HplaceCompanyFormPolicyFactory.createNative())) {
             if (policies.findByCompanyKeyAndVersion(document.companyKey(), document.version()).isEmpty()) {
                 try {
                     policies.insert(document);

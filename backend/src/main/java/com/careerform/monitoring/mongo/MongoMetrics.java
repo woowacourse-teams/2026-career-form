@@ -22,7 +22,7 @@ public final class MongoMetrics {
     }
 
     public void initialize(String kind, String dimension, String value, String... outcomes) {
-        for (var outcome : outcomes) {
+        for (String outcome : outcomes) {
             timer(kind, dimension, value, outcome);
         }
     }

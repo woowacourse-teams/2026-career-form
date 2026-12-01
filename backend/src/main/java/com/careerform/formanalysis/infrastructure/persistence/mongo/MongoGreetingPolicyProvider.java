@@ -66,7 +66,7 @@ public final class MongoGreetingPolicyProvider implements GreetingPolicyProvider
         try {
             long activeVersion = activeVersion();
             if(activeVersion < 1)return new Unavailable();
-            var result = policies.findByCompanyKeyAndVersion(POLICY_KEY, activeVersion)
+            LookupResult result = policies.findByCompanyKeyAndVersion(POLICY_KEY, activeVersion)
                 .filter(document -> POLICY_KEY.equals(document.companyKey())
                     && document.version() == activeVersion)
                 .<LookupResult>map(document -> new Available(CompanyFormPolicy.create(

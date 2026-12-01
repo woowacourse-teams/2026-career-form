@@ -1,6 +1,7 @@
 package com.careerform.formanalysis.api.dto;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
 import java.util.Map;
 
@@ -87,7 +88,7 @@ public record ExecutionPolicy(
 
     private static Map<String, Object> loadBrowserPolicy(String name) {
         Map<String, Object> browserPolicy;
-        try (var stream = ExecutionPolicy.class.getResourceAsStream("/policies/" + name + "-browser-v1.json")) {
+        try (InputStream stream = ExecutionPolicy.class.getResourceAsStream("/policies/" + name + "-browser-v1.json")) {
             browserPolicy = new ObjectMapper().readValue(stream,
                 new TypeReference<Map<String, Object>>() {});
         } catch (IOException e) { throw new IllegalStateException("Cannot load initial browser policy", e); }
@@ -99,7 +100,7 @@ public record ExecutionPolicy(
     }
 
     public static ExecutionPolicy sk() {
-        var browserPolicy = loadBrowserPolicy("sk");
+        Map<String, Object> browserPolicy = loadBrowserPolicy("sk");
         return new ExecutionPolicy(1, List.of(
             new SearchRule("eduEducationName", "education.university.schoolName", ".form-item-group.educationUniv-item", "university",
                 0, false, ""),

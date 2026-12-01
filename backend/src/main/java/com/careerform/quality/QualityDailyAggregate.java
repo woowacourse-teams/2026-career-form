@@ -2,6 +2,7 @@ package com.careerform.quality;
 
 import java.time.Instant;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.function.ToLongFunction;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -154,7 +155,7 @@ public record QualityDailyAggregate(Map<String, Contribution> contributions) {
     public static QualityDailyAggregate empty() { return new QualityDailyAggregate(Map.of()); }
 
     public QualityDailyAggregate replace(String key, Contribution contribution) {
-        var previous = contributions.get(key);
+        Contribution previous = contributions.get(key);
         if (previous != null && previous.revision() >= contribution.revision()) { return this; }
         if (previous == null && contributions.size() >= 10000) { throw new IllegalArgumentException("Daily group capacity exceeded"); }
         return new QualityDailyAggregate(Stream.concat(contributions.entrySet().stream().filter(entry -> !entry.getKey().equals(key)),
@@ -162,8 +163,8 @@ public record QualityDailyAggregate(Map<String, Contribution> contributions) {
     }
 
     public QualityDailyAggregate plus(QualityDailyAggregate other) {
-        var combined = this;
-        for (var entry : other.contributions.entrySet()) { combined = combined.replace(entry.getKey(), entry.getValue()); }
+        QualityDailyAggregate combined = this;
+        for (Entry<String, Contribution> entry : other.contributions.entrySet()) { combined = combined.replace(entry.getKey(), entry.getValue()); }
         return combined;
     }
 

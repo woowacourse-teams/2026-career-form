@@ -9,7 +9,9 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import com.careerform.quality.QualityRegistry.Candidate;
 import com.careerform.quality.client.QualityDiscord;
+import com.careerform.quality.client.QualityDiscord.Result;
 import com.careerform.quality.client.QualityDiscord.Sender;
 import com.careerform.quality.domain.QualityMetrics.Counts;
 import com.careerform.quality.domain.QualityProjection;
@@ -79,37 +81,39 @@ public final class QualityDailyBatch {
     }
 
     public Batch dispatch() {
-        var now = clock.instant();
+        Instant now = clock.instant();
         if (!QualitySelection.isNotificationTime(now)) { return null; }
-        var date = now.atZone(ZONE).toLocalDate().toString();
-        var id = "batch_" + QualityProjection.digest(environment + "|" + date);
-        var record = store.find(id, now).orElse(null);
+        String date = now.atZone(ZONE).toLocalDate().toString();
+        String id = "batch_" + QualityProjection.digest(environment + "|" + date);
+        QualityRecord record = store.find(id, now).orElse(null);
         if (record == null) {
-            var batch = select(date, now);
-            var proposed = new QualityRecord(id, Kind.BATCH,
+            Batch batch = select(date, now);
+            QualityRecord proposed = new QualityRecord(id, Kind.BATCH,
                 Group.of(environment, "ALL", "ALL", "ALL", "quality-v1"), 0, now, null, batch);
             if (!store.insert(proposed)) { return dispatch(); }
             record = proposed;
         }
-        var batch = (Batch) record.payload();
+        Batch batch = (Batch) record.payload();
         if (batch.status() == QualityDiscord.Status.SENDING) {
             if (!now.isBefore(batch.updatedAt().plusSeconds(120))) {
-                var unknown = record.withPayload(batch.withStatus(QualityDiscord.Status.UNKNOWN, null, now));
+                QualityRecord unknown = record.withPayload(batch.withStatus(QualityDiscord.Status.UNKNOWN, null, now));
                 if (store.replace(record, unknown)) { return (Batch) unknown.payload(); }
             }
             return batch;
         }
         if (!configured || batch.status() == QualityDiscord.Status.SENT || batch.status() == QualityDiscord.Status.UNKNOWN
             || batch.status() == QualityDiscord.Status.REJECTED) { return batch; }
-        var sending = record.withPayload(batch.withStatus(QualityDiscord.Status.SENDING, null, now));
+        QualityRecord sending = record.withPayload(batch.withStatus(QualityDiscord.Status.SENDING, null, now));
         if (!store.replace(record, sending)) { return (Batch) store.find(id, now).orElseThrow().payload(); }
         try {
-            for (var entry : batch.entries()) { registry.request(entry.candidateId()); }
-            var result = sender.send(message(batch));
-            var finished = sending.withPayload(batch.withStatus(result.status(), result.messageId(), clock.instant()));
+            for (Entry entry : batch.entries()) { registry.request(entry.candidateId()); }
+            Result result = sender.send(message(batch));
+            QualityRecord finished =
+                sending.withPayload(batch.withStatus(result.status(), result.messageId(), clock.instant()));
             return store.replace(sending, finished) ? (Batch) finished.payload() : (Batch) store.find(id, now).orElseThrow().payload();
         } catch (RuntimeException exception) {
-            var unknown = sending.withPayload(batch.withStatus(QualityDiscord.Status.UNKNOWN, null, clock.instant()));
+            QualityRecord unknown =
+                sending.withPayload(batch.withStatus(QualityDiscord.Status.UNKNOWN, null, clock.instant()));
             store.replace(sending, unknown);
             return (Batch) unknown.payload();
         }
@@ -121,20 +125,23 @@ public final class QualityDailyBatch {
     }
 
     private Batch select(String date, Instant now) {
-        var candidates = registry.workRecords();
+        List<QualityRecord> candidates = registry.workRecords();
         if (candidates.size() > 10000) { throw new IllegalArgumentException("Candidate selection needs a narrower window"); }
-        var statistics = statistics(now);
-        var options = QualityCandidateGroups.selection(candidates, now).stream()
+        Map<String, QualityDailyAggregate> statistics = statistics(now);
+        List<QualitySelection.Candidate> options = QualityCandidateGroups.selection(candidates, now).stream()
             .map(record -> option(record, statistics, now)).toList();
-        var previous = latest();
-        var assigned = registry.assignedCount();
-        var selected = QualitySelection.select(now, options, previous == null ? Route.STATIC : previous.nextRoute(),
+        Batch previous = latest();
+        int assigned = registry.assignedCount();
+        QualitySelection.Batch selected =
+            QualitySelection.select(now, options, previous == null ? Route.STATIC : previous.nextRoute(),
             minSample, assigned);
-        var byId = candidates.stream().collect(Collectors.toUnmodifiableMap(QualityRecord::id, record -> record));
-        var entries = Stream.concat(selected.active().stream().map(candidate -> entry(candidate, byId, "기존 미완료", true)),
+        Map<String, QualityRecord> byId =
+            candidates.stream().collect(Collectors.toUnmodifiableMap(QualityRecord::id, record -> record));
+        List<Entry> entries =
+            Stream.concat(selected.active().stream().map(candidate -> entry(candidate, byId, "기존 미완료", true)),
             selected.newRequests().stream().map(candidate -> entry(candidate, byId,
                 selected.newRequests().indexOf(candidate) < 2 ? "장기 대기 및 경로 순환" : reason(candidate), false))).toList();
-        var deferred = options.stream().filter(candidate -> !candidate.eligibleAt(now)).count();
+        long deferred = options.stream().filter(candidate -> !candidate.eligibleAt(now)).count();
         return new Batch(date, entries, selected.nextRoute(), deferred,
             configured ? QualityDiscord.Status.READY : QualityDiscord.Status.NOT_CONFIGURED, null, now);
     }
@@ -154,16 +161,16 @@ public final class QualityDailyBatch {
     }
 
     private QualitySelection.Candidate option(QualityRecord record, Map<String, QualityDailyAggregate> statistics, Instant now) {
-        var candidate = (QualityRegistry.Candidate) record.payload();
-        var aggregate = statistics.getOrDefault(scope(record.group()), QualityDailyAggregate.empty());
-        var counts = aggregate.uniqueCounts();
-        var observed = aggregate.executionCounts();
-        var attempts = aggregate.contributions().values().stream().filter(value -> value.inputUnobserved() == 0)
+        Candidate candidate = (QualityRegistry.Candidate) record.payload();
+        QualityDailyAggregate aggregate = statistics.getOrDefault(scope(record.group()), QualityDailyAggregate.empty());
+        Counts counts = aggregate.uniqueCounts();
+        Counts observed = aggregate.executionCounts();
+        long attempts = aggregate.contributions().values().stream().filter(value -> value.inputUnobserved() == 0)
             .mapToLong(value -> value.reportedCounts().attempted()).sum();
-        var written = aggregate.contributions().values().stream().filter(value -> value.inputUnobserved() == 0)
+        long written = aggregate.contributions().values().stream().filter(value -> value.inputUnobserved() == 0)
             .mapToLong(value -> value.reportedCounts().written()).sum();
-        var ranking = Counts.of(counts.discovered(), counts.mapped(), observed.bound(), attempts, written, 0);
-        var route = Stream.of(Route.values()).filter(value -> value.name().equals(record.group().route())).findFirst()
+        Counts ranking = Counts.of(counts.discovered(), counts.mapped(), observed.bound(), attempts, written, 0);
+        Route route = Stream.of(Route.values()).filter(value -> value.name().equals(record.group().route())).findFirst()
             .orElse(Route.GENERIC);
         return QualitySelection.Candidate.of(candidate.id(), route, candidate.firstSeen(),
             candidate.statusAt(now) == QualityRegistry.Status.REQUESTED, candidate.claimedAt(now),
@@ -171,7 +178,7 @@ public final class QualityDailyBatch {
     }
 
     private Map<String, QualityDailyAggregate> statistics(Instant now) {
-        var records = list(Kind.AGGREGATE,
+        List<QualityRecord> records = list(Kind.AGGREGATE,
             now.atZone(ZONE).toLocalDate().minusDays(recentDays - 1L).atStartOfDay(ZONE).toInstant());
         return records.stream().collect(Collectors.toUnmodifiableMap(record -> scope(record.group()),
             record -> (QualityDailyAggregate) record.payload(), QualityDailyAggregate::plus));
@@ -180,13 +187,14 @@ public final class QualityDailyBatch {
     private String scope(Group group) { return group.site() + "|" + group.structure(); }
 
     private List<QualityRecord> list(Kind kind, Instant from) {
-        var records = store.list(Query.of(kind, environment, null, null, null, from, null, 0, 10001), clock.instant());
+        List<QualityRecord> records =
+            store.list(Query.of(kind, environment, null, null, null, from, null, 0, 10001), clock.instant());
         if (records.size() > 10000) { throw new IllegalArgumentException("Selection capacity exceeded"); }
         return records;
     }
 
     private String message(Batch batch) {
-        var lines = batch.entries().stream()
+        List<String> lines = batch.entries().stream()
             .map(entry -> "• " + entry.host() + " — " + entry.reason() + "\n" + managementUrl + "?candidate=" + entry.candidateId())
             .toList();
         return batch.dateKst() + " 필드 수 확인\n" + (lines.isEmpty() ? "오늘 확인할 사이트가 없습니다." : String.join("\n", lines))

@@ -21,21 +21,21 @@ public final class InteractionProviderConditions {
 
     public static final class OpenAiOnly implements Condition {
         public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
-            var selected = AnalysisProviderSelection.from(context.getEnvironment());
+            AnalysisProviderSelection selected = AnalysisProviderSelection.from(context.getEnvironment());
             return selected.uses("openai") && !selected.splitInteractions();
         }
     }
 
     public static final class JevOnly implements Condition {
         public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
-            var selected = AnalysisProviderSelection.from(context.getEnvironment());
+            AnalysisProviderSelection selected = AnalysisProviderSelection.from(context.getEnvironment());
             return selected.uses("jev") && !selected.splitInteractions();
         }
     }
 
     public static final class Split implements Condition {
         public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
-            var selected = AnalysisProviderSelection.from(context.getEnvironment());
+            AnalysisProviderSelection selected = AnalysisProviderSelection.from(context.getEnvironment());
             return selected.enabled() && selected.splitInteractions();
         }
     }

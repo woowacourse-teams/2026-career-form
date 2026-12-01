@@ -3,6 +3,7 @@ package com.careerform.evaluation.service;
 import java.util.Collections;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
@@ -57,7 +58,7 @@ public final class ProviderKeys {
             throw invalid();
         }
         Map<String, Key> keys = new TreeMap<>();
-        for (var entry : root.properties()) {
+        for (Entry<String, JsonNode> entry : root.properties()) {
             String name = entry.getKey();
             JsonNode value = entry.getValue();
             String secret = value.path("key").isString() ? value.path("key").asString() : null;

@@ -11,6 +11,7 @@ import org.springframework.data.mongodb.core.FindAndReplaceOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.index.Index;
 import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
 
 import lombok.RequiredArgsConstructor;
 
@@ -48,14 +49,16 @@ public final class MongoQualityStore implements QualityStore {
             || next.revision() != Math.incrementExact(previous.revision()) || !previous.createdAt().equals(next.createdAt())) {
             throw new IllegalArgumentException("Invalid quality revision");
         }
-        var query = new org.springframework.data.mongodb.core.query.Query(Criteria.where("_id").is(previous.id())
+        org.springframework.data.mongodb.core.query.Query query =
+            new org.springframework.data.mongodb.core.query.Query(Criteria.where("_id").is(previous.id())
             .and("revision").is(previous.revision()).and("kind").is(previous.kind()));
         return mongo.findAndReplace(query, next, FindAndReplaceOptions.options().returnNew()) != null;
     }
 
     @Override
     public List<QualityRecord> list(Query requested, Instant now) {
-        var criteria = Criteria.where("kind").is(requested.kind()).and("group.environment").is(requested.environment());
+        Criteria criteria =
+            Criteria.where("kind").is(requested.kind()).and("group.environment").is(requested.environment());
         if (requested.site() != null) {
             criteria.andOperator(new Criteria().orOperator(Criteria.where("group.site").is(requested.site()),
                 Criteria.where("group.host").is(requested.site())));
@@ -71,7 +74,7 @@ public final class MongoQualityStore implements QualityStore {
             else { criteria.and("payload.status").ne("COMPLETED"); }
         }
         if (requested.from() != null || requested.to() != null) {
-            var date = criteria.and("createdAt");
+            Criteria date = criteria.and("createdAt");
             if (requested.from() != null) {
                 date.gte(requested.from());
             }
@@ -79,7 +82,8 @@ public final class MongoQualityStore implements QualityStore {
                 date.lt(requested.to());
             }
         }
-        var query = new org.springframework.data.mongodb.core.query.Query(new Criteria().andOperator(criteria, alive(now)))
+        org.springframework.data.mongodb.core.query.Query query =
+            new org.springframework.data.mongodb.core.query.Query(new Criteria().andOperator(criteria, alive(now)))
             .with(Sort.by("createdAt", "id")).skip(requested.offset()).limit(requested.limit());
         return List.copyOf(mongo.find(query, QualityRecord.class));
     }

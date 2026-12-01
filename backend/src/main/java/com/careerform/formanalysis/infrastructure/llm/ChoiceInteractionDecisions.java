@@ -118,7 +118,7 @@ public final class ChoiceInteractionDecisions implements InteractionDecisionProv
                 ? structureInstructions(decision.role(), decision.targetKind(), decision.decisionId())
                 : instructions(decision.role().name(), decision.decisionId()), criteria));
         }
-        var answers = client.choose(state, questions);
+        Map<String, String> answers = client.choose(state, questions);
         List<Result> results = new ArrayList<>();
         for (Decision decision : batch.decisions()) {
             String selected = answers.get(decision.decisionId());

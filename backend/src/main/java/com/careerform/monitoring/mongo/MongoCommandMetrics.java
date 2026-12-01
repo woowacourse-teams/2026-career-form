@@ -35,7 +35,7 @@ public final class MongoCommandMetrics implements CommandListener {
         this.metrics = metrics;
         this.environment = Set.of("dev", "staging", "prod", "local").contains(environment) ? environment : "UNKNOWN";
         this.database = database;
-        for (var command : COMMANDS) {
+        for (String command : COMMANDS) {
             metrics.initialize("command", "command", command, "success", "failure", "timeout");
         }
         metrics.initialize("command", "command", "OTHER", "success", "failure", "timeout");
@@ -43,10 +43,10 @@ public final class MongoCommandMetrics implements CommandListener {
 
     @Override
     public void commandStarted(CommandStartedEvent event) {
-        var requestId = MDC.get("requestId");
-        var safeId = requestId != null && requestId.matches("[0-9a-fA-F-]{36}") ? requestId : "none";
-        var operation = MDC.get("dbOperation");
-        var safeOperation = operation == null ? "none" : MongoOperationObservation.operationName(operation);
+        String requestId = MDC.get("requestId");
+        String safeId = requestId != null && requestId.matches("[0-9a-fA-F-]{36}") ? requestId : "none";
+        String operation = MDC.get("dbOperation");
+        String safeOperation = operation == null ? "none" : MongoOperationObservation.operationName(operation);
         pending.put(key(event), new Context(safeId, command(event), event.getOperationId(), safeOperation));
     }
 
@@ -57,15 +57,17 @@ public final class MongoCommandMetrics implements CommandListener {
 
     @Override
     public void commandFailed(CommandFailedEvent event) {
-        var failure = event.getThrowable();
-        var timeout = failure instanceof MongoExecutionTimeoutException || failure instanceof MongoSocketReadTimeoutException;
+        Throwable failure = event.getThrowable();
+        boolean timeout =
+            failure instanceof MongoExecutionTimeoutException || failure instanceof MongoSocketReadTimeoutException;
         complete(event, timeout ? "timeout" : "failure", event.getElapsedTime(TimeUnit.NANOSECONDS),
             failure.getClass().getSimpleName().replaceAll("[^a-zA-Z0-9]", ""));
     }
 
     private void complete(CommandEvent event, String outcome, long nanos, String failure) {
-        var previous = pending.remove(key(event));
-        var context = previous == null ? new Context("none", command(event), event.getOperationId(), "none") : previous;
+        Context previous = pending.remove(key(event));
+        Context context =
+            previous == null ? new Context("none", command(event), event.getOperationId(), "none") : previous;
         metrics.record("command", "command", context.command(), outcome, nanos);
         log.info("DB_COMMAND env={} db={} command={} outcome={} durationMs={} failure={} requestId={} mongoRequestId={} "
                 + "mongoOperationId={} operation={} mongoServerConnectionId={}",

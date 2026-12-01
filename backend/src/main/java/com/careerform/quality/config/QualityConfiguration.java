@@ -61,7 +61,8 @@ public class QualityConfiguration {
         @Value("${career-form.quality.selection.days:7}") int days,
         @Value("${career-form.quality.selection.minimum-sample:20}") long minimumSample
     ) {
-        var configured = enabled && environment.equals(notificationEnvironment) && !webhook.isBlank() && !managementUrl.isBlank();
+        boolean configured =
+            enabled && environment.equals(notificationEnvironment) && !webhook.isBlank() && !managementUrl.isBlank();
         Sender sender = configured
             ? new QualityDiscord(webhook)::send
             : message -> Result.of(Status.NOT_CONFIGURED, null);
@@ -116,8 +117,8 @@ public class QualityConfiguration {
         @Value("${management.metrics.tags.env:local}") String environment,
         @Value("${career-form.quality.db-timeout-ms:2000}") long timeoutMs
     ) {
-        var bounded = new QualityMongoTemplate(mongo, timeoutMs);
-        var observed = new MongoOperationObservation(
+        QualityMongoTemplate bounded = new QualityMongoTemplate(mongo, timeoutMs);
+        Object observed = new MongoOperationObservation(
             new MongoMetrics(meters), environment).proxy(bounded);
         return new MongoQualityStore((MongoTemplate) observed);
     }

@@ -122,7 +122,8 @@ public final class CompanyFormPolicy {
                 invalidPolicy();
             }
         }
-        var validatedContracts = NativePolicyContract.validate(sectionContracts, fieldRules, executionPolicy);
+        List<SectionContract> validatedContracts =
+            NativePolicyContract.validate(sectionContracts, fieldRules, executionPolicy);
         return new CompanyFormPolicy(
             companyKey,
             version,
@@ -138,7 +139,7 @@ public final class CompanyFormPolicy {
     public ExecutionPolicy executionPolicy() { return executionPolicy; }
 
     public JsonNode stagedAddress() {
-        var address = stagedAddress;
+        JsonNode address = stagedAddress;
         if (address == null) stagedAddress = address = StagedAddressContract.address(executionPolicy);
         return address;
     }

@@ -1,8 +1,13 @@
 package com.careerform.quality.service;
 
 import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -14,6 +19,7 @@ import com.careerform.quality.QualityCollectionService.SnapshotLink;
 import com.careerform.quality.QualityDailyAggregate;
 import com.careerform.quality.QualityDailyAggregate.Contribution;
 import com.careerform.quality.QualityRegistry;
+import com.careerform.quality.QualityRegistry.Reference;
 import com.careerform.quality.domain.QualityExecution;
 import com.careerform.quality.domain.QualityExecution.Field;
 import com.careerform.quality.domain.QualityExecution.Reason;
@@ -36,15 +42,18 @@ public final class QualityRollup {
 
     public void observe(QualityRecord record) {
         if (record.kind() == Kind.REQUEST) {
-            var request = (RequestEvent) record.payload();
-            var reasons = !request.routeState().equals("ADAPTER") && !request.routeState().equals("GENERIC")
+            RequestEvent request = (RequestEvent) record.payload();
+            Map<String, Long> reasons =
+                !request.routeState().equals("ADAPTER") && !request.routeState().equals("GENERIC")
                 && !request.routeState().equals("UNKNOWN")
                 ? Map.of("ANALYSIS|" + request.routeState() + "|ALL", 1L) : Map.<String, Long>of();
-            var resultReason = request.resultState().equals("COMPLETE") || request.resultState().equals("UNKNOWN")
+            Map<String, Long> resultReason =
+                request.resultState().equals("COMPLETE") || request.resultState().equals("UNKNOWN")
                 ? Map.<String, Long>of() : Map.of("ANALYSIS|" + request.resultState() + "|ALL", 1L);
-            var combined = Stream.of(reasons, resultReason, request.reasons()).flatMap(value -> value.entrySet().stream())
+            Map<String, Long> combined =
+                Stream.of(reasons, resultReason, request.reasons()).flatMap(value -> value.entrySet().stream())
                 .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue, Math::addExact));
-            var contribution = Contribution.of(record.revision(), 1, 0,
+            Contribution contribution = Contribution.of(record.revision(), 1, 0,
                 request.counts() == null ? ZERO : request.counts(),
                 ZERO, 0, null, null, combined, QualityHistogram.sample(request.durationMs()),
                 request.calls().stream().map(call -> QualityHistogram.sample(call.durationMs()))
@@ -53,11 +62,11 @@ public final class QualityRollup {
                 request.calls().stream().filter(call -> call.outcome().equals("timeout")).count(), null, false);
             save(record, record.group(), contribution);
         } else if (record.kind() == Kind.EXECUTION) {
-            var run = (Run) record.payload();
-            var groups = Stream.concat(Stream.of(record.group()),
+            Run run = (Run) record.payload();
+            Set<Group> groups = Stream.concat(Stream.of(record.group()),
                 run.snapshots().values().stream().map(SnapshotLink::group))
                 .collect(Collectors.toUnmodifiableSet());
-            for (var group : groups) { save(record, group, execution(record, run, group)); }
+            for (Group group : groups) { save(record, group, execution(record, run, group)); }
         }
     }
 
@@ -66,22 +75,27 @@ public final class QualityRollup {
         Run run,
         Group group
     ) {
-        var matching = run.snapshots().values().stream().filter(link -> link.group().equals(group)).toList();
-        var deduplicated = matching.size() <= 1 || matching.stream().allMatch(SnapshotLink::identityVerified);
-        var keys = matching.stream().flatMap(link -> link.aliases().values().stream()).collect(Collectors.toUnmodifiableSet());
-        var fields = run.execution().fields().entrySet().stream().filter(entry -> keys.contains(entry.getKey()))
+        List<SnapshotLink> matching =
+            run.snapshots().values().stream().filter(link -> link.group().equals(group)).toList();
+        boolean deduplicated = matching.size() <= 1 || matching.stream().allMatch(SnapshotLink::identityVerified);
+        Set<String> keys =
+            matching.stream().flatMap(link -> link.aliases().values().stream()).collect(Collectors.toUnmodifiableSet());
+        Map<String, Field> fields =
+            run.execution().fields().entrySet().stream().filter(entry -> keys.contains(entry.getKey()))
             .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
-        var sliced = new QualityExecution(run.execution().startedAt(), run.execution().lastObservedAt(), fields,
+        QualityExecution sliced =
+            new QualityExecution(run.execution().startedAt(), run.execution().lastObservedAt(), fields,
             run.execution().events(), run.execution().terminal());
-        var controls = matching.stream().flatMap(link -> link.controls().entrySet().stream())
+        Map<String, String> controls = matching.stream().flatMap(link -> link.controls().entrySet().stream())
             .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue, (first, second) -> first));
-        var reasons = !deduplicated ? Map.of("OBSERVATION|DEDUPLICATION_UNOBSERVED|ALL", 1L) : fields.entrySet().stream()
+        Map<String, Long> reasons =
+            !deduplicated ? Map.of("OBSERVATION|DEDUPLICATION_UNOBSERVED|ALL", 1L) : fields.entrySet().stream()
             .filter(entry -> entry.getValue().observed() && entry.getValue().progress().reason() != null)
             .collect(Collectors.toUnmodifiableMap(entry -> stage(entry.getValue().progress().reason()) + "|"
                 + entry.getValue().progress().reason()
                 + "|" + controls.getOrDefault(entry.getKey(), "UNKNOWN"), entry -> 1L, Long::sum));
-        var reference = registry.executionReference(group, record.createdAt(), matching);
-        var belongs = !matching.isEmpty() || run.snapshots().isEmpty();
+        Reference reference = registry.executionReference(group, record.createdAt(), matching);
+        boolean belongs = !matching.isEmpty() || run.snapshots().isEmpty();
         return Contribution.of(record.revision(), 0, belongs ? 1 : 0, ZERO, deduplicated ? sliced.counts() : ZERO,
             deduplicated ? fields.values().stream().filter(Field::observed).count() : 0,
             run.execution().lastObservedAt().plusSeconds(1800),
@@ -104,19 +118,19 @@ public final class QualityRollup {
     }
 
     private void save(QualityRecord source, Group group, Contribution contribution) {
-        var day = source.createdAt().atZone(ZONE).toLocalDate();
-        var start = day.atStartOfDay(ZONE).toInstant();
-        var id = "daily_" + QualityProjection.digest(day + "|" + group);
-        var key = source.kind().name() + "_" + QualityProjection.digest(source.id());
-        for (var attempt = 0; attempt < 5; attempt++) {
-            var previous = store.find(id, clock.instant());
+        LocalDate day = source.createdAt().atZone(ZONE).toLocalDate();
+        Instant start = day.atStartOfDay(ZONE).toInstant();
+        String id = "daily_" + QualityProjection.digest(day + "|" + group);
+        String key = source.kind().name() + "_" + QualityProjection.digest(source.id());
+        for (int attempt = 0; attempt < 5; attempt++) {
+            Optional<QualityRecord> previous = store.find(id, clock.instant());
             if (previous.isEmpty()) {
-                var bucket = QualityDailyAggregate.empty().replace(key, contribution);
+                QualityDailyAggregate bucket = QualityDailyAggregate.empty().replace(key, contribution);
                 if (store.insert(new QualityRecord(id, Kind.AGGREGATE, group, 0, start,
                     day.plusDays(90).atStartOfDay(ZONE).toInstant(), bucket))) { return; }
             } else {
-                var current = previous.orElseThrow();
-                var bucket = ((QualityDailyAggregate) current.payload()).replace(key, contribution);
+                QualityRecord current = previous.orElseThrow();
+                QualityDailyAggregate bucket = ((QualityDailyAggregate) current.payload()).replace(key, contribution);
                 if (bucket == current.payload() || store.replace(current, current.withPayload(bucket))) { return; }
             }
         }

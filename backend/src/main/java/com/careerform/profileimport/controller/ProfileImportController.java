@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.careerform.address.service.AddressRateLimiter;
 import com.careerform.profileimport.service.ProfileImportService;
+import com.careerform.profileimport.service.ProfileImportService.Outcome;
 import com.careerform.profileimport.service.ProfileImportService.Result;
 import com.careerform.profileimport.dto.DraftResponse;
 import com.careerform.profileimport.dto.ProfileImportRequest;
@@ -45,14 +46,14 @@ public final class ProfileImportController {
 
     @PostMapping("/api/v1/profile-import/resume")
     public ResponseEntity<?> importResume(@RequestBody(required = false) ProfileImportRequest body, HttpServletRequest request) {
-        var text = body == null ? null : body.text();
+        String text = body == null ? null : body.text();
         if (!limiter.tryAcquire(request.getRemoteAddr())) {
             service.rejected(Result.RATE_LIMITED, ProfileImportService.inputChars(text));
             return ResponseEntity.status(429).cacheControl(CacheControl.noStore())
                 .header(HttpHeaders.RETRY_AFTER, String.valueOf(limiter.retryAfterSeconds()))
                 .body(Map.of("error", "RATE_LIMITED"));
         }
-        var outcome = service.importResume(text);
+        Outcome outcome = service.importResume(text);
         return switch (outcome.result()) {
             case OK -> ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(new DraftResponse(SCHEMA_VERSION, outcome.profile()));

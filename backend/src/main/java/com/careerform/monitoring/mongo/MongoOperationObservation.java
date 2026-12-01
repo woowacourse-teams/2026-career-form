@@ -24,17 +24,17 @@ public final class MongoOperationObservation {
     public MongoOperationObservation(MongoMetrics metrics, String environment) {
         this.metrics = metrics;
         this.environment = Set.of("dev", "staging", "prod", "local").contains(environment) ? environment : "UNKNOWN";
-        for (var operation : OPERATIONS) {
+        for (String operation : OPERATIONS) {
             metrics.initialize("operation", "operation", operation, "success", "failure");
         }
         metrics.initialize("operation", "operation", "OTHER", "success", "failure");
     }
 
     public Object proxy(MongoTemplate template) {
-        var factory = new ProxyFactory(template);
+        ProxyFactory factory = new ProxyFactory(template);
         factory.setProxyTargetClass(true);
         factory.addAdvice((MethodInterceptor) invocation -> {
-            var name = invocation.getMethod().getName();
+            String name = invocation.getMethod().getName();
             return OPERATIONS.contains(name) ? observe(name, invocation::proceed) : invocation.proceed();
         });
         return factory.getProxy();
@@ -44,13 +44,13 @@ public final class MongoOperationObservation {
         if (Boolean.TRUE.equals(observing.get())) {
             return invocation.proceed();
         }
-        var safeOperation = operationName(operation);
-        var previousOperation = MDC.get("dbOperation");
+        String safeOperation = operationName(operation);
+        String previousOperation = MDC.get("dbOperation");
         MDC.put("dbOperation", safeOperation);
         observing.set(true);
-        var started = System.nanoTime();
-        var outcome = "success";
-        var failure = "none";
+        long started = System.nanoTime();
+        String outcome = "success";
+        String failure = "none";
         try {
             return invocation.proceed();
         } catch (Throwable exception) {
@@ -64,10 +64,10 @@ public final class MongoOperationObservation {
             } else {
                 MDC.put("dbOperation", previousOperation);
             }
-            var nanos = System.nanoTime() - started;
+            long nanos = System.nanoTime() - started;
             metrics.record("operation", "operation", safeOperation, outcome, nanos);
-            var requestId = MDC.get("requestId");
-            var safeId = requestId != null && requestId.matches("[0-9a-fA-F-]{36}") ? requestId : "none";
+            String requestId = MDC.get("requestId");
+            String safeId = requestId != null && requestId.matches("[0-9a-fA-F-]{36}") ? requestId : "none";
             log.info("DB_OPERATION env={} operation={} outcome={} durationMs={} failure={} requestId={}",
                 environment, safeOperation, outcome, TimeUnit.NANOSECONDS.toMillis(nanos), failure, safeId);
         }

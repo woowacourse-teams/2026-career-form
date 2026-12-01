@@ -3,6 +3,7 @@ package com.careerform.formanalysis.infrastructure.llm.jev;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Set;
 
 import tools.jackson.databind.JsonNode;
@@ -48,12 +49,12 @@ public final class JevAnswerTraceProjection {
         }
         questions.keySet().forEach(id -> values.register(idKey, id));
         JsonNode entries = tree.path(stage.equals("generic-fields") ? "fields" : "sections");
-        for (var entry : entries.properties()) {
+        for (Entry<String, JsonNode> entry : entries.properties()) {
             values.register(idKey, entry.getKey());
             values.collectIdentifiers(entry.getValue());
         }
         Map<String, Object> safeEntries = new LinkedHashMap<>();
-        for (var entry : entries.properties()) {
+        for (Entry<String, JsonNode> entry : entries.properties()) {
             safeEntries.put(values.reference(idKey, entry.getKey()), stage.equals("generic-fields")
                 ? field(entry.getValue()) : section(entry.getValue(), true));
         }

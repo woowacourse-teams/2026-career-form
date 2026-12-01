@@ -4,9 +4,11 @@ import java.time.DayOfWeek;
 import java.time.Instant;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.time.ZonedDateTime;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.stream.Stream;
 
 import com.careerform.quality.domain.QualityMetrics.Counts;
@@ -82,7 +84,7 @@ public final class QualitySelection {
     }
 
     public static boolean isNotificationTime(Instant now) {
-        var local = now.atZone(ZONE);
+        ZonedDateTime local = now.atZone(ZONE);
         return local.getDayOfWeek() != DayOfWeek.SATURDAY
             && local.getDayOfWeek() != DayOfWeek.SUNDAY
             && !local.toLocalTime().isBefore(NOTIFICATION_TIME);
@@ -101,19 +103,19 @@ public final class QualitySelection {
         if (minimumSample < 1) { throw new IllegalArgumentException("Invalid minimum sample"); }
         Objects.requireNonNull(now);
         Objects.requireNonNull(nextRoute);
-        var checked = List.copyOf(candidates);
+        List<Candidate> checked = List.copyOf(candidates);
         if (checked.stream().map(Candidate::id).distinct().count() != checked.size()) {
             throw new IllegalArgumentException("확인 후보 식별자가 중복되었습니다");
         }
         if (!isNotificationTime(now)) {
             return new Batch(List.of(), List.of(), nextRoute);
         }
-        var eligible = checked.stream().filter(candidate -> candidate.eligibleAt(now)).toList();
-        var pending = eligible.stream().filter(Candidate::pending).sorted(OLDEST).toList();
-        var available = eligible.stream().filter(candidate -> !candidate.pending()).toList();
-        var capacity = Math.max(0, DAILY_LIMIT - Math.max(pending.size(), existingAssignments));
-        var aging = pickAging(available, nextRoute, Math.min(capacity, AGING_LIMIT));
-        var prioritized = available.stream()
+        List<Candidate> eligible = checked.stream().filter(candidate -> candidate.eligibleAt(now)).toList();
+        List<Candidate> pending = eligible.stream().filter(Candidate::pending).sorted(OLDEST).toList();
+        List<Candidate> available = eligible.stream().filter(candidate -> !candidate.pending()).toList();
+        int capacity = Math.max(0, DAILY_LIMIT - Math.max(pending.size(), existingAssignments));
+        Batch aging = pickAging(available, nextRoute, Math.min(capacity, AGING_LIMIT));
+        List<Candidate> prioritized = available.stream()
             .filter(candidate -> !contains(aging.newRequests(), candidate.id()))
             .sorted(priorityOrder(minimumSample)).limit(capacity - aging.newRequests().size()).toList();
         return new Batch(pending.stream().limit(DAILY_LIMIT).toList(),
@@ -121,10 +123,11 @@ public final class QualitySelection {
     }
 
     private static Batch pickAging(List<Candidate> available, Route nextRoute, int limit) {
-        var selected = new Batch(List.of(), List.of(), nextRoute);
-        for (var slot = 0; slot < limit; slot++) {
-            var previous = selected;
-            var candidate = Stream.iterate(previous.nextRoute(), Route::next).limit(Route.values().length)
+        Batch selected = new Batch(List.of(), List.of(), nextRoute);
+        for (int slot = 0; slot < limit; slot++) {
+            Batch previous = selected;
+            Optional<Candidate> candidate =
+                Stream.iterate(previous.nextRoute(), Route::next).limit(Route.values().length)
                 .flatMap(route -> available.stream()
                     .filter(value -> value.route() == route && !contains(previous.newRequests(), value.id()))
                     .sorted(OLDEST).limit(1))
@@ -132,7 +135,7 @@ public final class QualitySelection {
             if (candidate.isEmpty()) {
                 break;
             }
-            var picked = candidate.orElseThrow();
+            Candidate picked = candidate.orElseThrow();
             selected = new Batch(List.of(),
                 Stream.concat(previous.newRequests().stream(), Stream.of(picked)).toList(), picked.route().next());
         }
@@ -151,7 +154,7 @@ public final class QualitySelection {
     }
 
     private static int priority(Candidate candidate, long minimumSample) {
-        var counts = candidate.counts();
+        Counts counts = candidate.counts();
         if (counts.attempted() >= minimumSample && counts.written() < counts.attempted()) {
             return 0;
         }

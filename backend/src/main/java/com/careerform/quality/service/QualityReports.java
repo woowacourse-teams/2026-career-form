@@ -11,8 +11,8 @@ public final class QualityReports {
     private QualityReports() { }
 
     public static long retainedBytes(List<Report> reports) {
-        var budget = new QualityCaptureBudget(Long.MAX_VALUE);
-        for (var report : reports) {
+        QualityCaptureBudget budget = new QualityCaptureBudget(Long.MAX_VALUE);
+        for (Report report : reports) {
             budget.retain(512);
             budget.text(report.eventId(), 128);
             budget.text(report.snapshotId(), 256);

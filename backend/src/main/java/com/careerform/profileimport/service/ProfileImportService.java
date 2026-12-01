@@ -80,7 +80,7 @@ public final class ProfileImportService {
     public Outcome importResume(String raw) {
         long started = System.nanoTime();
         String text = raw == null ? "" : raw.strip();
-        var observation = new Observation(text, started);
+        Observation observation = new Observation(text, started);
         if (text.isEmpty()) return observation.finish(Result.EMPTY_INPUT);
         if (text.length() > maxChars) return observation.finish(Result.TOO_LONG);
         if (model == null) return observation.finish(Result.NOT_CONFIGURED);
@@ -98,7 +98,7 @@ public final class ProfileImportService {
             return observation.failed(Failure.INVALID_RESPONSE, 200, completion.usage());
         }
         recordCall(called, null, completion.observedModel());
-        var draft = schema.validate(completion.draft(), text);
+        Draft draft = schema.validate(completion.draft(), text);
         return observation.succeeded(draft, completion.usage());
     }
 
@@ -186,8 +186,8 @@ public final class ProfileImportService {
         String failure,
         Integer llmStatus
     ) {
-        var groups = new StringBuilder();
-        for (var category : ProfileDraftSchema.categoryIds()) {
+        StringBuilder groups = new StringBuilder();
+        for (String category : ProfileDraftSchema.categoryIds()) {
             groups.append(category).append('=').append(counts.getOrDefault(category, 0)).append(' ');
         }
         log.info("PROFILE_IMPORT_RESULT result={} inputChars={} {}droppedKeys={} droppedValues={} model={} "
@@ -199,7 +199,7 @@ public final class ProfileImportService {
 
     private static Map<String, Integer> zeroCounts() {
         Map<String, Integer> counts = new LinkedHashMap<>();
-        for (var category : ProfileDraftSchema.categoryIds()) counts.put(category, 0);
+        for (String category : ProfileDraftSchema.categoryIds()) counts.put(category, 0);
         return counts;
     }
 }

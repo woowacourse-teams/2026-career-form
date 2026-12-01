@@ -4,6 +4,8 @@ import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -29,18 +31,18 @@ public final class QualityPublicLinks {
 
     public static String validate(String host, String url) {
         if (host == null || url == null || url.length() > 512) { return null; }
-        var match = PUBLIC.matcher(url);
+        Matcher match = PUBLIC.matcher(url);
         return match.matches() && match.group(1).equals(host.toLowerCase(Locale.ROOT)) ? url : null;
     }
 
     public static Observed observe(List<Link> previous, boolean overflow, String host, String url, Instant at) {
-        var safe = validate(host, url);
+        String safe = validate(host, url);
         return combine(safe == null ? previous : Stream.concat(previous.stream(), Stream.of(new Link(safe, at, at))).toList(),
             overflow);
     }
 
     public static Observed combine(List<Link> source, boolean overflow) {
-        var unique = source.stream().collect(Collectors.toUnmodifiableMap(Link::url, link -> link,
+        Map<String, Link> unique = source.stream().collect(Collectors.toUnmodifiableMap(Link::url, link -> link,
             (first, next) -> new Link(first.url(), first.firstSeen().isBefore(next.firstSeen()) ? first.firstSeen() : next.firstSeen(),
                 first.lastSeen().isAfter(next.lastSeen()) ? first.lastSeen() : next.lastSeen())));
         return new Observed(unique.values().stream().sorted(Comparator.comparing(Link::lastSeen).reversed().thenComparing(Link::url))

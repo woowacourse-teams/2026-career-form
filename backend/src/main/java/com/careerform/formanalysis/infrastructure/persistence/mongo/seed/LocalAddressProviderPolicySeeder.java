@@ -1,5 +1,7 @@
 package com.careerform.formanalysis.infrastructure.persistence.mongo.seed;
 
+import java.io.InputStream;
+
 import java.util.Map;
 
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -23,9 +25,10 @@ public final class LocalAddressProviderPolicySeeder implements ApplicationRunner
     @Override
     public void run(ApplicationArguments arguments) throws Exception {
         if (mongo.findById(ID, Document.class, COLLECTION) != null) return;
-        try (var source = getClass().getResourceAsStream("/policies/address-provider-v1.json")) {
+        try (InputStream source = getClass().getResourceAsStream("/policies/address-provider-v1.json")) {
             if (source == null) throw new IllegalStateException("Initial address provider policy is missing");
-            var policy = new ObjectMapper().readValue(source, new TypeReference<Map<String, Object>>() {});
+            Map<String, Object> policy =
+                new ObjectMapper().readValue(source, new TypeReference<Map<String, Object>>() {});
             try {
                 mongo.insert(new Document("_id", ID).append("version", 1).append("policy", policy), COLLECTION);
             } catch (DuplicateKeyException ignored) {

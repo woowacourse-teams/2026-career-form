@@ -12,6 +12,7 @@ import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -100,7 +101,7 @@ public final class DatasetLoader implements DatasetCatalog {
         Map<String, Map<String, String>> reviews = new LinkedHashMap<>();
         Inspected inspected = read(datasetId, version, false, reviews);
         String rejection = null;
-        for (var entry : reviews.entrySet()) {
+        for (Entry<String, Map<String, String>> entry : reviews.entrySet()) {
             try {
                 checkReview(entry.getKey(), JSON.valueToTree(entry.getValue()));
             }
@@ -208,7 +209,7 @@ public final class DatasetLoader implements DatasetCatalog {
                 throw new IllegalArgumentException("order");
             }
             Map<String, String> expected = new LinkedHashMap<>();
-            for (var item : call.path("expected").properties()) {
+            for (Entry<String, JsonNode> item : call.path("expected").properties()) {
                 expected.put(item.getKey(), item.getValue().isNull() ? null : item.getValue().asString());
             }
             if (expected.isEmpty() || !call.path("request").isObject()) {

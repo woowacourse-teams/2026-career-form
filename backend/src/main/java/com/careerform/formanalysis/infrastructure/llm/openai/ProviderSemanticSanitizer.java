@@ -14,12 +14,14 @@ public final class ProviderSemanticSanitizer {
     }
 
     public static List<SafeLabel> sanitizeFields(List<FieldsAnalysisRequest.SemanticLabel> labels) {
-        var safe = com.careerform.formanalysis.domain.masking.ProviderSemanticSanitizer.sanitizeFields(labels);
+        List<com.careerform.formanalysis.domain.masking.ProviderSemanticSanitizer.SafeLabel> safe =
+            com.careerform.formanalysis.domain.masking.ProviderSemanticSanitizer.sanitizeFields(labels);
         return safe == null ? null : safe.stream().map(label -> new SafeLabel(label.source(), label.text())).toList();
     }
 
     public static List<SafeLabel> sanitizeActions(List<PreparationAnalysisRequest.SemanticLabel> labels) {
-        var safe = com.careerform.formanalysis.domain.masking.ProviderSemanticSanitizer.sanitizeActions(labels);
+        List<com.careerform.formanalysis.domain.masking.ProviderSemanticSanitizer.SafeLabel> safe =
+            com.careerform.formanalysis.domain.masking.ProviderSemanticSanitizer.sanitizeActions(labels);
         return safe == null ? null : safe.stream().map(label -> new SafeLabel(label.source(), label.text())).toList();
     }
 

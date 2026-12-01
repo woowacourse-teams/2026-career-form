@@ -59,16 +59,18 @@ public final class QualityRegistration {
 
     public synchronized Credentials register(QualityRegistrationRequest input, Function<Context, Boolean> admit) {
         if (input == null) { reject(400); }
-        var connection = connection(input.clientRun(), input.key());
+        String connection = connection(input.clientRun(), input.key());
         expire();
         if (connections.containsKey(connection)) { reject(409); }
         if (runs.size() >= capacity) { reject(429); }
-        var bytes = new byte[32];
+        byte[] bytes = new byte[32];
         random.nextBytes(bytes);
-        var now = clock.instant();
-        var credentials = new Credentials(UUID.randomUUID().toString().replace("-", ""), HexFormat.of().formatHex(bytes),
+        Instant now = clock.instant();
+        Credentials credentials =
+            new Credentials(UUID.randomUUID().toString().replace("-", ""), HexFormat.of().formatHex(bytes),
             now.plusSeconds(86400));
-        var context = new Context(connection, credentials.runId(), QualityProjection.digest(credentials.token()), now, Set.of(), false,
+        Context context =
+            new Context(connection, credentials.runId(), QualityProjection.digest(credentials.token()), now, Set.of(), false,
             Set.of());
         connections.put(connection, context);
         runs.put(context.runId(), context);
@@ -96,18 +98,20 @@ public final class QualityRegistration {
 
     public synchronized void reportBatch(String runId, String token, List<String> eventIds, Function<Context, Boolean> admit) {
         expire();
-        var context = runs.get(runId);
+        Context context = runs.get(runId);
         if (context == null || token == null || !token.matches("[0-9a-f]{64}")
             || !MessageDigest.isEqual(context.tokenHash().getBytes(StandardCharsets.US_ASCII),
                 QualityProjection.digest(token).getBytes(StandardCharsets.US_ASCII))) {
             reject(401);
         }
-        var events = eventIds.stream().map(QualityProjection::digest).collect(Collectors.toUnmodifiableSet());
+        Set<String> events = eventIds.stream().map(QualityProjection::digest).collect(Collectors.toUnmodifiableSet());
         if (context.events().containsAll(events)) { return; }
-        var combined = Stream.concat(context.events().stream(), events.stream()).collect(Collectors.toUnmodifiableSet());
+        Set<String> combined =
+            Stream.concat(context.events().stream(), events.stream()).collect(Collectors.toUnmodifiableSet());
         if (combined.size() > 200) { reject(400); }
         if (!Boolean.TRUE.equals(admit.apply(context))) { reject(429); }
-        var next = new Context(context.connection(), context.runId(), context.tokenHash(), context.createdAt(), combined,
+        Context next =
+            new Context(context.connection(), context.runId(), context.tokenHash(), context.createdAt(), combined,
             context.persisted(), context.snapshots());
         runs.put(runId, next);
         connections.put(next.connection(), next);
@@ -115,11 +119,13 @@ public final class QualityRegistration {
 
     public synchronized void prepared(String connection, String snapshot) {
         expire();
-        var context = connections.get(connection);
+        Context context = connections.get(connection);
         if (context == null) { return; }
-        var snapshots = snapshot == null ? context.snapshots() : Stream.concat(context.snapshots().stream(), Stream.of(snapshot))
+        Set<String> snapshots =
+            snapshot == null ? context.snapshots() : Stream.concat(context.snapshots().stream(), Stream.of(snapshot))
             .collect(Collectors.toUnmodifiableSet());
-        var next = new Context(context.connection(), context.runId(), context.tokenHash(), context.createdAt(), context.events(), true,
+        Context next =
+            new Context(context.connection(), context.runId(), context.tokenHash(), context.createdAt(), context.events(), true,
             snapshots);
         connections.put(connection, next);
         runs.put(next.runId(), next);
@@ -131,9 +137,10 @@ public final class QualityRegistration {
     }
 
     private void expire() {
-        var expired = runs.values().stream().filter(context -> !clock.instant().isBefore(context.createdAt().plusSeconds(86400)))
+        List<Context> expired =
+            runs.values().stream().filter(context -> !clock.instant().isBefore(context.createdAt().plusSeconds(86400)))
             .toList();
-        for (var context : expired) {
+        for (Context context : expired) {
             runs.remove(context.runId());
             connections.remove(context.connection());
             meters.counter("quality.registration", "outcome", "expired").increment();

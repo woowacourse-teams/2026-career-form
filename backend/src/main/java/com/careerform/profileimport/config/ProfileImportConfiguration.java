@@ -40,8 +40,8 @@ public class ProfileImportConfiguration {
         ObjectProvider<ExternalCallMetrics> metrics,
         ObjectProvider<LangSmithTraceRecorder> traces
     ) {
-        var schema = new ProfileDraftSchema();
-        var extraction = apiKey == null || apiKey.isBlank() ? null : new ResumeExtractionModel(
+        ProfileDraftSchema schema = new ProfileDraftSchema();
+        ResumeExtractionModel extraction = apiKey == null || apiKey.isBlank() ? null : new ResumeExtractionModel(
             OpenAiChoiceModel.http(endpoint, apiKey, timeoutMs), model, reasoningEffort, maxOutputTokens, schema);
         return new ProfileImportService(extraction, schema, maxChars, model, metrics.getIfAvailable(),
             traces.getIfAvailable(), traceValues && !environment.acceptsProfiles(Profiles.of(PRODUCTION_PROFILE)));

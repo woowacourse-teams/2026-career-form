@@ -42,31 +42,31 @@ public final class StartupPolicySeeder implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments arguments) {
-        var document = seed.document();
+        Document document = seed.document();
         // All policies must be available before publishing any new active-version pointer.
-        for (var policy : document.getList("policies", Document.class))
+        for (Document policy : document.getList("policies", Document.class))
             insertIfMissing(policy, POLICIES, policyIdentity(policy));
-        var provider = document.get("provider", Document.class);
+        Document provider = document.get("provider", Document.class);
         insertIfMissing(provider, "execution_provider_policies", Criteria.where("_id").is(provider.get("_id")));
-        for (var company : document.getList("companies", Document.class)) syncCompany(company);
+        for (Document company : document.getList("companies", Document.class)) syncCompany(company);
     }
 
     private void syncCompany(Document company) {
-        var identity = new Criteria().orOperator(
+        Criteria identity = new Criteria().orOperator(
             Criteria.where("_id").is(company.get("_id")),
             Criteria.where("companyKey").is(company.get("companyKey")),
             Criteria.where("host").is(company.get("host")));
-        var query = Query.query(identity);
-        var existing = mongo.findOne(query, Document.class, COMPANIES);
+        Query query = Query.query(identity);
+        Document existing = mongo.findOne(query, Document.class, COMPANIES);
         if (existing == null) {
             insertIfMissing(company, COMPANIES, identity);
             return;
         }
-        var key = company.getString("companyKey");
-        var target = company.get(ACTIVE_VERSION, Number.class).longValue();
-        var current = existing.get(ACTIVE_VERSION, Number.class);
+        String key = company.getString("companyKey");
+        long target = company.get(ACTIVE_VERSION, Number.class).longValue();
+        Number current = existing.get(ACTIVE_VERSION, Number.class);
         if (current != null && current.longValue() == target) return;
-        var policy = new Document("companyKey", key).append("version", target);
+        Document policy = new Document("companyKey", key).append("version", target);
         if (!mongo.exists(Query.query(policyIdentity(policy)), POLICIES)) {
             log.warn("POLICY_ACTIVE_VERSION company={} from={} to={} result=missing-policy", key, current, target);
             return;
@@ -76,13 +76,14 @@ public final class StartupPolicySeeder implements ApplicationRunner {
     }
 
     private static Criteria policyIdentity(Document policy) {
-        var byVersion = Criteria.where("companyKey").is(policy.get("companyKey")).and("version").is(policy.get("version"));
-        var id = policy.get("_id");
+        Criteria byVersion =
+            Criteria.where("companyKey").is(policy.get("companyKey")).and("version").is(policy.get("version"));
+        Object id = policy.get("_id");
         return id == null ? byVersion : new Criteria().orOperator(Criteria.where("_id").is(id), byVersion);
     }
 
     private void insertIfMissing(Document document, String collection, Criteria identity) {
-        var query = Query.query(identity);
+        Query query = Query.query(identity);
         if (mongo.exists(query, collection)) return;
         try {
             mongo.insert(document, collection);

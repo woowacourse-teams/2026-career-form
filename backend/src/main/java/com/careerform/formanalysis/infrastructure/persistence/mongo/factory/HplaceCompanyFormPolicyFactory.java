@@ -1,6 +1,7 @@
 package com.careerform.formanalysis.infrastructure.persistence.mongo.factory;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -10,6 +11,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicy;
@@ -52,11 +54,12 @@ public final class HplaceCompanyFormPolicyFactory {
     }
 
     public static FormAnalysisPolicyDocument createNative() {
-        try (var stream = HplaceCompanyFormPolicyFactory.class.getResourceAsStream("/policies/hplace-mrs2-v4.json")) {
-            var mapper = new ObjectMapper();
-            var resource = mapper.readTree(stream);
-            var legacy = create();
-            var fields = new ArrayList<>(legacy.fieldRules());
+        try (InputStream stream =
+            HplaceCompanyFormPolicyFactory.class.getResourceAsStream("/policies/hplace-mrs2-v4.json")) {
+            ObjectMapper mapper = new ObjectMapper();
+            JsonNode resource = mapper.readTree(stream);
+            FormAnalysisPolicyDocument legacy = create();
+            ArrayList<FieldRule> fields = new ArrayList<>(legacy.fieldRules());
             fields.addAll(mapper.convertValue(resource.get("fieldRules"),
                 new TypeReference<List<FieldRule>>() {}));
             return new FormAnalysisPolicyDocument("hplace-policy-v4", "hplace", 4,
@@ -68,7 +71,7 @@ public final class HplaceCompanyFormPolicyFactory {
     }
 
     private static List<FieldRule> rules() {
-        var rules = new ArrayList<>(List.of(
+        ArrayList<FieldRule> rules = new ArrayList<>(List.of(
             new FieldRule(HplaceFormFingerprint.NAME, FormElement.INPUT, FormControl.TEXT,
                 new DerivedBinding(DerivedRecipe.KOREAN_FULL_NAME), false, HplaceFormFingerprint.NAME),
             new FieldRule(HplaceFormFingerprint.MOBILE, FormElement.INPUT, FormControl.TEXT,
@@ -98,7 +101,7 @@ public final class HplaceCompanyFormPolicyFactory {
         rules.add(detail("disabilityGrade", FormControl.SELECT, new LookupBinding("disability.disability.disabilityGrade", Map.of(
             "중증", "심한 장애인", "경증", "심하지 않은 장애인", "중증(심한장애)", "심한 장애인",
             "경증(심하지 않은 장애)", "심하지 않은 장애인", "심한 장애인", "심한 장애인", "심하지 않은 장애인", "심하지 않은 장애인"))));
-        var disabilityTypes = new HashMap<>(identity("간장애", "뇌전증장애(간질장애)", "뇌병변장애", "시각장애", "신장장애",
+        HashMap<String, String> disabilityTypes = new HashMap<>(identity("간장애", "뇌전증장애(간질장애)", "뇌병변장애", "시각장애", "신장장애",
             "심장장애", "안면변형장애", "장루/요루장애", "정신장애", "청각장애", "호흡기장애", "지체장애", "언어장애",
             "지적장애(정신박약/정신지체)", "자폐성장애(발달장애)", "췌장장애", "기타장애"));
         disabilityTypes.putAll(Map.of("안면장애", "안면변형장애", "장루・요루장애", "장루/요루장애", "기타", "기타장애"));

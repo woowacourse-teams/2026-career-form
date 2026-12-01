@@ -9,6 +9,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Map.Entry;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import tools.jackson.databind.JsonNode;
@@ -153,10 +155,10 @@ public final class ProfileDraftSchema {
     }
 
     public Draft validate(JsonNode output, String source) {
-        var ground = new Ground(source);
-        var counter = new int[2];
+        Ground ground = new Ground(source);
+        int[] counter = new int[2];
         Map<String, JsonNode> byCategory = new LinkedHashMap<>();
-        for (var property : output.properties()) {
+        for (Entry<String, JsonNode> property : output.properties()) {
             if (CATEGORIES.stream().anyMatch(category -> category.id().equals(property.getKey()))) {
                 byCategory.put(property.getKey(), property.getValue());
             } else {
@@ -165,14 +167,14 @@ public final class ProfileDraftSchema {
         }
         Map<String, Object> profile = new LinkedHashMap<>();
         Map<String, Integer> counts = new LinkedHashMap<>();
-        for (var category : CATEGORIES) {
-            var node = byCategory.get(category.id());
+        for (Category category : CATEGORIES) {
+            JsonNode node = byCategory.get(category.id());
             if (category.repeated()) {
-                var entries = entries(category, node, ground, counter);
+                List<Object> entries = entries(category, node, ground, counter);
                 profile.put(category.id(), entries);
                 counts.put(category.id(), entries.size());
             } else {
-                var values = values(category.sections().get(category.id()), node, ground, counter);
+                Map<String, String> values = values(category.sections().get(category.id()), node, ground, counter);
                 profile.put(category.id(), values);
                 counts.put(category.id(), values.size());
             }
@@ -188,21 +190,21 @@ public final class ProfileDraftSchema {
             return List.of();
         }
         List<Object> entries = new ArrayList<>();
-        for (var entry : node) {
+        for (JsonNode entry : node) {
             if (!entry.isObject()) {
                 counter[1]++;
                 continue;
             }
-            for (var property : entry.properties()) {
+            for (Entry<String, JsonNode> property : entry.properties()) {
                 if (!property.getKey().equals("sectionId") && !property.getKey().equals("values")) counter[0]++;
             }
-            var sectionId = entry.path("sectionId");
-            var section = sectionId.isString() ? category.sections().get(sectionId.asString()) : null;
+            JsonNode sectionId = entry.path("sectionId");
+            Map<String, Field> section = sectionId.isString() ? category.sections().get(sectionId.asString()) : null;
             if (section == null) {
                 counter[0]++;
                 continue;
             }
-            var values = values(section, entry.get("values"), ground, counter);
+            Map<String, String> values = values(section, entry.get("values"), ground, counter);
             if (values.isEmpty()) continue;
             if (entries.size() == MAX_ENTRIES) {
                 counter[1]++;
@@ -220,13 +222,14 @@ public final class ProfileDraftSchema {
             return Map.of();
         }
         Map<String, String> values = new LinkedHashMap<>();
-        for (var property : node.properties()) {
-            var field = fields.get(property.getKey());
+        for (Entry<String, JsonNode> property : node.properties()) {
+            Field field = fields.get(property.getKey());
             if (field == null) {
                 counter[0]++;
                 continue;
             }
-            var value = property.getValue().isString() ? accepted(field, property.getValue().asString(), ground) : null;
+            String value =
+                property.getValue().isString() ? accepted(field, property.getValue().asString(), ground) : null;
             if (value == null) {
                 if (!property.getValue().isNull()) counter[1]++;
                 continue;
@@ -238,14 +241,14 @@ public final class ProfileDraftSchema {
 
     /** 받아들일 값을 돌려주고, 형식이 틀리거나 원문에서 찾을 수 없으면 null이다. */
     private static String accepted(Field field, String raw, Ground ground) {
-        var value = raw.strip();
+        String value = raw.strip();
         if (value.isEmpty()) return null;
         return switch (field.kind()) {
             case SELECT -> field.options().containsKey(value) ? value : null;
             case DATE -> validDate(value)
                 && ground.hasYearMonth(value.substring(0, 4), Integer.parseInt(value.substring(5, 7))) ? value : null;
             case TEL -> {
-                var digits = TEL_SEPARATORS.matcher(value).replaceAll("");
+                String digits = TEL_SEPARATORS.matcher(value).replaceAll("");
                 yield TEL.matcher(digits).matches() && ground.hasPhone(digits) ? digits : null;
             }
             case EMAIL -> EMAIL.matcher(value).matches() && ground.hasText(value) ? value : null;
@@ -255,7 +258,7 @@ public final class ProfileDraftSchema {
     }
 
     private static boolean validDate(String value) {
-        var matcher = DATE.matcher(value);
+        Matcher matcher = DATE.matcher(value);
         if (!matcher.matches()) return false;
         int month = Integer.parseInt(matcher.group(2));
         if (matcher.group(3) == null) return month >= 1 && month <= 12;
@@ -270,11 +273,11 @@ public final class ProfileDraftSchema {
 
     /** 모델에 알려 줄 키 목록. 키는 `범주.섹션.필드`, 단일 범주는 섹션과 범주가 같다. */
     public String promptCatalog() {
-        var lines = new ArrayList<String>();
-        for (var category : CATEGORIES) {
-            for (var section : category.sections().entrySet()) {
-                for (var field : section.getValue().values()) {
-                    var line = category.id() + "." + section.getKey() + "." + field.id() + " : " + describe(field);
+        ArrayList<String> lines = new ArrayList<String>();
+        for (Category category : CATEGORIES) {
+            for (Entry<String, Map<String, Field>> section : category.sections().entrySet()) {
+                for (Field field : section.getValue().values()) {
+                    String line = category.id() + "." + section.getKey() + "." + field.id() + " : " + describe(field);
                     lines.add(line);
                 }
             }
@@ -283,9 +286,9 @@ public final class ProfileDraftSchema {
     }
 
     public String promptShape() {
-        var single = new ArrayList<String>();
-        var repeated = new ArrayList<String>();
-        for (var category : CATEGORIES) {
+        ArrayList<String> single = new ArrayList<String>();
+        ArrayList<String> repeated = new ArrayList<String>();
+        for (Category category : CATEGORIES) {
             if (category.repeated()) {
                 repeated.add(category.id() + " (sectionId: " + String.join(", ", category.sections().keySet()) + ")");
             } else {
@@ -330,7 +333,7 @@ public final class ProfileDraftSchema {
         }
 
         boolean hasText(String value) {
-            var needle = compact(value);
+            String needle = compact(value);
             return !needle.isEmpty() && compact.contains(needle);
         }
 
@@ -339,9 +342,9 @@ public final class ProfileDraftSchema {
         }
 
         boolean hasYearMonth(String year, int month) {
-            var monthDigits = "0?" + month;
-            var yearFirst = "(?<!\\d)" + year + "\\s*(?:[./-]|년)\\s*" + monthDigits + "(?!\\d)";
-            var monthFirst = "(?<!\\d)" + monthDigits + "\\s*[./-]\\s*" + year + "(?!\\d)";
+            String monthDigits = "0?" + month;
+            String yearFirst = "(?<!\\d)" + year + "\\s*(?:[./-]|년)\\s*" + monthDigits + "(?!\\d)";
+            String monthFirst = "(?<!\\d)" + monthDigits + "\\s*[./-]\\s*" + year + "(?!\\d)";
             return Pattern.compile(yearFirst + "|" + monthFirst).matcher(normalized).find();
         }
 
@@ -358,7 +361,7 @@ public final class ProfileDraftSchema {
     @SafeVarargs
     private static Category repeated(String id, Map.Entry<String, Map<String, Field>>... sections) {
         Map<String, Map<String, Field>> byId = new LinkedHashMap<>();
-        for (var section : sections) byId.put(section.getKey(), section.getValue());
+        for (Entry<String, Map<String, Field>> section : sections) byId.put(section.getKey(), section.getValue());
         return new Category(id, true, Collections.unmodifiableMap(byId));
     }
 
@@ -368,7 +371,7 @@ public final class ProfileDraftSchema {
 
     private static Map<String, Field> fields(Field... fields) {
         Map<String, Field> byId = new LinkedHashMap<>();
-        for (var field : fields) byId.put(field.id(), field);
+        for (Field field : fields) byId.put(field.id(), field);
         return Collections.unmodifiableMap(byId);
     }
 
@@ -394,7 +397,7 @@ public final class ProfileDraftSchema {
 
     private static Map<String, String> plain(String... values) {
         Map<String, String> options = new LinkedHashMap<>();
-        for (var value : values) options.put(value, value);
+        for (String value : values) options.put(value, value);
         return Collections.unmodifiableMap(options);
     }
 

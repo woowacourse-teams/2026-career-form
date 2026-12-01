@@ -31,19 +31,20 @@ public final class RetryPolicy {
     public record Abandon(Integer statusCode, String reason, boolean removeSubscription) implements Decision { }
 
     public Decision onResponse(Response response, int attempt, Instant now) {
-        var status = response.statusCode();
+        int status = response.statusCode();
         if (status >= 200 && status < 300) { return new Accepted(status); }
         if (status == 404 || status == 410) { return new Abandon(status, "GONE", true); }
         if (status == 400 || status == 403 || status == 413) { return new Abandon(status, "INVALID_REQUEST", false); }
         if (status == 429 || (status == 503 && response.retryAfter() != null)) {
-            var delay = response.retryAfter() == null ? DEFAULT_RETRY_DELAY : clamp(response.retryAfter());
+            Duration delay = response.retryAfter() == null ? DEFAULT_RETRY_DELAY : clamp(response.retryAfter());
             return retryOrAbandon(status, attempt, now.plus(delay), "RETRY_AFTER");
         }
         return retryOrAbandon(status, attempt, now.plus(backoff(attempt)), status >= 500 ? "SERVER_ERROR" : "UNEXPECTED_STATUS");
     }
 
     public Decision onFailure(Throwable failure, int attempt, Instant now) {
-        var reason = ExternalCallMetrics.isTimeout(failure) ? "TIMEOUT" : failure instanceof IOException ? "IO_ERROR" : "INTERNAL_ERROR";
+        String reason =
+            ExternalCallMetrics.isTimeout(failure) ? "TIMEOUT" : failure instanceof IOException ? "IO_ERROR" : "INTERNAL_ERROR";
         return retryOrAbandon(null, attempt, now.plus(backoff(attempt)), reason);
     }
 

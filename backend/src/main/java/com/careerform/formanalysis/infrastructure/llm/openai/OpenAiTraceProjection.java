@@ -5,6 +5,7 @@ import java.util.Map;
 
 import com.openai.models.completions.CompletionUsage;
 import org.springframework.ai.chat.model.ChatResponse;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 import com.careerform.formanalysis.domain.SupportedProfileFields;
@@ -36,7 +37,7 @@ public final class OpenAiTraceProjection {
             inputs = Map.of("system", expected, "projection", "INPUT_LIMIT");
             supported = false;
         } else {
-            var tree = MAPPER.readTree(json);
+            JsonNode tree = MAPPER.readTree(json);
             values.collectIdentifiers(tree);
             inputs = Map.of("system", expected, "user", values.object(tree));
             supported = true;

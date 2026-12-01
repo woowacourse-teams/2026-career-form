@@ -14,6 +14,7 @@ import java.util.function.Supplier;
 
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
+import io.micrometer.core.instrument.Timer.Sample;
 
 import com.careerform.quality.exception.QualityAdmissionException;
 
@@ -42,7 +43,7 @@ public final class QualityTaskQueue implements AutoCloseable {
         this.clock = clock;
         this.meters = meters;
         worker = new ScheduledThreadPoolExecutor(1, task -> {
-            var thread = new Thread(task, "quality-observation");
+            Thread thread = new Thread(task, "quality-observation");
             thread.setDaemon(true);
             return thread;
         }, new ScheduledThreadPoolExecutor.AbortPolicy());
@@ -63,7 +64,7 @@ public final class QualityTaskQueue implements AutoCloseable {
             outcome("rejected");
             return false;
         }
-        var job = new Job(retainedBytes, action, clock.instant());
+        Job job = new Job(retainedBytes, action, clock.instant());
         admitted.add(job);
         bytes += retainedBytes;
         schedule(job, 0);
@@ -81,7 +82,7 @@ public final class QualityTaskQueue implements AutoCloseable {
     }
 
     public boolean submitCaptured(Function<Long, Prepared> capture) {
-        var reservation = eventCapacity > byteCapacity / CAPTURE_RESERVATION_MULTIPLIER
+        long reservation = eventCapacity > byteCapacity / CAPTURE_RESERVATION_MULTIPLIER
             ? byteCapacity : eventCapacity * CAPTURE_RESERVATION_MULTIPLIER;
         Job job;
         synchronized (this) {
@@ -95,7 +96,7 @@ public final class QualityTaskQueue implements AutoCloseable {
             bytes += reservation;
         }
         try {
-            var prepared = capture.apply(job.bytes);
+            Prepared prepared = capture.apply(job.bytes);
             synchronized (this) {
                 job.preparing = false;
                 if (closed || prepared == null || prepared.action() == null || prepared.bytes() < 0 || prepared.bytes() > job.bytes) {
@@ -153,9 +154,9 @@ public final class QualityTaskQueue implements AutoCloseable {
             job.running = true;
             active++;
         }
-        var sample = Timer.start(meters);
-        var completed = true;
-        var result = "completed";
+        Sample sample = Timer.start(meters);
+        boolean completed = true;
+        String result = "completed";
         try { completed = job.action.call(); }
         catch (QualityAdmissionException exception) { result = "rejected"; }
         catch (InterruptedException exception) {
@@ -187,7 +188,7 @@ public final class QualityTaskQueue implements AutoCloseable {
     public synchronized void close() {
         closed = true;
         worker.shutdownNow();
-        for (var job : Set.copyOf(admitted)) {
+        for (Job job : Set.copyOf(admitted)) {
             if (!job.running && !job.preparing) { finish(job, "shutdown"); }
         }
     }

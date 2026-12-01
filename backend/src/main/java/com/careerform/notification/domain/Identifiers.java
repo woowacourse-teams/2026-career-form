@@ -9,7 +9,7 @@ public final class Identifiers {
     private Identifiers() { }
 
     public static String random() {
-        var bytes = new byte[16];
+        byte[] bytes = new byte[16];
         RANDOM.nextBytes(bytes);
         return HexFormat.of().formatHex(bytes);
     }

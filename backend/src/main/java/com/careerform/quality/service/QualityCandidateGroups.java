@@ -8,6 +8,7 @@ import java.util.stream.Collectors;
 import com.careerform.quality.QualityRegistry;
 import com.careerform.quality.domain.QualityProjection;
 import com.careerform.quality.domain.QualityRecord;
+import com.careerform.quality.domain.QualityRecord.Group;
 import com.careerform.quality.domain.QualityRecord.Kind;
 import com.careerform.quality.QualityRegistry.Candidate;
 import com.careerform.quality.domain.QualitySite;
@@ -29,7 +30,7 @@ public final class QualityCandidateGroups {
     }
 
     public static String groupKey(QualityRecord record) {
-        var group = record.group();
+        Group group = record.group();
         return group.environment() + "|" + (group.identity() == QualitySite.Status.POLICY ? group.site() : group.host());
     }
 
@@ -42,7 +43,7 @@ public final class QualityCandidateGroups {
     }
 
     public static List<Site> all(QualityRegistry registry) {
-        var records = registry.workRecords();
+        List<QualityRecord> records = registry.workRecords();
         if (records.size() > 10000) { throw new IllegalArgumentException("Candidate grouping capacity exceeded"); }
         return group(records);
     }
@@ -55,7 +56,7 @@ public final class QualityCandidateGroups {
     }
 
     private static List<QualityRecord> actionable(List<QualityRecord> records) {
-        var postings = records.stream().filter(record -> record.kind() == Kind.POSTING).toList();
+        List<QualityRecord> postings = records.stream().filter(record -> record.kind() == Kind.POSTING).toList();
         return postings.isEmpty() ? records : postings;
     }
 

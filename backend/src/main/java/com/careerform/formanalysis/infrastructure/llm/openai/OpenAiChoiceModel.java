@@ -10,7 +10,9 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.TreeMap;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -22,6 +24,7 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
+import com.careerform.formanalysis.application.port.ChoiceModel.Question;
 import com.careerform.formanalysis.application.port.PromptSource;
 import com.careerform.formanalysis.application.port.ChoiceModel;
 import com.careerform.formanalysis.application.exception.ResolverException;
@@ -167,7 +170,8 @@ public final class OpenAiChoiceModel implements ChoiceModel, PromptSource {
             .followRedirects(HttpClient.Redirect.NEVER).build();
         return body -> {
             HttpRequest request = request(endpoint, apiKey, timeoutMs, body);
-            var pending = client.sendAsync(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+            CompletableFuture<HttpResponse<String>> pending =
+                client.sendAsync(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             try {
                 HttpResponse<String> response = pending.copy().orTimeout(timeoutMs, TimeUnit.MILLISECONDS).join();
                 return new Reply(response.statusCode(), response.body());
@@ -312,7 +316,7 @@ public final class OpenAiChoiceModel implements ChoiceModel, PromptSource {
                 throw new IllegalArgumentException("ANSWER_KEYS");
             }
             Map<String, Judgement> judgements = new LinkedHashMap<>();
-            for (var entry : questions.entrySet()) {
+            for (Entry<String, Question> entry : questions.entrySet()) {
                 JsonNode answer = answers.path(entry.getKey());
                 String key = answer.path("choice").isString() ? answer.path("choice").asString() : null;
                 JsonNode confidence = answer.path("confidence");

@@ -26,6 +26,7 @@ import com.careerform.notification.dto.JobPostingRowResponse;
 import com.careerform.notification.dto.JobPostingRowsResponse;
 import com.careerform.notification.dto.RegisteredPostingResponse;
 import com.careerform.notification.dto.SummaryResponse;
+import com.careerform.notification.service.JobPostingService.Outcome;
 
 /** 팀용 공고 관리 API. 경로는 QualityApiFilter가 품질 관리 비밀번호로 보호한다. */
 @RestController
@@ -45,7 +46,7 @@ public final class JobPostingAdminController {
 
     @PostMapping("/api/v1/notifications/admin/postings")
     public ResponseEntity<?> register(@RequestBody JobPostingRegistrationRequest registration) {
-        var outcome = postings.register(Draft.of(registration.company(), registration.roles(), registration.link(),
+        Outcome outcome = postings.register(Draft.of(registration.company(), registration.roles(), registration.link(),
             registration.opensAt(), registration.closesAt()));
         return switch (outcome) {
             case JobPostingService.Registered registered -> ResponseEntity.status(201)

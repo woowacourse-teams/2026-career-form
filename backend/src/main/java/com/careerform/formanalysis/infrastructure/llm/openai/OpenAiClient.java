@@ -25,6 +25,7 @@ import com.openai.errors.OpenAIServiceException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.ai.chat.client.ChatClient.ChatClientRequestSpec;
 import org.springframework.ai.chat.metadata.EmptyUsage;
 import org.springframework.ai.chat.metadata.Usage;
 import org.springframework.ai.chat.model.ChatResponse;
@@ -159,7 +160,7 @@ public final class OpenAiClient {
         OpenAiTraceProjection projection = null;
         Trace trace = null;
         ChatResponse response = null;
-        var called = false;
+        boolean called = false;
         if (traces != null) {
             try {
                 projection = new OpenAiTraceProjection(systemPrompt, input, outputType, sanitizedJson);
@@ -181,7 +182,7 @@ public final class OpenAiClient {
             ChatClient selectedChatClient = interaction
                 ? interactionChatClient
                 : chatClient;
-            var request = selectedChatClient.prompt()
+            ChatClientRequestSpec request = selectedChatClient.prompt()
                 .system(systemPrompt)
                 .user(sanitizedJson)
                 .options(interaction
@@ -253,7 +254,8 @@ public final class OpenAiClient {
     private void recordMetrics(boolean interaction, long startedAt, RuntimeException failure, boolean called, ChatResponse response) {
         if (localDiagnostics != null) localDiagnostics.end("openai", called, startedAt, failure);
         if (metrics != null) {
-            var model = response == null || response.getMetadata() == null ? null : response.getMetadata().getModel();
+            String model =
+                response == null || response.getMetadata() == null ? null : response.getMetadata().getModel();
             metrics.record("openai", interaction ? "interaction" : "analysis", System.nanoTime() - startedAt,
                 failure != null, ExternalCallMetrics.isTimeout(failure),
                 Context.of(called, ExternalCallMetrics.modelVersion(model)));

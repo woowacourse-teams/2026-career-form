@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 
 import com.careerform.quality.QualityCollectionService.RequestEvent;
 import com.careerform.quality.QualityRegistry;
+import com.careerform.quality.domain.QualityRecord;
 import com.careerform.quality.domain.QualityRecord.Kind;
 import com.careerform.quality.repository.QualityStore;
 import com.careerform.quality.repository.QualityStore.Query;
@@ -53,19 +54,19 @@ public final class QualityRepair {
     public record Result(long observed, long failed) { }
 
     public synchronized Result repair() {
-        var now = clock.instant();
+        Instant now = clock.instant();
         if (ceiling == null) { ceiling = now; }
-        var started = System.nanoTime();
+        long started = System.nanoTime();
         long observed = 0;
         long failed = 0;
-        var kinds = List.of(Kind.REQUEST, Kind.EXECUTION);
+        List<Kind> kinds = List.of(Kind.REQUEST, Kind.EXECUTION);
         while (observed < batchSize && System.nanoTime() - started < budgetNanos) {
-            var kind = kinds.get(kindIndex);
-            var limit = 1;
-            var records = store.list(Query.of(kind, environment, null, null, null,
+            Kind kind = kinds.get(kindIndex);
+            int limit = 1;
+            List<QualityRecord> records = store.list(Query.of(kind, environment, null, null, null,
                 ceiling.minusSeconds(30L * 86400), ceiling.plusNanos(1), offset, limit), now);
-            var processed = 0;
-            for (var record : records) {
+            int processed = 0;
+            for (QualityRecord record : records) {
                 if (System.nanoTime() - started >= budgetNanos) { break; }
                 observed++;
                 processed++;

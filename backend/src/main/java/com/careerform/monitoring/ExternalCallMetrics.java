@@ -56,7 +56,7 @@ public class ExternalCallMetrics {
         boolean timeout,
         Context context
     ) {
-        var outcome = timeout ? "timeout" : failed ? "failure" : "success";
+        String outcome = timeout ? "timeout" : failed ? "failure" : "success";
         Timer.builder("career.form.external.call")
             .tags("provider", provider, "operation", operation, "outcome", outcome)
             .publishPercentileHistogram()
@@ -90,7 +90,7 @@ public class ExternalCallMetrics {
 
     public static boolean isTimeout(Throwable failure) {
         Set<Throwable> visited = Collections.newSetFromMap(new IdentityHashMap<>());
-        for (var current = failure; current != null && visited.add(current); current = current.getCause()) {
+        for (Throwable current = failure; current != null && visited.add(current); current = current.getCause()) {
             if (current instanceof SocketTimeoutException || current instanceof HttpTimeoutException
                 || current instanceof TimeoutException) {
                 return true;

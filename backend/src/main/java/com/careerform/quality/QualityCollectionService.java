@@ -17,6 +17,7 @@ import org.slf4j.LoggerFactory;
 import com.careerform.quality.domain.QualityCorrespondence;
 import com.careerform.quality.domain.QualityExecution;
 import com.careerform.quality.domain.QualityExecution.ClientState;
+import com.careerform.quality.domain.QualityExecution.Field;
 import com.careerform.quality.domain.QualityMetrics.Counts;
 import com.careerform.quality.domain.QualityProjection;
 import com.careerform.quality.domain.QualityProjection.Baseline;
@@ -256,7 +257,7 @@ public final class QualityCollectionService {
     }
 
     public Group group(String site, String structure, String route, Long policyVersion, String extensionVersion) {
-        var extension = extensionVersion != null && extensionVersion.matches("[0-9]{1,5}(?:\\.[0-9]{1,5}){0,3}")
+        String extension = extensionVersion != null && extensionVersion.matches("[0-9]{1,5}(?:\\.[0-9]{1,5}){0,3}")
             ? extensionVersion
             : "UNKNOWN";
         return Group.of(environment, site, structure, route,
@@ -276,10 +277,11 @@ public final class QualityCollectionService {
         String extensionVersion,
         List<AiCall> calls
     ) {
-        var base = group(site.siteId(), structure, route, policyVersion, extensionVersion);
-        var versions = calls.stream().map(call -> call.provider() + "." + call.operation() + "=" + call.modelVersion())
+        Group base = group(site.siteId(), structure, route, policyVersion, extensionVersion);
+        String versions =
+            calls.stream().map(call -> call.provider() + "." + call.operation() + "=" + call.modelVersion())
             .distinct().sorted().collect(Collectors.joining(","));
-        var models = versions.isEmpty() ? "NOT_CALLED" : versions;
+        String models = versions.isEmpty() ? "NOT_CALLED" : versions;
         return Group.of(base.environment(), base.site(), base.structure(), base.route(),
             "quality-v1:collector-v1:" + base.version() + ":models=" + models, site.host(), site.status());
     }
@@ -307,7 +309,7 @@ public final class QualityCollectionService {
         try {
             return observeLinked(group, event, snapshot, runId, token, reportingCapable, publicLink);
         } catch (IllegalArgumentException exception) {
-            var now = clock.instant();
+            Instant now = clock.instant();
             insert(new QualityRecord("request_" + UUID.randomUUID(), Kind.REQUEST, group, 0, now,
                 now.plusSeconds(30L * 86400), event.linked(null, snapshot, "REJECTED")));
             throw exception;
@@ -327,7 +329,7 @@ public final class QualityCollectionService {
     }
 
     public void register(String runId, String tokenHash, Instant createdAt) {
-        var run = new Run(tokenHash, QualityExecution.start(createdAt, Map.of()), Map.of(), false);
+        Run run = new Run(tokenHash, QualityExecution.start(createdAt, Map.of()), Map.of(), false);
         if (!insert(new QualityRecord(runId, Kind.EXECUTION, group("UNKNOWN", "UNKNOWN", "UNKNOWN", null, null),
             0, createdAt, createdAt.plusSeconds(30L * 86400), run))) { throw unavailable(); }
     }
@@ -353,10 +355,11 @@ public final class QualityCollectionService {
         String publicLink,
         boolean hashed
     ) {
-        var now = clock.instant();
+        Instant now = clock.instant();
         if (reportingCapable && runId != null) {
-            var previous = owned(runId, token, hashed);
-            var initializing = hashed && previous.group().host().equals("UNKNOWN") && ((Run) previous.payload()).snapshots().isEmpty();
+            QualityRecord previous = owned(runId, token, hashed);
+            boolean initializing =
+                hashed && previous.group().host().equals("UNKNOWN") && ((Run) previous.payload()).snapshots().isEmpty();
             if (!initializing && !previous.group().host().equals(group.host())) { throw unavailable(); }
             if (!initializing && group.identity() == QualitySite.Status.UNVERIFIED
                 && previous.group().identity() == QualitySite.Status.UNVERIFIED) {
@@ -376,10 +379,12 @@ public final class QualityCollectionService {
             return null;
         }
         if (runId == null && token == null) {
-            var bytes = new byte[32];
+            byte[] bytes = new byte[32];
             random.nextBytes(bytes);
-            var receipt = new Receipt(UUID.randomUUID().toString().replace("-", ""), HexFormat.of().formatHex(bytes));
-            var run = attach(new Run(QualityProjection.digest(receipt.token()), QualityExecution.start(now, Map.of()), Map.of(), false),
+            Receipt receipt =
+                new Receipt(UUID.randomUUID().toString().replace("-", ""), HexFormat.of().formatHex(bytes));
+            Run run =
+                attach(new Run(QualityProjection.digest(receipt.token()), QualityExecution.start(now, Map.of()), Map.of(), false),
                 snapshot, group, publicLink);
             if (!insert(new QualityRecord(receipt.runId(), Kind.EXECUTION, group, 0, now,
                 now.plusSeconds(30L * 86400), run))) {
@@ -389,14 +394,16 @@ public final class QualityCollectionService {
                 now.plusSeconds(30L * 86400), event.linked(receipt.runId(), snapshot, "VALIDATED")));
             return receipt;
         }
-        for (var attempt = 0; attempt < 5; attempt++) {
-            var previous = owned(runId, token, hashed);
-            var initializing = hashed && previous.group().host().equals("UNKNOWN") && ((Run) previous.payload()).snapshots().isEmpty();
+        for (int attempt = 0; attempt < 5; attempt++) {
+            QualityRecord previous = owned(runId, token, hashed);
+            boolean initializing =
+                hashed && previous.group().host().equals("UNKNOWN") && ((Run) previous.payload()).snapshots().isEmpty();
             if (!initializing && !previous.group().host().equals(group.host())) {
                 throw unavailable();
             }
-            var next = attach((Run) previous.payload(), snapshot, group, publicLink);
-            var changed = initializing ? new QualityRecord(previous.id(), previous.kind(), group, previous.revision() + 1,
+            Run next = attach((Run) previous.payload(), snapshot, group, publicLink);
+            QualityRecord changed =
+                initializing ? new QualityRecord(previous.id(), previous.kind(), group, previous.revision() + 1,
                 previous.createdAt(), previous.expiresAt(), next) : previous.withPayload(next);
             if (store.replace(previous, changed)) {
                 maintain(changed);
@@ -415,27 +422,31 @@ public final class QualityCollectionService {
     public void reportRegistered(String runId, String tokenHash, Report report) { report(runId, tokenHash, report, true); }
 
     private void report(String runId, String token, Report report, boolean hashed) {
-        for (var attempt = 0; attempt < 5; attempt++) {
-            var previous = owned(runId, token, hashed);
-            var original = (Run) previous.payload();
+        for (int attempt = 0; attempt < 5; attempt++) {
+            QualityRecord previous = owned(runId, token, hashed);
+            Run original = (Run) previous.payload();
             if (report.eventId() != null && original.execution().events().contains(QualityProjection.digest(report.eventId()))) {
                 maintain(previous);
                 return;
             }
-            var run = QualityCorrespondence.apply(original, report.snapshotId(), report.identities(), clock.instant());
-            var link = report.snapshotId() == null ? null : run.snapshots().get(QualityProjection.digest(report.snapshotId()));
+            Run run = QualityCorrespondence.apply(original, report.snapshotId(), report.identities(), clock.instant());
+            SnapshotLink link =
+                report.snapshotId() == null ? null : run.snapshots().get(QualityProjection.digest(report.snapshotId()));
             if (report.fields().size() > 2000 || (link == null && (report.snapshotId() != null || !report.fields().isEmpty()))) {
                 throw unavailable();
             }
-            var updates = report.fields().entrySet().stream().collect(Collectors.toUnmodifiableMap(entry -> {
-                var alias = link.aliases().get(QualityProjection.digest(report.snapshotId() + "|" + entry.getKey()));
+            Map<String, ClientState> updates =
+                report.fields().entrySet().stream().collect(Collectors.toUnmodifiableMap(entry -> {
+                String alias = link.aliases().get(QualityProjection.digest(report.snapshotId() + "|" + entry.getKey()));
                 if (alias == null) {
                     throw unavailable();
                 }
                 return alias;
             }, Map.Entry::getValue));
-            var execution = run.execution().report(report.eventId(), updates, report.finished(), clock.instant());
-            var changed = previous.withPayload(new Run(run.tokenHash(), execution, run.snapshots(), run.scopeMismatch()));
+            QualityExecution execution =
+                run.execution().report(report.eventId(), updates, report.finished(), clock.instant());
+            QualityRecord changed =
+                previous.withPayload(new Run(run.tokenHash(), execution, run.snapshots(), run.scopeMismatch()));
             if (execution == run.execution() && run == previous.payload() || store.replace(previous, changed)) {
                 maintain(execution == run.execution() ? previous : changed);
                 return;
@@ -448,9 +459,9 @@ public final class QualityCollectionService {
         if (runId == null || !runId.matches("[0-9a-f]{32}") || token == null || !token.matches("[0-9a-f]{64}")) {
             throw unavailable();
         }
-        var record = store.find(runId, clock.instant()).filter(item -> item.kind() == Kind.EXECUTION)
+        QualityRecord record = store.find(runId, clock.instant()).filter(item -> item.kind() == Kind.EXECUTION)
             .orElseThrow(this::unavailable);
-        var run = (Run) record.payload();
+        Run run = (Run) record.payload();
         if (!QualityRetention.reportAllowed(record.createdAt(), clock.instant())
             || !MessageDigest.isEqual(run.tokenHash().getBytes(StandardCharsets.US_ASCII),
                 (hashed ? token : QualityProjection.digest(token)).getBytes(StandardCharsets.US_ASCII))) {
@@ -466,8 +477,8 @@ public final class QualityCollectionService {
         if (snapshot.fields().size() > 2000 || run.snapshots().size() >= 200) {
             throw unavailable();
         }
-        var prefix = QualityProjection.digest(group.toString()) + ":" + snapshot.snapshotKey() + ":";
-        var recorded = run.snapshots().get(snapshot.snapshotKey());
+        String prefix = QualityProjection.digest(group.toString()) + ":" + snapshot.snapshotKey() + ":";
+        SnapshotLink recorded = run.snapshots().get(snapshot.snapshotKey());
         if (recorded != null && recorded.identityVerified()) {
             if (!recorded.group().equals(group)
                 || !recorded.aliases().keySet()
@@ -476,31 +487,34 @@ public final class QualityCollectionService {
             }
             return run;
         }
-        var aliases = snapshot.fields().stream().collect(Collectors.toUnmodifiableMap(QualityProjection.Field::key,
+        Map<String, String> aliases =
+            snapshot.fields().stream().collect(Collectors.toUnmodifiableMap(QualityProjection.Field::key,
             field -> prefix + field.position()));
-        var controls = snapshot.fields().stream()
+        Map<String, String> controls = snapshot.fields().stream()
             .collect(Collectors.toUnmodifiableMap(field -> prefix + field.position(), QualityProjection.Field::control));
-        var safe = QualityPublicLinks.validate(group.host(), publicLink);
-        var link = new SnapshotLink(group, aliases, controls, false, safe == null ? null : QualityPostings.id(group, safe),
+        String safe = QualityPublicLinks.validate(group.host(), publicLink);
+        SnapshotLink link =
+            new SnapshotLink(group, aliases, controls, false, safe == null ? null : QualityPostings.id(group, safe),
             snapshot.baseline());
-        var existing = run.snapshots().get(snapshot.snapshotKey());
+        SnapshotLink existing = run.snapshots().get(snapshot.snapshotKey());
         if (existing != null && !existing.equals(link)) {
             throw unavailable();
         }
-        var snapshotFields = snapshot.fields().stream().collect(Collectors.toUnmodifiableMap(field -> prefix + field.position(),
+        Map<String, Field> snapshotFields =
+            snapshot.fields().stream().collect(Collectors.toUnmodifiableMap(field -> prefix + field.position(),
             field -> {
-                var prior = run.execution().fields().get(prefix + field.position());
+                Field prior = run.execution().fields().get(prefix + field.position());
                 return QualityExecution.Field.of(field.mapped() || (prior != null && prior.mapped()),
                     field.eligible() || (prior != null && prior.eligible()), prior == null ? null : prior.progress(),
                     prior != null && prior.observed());
             }));
-        var fields = Stream.concat(
+        Map<String, Field> fields = Stream.concat(
             run.execution().fields().entrySet().stream().filter(entry -> !snapshotFields.containsKey(entry.getKey())),
             snapshotFields.entrySet().stream()).collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
         if (fields.size() > 2000) {
             throw unavailable();
         }
-        var snapshots = Stream.concat(
+        Map<String, SnapshotLink> snapshots = Stream.concat(
             run.snapshots().entrySet().stream().filter(entry -> !entry.getKey().equals(snapshot.snapshotKey())),
             Stream.of(Map.entry(snapshot.snapshotKey(), link)))
             .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
@@ -514,7 +528,7 @@ public final class QualityCollectionService {
     }
 
     private boolean insert(QualityRecord record) {
-        var inserted = store.insert(record);
+        boolean inserted = store.insert(record);
         if (inserted) { maintain(record); }
         return inserted;
     }

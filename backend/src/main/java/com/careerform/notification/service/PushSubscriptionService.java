@@ -8,6 +8,7 @@ import java.util.Base64;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 import com.careerform.notification.domain.Identifiers;
@@ -50,19 +51,20 @@ public final class PushSubscriptionService {
     }
 
     public Registration register(String endpoint, String p256dh, String auth, List<String> roles) {
-        var normalizedEndpoint = endpoint(endpoint);
-        var point = key(p256dh, UNCOMPRESSED_POINT_LENGTH, true);
-        var secret = key(auth, AUTH_SECRET_LENGTH, false);
-        var selection = roles(roles);
-        var now = clock.instant();
-        var existing = store.findSubscriptionByEndpoint(normalizedEndpoint);
+        String normalizedEndpoint = endpoint(endpoint);
+        String point = key(p256dh, UNCOMPRESSED_POINT_LENGTH, true);
+        String secret = key(auth, AUTH_SECRET_LENGTH, false);
+        List<String> selection = roles(roles);
+        Instant now = clock.instant();
+        Optional<PushSubscription> existing = store.findSubscriptionByEndpoint(normalizedEndpoint);
         if (existing.isPresent()) {
             return new Registration(roles == null ? existing.get() : updateRoles(existing.get(), selection, now), false);
         }
-        var subscription = new PushSubscription(Identifiers.random(), normalizedEndpoint, point, secret, now, selection,
+        PushSubscription subscription =
+            new PushSubscription(Identifiers.random(), normalizedEndpoint, point, secret, now, selection,
             roles == null ? null : now);
         if (store.insertSubscription(subscription)) { return new Registration(subscription, true); }
-        var raced = store.findSubscriptionByEndpoint(normalizedEndpoint)
+        PushSubscription raced = store.findSubscriptionByEndpoint(normalizedEndpoint)
             .orElseThrow(() -> new IllegalStateException("Subscription disappeared while registering"));
         return new Registration(roles == null ? raced : updateRoles(raced, selection, now), false);
     }
@@ -79,7 +81,7 @@ public final class PushSubscriptionService {
     /** null이거나 정규화 뒤 비면 미선택(null). 그 외에는 모든 코드가 분류에 있어야 한다. */
     private List<String> roles(List<String> value) {
         if (value == null) { return null; }
-        var roles = JobCategories.normalize(value);
+        List<String> roles = JobCategories.normalize(value);
         if (roles.isEmpty()) { return null; }
         if (!roles.stream().allMatch(categories::containsRole)) { throw new InvalidSubscription("ROLES"); }
         return roles;

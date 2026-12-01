@@ -20,7 +20,7 @@ public final class QualityRetention {
     }
 
     public static boolean aggregateVisible(Instant startedAt, Instant now) {
-        var dayStarted = startedAt.atZone(ZONE).toLocalDate().atStartOfDay(ZONE).toInstant();
+        Instant dayStarted = startedAt.atZone(ZONE).toLocalDate().atStartOfDay(ZONE).toInstant();
         return within(dayStarted, now, AGGREGATES);
     }
 

@@ -7,9 +7,11 @@ import java.util.Map;
 
 import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
 import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.SemanticContext;
 import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest;
 import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.ActionCandidate;
 import com.careerform.formanalysis.domain.masking.ProviderSemanticSanitizer;
+import com.careerform.formanalysis.domain.masking.ProviderSemanticSanitizer.SafeLabel;
 
 public final class JevObservations {
     private JevObservations() {}
@@ -27,8 +29,8 @@ public final class JevObservations {
         result.put("readonly", Boolean.TRUE.equals(field.readonly()));
         result.put("inert", Boolean.TRUE.equals(field.inert()));
         if (field.semanticContext() != null) {
-            var context = field.semanticContext();
-            var labels = ProviderSemanticSanitizer.sanitizeFields(context.labels());
+            SemanticContext context = field.semanticContext();
+            List<SafeLabel> labels = ProviderSemanticSanitizer.sanitizeFields(context.labels());
             if (labels != null) result.put("labels", labels);
             if (context.inputType() != null) result.put("inputType", context.inputType());
             if (context.autocomplete() != null) result.put("autocomplete", context.autocomplete());
@@ -58,7 +60,7 @@ public final class JevObservations {
         result.put("readonly", Boolean.TRUE.equals(action.readonly()));
         result.put("inert", Boolean.TRUE.equals(action.inert()));
         if (action.semanticContext() != null) {
-            var labels = ProviderSemanticSanitizer.sanitizeActions(action.semanticContext().labels());
+            List<SafeLabel> labels = ProviderSemanticSanitizer.sanitizeActions(action.semanticContext().labels());
             if (labels != null) result.put("labels", labels);
         }
         return result;

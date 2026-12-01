@@ -75,12 +75,12 @@ public final class QualityAccess {
         if (password.isEmpty()) {
             return failed(LoginStatus.NOT_CONFIGURED);
         }
-        var now = clock.instant();
+        Instant now = clock.instant();
         attempts = attempts.entrySet().stream()
             .filter(entry -> now.isBefore(entry.getValue().startedAt.plus(ATTEMPT_WINDOW)))
             .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
-        var key = QualityProjection.digest(source == null ? "UNKNOWN" : source);
-        var attempt = attempts.getOrDefault(key, new Attempt(now, 0));
+        String key = QualityProjection.digest(source == null ? "UNKNOWN" : source);
+        Attempt attempt = attempts.getOrDefault(key, new Attempt(now, 0));
         if (attempt.failures >= 5 || (attempts.size() >= 1000 && !attempts.containsKey(key))) {
             return failed(LoginStatus.THROTTLED);
         }
@@ -96,7 +96,7 @@ public final class QualityAccess {
     public boolean configured() { return password.isPresent(); }
 
     public synchronized String claimant(String existing) {
-        var claimed = validClaimant(existing) ? existing : token();
+        String claimed = validClaimant(existing) ? existing : token();
         return renewVerifiedClaimant(claimed);
     }
 
@@ -126,7 +126,7 @@ public final class QualityAccess {
     }
 
     private String token() {
-        var bytes = new byte[32];
+        byte[] bytes = new byte[32];
         random.nextBytes(bytes);
         return HexFormat.of().formatHex(bytes);
     }

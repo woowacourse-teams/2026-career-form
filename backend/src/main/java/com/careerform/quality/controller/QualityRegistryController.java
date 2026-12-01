@@ -1,5 +1,7 @@
 package com.careerform.quality.controller;
 
+import java.time.Instant;
+
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +21,7 @@ import lombok.RequiredArgsConstructor;
 import com.careerform.quality.QualityRegistry;
 import com.careerform.quality.domain.QualityProjection;
 import com.careerform.quality.domain.QualityRecord;
+import com.careerform.quality.domain.QualityRecord.Group;
 import com.careerform.quality.domain.QualitySite;
 import com.careerform.quality.service.QualityAccess;
 import com.careerform.quality.service.QualityCandidateGroups;
@@ -34,6 +37,7 @@ import com.careerform.quality.dto.RegistrySitePage;
 import com.careerform.quality.dto.RegistrySiteRow;
 import com.careerform.quality.service.QualityPostings;
 import com.careerform.quality.service.QualityPublicLinks;
+import com.careerform.quality.service.QualityPublicLinks.Observed;
 
 @RestController
 @ConditionalOnProperty(prefix = "career-form.quality", name = "enabled", havingValue = "true")
@@ -52,7 +56,7 @@ public final class QualityRegistryController {
         if (limit < 1 || limit > 100 || offset < 0 || !List.of("PENDING", "COMPLETED", "ALL").contains(status)) {
             throw new IllegalArgumentException("Invalid page");
         }
-        var grouped = QualityCandidateGroups.all(registry).stream()
+        List<Site> grouped = QualityCandidateGroups.all(registry).stream()
             .filter(site -> status.equals("ALL") || site.completed(registry.time()) == status.equals("COMPLETED")).toList();
         return new RegistrySitePage(grouped.stream().skip(offset).limit(limit).map(site -> siteRow(site, request)).toList(),
             offset < grouped.size() && grouped.size() - offset > limit, offset + limit);
@@ -60,21 +64,22 @@ public final class QualityRegistryController {
 
     @GetMapping("/api/v1/quality/site-groups/{id}")
     public RegistrySiteRow groupDetails(@PathVariable String id, HttpServletRequest request) {
-        var key = QualityCandidateGroups.groupKey(registry.record(id));
+        String key = QualityCandidateGroups.groupKey(registry.record(id));
         return QualityCandidateGroups.all(registry).stream()
             .filter(site -> QualityCandidateGroups.groupKey(site.candidates().getFirst()).equals(key))
             .map(site -> siteRow(site, request)).findFirst().orElseThrow(Conflict::new);
     }
 
     private RegistrySiteRow siteRow(Site site, HttpServletRequest request) {
-        var candidates = site.candidates().stream().map(record -> row(record, request)).toList();
-        var links = QualityPublicLinks.combine(candidates.stream().flatMap(candidate -> candidate.links().stream()).toList(),
+        List<RegistryRow> candidates = site.candidates().stream().map(record -> row(record, request)).toList();
+        Observed links =
+            QualityPublicLinks.combine(candidates.stream().flatMap(candidate -> candidate.links().stream()).toList(),
             candidates.stream().anyMatch(RegistryRow::linksOverflow));
-        var group = site.candidates().getFirst().group();
-        var company = group.identity() == QualitySite.Status.POLICY
+        Group group = site.candidates().getFirst().group();
+        String company = group.identity() == QualitySite.Status.POLICY
             ? group.site().substring(group.site().indexOf("|company=") + 9)
             : null;
-        var observations = registry.listRecords(null, 0, 10001).stream()
+        List<RegistryRow> observations = registry.listRecords(null, 0, 10001).stream()
             .filter(record -> QualityCandidateGroups.groupKey(record)
                 .equals(QualityCandidateGroups.groupKey(site.candidates().getFirst())))
             .filter(record -> !QualityPostings.urls(record).isEmpty()).map(record -> row(record, request)).toList();
@@ -89,13 +94,13 @@ public final class QualityRegistryController {
         @RequestParam(defaultValue = "50") int limit,
         HttpServletRequest request
     ) {
-        var completed = switch (status) {
+        Boolean completed = switch (status) {
             case "PENDING" -> Boolean.FALSE;
             case "COMPLETED" -> Boolean.TRUE;
             case "ALL" -> null;
             default -> throw new IllegalArgumentException("Invalid list status");
         };
-        var records = registry.page(completed, offset, limit);
+        List<QualityRecord> records = registry.page(completed, offset, limit);
         return new RegistryPage(records.stream().limit(limit).map(record -> row(record, request)).toList(), records.size() > limit,
             offset + limit);
     }
@@ -113,7 +118,7 @@ public final class QualityRegistryController {
         @RequestBody(required = false) QualityRegistryChangeRequest change,
         HttpServletRequest request
     ) {
-        var owner = QualityApiFilter.claimant(request);
+        String owner = QualityApiFilter.claimant(request);
         if (!access.validClaimant(owner)) { throw new IllegalArgumentException("Missing claimant"); }
         switch (action) {
             case "claim" -> registry.claim(id, owner, change == null ? null : change.claimant());
@@ -141,9 +146,9 @@ public final class QualityRegistryController {
     public ResponseEntity<Map<String, String>> invalid() { return ResponseEntity.badRequest().body(Map.of("error", "INVALID_CHANGE")); }
 
     private RegistryRow row(QualityRecord record, HttpServletRequest request) {
-        var candidate = (Candidate) record.payload();
-        var session = QualityApiFilter.claimant(request);
-        var now = registry.time();
+        Candidate candidate = (Candidate) record.payload();
+        String session = QualityApiFilter.claimant(request);
+        Instant now = registry.time();
         return new RegistryRow(candidate.id(), record.group().host(), record.group().structure(), record.group().route(), record.group().version(),
             candidate.homepage(), candidate.publicLink(), candidate.firstSeen(), candidate.lastSeen(), candidate.statusAt(now),
             record.group().identity(), candidate.recheck(),

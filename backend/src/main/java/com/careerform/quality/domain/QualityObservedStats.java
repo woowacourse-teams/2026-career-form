@@ -32,8 +32,8 @@ public record QualityObservedStats(
     ) { }
 
     public static QualityObservedStats from(List<Sample> sources) {
-        var requests = sources.stream().filter(source -> source.value().requests() > 0).toList();
-        var executions = sources.stream().filter(source -> source.value().executions() > 0).toList();
+        List<Sample> requests = sources.stream().filter(source -> source.value().requests() > 0).toList();
+        List<Sample> executions = sources.stream().filter(source -> source.value().executions() > 0).toList();
         return new QualityObservedStats(
             metric(requests, value -> true, value -> value.analysisCounts().mapped(), value -> value.analysisCounts().discovered(),
                 value -> 0),
@@ -65,10 +65,10 @@ public record QualityObservedStats(
         ToLongFunction<Contribution> denominator,
         ToLongFunction<Contribution> excludedFields
     ) {
-        var included = sources.stream().filter(source -> eligible.test(source.value())).toList();
-        var excluded = sources.stream().filter(source -> !eligible.test(source.value())).toList();
-        var top = sum(included, numerator);
-        var bottom = sum(included, denominator);
+        List<Sample> included = sources.stream().filter(source -> eligible.test(source.value())).toList();
+        List<Sample> excluded = sources.stream().filter(source -> !eligible.test(source.value())).toList();
+        long top = sum(included, numerator);
+        long bottom = sum(included, denominator);
         return new Metric(top, bottom, bottom == 0 ? null : (double) top / bottom, distinct(included),
             distinct(excluded), sum(sources, excludedFields),
             included.isEmpty() ? "NO_VALID_SAMPLES" : bottom == 0 ? "ZERO_DENOMINATOR" : null);

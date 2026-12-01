@@ -17,7 +17,7 @@ public final class AnalysisProviderEnvironment implements EnvironmentPostProcess
 
     @Override
     public void postProcessEnvironment(ConfigurableEnvironment environment, SpringApplication application) {
-        var selected = AnalysisProviderSelection.from(environment);
+        AnalysisProviderSelection selected = AnalysisProviderSelection.from(environment);
         Map<String, Object> properties = new LinkedHashMap<>();
         boolean openai = selected.uses("openai");
         if (openai) {

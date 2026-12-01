@@ -6,7 +6,7 @@ public record QualitySite(String siteId, String host, Status status) {
     public enum Status { POLICY, TENANT, MANUAL, UNVERIFIED }
 
     public static QualitySite identify(String sourceHost, String company, boolean greeting, boolean manuallyConfirmed, String runScope) {
-        var host = sourceHost.toLowerCase(Locale.ROOT);
+        String host = sourceHost.toLowerCase(Locale.ROOT);
         if (!host.matches("[a-z0-9][a-z0-9.-]{0,252}(?::[0-9]{1,5})?")) {
             throw new IllegalArgumentException("Invalid quality site");
         }

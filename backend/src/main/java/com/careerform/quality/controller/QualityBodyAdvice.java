@@ -1,6 +1,7 @@
 package com.careerform.quality.controller;
 
 import java.lang.reflect.Type;
+import java.util.List;
 import java.util.Map;
 
 import org.slf4j.Logger;
@@ -20,6 +21,7 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
 
 import lombok.RequiredArgsConstructor;
 
+import com.careerform.formanalysis.application.port.AnalysisRouteObserver.Decision;
 import com.careerform.formanalysis.application.routing.RouteKind;
 import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
 import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse;
@@ -27,6 +29,7 @@ import com.careerform.formanalysis.api.dto.InteractionDecisionRequest;
 import com.careerform.formanalysis.api.dto.InteractionDecisionResponse;
 import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest;
 import com.careerform.formanalysis.api.dto.PreparationAnalysisResponse;
+import com.careerform.quality.QualityCollectionService.AiCall;
 import com.careerform.quality.domain.QualityCaptureBudget;
 import com.careerform.quality.domain.QualityCapturedSnapshot;
 import com.careerform.quality.domain.QualityObservationCapture;
@@ -75,7 +78,7 @@ public final class QualityBodyAdvice extends RequestBodyAdviceAdapter implements
         ServerHttpRequest request,
         ServerHttpResponse response
     ) {
-        var scope = QualityScope.current().orElse(null);
+        QualityScope scope = QualityScope.current().orElse(null);
         if (scope == null || scope.observed()) { return body; }
         try {
             scope.observed(true);
@@ -94,27 +97,29 @@ public final class QualityBodyAdvice extends RequestBodyAdviceAdapter implements
         ServerHttpResponse response,
         QualityCaptureBudget budget
     ) {
-        var snapshot = scope.request() instanceof FieldsAnalysisRequest fields && body instanceof FieldsAnalysisResponse result
+        QualityCapturedSnapshot snapshot =
+            scope.request() instanceof FieldsAnalysisRequest fields && body instanceof FieldsAnalysisResponse result
             ? QualityCapturedSnapshot.from(fields, result, budget) : null;
-        var host = budget.text(scope.request() instanceof FieldsAnalysisRequest fields ? fields.site().host()
+        String host = budget.text(scope.request() instanceof FieldsAnalysisRequest fields ? fields.site().host()
             : scope.request() instanceof PreparationAnalysisRequest preparation ? preparation.site().host()
             : scope.request() instanceof InteractionDecisionRequest interaction ? interaction.site().host() : "UNKNOWN", 253);
-        var decision = scope.decision().orElse(null);
-        var route = decision == null ? "UNKNOWN" : decision.kind() == RouteKind.GENERIC ? "GENERIC" : decision.greeting() ? "GREETING"
+        Decision decision = scope.decision().orElse(null);
+        String route =
+            decision == null ? "UNKNOWN" : decision.kind() == RouteKind.GENERIC ? "GENERIC" : decision.greeting() ? "GREETING"
             : decision.companyKey() != null ? "STATIC" : "UNKNOWN";
-        var publicLink = snapshot == null
+        String publicLink = snapshot == null
             ? null
             : budget.text(QualityPublicLinks.validate(host, request.getHeaders().getFirst("X-Career-Form-Public-Application")), 512);
-        var connection = observations.connection(request.getHeaders().getFirst("X-Career-Form-Quality-Run"),
+        String connection = observations.connection(request.getHeaders().getFirst("X-Career-Form-Quality-Run"),
             request.getHeaders().getFirst("X-Career-Form-Quality-Key"));
         budget.text(connection, 64);
-        var extension = budget.text(request.getHeaders().getFirst("X-Career-Form-Version"), 128);
-        var calls = budget.calls(scope.calls());
-        var event = RequestEvent.of(decision == null ? "UNKNOWN" : decision.operation().name(),
+        String extension = budget.text(request.getHeaders().getFirst("X-Career-Form-Version"), 128);
+        List<AiCall> calls = budget.calls(scope.calls());
+        RequestEvent event = RequestEvent.of(decision == null ? "UNKNOWN" : decision.operation().name(),
             response instanceof ServletServerHttpResponse servlet ? servlet.getServletResponse().getStatus() : 200,
             scope.durationMs(), null, calls, decision == null ? "UNKNOWN" : decision.kind().name(),
             budget.text(MDC.get("requestId"), 128), resultState(body), Map.of());
-        var metadata = Observation.of(connection, host,
+        Observation metadata = Observation.of(connection, host,
             budget.text(decision == null ? null : decision.companyKey(), 128),
             decision != null && decision.greeting(), route, decision == null ? null : decision.policyVersion(), extension, publicLink,
             event, null);

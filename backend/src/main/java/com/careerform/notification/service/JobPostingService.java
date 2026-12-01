@@ -8,6 +8,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -93,9 +94,9 @@ public final class JobPostingService {
     }
 
     public Outcome register(Draft draft) {
-        var now = clock.instant();
-        var posting = validate(draft, now);
-        var existing = store.findPostingByLink(posting.link());
+        Instant now = clock.instant();
+        JobPosting posting = validate(draft, now);
+        Optional<JobPosting> existing = store.findPostingByLink(posting.link());
         if (existing.isPresent()) {
             refill(existing.get(), now);
             return new Duplicate(existing.get().id());
@@ -140,9 +141,9 @@ public final class JobPostingService {
         if (from == null || to == null || !from.isBefore(to) || Duration.between(from, to).compareTo(MAX_SUMMARY_RANGE) > 0) {
             throw new InvalidRange();
         }
-        var deliveries = store.summarizeDeliveries(from, to);
-        var finished = deliveries.accepted() + deliveries.abandoned();
-        var total = deliveries.total();
+        DeliverySummary deliveries = store.summarizeDeliveries(from, to);
+        long finished = deliveries.accepted() + deliveries.abandoned();
+        long total = deliveries.total();
         return new Summary(from, to, store.countPostingsRegisteredBetween(from, to), deliveries,
             finished == 0 ? null : (double) deliveries.accepted() / finished,
             finished == 0 ? null : (double) deliveries.abandoned() / finished,
@@ -152,9 +153,9 @@ public final class JobPostingService {
 
     private JobPosting validate(Draft draft, Instant now) {
         Objects.requireNonNull(draft);
-        var company = text(draft.company(), MAX_COMPANY_LENGTH, "COMPANY");
-        var roles = roles(draft.roles());
-        var link = link(draft.link());
+        String company = text(draft.company(), MAX_COMPANY_LENGTH, "COMPANY");
+        List<String> roles = roles(draft.roles());
+        String link = link(draft.link());
         if (draft.opensAt() == null || draft.closesAt() == null || !draft.opensAt().isBefore(draft.closesAt())) {
             throw new InvalidPosting("PERIOD");
         }
@@ -165,7 +166,7 @@ public final class JobPostingService {
 
     /** 소분류 코드를 정규화한 뒤 1개 이상이고 모두 분류에 있어야 한다. 상한은 분류 전체이며(중복 제거 뒤 분류 소분류 수를 넘을 수 없다) 그 수는 JobCategories.MAX_ROLES가 막는다. */
     private List<String> roles(List<String> value) {
-        var roles = JobCategories.normalize(value);
+        List<String> roles = JobCategories.normalize(value);
         if (roles.isEmpty() || !roles.stream().allMatch(categories::containsRole)) { throw new InvalidPosting("ROLE"); }
         return roles;
     }
@@ -178,7 +179,7 @@ public final class JobPostingService {
 
     private static String text(String value, int maxLength, String reason) {
         if (value == null) { throw new InvalidPosting(reason); }
-        var trimmed = value.strip();
+        String trimmed = value.strip();
         if (trimmed.isEmpty() || trimmed.length() > maxLength || trimmed.chars().anyMatch(Character::isISOControl)) {
             throw new InvalidPosting(reason);
         }
@@ -193,7 +194,7 @@ public final class JobPostingService {
         } catch (URISyntaxException exception) {
             throw new InvalidPosting("LINK");
         }
-        var scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
+        String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase(Locale.ROOT);
         if (!(scheme.equals("http") || scheme.equals("https")) || uri.getRawUserInfo() != null || uri.getHost() == null
             || uri.getHost().isBlank()) {
             throw new InvalidPosting("LINK");

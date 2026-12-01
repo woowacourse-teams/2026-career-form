@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
 
+import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.Section;
 import com.careerform.formanalysis.application.port.ActionResolver;
 import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest;
 import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.ActionCandidate;
@@ -43,7 +44,7 @@ public final class JevActionResolver implements ActionResolver {
         Map<String, String> criteria = new LinkedHashMap<>();
         criteria.put(JevClient.ABSTAIN, ABSTAIN_CRITERION);
         criteria.put("ADD", ADD_CRITERION);
-        for (var section : request.sections()) {
+        for (Section section : request.sections()) {
             String alias = aliases.get(section.sectionId());
             sections.put(alias, section.sectionId());
             String label = ProviderSemanticSanitizer.sanitize(section.displayName());
@@ -55,9 +56,9 @@ public final class JevActionResolver implements ActionResolver {
             String parent = aliases.get(section.parentSectionId());
             if (parent != null) context.put("parentSectionId", parent);
             sectionObservations.put(alias, context);
-            for (var action : section.actionCandidates()) add(candidates, observations, action, section.displayName(), alias, -1);
+            for (ActionCandidate action : section.actionCandidates()) add(candidates, observations, action, section.displayName(), alias, -1);
             if (section.items() != null) for (int row = 0; row < section.items().size(); row++)
-                for (var action : section.items().get(row).actionCandidates())
+                for (ActionCandidate action : section.items().get(row).actionCandidates())
                     add(candidates, observations, action, section.displayName(), alias, row);
         }
         Map<String, Choice> questions = new LinkedHashMap<>();
@@ -69,7 +70,8 @@ public final class JevActionResolver implements ActionResolver {
                     instructions(id),
                     criteria));
         });
-        var answers = client.choose(Map.of("actions", observations, "sections", sectionObservations), questions);
+        Map<String, String> answers =
+            client.choose(Map.of("actions", observations, "sections", sectionObservations), questions);
         List<Result> results = new ArrayList<>();
         candidates.forEach((id, action) -> {
             String choice = answers.getOrDefault(id, JevClient.ABSTAIN);

@@ -7,8 +7,11 @@ import java.util.Set;
 
 import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
 import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.RepeatContext;
 import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest;
 import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.ActionCandidate;
+import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.Item;
+import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.FieldStructure;
 
 public final class NativeSectionFingerprint {
     private NativeSectionFingerprint() { }
@@ -20,10 +23,10 @@ public final class NativeSectionFingerprint {
                 && fieldSet(contract, section.fields(), candidateIds, null, 0, 0);
         }
         if (!section.fields().isEmpty()) return false;
-        var items = section.items();
+        List<FieldsAnalysisRequest.Item> items = section.items();
         if (items == null || items.isEmpty() || items.size() > contract.maxRows()) return false;
         for (int i = 0; i < items.size(); i++) {
-            var item = items.get(i);
+            FieldsAnalysisRequest.Item item = items.get(i);
             if (!itemIds.add(item.itemId()) || !contract.itemGroupId().equals(item.itemGroupId())
                 || !fieldSet(contract, item.fields(), candidateIds, item.itemGroupId(), i, items.size())) return false;
         }
@@ -43,13 +46,14 @@ public final class NativeSectionFingerprint {
             && c.excludedRow().name().equals(fields.getFirst().domName())
             && c.excludedRow().reason().equals(fields.getFirst().displayName());
         Set<String> names = new HashSet<>();
-        for (var f : fields) {
-            var rule = c.fields().stream().filter(r -> r.structuralName().equals(f.domName())).findFirst().orElse(null);
+        for (FieldCandidate f : fields) {
+            FieldStructure rule =
+                c.fields().stream().filter(r -> r.structuralName().equals(f.domName())).findFirst().orElse(null);
             if (rule == null || !names.add(f.domName()) || !ids.add(f.candidateId()) || !Objects.equals(f.domName(), f.domId())
                 || rule.element() != f.element() || rule.control() != f.control()
                 || f.visibility() != FieldsAnalysisRequest.Visibility.VISIBLE || Boolean.TRUE.equals(f.disabled())
                 || Boolean.TRUE.equals(f.readonly()) || c.enabled() && Boolean.TRUE.equals(f.inert()) && !excluded) return false;
-            var repeat = f.semanticContext() == null ? null : f.semanticContext().repeat();
+            RepeatContext repeat = f.semanticContext() == null ? null : f.semanticContext().repeat();
             if (group == null && repeat != null || group != null && (repeat == null || !group.equals(repeat.groupId())
                 || !Integer.valueOf(index).equals(repeat.rowIndex()) || !Integer.valueOf(count).equals(repeat.rowCount()))) return false;
         }
@@ -63,9 +67,9 @@ public final class NativeSectionFingerprint {
         if(s.items()==null) return true;
         if(c.actions().size()!=2 || s.items().size()>c.maxRows()) return false;
         Set<String> items=new HashSet<>();
-        for(var item:s.items()) {
+        for(Item item:s.items()) {
             if(!items.add(item.itemId()) || item.actionCandidates().size()!=1) return false;
-            var a=item.actionCandidates().getFirst();
+            ActionCandidate a=item.actionCandidates().getFirst();
             int index=c.actions().get(1).structuralNames().indexOf(a.domId());
             if(index<0 || !item.itemId().equals(c.sectionId()+"-item-"+index) || !action(c,a,ids,1)) return false;
         }

@@ -14,6 +14,7 @@ import java.time.format.DateTimeParseException;
 import java.util.Objects;
 import java.util.concurrent.TimeUnit;
 
+import com.zerodeplibs.webpush.PushSubscription.Keys;
 import com.zerodeplibs.webpush.VAPIDKeyPair;
 import com.zerodeplibs.webpush.VAPIDKeyPairs;
 import com.zerodeplibs.webpush.httpclient.StandardHttpClientRequestPreparer;
@@ -54,14 +55,14 @@ public final class ZerodepWebPushClient implements WebPushClient {
 
     @Override
     public Response send(PushSubscription subscription, byte[] payload, Duration ttl) throws IOException, InterruptedException {
-        var reply = transport.send(prepare(subscription, payload, ttl));
+        Reply reply = transport.send(prepare(subscription, payload, ttl));
         return new Response(reply.statusCode(), retryAfter(reply.headers(), clock.instant()));
     }
 
     public HttpRequest prepare(PushSubscription subscription, byte[] payload, Duration ttl) {
-        var target = new com.zerodeplibs.webpush.PushSubscription();
+        com.zerodeplibs.webpush.PushSubscription target = new com.zerodeplibs.webpush.PushSubscription();
         target.setEndpoint(subscription.endpoint());
-        var keys = new com.zerodeplibs.webpush.PushSubscription.Keys();
+        Keys keys = new com.zerodeplibs.webpush.PushSubscription.Keys();
         keys.setP256dh(subscription.p256dh());
         keys.setAuth(subscription.auth());
         target.setKeys(keys);
@@ -80,14 +81,15 @@ public final class ZerodepWebPushClient implements WebPushClient {
     }
 
     public static Duration retryAfter(HttpHeaders headers, Instant now) {
-        var value = headers.firstValue("Retry-After").map(String::strip).orElse("");
+        String value = headers.firstValue("Retry-After").map(String::strip).orElse("");
         if (value.isEmpty()) { return null; }
         if (value.matches("-?[0-9]{1,9}")) {
-            var seconds = Long.parseLong(value);
+            long seconds = Long.parseLong(value);
             return seconds < 0 ? Duration.ZERO : Duration.ofSeconds(seconds);
         }
         try {
-            var delay = Duration.between(now, ZonedDateTime.parse(value, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant());
+            Duration delay =
+                Duration.between(now, ZonedDateTime.parse(value, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant());
             return delay.isNegative() ? Duration.ZERO : delay;
         } catch (DateTimeParseException exception) {
             return null;
@@ -95,9 +97,10 @@ public final class ZerodepWebPushClient implements WebPushClient {
     }
 
     private static Transport defaultTransport() {
-        var client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).followRedirects(HttpClient.Redirect.NEVER).build();
+        HttpClient client =
+            HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).followRedirects(HttpClient.Redirect.NEVER).build();
         return request -> {
-            var response = client.send(request, HttpResponse.BodyHandlers.discarding());
+            HttpResponse<Void> response = client.send(request, HttpResponse.BodyHandlers.discarding());
             return new Reply(response.statusCode(), response.headers());
         };
     }

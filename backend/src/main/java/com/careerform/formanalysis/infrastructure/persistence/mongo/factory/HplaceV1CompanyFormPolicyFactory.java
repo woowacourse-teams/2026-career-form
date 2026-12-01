@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Set;
 import java.util.function.Predicate;
 
@@ -40,8 +41,8 @@ public final class HplaceV1CompanyFormPolicyFactory {
     }
 
     public static CompanyFormPolicy create(Predicate<String> isSupportedProfileKey) {
-        var mrs2 = HplaceCompanyFormPolicyFactory.create().fieldRules();
-        var rules = new ArrayList<FieldRule>();
+        List<FieldRule> mrs2 = HplaceCompanyFormPolicyFactory.create().fieldRules();
+        ArrayList<FieldRule> rules = new ArrayList<FieldRule>();
         rules.add(rule("englishName.familyFirst", FormControl.TEXT, new DerivedBinding(DerivedRecipe.ENGLISH_FULL_NAME_FAMILY_FIRST)));
         for (String key : List.of("birthday", "emergencyPhone", "serviceStartDate", "serviceEndDate", "veteranNumber")) {
             rules.add(rule(key, FormControl.TEXT, mrs2Binding(mrs2, key)));
@@ -67,15 +68,16 @@ public final class HplaceV1CompanyFormPolicyFactory {
             HplaceCompanyFormPolicyFactory.identity("부", "모", "조부", "조모", "외조부", "외조모", "형제", "자매", "남매", "배우자", "자녀"))));
         rules.addAll(historyRules());
         rules.addAll(extraRules());
-        var structures = rules.stream().map(rule -> new FieldStructure(rule.structuralName(), rule.element(), rule.control())).toList();
+        List<FieldStructure> structures =
+            rules.stream().map(rule -> new FieldStructure(rule.structuralName(), rule.element(), rule.control())).toList();
         // Step 1 accepts no action and step 2 accepts any subset of the add actions, including none: the Hplace
         // fingerprint enforces both. The structures below only feed the action resolver lookup.
-        var preparation = new PreparationFingerprint(
+        PreparationFingerprint preparation = new PreparationFingerprint(
             Set.of(HplaceFormFingerprint.V1_HISTORY_SECTION, HplaceFormFingerprint.V1_EXTRA_SECTION),
             List.of(button(HplaceFormFingerprint.V1_HISTORY_CARD_ADDS), button(HplaceFormFingerprint.V1_ATTACHMENT_ADDS),
                 button(HplaceFormFingerprint.V1_EXTRA_ADDS)),
             List.of(button(HplaceFormFingerprint.V1_HISTORY_MAJOR_ADDS)));
-        var actions = new ArrayList<ActionRule>();
+        ArrayList<ActionRule> actions = new ArrayList<ActionRule>();
         for (String name : HplaceFormFingerprint.V1_HISTORY_CARD_ADDS) actions.add(new ActionRule(name, ActionKind.ADD, null));
         for (String name : HplaceFormFingerprint.V1_HISTORY_MAJOR_ADDS) actions.add(new ActionRule(name, ActionKind.ADD, null));
         for (String name : HplaceFormFingerprint.V1_ATTACHMENT_ADDS) actions.add(new ActionRule(name, ActionKind.ADD, null));
@@ -88,12 +90,12 @@ public final class HplaceV1CompanyFormPolicyFactory {
 
     /** One rule per allowed history name; the binding depends only on the group and the field. */
     private static List<FieldRule> historyRules() {
-        var bindings = historyBindings();
-        var rules = new ArrayList<FieldRule>();
+        Map<String, ValueBinding> bindings = historyBindings();
+        ArrayList<FieldRule> rules = new ArrayList<FieldRule>();
         HplaceFormFingerprint.V1_HISTORY_TEMPLATES.forEach((group, templates) -> {
             for (int i = 0; i < HplaceFormFingerprint.historyCards(group); i++) {
-                for (var template : templates.entrySet()) {
-                    var binding = bindings.get(group + "." + template.getKey());
+                for (Entry<String, FormControl> template : templates.entrySet()) {
+                    ValueBinding binding = bindings.get(group + "." + template.getKey());
                     if (binding == null) throw new IllegalStateException("Missing Hplace v1 history binding");
                     rules.add(rule(group + "." + i + "." + template.getKey(), template.getValue(), binding));
                 }
@@ -103,8 +105,8 @@ public final class HplaceV1CompanyFormPolicyFactory {
     }
 
     private static Map<String, ValueBinding> historyBindings() {
-        var mrs2 = HplaceCompanyFormPolicyFactory.createNative().fieldRules();
-        var regions = new LinkedHashMap<String, String>();
+        List<FieldRule> mrs2 = HplaceCompanyFormPolicyFactory.createNative().fieldRules();
+        LinkedHashMap<String, String> regions = new LinkedHashMap<String, String>();
         String[][] pairs = {{"seoul", "서울"}, {"busan", "부산"}, {"daegu", "대구"}, {"incheon", "인천"}, {"gwangju", "광주"},
             {"daejeon", "대전"}, {"ulsan", "울산"}, {"sejong", "세종"}, {"gyeonggi", "경기"}, {"gangwon", "강원"},
             {"chungbuk", "충북"}, {"chungnam", "충남"}, {"jeonbuk", "전북"}, {"jeonnam", "전남"}, {"gyeongbuk", "경북"},
@@ -115,7 +117,7 @@ public final class HplaceV1CompanyFormPolicyFactory {
             regions.put("region:" + pair[0], pair[1]);
             regions.put(pair[1], pair[1]);
         }
-        var bindings = new LinkedHashMap<String, ValueBinding>();
+        LinkedHashMap<String, ValueBinding> bindings = new LinkedHashMap<String, ValueBinding>();
         bindings.put("highschool.graduationTypeCode", nativeBinding(mrs2, "highschool.graduationTypeCode"));
         bindings.put("highschool.academyName", new DirectBinding("education.highSchool.schoolName"));
         bindings.put("highschool.locationCode", new LookupBinding("education.highSchool.schoolRegion", regions));
@@ -155,7 +157,7 @@ public final class HplaceV1CompanyFormPolicyFactory {
 
     /** One rule per allowed step-3 name. The language options are the measured page labels (exact match only). */
     private static List<FieldRule> extraRules() {
-        var bindings = new LinkedHashMap<String, ValueBinding>();
+        LinkedHashMap<String, ValueBinding> bindings = new LinkedHashMap<String, ValueBinding>();
         bindings.put("certificate.licenseName", new DirectBinding("certifications.certificate.name"));
         bindings.put("certificate.organization", new DirectBinding("certifications.certificate.issuer"));
         bindings.put("certificate.acquireDate", new DirectBinding("certifications.certificate.acquisitionDate"));
@@ -165,11 +167,11 @@ public final class HplaceV1CompanyFormPolicyFactory {
                 "포르투갈어", "이탈리아어", "네덜란드어", "아랍어", "말레이시아어", "인도네시아어", "베트남어", "인도어",
                 "태국어", "러시아어", "이란어", "터키어", "핀란드어", "노르웨이어", "헝가리어", "덴마크어", "미얀마어",
                 "불가리아어", "폴란드어", "방글라데시어", "타직어", "스와힐리어", "키르키즈어")));
-        var rules = new ArrayList<FieldRule>();
+        ArrayList<FieldRule> rules = new ArrayList<FieldRule>();
         HplaceFormFingerprint.V1_EXTRA_FIELDS.forEach((name, control) -> {
             String key = name.substring("hplace.v1.".length());
             String[] parts = key.split("\\.");
-            var binding = bindings.get(parts[0] + "." + parts[2]);
+            ValueBinding binding = bindings.get(parts[0] + "." + parts[2]);
             if (binding == null) throw new IllegalStateException("Missing Hplace v1 extra binding");
             rules.add(rule(key, control, binding));
         });

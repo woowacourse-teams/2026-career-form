@@ -50,7 +50,8 @@ public final class StoredPolicyFieldMappingResolver implements FieldMappingResol
     public Resolution resolve(FieldsAnalysisRequest request) {
         List<Result> results = new ArrayList<>();
         for (Section section : request.sections()) {
-            var contract = sectionContracts.stream().filter(c -> c.sectionId().equals(section.sectionId())).findFirst().orElse(null);
+            SectionContract contract =
+                sectionContracts.stream().filter(c -> c.sectionId().equals(section.sectionId())).findFirst().orElse(null);
             section.fields().forEach(candidate -> results.add(contract != null && !contract.enabled()
                 ? new NoMatch(candidate.candidateId()) : resolve(candidate, null, false, contract != null)));
             if (section.items() == null) continue;

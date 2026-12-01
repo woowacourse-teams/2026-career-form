@@ -17,7 +17,7 @@ public final class QualityObservationExecutor implements AutoCloseable {
     private static final QualityObservationExecutor SHARED = new QualityObservationExecutor();
     private final ThreadPoolExecutor workers = new ThreadPoolExecutor(2, 2, 0, TimeUnit.MILLISECONDS,
         new ArrayBlockingQueue<>(64), task -> {
-            var thread = new Thread(task, "quality-observation");
+            Thread thread = new Thread(task, "quality-observation");
             thread.setDaemon(true);
             return thread;
         }, new ThreadPoolExecutor.AbortPolicy());

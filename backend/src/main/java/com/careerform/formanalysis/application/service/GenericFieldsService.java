@@ -17,6 +17,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.SemanticContext;
 import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
 import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
 import com.careerform.formanalysis.domain.FieldInteractionPolicy;
@@ -448,7 +449,7 @@ public final class GenericFieldsService {
 
     /** 칸 자신의 입력 형식이나 라벨이 날짜를 가리킬 때만 날짜 쌍으로 본다. */
     private static boolean hasDateEvidence(FieldCandidate field) {
-        var context = field.semanticContext();
+        SemanticContext context = field.semanticContext();
         if (context != null && context.inputType() == InputType.DATE) {
             return true;
         }

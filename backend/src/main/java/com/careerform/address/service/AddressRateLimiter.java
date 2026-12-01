@@ -44,12 +44,12 @@ public final class AddressRateLimiter {
     }
 
     public synchronized boolean tryAcquire(String client) {
-        var now = clock.instant();
+        Instant now = clock.instant();
         if (!now.isBefore(windowStartedAt.plus(window))) {
             requests.clear();
             windowStartedAt = now;
         }
-        var used = requests.get(client);
+        Integer used = requests.get(client);
         if (used == null ? requests.size() >= maxClients : used >= maxRequests) {
             return false;
         }

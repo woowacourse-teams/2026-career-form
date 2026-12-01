@@ -3,6 +3,7 @@ package com.careerform.quality.domain;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -10,7 +11,12 @@ import java.util.stream.Stream;
 
 import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
 import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Item;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.RepeatContext;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.SemanticContext;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.SemanticLabel;
 import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.FieldAnalysis;
 import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.InteractionStatus;
 import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.MatchedFieldAnalysis;
 import com.careerform.formanalysis.domain.masking.ProviderSemanticSanitizer;
@@ -76,30 +82,30 @@ public record QualityCapturedSnapshot(
         FieldsAnalysisResponse response,
         QualityCaptureBudget budget
     ) {
-        var snapshot = budget.text(request.snapshotId(), 128);
-        var responseSnapshot = budget.text(response.snapshotId(), 128);
-        var host = budget.text(request.site().host(), 253);
-        var sections = new ArrayList<Section>();
-        for (var section : request.sections()) {
+        String snapshot = budget.text(request.snapshotId(), 128);
+        String responseSnapshot = budget.text(response.snapshotId(), 128);
+        String host = budget.text(request.site().host(), 253);
+        ArrayList<Section> sections = new ArrayList<Section>();
+        for (FieldsAnalysisRequest.Section section : request.sections()) {
             budget.retain(256);
-            var id = budget.text(section.sectionId(), 128);
-            var parent = budget.text(section.parentSectionId(), 128);
-            var fields = capture(section.fields(), budget);
-            var items = new ArrayList<List<Field>>();
+            String id = budget.text(section.sectionId(), 128);
+            String parent = budget.text(section.parentSectionId(), 128);
+            List<Field> fields = capture(section.fields(), budget);
+            ArrayList<List<Field>> items = new ArrayList<List<Field>>();
             if (section.items() != null) {
-                for (var item : section.items()) {
+                for (Item item : section.items()) {
                     budget.retain(128);
                     items.add(capture(item.fields(), budget));
                 }
             }
             sections.add(new Section(id, parent, fields, items));
         }
-        var matches = new ArrayList<Match>();
-        for (var field : response.fields()) {
+        ArrayList<Match> matches = new ArrayList<Match>();
+        for (FieldAnalysis field : response.fields()) {
             budget.retain(128);
-            var id = budget.text(field.candidateId(), 128);
-            var matched = field instanceof MatchedFieldAnalysis;
-            var ready = field instanceof MatchedFieldAnalysis analysis
+            String id = budget.text(field.candidateId(), 128);
+            boolean matched = field instanceof MatchedFieldAnalysis;
+            boolean ready = field instanceof MatchedFieldAnalysis analysis
                 && analysis.interactionStatus() == InteractionStatus.READY && analysis.writePlan() != null;
             matches.add(new Match(id, matched, ready));
         }
@@ -107,22 +113,22 @@ public record QualityCapturedSnapshot(
     }
 
     private static List<Field> capture(List<FieldCandidate> source, QualityCaptureBudget budget) {
-        var fields = new ArrayList<Field>();
-        for (var field : source) {
+        ArrayList<Field> fields = new ArrayList<Field>();
+        for (FieldCandidate field : source) {
             budget.retain(1024);
-            var id = budget.text(field.candidateId(), 128);
-            var context = field.semanticContext();
+            String id = budget.text(field.candidateId(), 128);
+            SemanticContext context = field.semanticContext();
             Semantic semantic = null;
             if (context != null) {
                 budget.retain(512);
                 if (context.labels() != null) {
                     if (context.labels().size() > 8) { throw new QualityAdmissionException(413); }
-                    for (var label : context.labels()) { budget.text(label.text(), 120); }
+                    for (SemanticLabel label : context.labels()) { budget.text(label.text(), 120); }
                 }
-                var safe = ProviderSemanticSanitizer.sanitizeFields(context.labels());
-                var words = safe == null ? List.<String>of() : safe.stream()
+                List<SafeLabel> safe = ProviderSemanticSanitizer.sanitizeFields(context.labels());
+                List<String> words = safe == null ? List.<String>of() : safe.stream()
                     .map(SafeLabel::text).map(word -> budget.text(word, 1024)).toList();
-                var repeat = context.repeat();
+                RepeatContext repeat = context.repeat();
                 semantic = new Semantic(name(context.inputType()), name(context.inputMode()), name(context.autocomplete()),
                     Boolean.TRUE.equals(context.required()), Boolean.TRUE.equals(context.multiple()), context.maxLength(), words,
                     repeat == null ? null : budget.text(repeat.groupId(), 128), repeat == null ? null : repeat.rowIndex(),
@@ -137,30 +143,31 @@ public record QualityCapturedSnapshot(
 
     public Snapshot project() {
         if (!snapshot.equals(responseSnapshot)) { throw new IllegalArgumentException("관측 snapshot이 일치하지 않습니다"); }
-        var source = sections.stream()
+        List<Field> source = sections.stream()
             .flatMap(section -> Stream.concat(section.fields().stream(), section.items().stream().flatMap(List::stream))).toList();
-        var identities = source.stream().map(Field::id).toList();
+        List<String> identities = source.stream().map(Field::id).toList();
         if (identities.stream().distinct().count() != identities.size()
             || matches.stream().anyMatch(match -> !identities.contains(match.id()))) {
             throw new IllegalArgumentException("관측 후보 소속이 일치하지 않습니다");
         }
-        var matched = matches.stream().filter(Match::matched).collect(Collectors.toUnmodifiableMap(Match::id, match -> match));
-        var repeatGroups = source.stream().map(Field::semantic).filter(Objects::nonNull)
+        Map<String, Match> matched =
+            matches.stream().filter(Match::matched).collect(Collectors.toUnmodifiableMap(Match::id, match -> match));
+        List<String> repeatGroups = source.stream().map(Field::semantic).filter(Objects::nonNull)
             .map(Semantic::group).filter(Objects::nonNull).distinct().toList();
-        var sectionIds = sections.stream().map(Section::id).toList();
-        var shapes = new ArrayList<String>();
-        for (var index = 0; index < sections.size(); index++) {
-            var section = sections.get(index);
+        List<String> sectionIds = sections.stream().map(Section::id).toList();
+        ArrayList<String> shapes = new ArrayList<String>();
+        for (int index = 0; index < sections.size(); index++) {
+            Section section = sections.get(index);
             shapes.add("section:" + index + ":parent:" + sectionIds.indexOf(section.parent()));
             section.fields().forEach(field -> shapes.add(shape(field, repeatGroups)));
-            for (var item = 0; item < section.items().size(); item++) {
+            for (int item = 0; item < section.items().size(); item++) {
                 shapes.add("item:" + item);
                 section.items().get(item).forEach(field -> shapes.add(shape(field, repeatGroups)));
             }
         }
-        var projected = IntStream.range(0, source.size()).mapToObj(index -> {
-            var field = source.get(index);
-            var match = matched.get(field.id());
+        List<QualityProjection.Field> projected = IntStream.range(0, source.size()).mapToObj(index -> {
+            Field field = source.get(index);
+            Match match = matched.get(field.id());
             return QualityProjection.Field.of(QualityProjection.digest(snapshot + "|" + field.id()),
                 Integer.toString(index),
                 field.control(), match != null, visible(field) && match != null && match.ready());
@@ -172,8 +179,9 @@ public record QualityCapturedSnapshot(
     }
 
     private static String shape(Field field, List<String> groups) {
-        var context = field.semantic();
-        var semantic = context == null ? "" : context.inputType() + ":" + context.inputMode() + ":" + context.autocomplete()
+        Semantic context = field.semantic();
+        String semantic =
+            context == null ? "" : context.inputType() + ":" + context.inputMode() + ":" + context.autocomplete()
             + ":" + context.required() + ":" + context.multiple() + ":" + context.maxLength() + ":"
             + context.words().stream().distinct().sorted().toList() + ":"
             + (context.group() == null ? "" : groups.indexOf(context.group()) + ":" + context.row() + ":" + context.rows());

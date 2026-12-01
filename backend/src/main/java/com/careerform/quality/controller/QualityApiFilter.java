@@ -41,7 +41,7 @@ public final class QualityApiFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        var path = request.getRequestURI();
+        String path = request.getRequestURI();
         return !path.startsWith(PREFIX + "/") && !path.startsWith(NOTIFICATION_ADMIN_PREFIX + "/")
             && !path.equals(NOTIFICATION_ADMIN_PREFIX)
             && !path.startsWith(EVALUATION_PREFIX + "/") && !path.equals(EVALUATION_PREFIX) && !managementPage(path);
@@ -65,7 +65,7 @@ public final class QualityApiFilter extends OncePerRequestFilter {
             reject(response, 404);
             return;
         }
-        var path = request.getRequestURI();
+        String path = request.getRequestURI();
         if (managementPage(path)) {
             if (!access.configured()) {
                 reject(response, 503);
@@ -74,19 +74,20 @@ public final class QualityApiFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
             return;
         }
-        var writing = !request.getMethod().equals("GET") && !request.getMethod().equals("HEAD");
-        var reporting = path.matches(PREFIX + "/executions/[A-Za-z0-9_-]+/report") && request.getMethod().equals("POST");
-        var registering = path.equals(PREFIX + "/executions") && request.getMethod().equals("POST");
-        var login = path.equals(PREFIX + "/login") && request.getMethod().equals("POST");
+        boolean writing = !request.getMethod().equals("GET") && !request.getMethod().equals("HEAD");
+        boolean reporting =
+            path.matches(PREFIX + "/executions/[A-Za-z0-9_-]+/report") && request.getMethod().equals("POST");
+        boolean registering = path.equals(PREFIX + "/executions") && request.getMethod().equals("POST");
+        boolean login = path.equals(PREFIX + "/login") && request.getMethod().equals("POST");
         if (!reporting && !registering && !sameOrigin(request)) {
             reject(response, 403);
             return;
         }
         if (!reporting && !registering && !login) {
-            var query = (path.equals(PREFIX + "/stats") || path.equals(PREFIX + "/stats/sites"))
+            boolean query = (path.equals(PREFIX + "/stats") || path.equals(PREFIX + "/stats/sites"))
                 && request.getMethod().equals("GET") && access.canQuery(bearer(request));
             if (!query) {
-                var status = access.login(password(request), request.getRemoteAddr()).status();
+                LoginStatus status = access.login(password(request), request.getRemoteAddr()).status();
                 if (status != LoginStatus.OK) {
                     reject(response, status == LoginStatus.THROTTLED ? 429
                         : status == LoginStatus.NOT_CONFIGURED ? 503 : 401);
@@ -95,8 +96,8 @@ public final class QualityApiFilter extends OncePerRequestFilter {
             }
         }
         if (writing) {
-            var cap = login || registering ? 4096 : 128 * 1024;
-            var body = request.getInputStream().readNBytes(cap + 1);
+            int cap = login || registering ? 4096 : 128 * 1024;
+            byte[] body = request.getInputStream().readNBytes(cap + 1);
             if (body.length > cap) {
                 reject(response, 413);
                 return;
@@ -110,26 +111,26 @@ public final class QualityApiFilter extends OncePerRequestFilter {
     public static String claimant(HttpServletRequest request) { return request.getHeader("X-Quality-Claimant"); }
 
     private String password(HttpServletRequest request) {
-        var authorization = request.getHeader("Authorization");
+        String authorization = request.getHeader("Authorization");
         if (authorization == null || !authorization.startsWith("Basic ") || authorization.length() > 8192) { return null; }
         try {
-            var decoded = new String(Base64.getDecoder().decode(authorization.substring(6)), StandardCharsets.UTF_8);
+            String decoded = new String(Base64.getDecoder().decode(authorization.substring(6)), StandardCharsets.UTF_8);
             return decoded.startsWith("quality:") ? decoded.substring(8) : null;
         } catch (IllegalArgumentException exception) { return null; }
     }
 
     public static String bearer(HttpServletRequest request) {
-        var authorization = request.getHeader("Authorization");
+        String authorization = request.getHeader("Authorization");
         return authorization != null && authorization.startsWith("Bearer ") ? authorization.substring(7) : null;
     }
 
     private boolean sameOrigin(HttpServletRequest request) {
-        var origin = request.getHeader("Origin");
+        String origin = request.getHeader("Origin");
         if (origin == null) { return true; }
         try {
-            var uri = URI.create(origin);
-            var scheme = request.isSecure() ? "https" : "http";
-            var port = uri.getPort() < 0 ? (scheme.equals("https") ? 443 : 80) : uri.getPort();
+            URI uri = URI.create(origin);
+            String scheme = request.isSecure() ? "https" : "http";
+            int port = uri.getPort() < 0 ? (scheme.equals("https") ? 443 : 80) : uri.getPort();
             return scheme.equals(uri.getScheme()) && uri.getUserInfo() == null && uri.getRawQuery() == null
                 && uri.getRawFragment() == null && (uri.getRawPath() == null || uri.getRawPath().isEmpty())
                 && request.getServerName().equalsIgnoreCase(uri.getHost()) && request.getServerPort() == port;

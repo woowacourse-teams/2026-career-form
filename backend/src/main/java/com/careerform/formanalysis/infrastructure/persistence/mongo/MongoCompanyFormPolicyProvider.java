@@ -30,7 +30,7 @@ public final class MongoCompanyFormPolicyProvider
             if (company.isEmpty()) {
                 return new NotRegistered();
             }
-            var registered = company.orElseThrow();
+            FormAnalysisCompanyDocument registered = company.orElseThrow();
             if (!normalizeHost(host).equals(normalizeHost(registered.host()))) return new Unavailable();
             if (!matchesPath(registered, pathPattern)) {
                 return new RegisteredPathMismatch(normalizeHost(registered.host()));

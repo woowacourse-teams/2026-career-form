@@ -23,7 +23,7 @@ public final class QualityScope implements AutoCloseable {
     private boolean observed;
 
     public static QualityScope open() {
-        var scope = new QualityScope(CURRENT.get());
+        QualityScope scope = new QualityScope(CURRENT.get());
         CURRENT.set(scope);
         return scope;
     }

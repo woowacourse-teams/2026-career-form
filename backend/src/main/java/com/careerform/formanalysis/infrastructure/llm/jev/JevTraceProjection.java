@@ -2,6 +2,7 @@ package com.careerform.formanalysis.infrastructure.llm.jev;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Set;
 
 import tools.jackson.databind.JsonNode;
@@ -46,36 +47,36 @@ public final class JevTraceProjection {
         values.collectIdentifiers(tree);
         for (String group : new String[]{"sections", "fields", "actions"}) {
             JsonNode entries = tree.get(group);
-            if (entries != null && entries.isObject()) for (var entry : entries.properties()) {
+            if (entries != null && entries.isObject()) for (Entry<String, JsonNode> entry : entries.properties()) {
                 values.register(group.equals("sections") ? "sectionId" : "candidateId", entry.getKey());
                 values.collectIdentifiers(entry.getValue());
             }
         }
-        if (stage.equals("interaction")) for (var entry : tree.properties()) values.collectIdentifiers(entry.getValue());
+        if (stage.equals("interaction")) for (Entry<String, JsonNode> entry : tree.properties()) values.collectIdentifiers(entry.getValue());
         Map<String, Object> safeState = new LinkedHashMap<>();
         if (stage.equals("interaction")) {
-            for (var entry : tree.properties()) safeState.put(values.reference("decisionId", entry.getKey()),
+            for (Entry<String, JsonNode> entry : tree.properties()) safeState.put(values.reference("decisionId", entry.getKey()),
                 values.object(entry.getValue()));
         } else {
             for (String group : new String[]{"sections", "fields", "actions"}) {
                 JsonNode entries = tree.get(group);
                 if (entries == null || !entries.isObject()) continue;
                 Map<String, Object> safeEntries = new LinkedHashMap<>();
-                for (var entry : entries.properties()) {
+                for (Entry<String, JsonNode> entry : entries.properties()) {
                     safeEntries.put(values.reference(group.equals("sections") ? "sectionId" : "candidateId", entry.getKey()),
                         values.object(entry.getValue()));
                     if (group.equals("fields")) observations.put(entry.getKey(), values.object(entry.getValue()));
                 }
                 safeState.put(group, Map.copyOf(safeEntries));
             }
-            var fields = new SupportedProfileFields();
+            SupportedProfileFields fields = new SupportedProfileFields();
             if (tree.has("canonicalMeanings") && fields.promptCatalog().equals(tree.get("canonicalMeanings").asString()))
                 safeState.put("canonicalMeanings", fields.promptCatalog());
             if (tree.has("confusionBoundaries") && fields.promptGuidance().equals(tree.get("confusionBoundaries").asString()))
                 safeState.put("confusionBoundaries", fields.promptGuidance());
         }
         Map<String, Object> safeQuestions = new LinkedHashMap<>();
-        for (var entry : questions.entrySet()) {
+        for (Entry<String, Choice> entry : questions.entrySet()) {
             String id = entry.getKey();
             String alias = values.reference(idKey, id);
             Choice question = entry.getValue();
@@ -91,7 +92,7 @@ public final class JevTraceProjection {
             }
             Map<String, String> aliases = new LinkedHashMap<>();
             Map<String, String> criteria = new LinkedHashMap<>();
-            for (var criterion : question.criteria().entrySet()) {
+            for (Entry<String, String> criterion : question.criteria().entrySet()) {
                 String safe = option(criterion.getKey(), criterion.getValue(), tree);
                 aliases.put(criterion.getKey(), safe);
                 criteria.put(safe, criterion(safe, criterion.getValue()));

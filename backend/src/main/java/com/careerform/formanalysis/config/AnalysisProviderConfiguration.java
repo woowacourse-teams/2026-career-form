@@ -1,5 +1,7 @@
 package com.careerform.formanalysis.config;
 
+import java.util.Map;
+
 import org.springframework.beans.factory.SmartInitializingSingleton;
 import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
@@ -21,10 +23,10 @@ public class AnalysisProviderConfiguration {
     @Bean
     public SmartInitializingSingleton analysisProviderContract(Environment environment, ApplicationContext context) {
         return () -> {
-            var selected = AnalysisProviderSelection.from(environment);
+            AnalysisProviderSelection selected = AnalysisProviderSelection.from(environment);
             if (!selected.enabled()) return;
             for (Class<?> port : new Class<?>[] {FieldMappingResolver.class, ActionResolver.class, InteractionDecisionProvider.class}) {
-                var beans = context.getBeansOfType(port);
+                Map<String, ?> beans = context.getBeansOfType(port);
                 if (beans.size() != 1 ||
                     beans.values().stream().anyMatch(bean -> port == InteractionDecisionProvider.class && selected.splitInteractions()
                         ? !(bean instanceof SearchRoutedInteractionDecisionProvider)

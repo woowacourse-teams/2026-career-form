@@ -30,6 +30,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 
+import com.careerform.formanalysis.api.dto.GenericFieldsRequest.SemanticContext;
 import com.careerform.formanalysis.application.port.ChoiceModel;
 import com.careerform.formanalysis.domain.GenericProfileSemantics;
 import com.careerform.formanalysis.application.port.PromptSource;
@@ -578,7 +579,7 @@ public final class ChoiceFieldResolver implements PromptSource {
         result.put("element", field.element());
         result.put("control", field.control());
         result.put("visibility", field.visibility());
-        var context = field.semanticContext();
+        SemanticContext context = field.semanticContext();
         if (context != null) {
             if (context.labels() != null) {
                 List<String> labels = context.labels().stream()

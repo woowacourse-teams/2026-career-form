@@ -19,9 +19,10 @@ class MongoMonitoringConfiguration {
         MongoConnectionDetails details,
         @Value("${management.metrics.tags.env:local}") String environment
     ) {
-        var metrics = new MongoMetrics(registry);
-        var commands = new MongoCommandMetrics(metrics, environment, details.getConnectionString().getDatabase());
-        var pools = new MongoPoolMetrics(metrics);
+        MongoMetrics metrics = new MongoMetrics(registry);
+        MongoCommandMetrics commands =
+            new MongoCommandMetrics(metrics, environment, details.getConnectionString().getDatabase());
+        MongoPoolMetrics pools = new MongoPoolMetrics(metrics);
         return settings -> settings.addCommandListener(commands)
             .applyToConnectionPoolSettings(pool -> pool.addConnectionPoolListener(pools));
     }

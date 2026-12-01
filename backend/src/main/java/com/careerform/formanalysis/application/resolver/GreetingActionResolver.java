@@ -1,6 +1,8 @@
 package com.careerform.formanalysis.application.resolver;
 
+import java.util.List;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.careerform.formanalysis.application.port.ActionResolver;
@@ -24,7 +26,7 @@ public final class GreetingActionResolver implements ActionResolver {
 
     @Override
     public Resolution resolve(PreparationAnalysisRequest request) {
-        var candidates = request.actionCandidatesInTraversalOrder();
+        List<ActionCandidate> candidates = request.actionCandidatesInTraversalOrder();
         return new Resolution(request.schemaVersion(), request.snapshotId(), candidates.stream()
             .<Result>map(candidate -> eligible(candidate)
                 && candidates.stream().filter(GreetingActionResolver::eligible)
@@ -38,7 +40,7 @@ public final class GreetingActionResolver implements ActionResolver {
 
     private static boolean supportedAddId(String domId) {
         if (ADD_IDS.contains(domId) || ADDRESS_SEARCH_ID.equals(domId)) return true;
-        var majorAdd = MAJOR_ADD.matcher(domId);
+        Matcher majorAdd = MAJOR_ADD.matcher(domId);
         return majorAdd.matches() && Integer.parseInt(majorAdd.group(1)) <= 127;
     }
 

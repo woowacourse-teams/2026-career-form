@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.regex.Pattern;
 
@@ -60,16 +61,16 @@ public final class AddressSearchClient {
 
     public AddressSearchResponse search(String query, int page) {
         if (apiKey.isBlank()) { throw new NotConfigured(); }
-        var startedAt = System.nanoTime();
+        long startedAt = System.nanoTime();
         try {
-            var result = parse(send(query, page), page);
+            AddressSearchResponse result = parse(send(query, page), page);
             record(startedAt, false, false);
             return result;
         } catch (Unavailable unavailable) {
             record(startedAt, true, false);
             throw unavailable;
         } catch (RuntimeException exception) {
-            var timeout = ExternalCallMetrics.isTimeout(exception);
+            boolean timeout = ExternalCallMetrics.isTimeout(exception);
             log.warn("ADDRESS_SEARCH_UPSTREAM_FAILED reason={}", timeout ? "TIMEOUT" : "CONNECTION");
             record(startedAt, true, timeout);
             throw new Unavailable();
@@ -77,13 +78,14 @@ public final class AddressSearchClient {
     }
 
     private String send(String query, int page) {
-        var form = "confmKey=" + encode(apiKey) + "&currentPage=" + page + "&countPerPage=" + PAGE_SIZE
+        String form = "confmKey=" + encode(apiKey) + "&currentPage=" + page + "&countPerPage=" + PAGE_SIZE
             + "&keyword=" + encode(query) + "&resultType=json";
-        var request = HttpRequest.newBuilder(URI.create(baseUrl))
+        HttpRequest request = HttpRequest.newBuilder(URI.create(baseUrl))
             .timeout(Duration.ofMillis(timeoutMs))
             .header("Content-Type", "application/x-www-form-urlencoded;charset=UTF-8")
             .POST(HttpRequest.BodyPublishers.ofString(form, StandardCharsets.UTF_8)).build();
-        var pending = http.sendAsync(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
+        CompletableFuture<HttpResponse<String>> pending =
+            http.sendAsync(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
         HttpResponse<String> response;
         try {
             response = pending.copy().orTimeout(timeoutMs, TimeUnit.MILLISECONDS).join();
@@ -105,15 +107,15 @@ public final class AddressSearchClient {
         } catch (JacksonException exception) {
             throw invalidResponse();
         }
-        var common = results.path("common");
-        var errorCode = common.path("errorCode");
+        JsonNode common = results.path("common");
+        JsonNode errorCode = common.path("errorCode");
         if (!errorCode.isString()) { throw invalidResponse(); }
         if (!"0".equals(errorCode.asString())) {
             log.warn("ADDRESS_SEARCH_UPSTREAM_FAILED reason=ERROR_CODE code={}",
                 LOGGABLE_ERROR_CODE.matcher(errorCode.asString()).matches() ? errorCode.asString() : "UNRECOGNIZED");
             throw new Unavailable();
         }
-        var totalCount = count(common.path("totalCount"));
+        long totalCount = count(common.path("totalCount"));
         return new AddressSearchResponse(addresses(results.path("juso"), totalCount), page, PAGE_SIZE, totalCount);
     }
 
@@ -128,8 +130,8 @@ public final class AddressSearchClient {
             return List.of();
         }
         if (!juso.isArray()) { throw invalidResponse(); }
-        var addresses = new ArrayList<Address>();
-        for (var item : juso) {
+        ArrayList<Address> addresses = new ArrayList<Address>();
+        for (JsonNode item : juso) {
             addresses.add(Address.of(required(item, "zipNo"), required(item, "roadAddr"),
                 required(item, "jibunAddr"), required(item, "bdMgtSn")));
         }
@@ -137,7 +139,7 @@ public final class AddressSearchClient {
     }
 
     private static String required(JsonNode item, String field) {
-        var value = item.path(field);
+        JsonNode value = item.path(field);
         if (!value.isString()) { throw invalidResponse(); }
         return value.asString();
     }

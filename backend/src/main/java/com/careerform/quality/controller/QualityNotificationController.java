@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.RestController;
 import lombok.RequiredArgsConstructor;
 
 import com.careerform.quality.QualityDailyBatch;
+import com.careerform.quality.QualityDailyBatch.Batch;
 
 @RestController
 @ConditionalOnProperty(prefix = "career-form.quality", name = "enabled", havingValue = "true")
@@ -19,9 +20,9 @@ public final class QualityNotificationController {
 
     @GetMapping("/api/v1/quality/notifications")
     public Map<String, Object> latest() {
-        var batch = batches.latest();
+        Batch batch = batches.latest();
         if (batch == null) { return Map.of("message", "아직 오늘의 확인 요청을 선정하지 않았습니다.", "entries", List.of()); }
-        var state = switch (batch.status()) {
+        String state = switch (batch.status()) {
             case SENT -> "전송 완료";
             case NOT_CONFIGURED -> "전용 알림 설정 없음";
             case READY -> "전송 대기";

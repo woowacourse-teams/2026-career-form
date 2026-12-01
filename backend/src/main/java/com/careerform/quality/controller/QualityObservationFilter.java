@@ -43,8 +43,8 @@ public final class QualityObservationFilter extends OncePerRequestFilter {
         HttpServletResponse response,
         FilterChain chain
     ) throws IOException, ServletException {
-        try (var scope = QualityScope.open()) {
-            var failed = false;
+        try (QualityScope scope = QualityScope.open()) {
+            boolean failed = false;
             try {
                 chain.doFilter(request, response);
             } catch (IOException | ServletException | RuntimeException exception) {
@@ -53,11 +53,11 @@ public final class QualityObservationFilter extends OncePerRequestFilter {
             } finally {
                 if (!scope.observed()) {
                     try {
-                        var operation = operation(request.getRequestURI());
-                        var status = failed ? 500 : response.getStatus();
-                        var duration = scope.durationMs();
+                        String operation = operation(request.getRequestURI());
+                        int status = failed ? 500 : response.getStatus();
+                        long duration = scope.durationMs();
                         observations.observeCaptured(budget -> {
-                            var event = RequestEvent.of(operation, status, duration, null,
+                            RequestEvent event = RequestEvent.of(operation, status, duration, null,
                                 budget.calls(scope.calls()));
                             return new QualityObservationCapture(Observation.of(null, "UNKNOWN", null, false,
                                 "UNKNOWN", null, null, null, event, null), null);

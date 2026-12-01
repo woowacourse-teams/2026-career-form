@@ -2,6 +2,7 @@ package com.careerform.formanalysis.domain.policy;
 
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -12,6 +13,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.FieldRule;
 import com.careerform.formanalysis.api.dto.ExecutionPolicy;
+import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.FieldStructure;
 
 /** Validates agreement between one DB snapshot's browser and mapping contracts. */
 public final class NativePolicyContract {
@@ -24,13 +26,13 @@ public final class NativePolicyContract {
         require(execution != null && execution.version() == 1 && execution.browserPolicy() != null
             && execution.componentPolicy() == null && execution.searches().isEmpty() && execution.failureScopes().isEmpty()
             && execution.address() == null);
-        var browser = MAPPER.valueToTree(execution.browserPolicy());
+        JsonNode browser = MAPPER.valueToTree(execution.browserPolicy());
         require(keys(browser, "schemaVersion", "nativeForm", "runtimeRules", "fields", "normalizations", "reveals", "collection",
             "repeatHints", "educationHints", "freshRowFields", "freshDefaults", "stateDrivers", "searchStageBase", "searchRowStride",
             "refreshAfterPass", "diagnosticsTitle", "addressAction", "mainWorldBridge"));
         require(browser.path("schemaVersion").asInt() == 2 && browser.path("fields").isArray() && browser.path("fields").isEmpty()
             && browser.path("mainWorldBridge").asText().equals("NONE"));
-        var form = browser.path("nativeForm");
+        JsonNode form = browser.path("nativeForm");
         require(keys(form, "capabilities", "address", "path", "formSelector", "rootSelector", "assetPaths", "maxFieldsRequests",
             "sections", "unsupportedSections")
             && text(form.path("formSelector")) && text(form.path("rootSelector"))
@@ -38,23 +40,24 @@ public final class NativePolicyContract {
             && bounded(form.path("maxFieldsRequests"), 1, 8) && form.path("assetPaths").isArray()
             && !form.path("assetPaths").isEmpty() && form.path("assetPaths").size() <= 8
             && form.path("sections").isArray() && form.path("sections").size() == contracts.size());
-        var capabilities = new HashSet<String>();
+        HashSet<String> capabilities = new HashSet<String>();
         form.path("capabilities").forEach(n -> capabilities.add(n.asText()));
-        var core = Set.of("SCOPED_FIELDS", "SINGLE_DEPTH_ROWS", "NATIVE_DRIVERS", "NATIVE_DATES");
+        Set<String> core = Set.of("SCOPED_FIELDS", "SINGLE_DEPTH_ROWS", "NATIVE_DRIVERS", "NATIVE_DATES");
         require(form.path("capabilities").size() == capabilities.size() && capabilities.containsAll(core)
             && Set.of("SCOPED_FIELDS", "SINGLE_DEPTH_ROWS", "NATIVE_DRIVERS", "NATIVE_DATES", "KEYPRESS_COMMITTED_TUPLE",
                 "STAGED_MODAL_COMMIT", "NESTED_MAJOR_ROWS", "NUMERIC_GPA_PAIR").containsAll(capabilities)
             && capabilities.contains("STAGED_MODAL_COMMIT") == form.has("address"));
         if (form.has("address")) StagedAddressContract.validate(form.path("address"), rules, browser.path("addressAction"));
-        var result = new ArrayList<SectionContract>();
-        var ids = new HashSet<String>();
-        for (var section : form.path("sections")) {
+        ArrayList<SectionContract> result = new ArrayList<SectionContract>();
+        HashSet<String> ids = new HashSet<String>();
+        for (JsonNode section : form.path("sections")) {
             String id = section.path("id").asText();
             require(keys(section, "id", "title", "selector", "enabled", "reason", "anchors", "rows", "action", "fields", "excludedRow",
                 "identityFields", "singleEntity", "nested")
                 && ids.add(id) && section.path("enabled").isBoolean() && text(section.path("selector"))
                 && section.path("fields").isArray() && section.path("fields").size() <= 64);
-            var contract = contracts.stream().filter(c -> c.sectionId().equals(id)).findFirst().orElseThrow();
+            SectionContract contract =
+                contracts.stream().filter(c -> c.sectionId().equals(id)).findFirst().orElseThrow();
             require(section.path("fields").size() == contract.fields().size());
             require(contract.excludedRow() == null
                 ? !section.has("excludedRow")
@@ -67,7 +70,7 @@ public final class NativePolicyContract {
                 && section.path("rows").path("maxCount").asInt() == contract.maxRows()
                 && section.path("rows").path("selector").asText().startsWith(":scope > "));
             if (section.has("nested")) {
-                var n = section.path("nested");
+                JsonNode n = section.path("nested");
                 require(capabilities.contains("NESTED_MAJOR_ROWS") && contract.itemGroupId() != null && section.has("identityFields")
                     && section.has("action")
                     && keys(n, "namePrefix", "wrapperSelector", "rowSelector", "maxCount", "action")
@@ -76,19 +79,21 @@ public final class NativePolicyContract {
                     && n.path("rowSelector").asText().equals("div.row.loop[data-loop=\"collegeMajor\"]")
                     && keys(n.path("action"), "idPrefix", "selector", "label") && text(n.path("action").path("selector"))
                     && text(n.path("action").path("label")));
-                var expected = new HashSet<String>();
+                HashSet<String> expected = new HashSet<String>();
                 for (int i = 0; i < contract.maxRows(); i++) expected.add(n.path("action").path("idPrefix").asText() + i);
                 require(contract.actions().size() == 2 && expected.equals(new HashSet<>(contract.actions().get(1).structuralNames())));
             } else require(contract.actions().size() <= 1);
-            var names = new HashSet<String>();
-            for (var field : section.path("fields")) {
+            HashSet<String> names = new HashSet<String>();
+            for (JsonNode field : section.path("fields")) {
                 String name = field.path("name").asText(), type = field.path("type").asText();
                 require(keys(field, "unit", "name", "rawName", "scopeSelector", "dynamicOptions", "type", "label", "binding", "maxLength",
                     "min", "max", "step", "options", "emptyRadioLabel", "date", "driver", "search", "gate", "nestedIndex", "gpa")
                     && names.add(name) && Set.of("text", "number", "textarea", "select", "radio").contains(type)
                     && text(field.path("label")) && validName(field, section));
-                var structure = contract.fields().stream().filter(f -> f.structuralName().equals(name)).findFirst().orElseThrow();
-                var rule = rules.stream().filter(r -> r.structuralName().equals(name) && name.equals(r.requiredDomName())
+                FieldStructure structure =
+                    contract.fields().stream().filter(f -> f.structuralName().equals(name)).findFirst().orElseThrow();
+                FieldRule rule =
+                    rules.stream().filter(r -> r.structuralName().equals(name) && name.equals(r.requiredDomName())
                     && Objects.equals(contract.itemGroupId(), r.requiredItemGroupId())).findFirst().orElseThrow();
                 String control = type.equals("number") ? "text" : type;
                 String element = Set.of("select", "textarea").contains(type) ? type : "input";
@@ -96,8 +101,8 @@ public final class NativePolicyContract {
                     && rule.control() == structure.control() && rule.element() == structure.element()
                     && MAPPER.valueToTree(rule.valueBinding()).equals(field.path("binding")));
                 if (field.has("gpa")) {
-                    var g = field.path("gpa");
-                    var peer = StreamSupport.stream(section.path("fields").spliterator(), false)
+                    JsonNode g = field.path("gpa");
+                    JsonNode peer = StreamSupport.stream(section.path("fields").spliterator(), false)
                         .filter(f -> f.path("name").equals(g.path("peer")))
                         .findFirst()
                         .orElseThrow();
@@ -123,7 +128,7 @@ public final class NativePolicyContract {
                     validateSearch(field.path("search"));
                 }
                 if (field.has("unit")) {
-                    var unit = field.path("unit");
+                    JsonNode unit = field.path("unit");
                     require(type.equals("number") && keys(unit, "parentSelector", "pseudo", "content")
                         && text(unit.path("parentSelector")) && unit.path("pseudo").asText().equals("::after")
                         && text(unit.path("content")));
@@ -136,11 +141,11 @@ public final class NativePolicyContract {
             }
             require(names.containsAll(contract.anchors()));
             if (section.has("identityFields")) {
-                var identity = section.path("identityFields");
+                JsonNode identity = section.path("identityFields");
                 require((contract.itemGroupId() != null || section.path("singleEntity").asBoolean()) && identity.isArray()
                     && !identity.isEmpty() && identity.size() <= 8);
-                var unique = new HashSet<String>();
-                for (var field : identity) require(field.isTextual() && names.contains(field.asText()) && unique.add(field.asText()));
+                HashSet<String> unique = new HashSet<String>();
+                for (JsonNode field : identity) require(field.isTextual() && names.contains(field.asText()) && unique.add(field.asText()));
             }
             if (contract.excludedRow() != null) require(StreamSupport.stream(section.path("fields").spliterator(), false)
                 .anyMatch(f -> f.path("name").asText().equals(contract.excludedRow().name())
@@ -149,25 +154,25 @@ public final class NativePolicyContract {
                 && contract.itemGroupId() == null && section.path("identityFields").size() == 1
                 && StreamSupport.stream(section.path("fields").spliterator(), false)
                     .anyMatch(f -> f.path("name").equals(section.path("identityFields").get(0)) && f.has("search")));
-            for (var field : section.path("fields")) if (field.has("gate")) {
-                var gate = field.path("gate");
+            for (JsonNode field : section.path("fields")) if (field.has("gate")) {
+                JsonNode gate = field.path("gate");
                 require(keys(gate, "search", "mode")
                     && Set.of("COMMITTED", "GRADE_ONLY", "SCORE_ONLY", "REGISTRATION").contains(gate.path("mode").asText())
                     && StreamSupport.stream(section.path("fields").spliterator(), false)
                         .anyMatch(f -> f.path("name").equals(gate.path("search")) && f.has("search")));
             }
 
-            for (var field : section.path("fields")) {
-                var driver = field.path("driver");
+            for (JsonNode field : section.path("fields")) {
+                JsonNode driver = field.path("driver");
                 if (driver.isMissingNode()) continue;
-                var dependencies = new HashSet<String>();
-                for (var dependency : driver.path("dependencies")) {
+                HashSet<String> dependencies = new HashSet<String>();
+                for (JsonNode dependency : driver.path("dependencies")) {
                     require(dependencies.add(dependency.asText()) && names.contains(dependency.asText()));
-                    for (var target : section.path("fields")) if (target.path("name").equals(dependency) && target.has("driver")) {
+                    for (JsonNode target : section.path("fields")) if (target.path("name").equals(dependency) && target.has("driver")) {
                         require(target.path("driver").path("stage").asInt() > driver.path("stage").asInt());
                     }
                 }
-                for (var settled : driver.path("settled")) require(keys(settled, "field", "state", "whenLabel")
+                for (JsonNode settled : driver.path("settled")) require(keys(settled, "field", "state", "whenLabel")
                     && dependencies.contains(settled.path("field").asText())
                     && Set.of("enabled", "disabled").contains(settled.path("state").asText()));
             }
@@ -200,8 +205,8 @@ public final class NativePolicyContract {
             && Set.of("PLAIN", "LICENSE", "EXAM").contains(s.path("kind").asText()));
         for (String name : List.of("widgetSelector", "querySelector", "resultsSelector", "resultSelector", "displaySelector",
             "codeName")) require(text(s.path(name)));
-        var metadata = s.path("metadata");
-        var required = s.path("kind").asText().equals("EXAM")
+        JsonNode metadata = s.path("metadata");
+        List<String> required = s.path("kind").asText().equals("EXAM")
             ? List.of("grade", "score", "setup", "value", "perfect")
             : s.path("kind").asText().equals("LICENSE") ? List.of("score", "registration") : List.<String>of();
         require(metadata.isObject() && metadata.size() == required.size());
@@ -212,8 +217,8 @@ public final class NativePolicyContract {
             if (s.has("protectedValueNames")) require(s.path("protectedValueNames").isArray() && !s.path("protectedValueNames").isEmpty()
                 && s.path("protectedValueNames").size() <= 8);
             require(s.path("forbiddenCodes").isArray() && !s.path("forbiddenCodes").isEmpty() && s.path("forbiddenCodes").size() <= 16);
-            for (var name : s.path("protectedValueNames")) require(text(name));
-            for (var code : s.path("forbiddenCodes")) require(text(code));
+            for (JsonNode name : s.path("protectedValueNames")) require(text(name));
+            for (JsonNode code : s.path("forbiddenCodes")) require(text(code));
         }
         if (s.path("kind").asText().equals("LICENSE")) require(text(s.path("registrationName")));
     }
@@ -224,18 +229,18 @@ public final class NativePolicyContract {
             && d.path("formats").isArray() && !d.path("formats").isEmpty() && d.path("formats").size() <= 2
             && d.path("forbiddenAfterToday").isBoolean()
             && (d.path("role").asText().equals("SINGLE") ? !d.has("peer") : text(d.path("peer"))));
-        for (var f : d.path("formats")) require(Set.of("YM", "YMD").contains(f.asText()));
+        for (JsonNode f : d.path("formats")) require(Set.of("YM", "YMD").contains(f.asText()));
         if (d.has("tokens")) {
             require(d.path("tokens").isArray() && d.path("tokens").size() <= 8);
-            for (var t : d.path("tokens")) require(text(t));
+            for (JsonNode t : d.path("tokens")) require(text(t));
         }
         if (d.has("maxDateSelector")) require(text(d.path("maxDateSelector")));
     }
 
     private static boolean keys(JsonNode node, String... allowed) {
         if (!node.isObject()) return false;
-        var permitted = Set.of(allowed);
-        var names = node.fieldNames();
+        Set<String> permitted = Set.of(allowed);
+        Iterator<String> names = node.fieldNames();
         while (names.hasNext()) if (!permitted.contains(names.next())) return false;
         return true;
     }

@@ -19,7 +19,8 @@ public record QualityHistogram(List<Long> bins) {
 
     public static QualityHistogram sample(long milliseconds) {
         if (milliseconds < 0) { throw new IllegalArgumentException("Invalid duration"); }
-        var index = IntStream.range(0, BOUNDS.size()).filter(value -> milliseconds <= BOUNDS.get(value)).findFirst().orElse(BOUNDS.size());
+        int index =
+            IntStream.range(0, BOUNDS.size()).filter(value -> milliseconds <= BOUNDS.get(value)).findFirst().orElse(BOUNDS.size());
         return new QualityHistogram(IntStream.range(0, BOUNDS.size() + 1).mapToObj(value -> value == index ? 1L : 0L).toList());
     }
 
@@ -33,11 +34,11 @@ public record QualityHistogram(List<Long> bins) {
     public long overflow() { return bins.getLast(); }
 
     public Long p95() {
-        var total = samples();
+        long total = samples();
         if (total == 0) { return null; }
-        var rank = Math.ceil(total * 0.95);
+        double rank = Math.ceil(total * 0.95);
         long accumulated = 0;
-        for (var index = 0; index < BOUNDS.size(); index++) {
+        for (int index = 0; index < BOUNDS.size(); index++) {
             accumulated = Math.addExact(accumulated, bins.get(index));
             if (accumulated >= rank) { return BOUNDS.get(index); }
         }

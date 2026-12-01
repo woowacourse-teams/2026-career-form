@@ -10,6 +10,7 @@ import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
 
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Section;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
 import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
@@ -40,7 +41,7 @@ public final class JevFieldMappingResolver implements FieldMappingResolver {
         Map<String, String> aliases = new LinkedHashMap<>();
         request.sections().forEach(section -> aliases.put(section.sectionId(), "section_" + aliases.size()));
         Map<String, Object> sectionObservations = new LinkedHashMap<>();
-        for (var section : request.sections()) {
+        for (Section section : request.sections()) {
             String alias = aliases.get(section.sectionId());
             Map<String, Object> context = new LinkedHashMap<>();
             String label = ProviderSemanticSanitizer.sanitize(section.displayName());
@@ -48,9 +49,9 @@ public final class JevFieldMappingResolver implements FieldMappingResolver {
             String parent = aliases.get(section.parentSectionId());
             if (parent != null) context.put("parentSectionId", parent);
             sectionObservations.put(alias, context);
-            for (var field : section.fields()) add(candidates, observations, field, section.displayName(), alias, -1);
+            for (FieldCandidate field : section.fields()) add(candidates, observations, field, section.displayName(), alias, -1);
             if (section.items() != null) for (int row = 0; row < section.items().size(); row++)
-                for (var field : section.items().get(row).fields())
+                for (FieldCandidate field : section.items().get(row).fields())
                     add(candidates, observations, field, section.displayName(), alias, row);
         }
         state.put("fields", observations);

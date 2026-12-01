@@ -10,6 +10,7 @@ import java.util.Set;
 
 import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
 import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest;
+import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.SemanticLabel;
 
 /** Converts arbitrary page text to a finite provider-safe semantic vocabulary. */
 public final class ProviderSemanticSanitizer {
@@ -333,7 +334,7 @@ public final class ProviderSemanticSanitizer {
             return null;
         }
         List<SafeLabel> safe = new ArrayList<>();
-        for (var label : labels) {
+        for (FieldsAnalysisRequest.SemanticLabel label : labels) {
             String text = sanitize(label.text());
             if (text != null) {
                 safe.add(new SafeLabel(source(label.source().name()), text));
@@ -349,7 +350,7 @@ public final class ProviderSemanticSanitizer {
             return null;
         }
         List<SafeLabel> safe = new ArrayList<>();
-        for (var label : labels) {
+        for (SemanticLabel label : labels) {
             String text = sanitize(label.text());
             if (text != null) {
                 safe.add(new SafeLabel(source(label.source().name()), text));

@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
@@ -68,7 +69,7 @@ public final class ProviderRegistry {
     /** 새로 등록하거나 같은 이름의 등록을 바꾼다. 저장하면 다시 켜진다. */
     public synchronized ProviderRegistration save(ProviderRegistrationRequest input, String by) {
         ProviderRegistration next = validate(input, by);
-        var previous = store.find(next.name());
+        Optional<ProviderRegistration> previous = store.find(next.name());
         store.save(next);
         store.appendChange(new ProviderChange(next.name(),
             previous.isEmpty() ? Action.CREATED : Action.UPDATED, by, next.updatedAt(),

@@ -31,8 +31,8 @@ public final class AddressSearchController {
 
     @PostMapping("/api/v1/address/search")
     public ResponseEntity<?> search(@RequestBody AddressSearchRequest body, HttpServletRequest request) {
-        var query = body.query() == null ? "" : body.query().strip();
-        var page = body.page() == null ? 1 : body.page();
+        String query = body.query() == null ? "" : body.query().strip();
+        int page = body.page() == null ? 1 : body.page();
         if (query.isEmpty() || query.length() > MAX_QUERY_LENGTH || page < 1 || page > MAX_PAGE) {
             return invalidInput();
         }

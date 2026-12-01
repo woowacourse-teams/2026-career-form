@@ -20,7 +20,7 @@ public final class PolicyVersionReport implements PolicyVersionSource {
     @Override
     public List<PolicyVersionEntry> entries() {
         return seed.companies().stream().map(c -> {
-            var active = companies.findByCompanyKey(c.companyKey())
+            Long active = companies.findByCompanyKey(c.companyKey())
                 .map(FormAnalysisCompanyDocument::activePolicyVersion).orElse(null);
             return new PolicyVersionEntry(c.companyKey(), c.host(), c.activePolicyVersion(), active,
                 active != null && active == c.activePolicyVersion());

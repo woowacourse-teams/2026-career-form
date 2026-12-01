@@ -13,6 +13,7 @@ import lombok.RequiredArgsConstructor;
 
 import com.careerform.quality.dto.QualityLoginRequest;
 import com.careerform.quality.service.QualityAccess;
+import com.careerform.quality.service.QualityAccess.Login;
 
 @RestController
 @ConditionalOnProperty(prefix = "career-form.quality", name = "enabled", havingValue = "true")
@@ -22,7 +23,7 @@ public final class QualityLoginController {
 
     @PostMapping("/api/v1/quality/login")
     public ResponseEntity<Map<String, String>> login(@RequestBody QualityLoginRequest credentials, HttpServletRequest request) {
-        var login = access.login(credentials.password(), request.getRemoteAddr());
+        Login login = access.login(credentials.password(), request.getRemoteAddr());
         return switch (login.status()) {
             case OK -> ResponseEntity.ok().body(Map.of("claimant", access.claimant(null)));
             case NOT_CONFIGURED -> ResponseEntity.status(503).body(Map.of("error", "NOT_CONFIGURED"));

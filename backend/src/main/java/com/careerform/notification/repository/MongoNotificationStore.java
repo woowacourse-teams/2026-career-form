@@ -30,6 +30,8 @@ import com.careerform.notification.domain.PushDelivery;
 import com.careerform.notification.domain.PushDelivery.Status;
 import com.careerform.notification.domain.PushSubscription;
 
+import com.mongodb.client.MongoCollection;
+
 @RequiredArgsConstructor
 public final class MongoNotificationStore implements NotificationStore {
     private static final int DUPLICATE_KEY = 11000;
@@ -66,7 +68,7 @@ public final class MongoNotificationStore implements NotificationStore {
     }
 
     @Override public List<JobPosting> listOpenPostings(Instant now) {
-        var query = Query.query(Criteria.where("opensAt").lte(now).and("closesAt").gt(now))
+        Query query = Query.query(Criteria.where("opensAt").lte(now).and("closesAt").gt(now))
             .with(Sort.by(Sort.Direction.ASC, "closesAt").and(Sort.by(Sort.Direction.ASC, "_id")));
         return List.copyOf(mongo.find(query, JobPosting.class));
     }
@@ -102,7 +104,7 @@ public final class MongoNotificationStore implements NotificationStore {
     }
 
     @Override public boolean updateSubscriptionRoles(String id, List<String> roles, Instant updatedAt) {
-        var update = new Update().set("rolesUpdatedAt", updatedAt);
+        Update update = new Update().set("rolesUpdatedAt", updatedAt);
         if (roles == null) {
             update.unset("roles");
         } else {
@@ -118,8 +120,8 @@ public final class MongoNotificationStore implements NotificationStore {
 
     /** 가입 시각 상한을 $and로 더한다. roles가 null이면 가입 시각 조건만 쓴다. */
     @Override public List<String> subscriptionIdsForRolesRegisteredBy(Collection<String> roles, Instant registeredBy) {
-        var registered = Criteria.where("registeredAt").lte(registeredBy);
-        var criteria = roles == null ? registered : new Criteria().andOperator(registered, targetRoles(roles));
+        Criteria registered = Criteria.where("registeredAt").lte(registeredBy);
+        Criteria criteria = roles == null ? registered : new Criteria().andOperator(registered, targetRoles(roles));
         return List.copyOf(mongo.findDistinct(Query.query(criteria), "_id", PushSubscription.class, String.class));
     }
 
@@ -142,7 +144,7 @@ public final class MongoNotificationStore implements NotificationStore {
 
     @Override public void insertDeliveries(List<PushDelivery> deliveries) {
         if (deliveries.isEmpty()) { return; }
-        var operations = mongo.bulkOps(BulkOperations.BulkMode.UNORDERED, PushDelivery.class);
+        BulkOperations operations = mongo.bulkOps(BulkOperations.BulkMode.UNORDERED, PushDelivery.class);
         operations.insert(deliveries);
         try {
             operations.execute();
@@ -156,22 +158,24 @@ public final class MongoNotificationStore implements NotificationStore {
     @Override public Optional<PushDelivery> findDelivery(String id) { return Optional.ofNullable(mongo.findById(id, PushDelivery.class)); }
 
     @Override public List<PushDelivery> findDueDeliveries(Instant now, int limit) {
-        var due = new Criteria().orOperator(
+        Criteria due = new Criteria().orOperator(
             Criteria.where("status").is(Status.PENDING).and("nextAttemptAt").lte(now),
             Criteria.where("status").is(Status.SENDING).and("leaseUntil").lte(now));
-        var query = new Query(due).with(Sort.by(Sort.Direction.ASC, "nextAttemptAt").and(Sort.by(Sort.Direction.ASC, "_id"))).limit(limit);
+        Query query =
+            new Query(due).with(Sort.by(Sort.Direction.ASC, "nextAttemptAt").and(Sort.by(Sort.Direction.ASC, "_id"))).limit(limit);
         return List.copyOf(mongo.find(query, PushDelivery.class));
     }
 
     @Override public Optional<PushDelivery> claimDelivery(PushDelivery observed, Instant now, Instant leaseUntil) {
-        var identity = Criteria.where("_id").is(observed.id()).and("status").is(observed.status());
-        var due = switch (observed.status()) {
+        Criteria identity = Criteria.where("_id").is(observed.id()).and("status").is(observed.status());
+        Criteria due = switch (observed.status()) {
             case PENDING -> identity.and("nextAttemptAt").lte(now);
             case SENDING -> identity.and("leaseUntil").lte(now);
             default -> null;
         };
         if (due == null) { return Optional.empty(); }
-        var update = new Update().set("status", Status.SENDING).set("leaseUntil", leaseUntil).set("lastAttemptAt", now)
+        Update update =
+            new Update().set("status", Status.SENDING).set("leaseUntil", leaseUntil).set("lastAttemptAt", now)
             .inc("attempts", 1);
         return Optional.ofNullable(mongo.findAndModify(Query.query(due), update, FindAndModifyOptions.options().returnNew(true),
             PushDelivery.class));
@@ -179,7 +183,7 @@ public final class MongoNotificationStore implements NotificationStore {
 
     @Override public boolean completeDelivery(PushDelivery claimed, PushDelivery next) {
         if (!claimed.id().equals(next.id())) { throw new IllegalArgumentException("Delivery identity changed"); }
-        var query = Query.query(Criteria.where("_id").is(claimed.id()).and("status").is(Status.SENDING)
+        Query query = Query.query(Criteria.where("_id").is(claimed.id()).and("status").is(Status.SENDING)
             .and("leaseUntil").is(claimed.leaseUntil()).and("attempts").is(claimed.attempts()));
         return mongo.findAndReplace(query, next, FindAndReplaceOptions.options().returnNew()) != null;
     }
@@ -191,22 +195,23 @@ public final class MongoNotificationStore implements NotificationStore {
     }
 
     @Override public DeliveryProgress deliveryProgress(String postingId) {
-        var aggregation = Aggregation.newAggregation(Aggregation.match(Criteria.where("postingId").is(postingId)),
+        Aggregation aggregation =
+            Aggregation.newAggregation(Aggregation.match(Criteria.where("postingId").is(postingId)),
             Aggregation.group("status").count().as("count").max("lastAttemptAt").as("lastAttemptAt"));
         long pending = 0;
         long sending = 0;
         long accepted = 0;
         long abandoned = 0;
         Instant lastAttemptAt = null;
-        for (var row : mongo.aggregate(aggregation, PushDelivery.class, Document.class).getMappedResults()) {
-            var count = ((Number) row.get("count")).longValue();
+        for (Document row : mongo.aggregate(aggregation, PushDelivery.class, Document.class).getMappedResults()) {
+            long count = ((Number) row.get("count")).longValue();
             switch (Status.valueOf(row.getString("_id"))) {
                 case PENDING -> pending = count;
                 case SENDING -> sending = count;
                 case ACCEPTED -> accepted = count;
                 case ABANDONED -> abandoned = count;
             }
-            var attempt = row.get("lastAttemptAt", Date.class);
+            Date attempt = row.get("lastAttemptAt", Date.class);
             if (attempt != null && (lastAttemptAt == null || attempt.toInstant().isAfter(lastAttemptAt))) {
                 lastAttemptAt = attempt.toInstant();
             }
@@ -215,19 +220,19 @@ public final class MongoNotificationStore implements NotificationStore {
     }
 
     @Override public DeliverySummary summarizeDeliveries(Instant from, Instant to) {
-        var collection = mongo.getCollection(mongo.getCollectionName(PushDelivery.class));
-        var window = new Document("scheduledAt", new Document("$gte", from).append("$lt", to));
+        MongoCollection<Document> collection = mongo.getCollection(mongo.getCollectionName(PushDelivery.class));
+        Document window = new Document("scheduledAt", new Document("$gte", from).append("$lt", to));
         long pending = 0;
         long sending = 0;
         long accepted = 0;
         long abandoned = 0;
         long attempts = 0;
-        var byStatus = collection.aggregate(List.of(new Document("$match", window),
+        ArrayList<Document> byStatus = collection.aggregate(List.of(new Document("$match", window),
             new Document("$group", new Document("_id", "$status").append("count", new Document("$sum", 1))
                 .append("attempts", new Document("$sum", "$attempts")))))
             .into(new ArrayList<>());
-        for (var row : byStatus) {
-            var count = ((Number) row.get("count")).longValue();
+        for (Document row : byStatus) {
+            long count = ((Number) row.get("count")).longValue();
             attempts += ((Number) row.get("attempts")).longValue();
             switch (Status.valueOf(row.getString("_id"))) {
                 case PENDING -> pending = count;
@@ -239,9 +244,9 @@ public final class MongoNotificationStore implements NotificationStore {
         Long p50 = null;
         Long p95 = null;
         if (accepted > 0) {
-            var acceptedWindow = new Document(window).append("status", Status.ACCEPTED.name())
+            Document acceptedWindow = new Document(window).append("status", Status.ACCEPTED.name())
                 .append("lastAttemptAt", new Document("$type", "date"));
-            var percentiles = collection.aggregate(List.of(new Document("$match", acceptedWindow),
+            Document percentiles = collection.aggregate(List.of(new Document("$match", acceptedWindow),
                 new Document("$project", new Document("latency", new Document("$subtract", List.of("$lastAttemptAt", "$scheduledAt")))),
                 new Document("$group", new Document("_id", null).append("p", new Document("$percentile",
                     new Document("input", "$latency").append("p", List.of(0.5, 0.95)).append("method", "approximate"))))))

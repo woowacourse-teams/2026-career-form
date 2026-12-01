@@ -19,10 +19,13 @@ import com.careerform.quality.QualityDailyAggregate.Contribution;
 import com.careerform.quality.domain.QualityExecution.Status;
 import com.careerform.quality.domain.QualityHistogram;
 import com.careerform.quality.domain.QualityMetrics.Counts;
+import com.careerform.quality.domain.QualityMetrics.Coverage;
 import com.careerform.quality.domain.QualityMetrics.CoverageStatus;
+import com.careerform.quality.domain.QualityMetrics.Ratios;
 import com.careerform.quality.domain.QualityObservedStats;
 import com.careerform.quality.domain.QualityObservedStats.Sample;
 import com.careerform.quality.domain.QualityRecord;
+import com.careerform.quality.domain.QualityRecord.Group;
 import com.careerform.quality.domain.QualityRecord.Kind;
 import com.careerform.quality.dto.QualityStatsResponse;
 import com.careerform.quality.dto.QualityStatsResponse.Dimension;
@@ -53,27 +56,30 @@ public final class QualityStats {
         String version,
         String groupBy
     ) {
-        var now = clock.instant();
-        var start = from == null ? now.atZone(ZONE).toLocalDate().minusDays(6).atStartOfDay(ZONE).toInstant() : from;
-        var end = to == null ? now.atZone(ZONE).toLocalDate().plusDays(1).atStartOfDay(ZONE).toInstant() : to;
+        Instant now = clock.instant();
+        Instant start =
+            from == null ? now.atZone(ZONE).toLocalDate().minusDays(6).atStartOfDay(ZONE).toInstant() : from;
+        Instant end = to == null ? now.atZone(ZONE).toLocalDate().plusDays(1).atStartOfDay(ZONE).toInstant() : to;
         QualityRetention.checkRange(start, end, true);
-        var firstDay = start.atZone(ZONE).toLocalDate().atStartOfDay(ZONE).toInstant();
-        var boundary = end.atZone(ZONE).toLocalDate().atStartOfDay(ZONE).toInstant();
-        var lastDay = end.equals(boundary) ? end : end.atZone(ZONE).toLocalDate().plusDays(1).atStartOfDay(ZONE).toInstant();
-        var records = store.list(Query.of(Kind.AGGREGATE, environment,
+        Instant firstDay = start.atZone(ZONE).toLocalDate().atStartOfDay(ZONE).toInstant();
+        Instant boundary = end.atZone(ZONE).toLocalDate().atStartOfDay(ZONE).toInstant();
+        Instant lastDay =
+            end.equals(boundary) ? end : end.atZone(ZONE).toLocalDate().plusDays(1).atStartOfDay(ZONE).toInstant();
+        List<QualityRecord> records = store.list(Query.of(Kind.AGGREGATE, environment,
             clean(site), clean(route), clean(version), firstDay, lastDay, 0, 10001), now);
         if (records.size() > 10000) { throw narrow(); }
-        var groups = records.stream().filter(record -> clean(structure) == null || record.group().structure().equals(structure))
+        Map<Dimension, List<QualityRecord>> groups =
+            records.stream().filter(record -> clean(structure) == null || record.group().structure().equals(structure))
             .filter(record -> ((QualityDailyAggregate) record.payload()).requests() > 0
                 || ((QualityDailyAggregate) record.payload()).executions() > 0)
             .collect(Collectors.groupingBy(record -> dimension(record, groupBy)));
         if (groups.size() > 500) { throw narrow(); }
-        var dimensions = dimensions(groups, groupBy, firstDay, lastDay);
-        var rows = dimensions.stream()
+        List<Dimension> dimensions = dimensions(groups, groupBy, firstDay, lastDay);
+        List<Row> rows = dimensions.stream()
             .sorted(Comparator.comparing(Dimension::dateKst).thenComparing(Object::toString))
             .map(dimension -> row(dimension, groups.getOrDefault(dimension, List.of()), now)).toList();
-        var failures = rows.stream().flatMap(row -> row.reasons().entrySet().stream().map(entry -> {
-            var parts = entry.getKey().split("\\|", 4);
+        List<Failure> failures = rows.stream().flatMap(row -> row.reasons().entrySet().stream().map(entry -> {
+            String[] parts = entry.getKey().split("\\|", 4);
             return Failure.of(row.dimension(), parts[0], parts[1], parts[2], parts[3], entry.getValue());
         })).toList();
         return new QualityStatsResponse(firstDay, lastDay, rows, failures);
@@ -92,8 +98,9 @@ public final class QualityStats {
         Instant to
     ) {
         if (!groupBy.equals("VERSION_TREND") && !groupBy.equals("SITE_VERSION_TREND")) { return List.copyOf(groups.keySet()); }
-        var templates = groups.keySet().stream().map(dimension -> dated(dimension, "ALL")).distinct().toList();
-        var days = from.atZone(ZONE).toLocalDate().datesUntil(to.atZone(ZONE).toLocalDate()).toList();
+        List<Dimension> templates =
+            groups.keySet().stream().map(dimension -> dated(dimension, "ALL")).distinct().toList();
+        List<LocalDate> days = from.atZone(ZONE).toLocalDate().datesUntil(to.atZone(ZONE).toLocalDate()).toList();
         if ((long) templates.size() * days.size() > 500) { throw narrow(); }
         return templates.stream().flatMap(dimension -> days.stream().map(day -> dated(dimension, day.toString()))).toList();
     }
@@ -104,14 +111,14 @@ public final class QualityStats {
     }
 
     private String siteName(Dimension dimension) {
-        var company = dimension.site().indexOf("|company=");
+        int company = dimension.site().indexOf("|company=");
         return dimension.host() + (company < 0 ? "" : " (" + dimension.site().substring(company + 9) + ")")
             + (dimension.siteIdentity().equals("UNVERIFIED") ? " (사이트 확인 안 됨: "
                 + dimension.site().substring(Math.max(0, dimension.site().length() - 8)) + ")" : "");
     }
 
     private String series(Dimension dimension) {
-        var method = switch (dimension.route()) {
+        String method = switch (dimension.route()) {
             case "STATIC" -> "회사 전용";
             case "GREETING" -> "그리팅 전용";
             case "GENERIC" -> "범용";
@@ -121,7 +128,7 @@ public final class QualityStats {
     }
 
     private Dimension dimension(QualityRecord record, String groupBy) {
-        var group = record.group();
+        Group group = record.group();
         return switch (groupBy) {
             case "FULL" -> Dimension.of(environment, group.site(), group.host(), group.identity().name(),
                 group.structure(), group.route(), group.version(), "ALL");
@@ -140,35 +147,38 @@ public final class QualityStats {
     }
 
     private Row row(Dimension dimension, List<QualityRecord> records, Instant now) {
-        var sources = records.stream().flatMap(record -> ((QualityDailyAggregate) record.payload()).contributions().entrySet().stream()
+        List<Source> sources =
+            records.stream().flatMap(record -> ((QualityDailyAggregate) record.payload()).contributions().entrySet().stream()
             .map(entry -> new Source(entry.getKey(), entry.getValue()))).toList();
-        var analysis = counts(sources, Contribution::analysisCounts);
-        var unique = counts(sources, Contribution::executionCounts);
-        var reported = counts(sources, Contribution::reportedCounts);
-        var references = sources.stream().filter(source -> source.value().executions() > 0
+        Counts analysis = counts(sources, Contribution::analysisCounts);
+        Counts unique = counts(sources, Contribution::executionCounts);
+        Counts reported = counts(sources, Contribution::reportedCounts);
+        List<Source> references = sources.stream().filter(source -> source.value().executions() > 0
             && source.value().referenceStatus() == CoverageStatus.REFERENCE).toList();
-        var humanCounts = counts(references, Contribution::executionCounts);
-        var denominator = sum(references, value -> value.reference());
-        var human = humanCounts.coverage(denominator, true);
-        var inputCoverageMissing = references.stream().anyMatch(source -> source.value().missingInputCoverage());
-        var retentionCoverageMissing = references.stream().anyMatch(source -> source.value().missingRetentionCoverage());
-        var ratios = reported.ratios();
-        var analysisTime = sources.stream().map(source -> source.value().analysisTime())
+        Counts humanCounts = counts(references, Contribution::executionCounts);
+        long denominator = sum(references, value -> value.reference());
+        Coverage human = humanCounts.coverage(denominator, true);
+        boolean inputCoverageMissing = references.stream().anyMatch(source -> source.value().missingInputCoverage());
+        boolean retentionCoverageMissing =
+            references.stream().anyMatch(source -> source.value().missingRetentionCoverage());
+        Ratios ratios = reported.ratios();
+        QualityHistogram analysisTime = sources.stream().map(source -> source.value().analysisTime())
             .reduce(QualityHistogram.empty(), QualityHistogram::plus);
-        var aiTime = sources.stream().map(source -> source.value().aiTime()).reduce(QualityHistogram.empty(), QualityHistogram::plus);
-        var executions = distinct(sources, value -> value.executions() > 0);
-        var observed = distinct(sources, value -> value.executions() > 0 && (value.observedFields() > 0
+        QualityHistogram aiTime =
+            sources.stream().map(source -> source.value().aiTime()).reduce(QualityHistogram.empty(), QualityHistogram::plus);
+        long executions = distinct(sources, value -> value.executions() > 0);
+        long observed = distinct(sources, value -> value.executions() > 0 && (value.observedFields() > 0
             || value.status() == Status.COMPLETED || value.status() == Status.CANCELLED));
-        var reasons = sources.stream().flatMap(source -> source.value().reasons().entrySet().stream()
+        Map<String, Long> reasons = sources.stream().flatMap(source -> source.value().reasons().entrySet().stream()
             .map(entry -> Map.entry((source.value().requests() > 0 ? "REQUEST|" : "EXECUTION|") + entry.getKey(), entry.getValue())))
             .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue, Math::addExact));
-        var calls = sum(sources, Contribution::aiCalls);
-        var failures = sum(sources, Contribution::aiFailures);
-        var timeouts = sum(sources, Contribution::aiTimeouts);
-        var inputObserved = sum(sources, Contribution::inputObserved);
-        var retentionObserved = sum(sources, Contribution::retentionObserved);
-        var correspondenceMissing = distinct(sources, Contribution::deduplicationUnknown);
-        var fieldsMissing = sources.stream().anyMatch(source -> source.value().executions() > 0
+        long calls = sum(sources, Contribution::aiCalls);
+        long failures = sum(sources, Contribution::aiFailures);
+        long timeouts = sum(sources, Contribution::aiTimeouts);
+        long inputObserved = sum(sources, Contribution::inputObserved);
+        long retentionObserved = sum(sources, Contribution::retentionObserved);
+        long correspondenceMissing = distinct(sources, Contribution::deduplicationUnknown);
+        boolean fieldsMissing = sources.stream().anyMatch(source -> source.value().executions() > 0
             && source.value().observedFields() < source.value().executionCounts().discovered());
         return Row.of(dimension, sum(sources, Contribution::requests), executions, observed,
             ratio(observed, executions),

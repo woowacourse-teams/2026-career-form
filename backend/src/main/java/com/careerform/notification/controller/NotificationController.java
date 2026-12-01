@@ -23,6 +23,7 @@ import com.careerform.notification.dto.PostingsResponse;
 import com.careerform.notification.dto.SubscriptionRequest;
 import com.careerform.notification.dto.SubscriptionResponse;
 import com.careerform.notification.dto.UnsubscribeRequest;
+import com.careerform.notification.service.PushSubscriptionService.Registration;
 
 /** 확장용 API. 토글이 꺼지면 bean이 없어 404가 되고 확장은 ENDPOINT_UNAVAILABLE로 처리한다. */
 @RestController
@@ -40,7 +41,8 @@ public final class NotificationController {
     @PostMapping("/api/v1/notifications/subscriptions")
     public ResponseEntity<SubscriptionResponse> subscribe(@RequestBody SubscriptionRequest request) {
         if (request.keys() == null) { throw new InvalidSubscription("KEYS"); }
-        var registration = subscriptions.register(request.endpoint(), request.keys().p256dh(), request.keys().auth(), request.roles());
+        Registration registration =
+            subscriptions.register(request.endpoint(), request.keys().p256dh(), request.keys().auth(), request.roles());
         return ResponseEntity.status(registration.created() ? 201 : 200)
             .body(new SubscriptionResponse(registration.subscription().id(), registration.created()));
     }

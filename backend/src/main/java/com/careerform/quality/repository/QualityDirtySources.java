@@ -40,7 +40,7 @@ public final class QualityDirtySources {
     public synchronized boolean mark(QualityRecord source) {
         if (source.kind() != Kind.REQUEST && source.kind() != Kind.EXECUTION) { return false; }
         expire();
-        var previous = sources.get(source.id());
+        Entry previous = sources.get(source.id());
         if (previous == null && sources.size() >= capacity) {
             outcome("rejected");
             return false;
@@ -53,8 +53,8 @@ public final class QualityDirtySources {
         if (limit < 1) { throw new IllegalArgumentException("Invalid quality aggregate batch size"); }
         if (!flushing.compareAndSet(false, true)) { return; }
         try {
-            for (var candidate : candidates(limit)) {
-                var success = false;
+            for (Map.Entry<String, Entry> candidate : candidates(limit)) {
+                boolean success = false;
                 try { success = Boolean.TRUE.equals(aggregate.apply(candidate.getKey())); }
                 catch (RuntimeException exception) { outcome("failed"); }
                 complete(candidate.getKey(), candidate.getValue(), success);
@@ -75,7 +75,7 @@ public final class QualityDirtySources {
     }
 
     private synchronized void complete(String id, Entry attempted, boolean success) {
-        var current = sources.get(id);
+        Entry current = sources.get(id);
         if (current == null || current.generation() != attempted.generation()) { return; }
         if (success || attempted.failures() + 1 >= attempts) {
             sources.remove(id);
@@ -87,9 +87,10 @@ public final class QualityDirtySources {
     }
 
     private void expire() {
-        var expired = sources.entrySet().stream().filter(entry -> !clock.instant().isBefore(entry.getValue().since().plus(lifetime)))
+        List<String> expired =
+            sources.entrySet().stream().filter(entry -> !clock.instant().isBefore(entry.getValue().since().plus(lifetime)))
             .map(Map.Entry::getKey).toList();
-        for (var id : expired) {
+        for (String id : expired) {
             sources.remove(id);
             outcome("expired");
         }

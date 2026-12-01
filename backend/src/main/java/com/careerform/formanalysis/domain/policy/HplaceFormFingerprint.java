@@ -7,6 +7,7 @@ import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -14,6 +15,7 @@ import java.util.stream.Stream;
 import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
 import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormControl;
 import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FormElement;
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Section;
 import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.Visibility;
 import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest;
 
@@ -91,7 +93,7 @@ public final class HplaceFormFingerprint {
             || !HplaceApplicantSite.DETAIL_PATH.equals(request.site().pathPattern())) return matches(request);
         Set<String> sections = new HashSet<>(), ids = new HashSet<>();
         if (request.sections().isEmpty()) return false;
-        for (var section : request.sections()) {
+        for (PreparationAnalysisRequest.Section section : request.sections()) {
             if (!sections.add(section.sectionId())) return false;
             if (DETAIL_SECTION.equals(section.sectionId())) {
                 if (!matches(new PreparationAnalysisRequest(request.schemaVersion(), request.snapshotId(), request.site(),
@@ -99,7 +101,7 @@ public final class HplaceFormFingerprint {
             } else if (policy.stagedAddress().path("sectionId").asText().equals(section.sectionId())) {
                 if (!StagedAddressContract.preparation(policy.stagedAddress(), section, ids)) return false;
             } else {
-                var contract = policy.sectionContracts().stream()
+                SectionContract contract = policy.sectionContracts().stream()
                     .filter(c -> c.sectionId().equals(section.sectionId()))
                     .findFirst()
                     .orElse(null);
@@ -114,7 +116,7 @@ public final class HplaceFormFingerprint {
             || !HplaceApplicantSite.DETAIL_PATH.equals(request.site().pathPattern())) return matches(request);
         Set<String> sections = new HashSet<>(), ids = new HashSet<>(), items = new HashSet<>();
         if (request.sections().isEmpty()) return false;
-        for (var section : request.sections()) {
+        for (Section section : request.sections()) {
             if (!sections.add(section.sectionId())) return false;
             if (DETAIL_SECTION.equals(section.sectionId())) {
                 if (!matches(new FieldsAnalysisRequest(request.schemaVersion(), request.snapshotId(), request.site(), List.of(section)))
@@ -122,7 +124,7 @@ public final class HplaceFormFingerprint {
             } else if (policy.stagedAddress().path("sectionId").asText().equals(section.sectionId())) {
                 if (!StagedAddressContract.fields(policy.stagedAddress(), section, ids, request)) return false;
             } else {
-                var contract = policy.sectionContracts().stream()
+                SectionContract contract = policy.sectionContracts().stream()
                     .filter(c -> c.sectionId().equals(section.sectionId()))
                     .findFirst()
                     .orElse(null);
@@ -134,7 +136,7 @@ public final class HplaceFormFingerprint {
 
     public boolean matches(PreparationAnalysisRequest request) {
         if (request.sections().size() != 1) return false;
-        var section = request.sections().getFirst();
+        PreparationAnalysisRequest.Section section = request.sections().getFirst();
         if (!matchesSection(request.site().pathPattern(), section.sectionId()) || section.parentSectionId() != null
             || !empty(section.items())) return false;
         boolean extra = V1_EXTRA_SECTION.equals(section.sectionId());
@@ -153,7 +155,7 @@ public final class HplaceFormFingerprint {
 
     public boolean matches(FieldsAnalysisRequest request) {
         if (request.sections().size() != 1) return false;
-        var section = request.sections().getFirst();
+        Section section = request.sections().getFirst();
         if (!matchesSection(request.site().pathPattern(), section.sectionId()) || section.parentSectionId() != null
             || !empty(section.items())) return false;
         boolean detail = DETAIL_SECTION.equals(section.sectionId());
@@ -179,7 +181,8 @@ public final class HplaceFormFingerprint {
     }
 
     private static boolean matchesControl(String name, FormElement element, FormControl control) {
-        var history = V1_HISTORY_FIELDS.containsKey(name) ? V1_HISTORY_FIELDS.get(name) : V1_EXTRA_FIELDS.get(name);
+        FormControl history =
+            V1_HISTORY_FIELDS.containsKey(name) ? V1_HISTORY_FIELDS.get(name) : V1_EXTRA_FIELDS.get(name);
         if (history != null) return control == history
             && element == (history == FormControl.SELECT ? FormElement.SELECT : FormElement.INPUT);
         if (DETAIL_SELECTS.contains(name) || V1_SELECTS.contains(name)) return element == FormElement.SELECT
@@ -196,7 +199,7 @@ public final class HplaceFormFingerprint {
     }
 
     private static Map<String, Map<String, FormControl>> historyTemplates() {
-        var school = new LinkedHashMap<String, FormControl>();
+        LinkedHashMap<String, FormControl> school = new LinkedHashMap<String, FormControl>();
         school.put("degreeTypeCode", FormControl.RADIO);
         school.put("academyName", FormControl.TEXT);
         school.put("campusType", FormControl.RADIO);
@@ -207,20 +210,20 @@ public final class HplaceFormFingerprint {
         school.put("score", FormControl.TEXT);
         school.put("perfectScore", FormControl.SELECT);
         school.put("major0.majorName", FormControl.TEXT);
-        var highschool = new LinkedHashMap<String, FormControl>();
+        LinkedHashMap<String, FormControl> highschool = new LinkedHashMap<String, FormControl>();
         highschool.put("graduationTypeCode", FormControl.RADIO);
         highschool.put("academyName", FormControl.TEXT);
         highschool.put("locationCode", FormControl.SELECT);
         highschool.put("dayOrNight", FormControl.RADIO);
         highschool.put("entranceDate", FormControl.TEXT);
         highschool.put("graduationDate", FormControl.TEXT);
-        var career = new LinkedHashMap<String, FormControl>();
+        LinkedHashMap<String, FormControl> career = new LinkedHashMap<String, FormControl>();
         career.put("employmentType", FormControl.SELECT);
         career.put("workingStatus", FormControl.RADIO);
         for (String key : List.of("entranceDate", "leavingDate", "company", "department", "position", "assignedTask")) {
             career.put(key, FormControl.TEXT);
         }
-        var groups = new LinkedHashMap<String, Map<String, FormControl>>();
+        LinkedHashMap<String, Map<String, FormControl>> groups = new LinkedHashMap<String, Map<String, FormControl>>();
         groups.put("highschool", Collections.unmodifiableMap(highschool));
         groups.put("college", Collections.unmodifiableMap(school));
         groups.put("graduateSchool", Collections.unmodifiableMap(school));
@@ -234,10 +237,10 @@ public final class HplaceFormFingerprint {
     }
 
     private static Map<String, FormControl> historyFields() {
-        var fields = new LinkedHashMap<String, FormControl>();
+        LinkedHashMap<String, FormControl> fields = new LinkedHashMap<String, FormControl>();
         V1_HISTORY_TEMPLATES.forEach((group, templates) -> {
             for (int i = 0; i < historyCards(group); i++) {
-                for (var template : templates.entrySet()) {
+                for (Entry<String, FormControl> template : templates.entrySet()) {
                     fields.put("hplace.v1." + group + "." + i + "." + template.getKey(), template.getValue());
                 }
             }
@@ -246,12 +249,12 @@ public final class HplaceFormFingerprint {
     }
 
     private static Map<String, Map<String, FormControl>> extraTemplates() {
-        var certificate = new LinkedHashMap<String, FormControl>();
+        LinkedHashMap<String, FormControl> certificate = new LinkedHashMap<String, FormControl>();
         certificate.put("licenseName", FormControl.TEXT);
         certificate.put("organization", FormControl.TEXT);
         certificate.put("acquireDate", FormControl.TEXT);
         certificate.put("registNumber", FormControl.TEXT);
-        var groups = new LinkedHashMap<String, Map<String, FormControl>>();
+        LinkedHashMap<String, Map<String, FormControl>> groups = new LinkedHashMap<String, Map<String, FormControl>>();
         groups.put("certificate", Collections.unmodifiableMap(certificate));
         groups.put("languageSkill", Map.of("language", FormControl.SELECT));
         return Collections.unmodifiableMap(groups);
@@ -259,10 +262,10 @@ public final class HplaceFormFingerprint {
 
     /** Step-3 names for rows 0..{@link #V1_HISTORY_MAX_CARDS}-1 of every group. */
     private static Map<String, FormControl> indexedFields(Map<String, Map<String, FormControl>> templates) {
-        var fields = new LinkedHashMap<String, FormControl>();
+        LinkedHashMap<String, FormControl> fields = new LinkedHashMap<String, FormControl>();
         templates.forEach((group, controls) -> {
             for (int i = 0; i < V1_HISTORY_MAX_CARDS; i++) {
-                for (var template : controls.entrySet()) {
+                for (Entry<String, FormControl> template : controls.entrySet()) {
                     fields.put("hplace.v1." + group + "." + i + "." + template.getKey(), template.getValue());
                 }
             }
@@ -271,7 +274,7 @@ public final class HplaceFormFingerprint {
     }
 
     private static List<String> majorAdds() {
-        var names = new ArrayList<String>();
+        ArrayList<String> names = new ArrayList<String>();
         for (String group : List.of("college", "graduateSchool")) {
             for (int i = 0; i < V1_HISTORY_MAX_CARDS; i++) names.add("hplace.v1." + group + "." + i + ".major.add");
         }

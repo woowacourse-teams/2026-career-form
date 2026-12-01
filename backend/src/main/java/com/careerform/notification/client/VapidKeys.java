@@ -36,8 +36,8 @@ public final class VapidKeys {
     private final String subject;
 
     public static VapidKeys parse(String publicKey, String privateKey, String subject) {
-        var publicBytes = decode(publicKey, "VAPID public key");
-        var privateBytes = decode(privateKey, "VAPID private key");
+        byte[] publicBytes = decode(publicKey, "VAPID public key");
+        byte[] privateBytes = decode(privateKey, "VAPID private key");
         if (subject == null || subject.length() > 256
             || !(subject.startsWith("mailto:") && subject.length() > 7 || subject.startsWith("https://") && subject.length() > 8)) {
             throw new IllegalArgumentException("VAPID subject must be a mailto: or https: URI");
@@ -46,12 +46,12 @@ public final class VapidKeys {
             throw new IllegalArgumentException("VAPID public key must be a 65-byte uncompressed P-256 point");
         }
         try {
-            var parameters = p256();
-            var factory = KeyFactory.getInstance("EC");
-            var point = new ECPoint(new BigInteger(1, Arrays.copyOfRange(publicBytes, 1, 33)),
+            ECParameterSpec parameters = p256();
+            KeyFactory factory = KeyFactory.getInstance("EC");
+            ECPoint point = new ECPoint(new BigInteger(1, Arrays.copyOfRange(publicBytes, 1, 33)),
                 new BigInteger(1, Arrays.copyOfRange(publicBytes, 33, 65)));
-            var ecPublic = (ECPublicKey) factory.generatePublic(new ECPublicKeySpec(point, parameters));
-            var ecPrivate = (ECPrivateKey) (privateBytes.length == SCALAR_LENGTH
+            ECPublicKey ecPublic = (ECPublicKey) factory.generatePublic(new ECPublicKeySpec(point, parameters));
+            ECPrivateKey ecPrivate = (ECPrivateKey) (privateBytes.length == SCALAR_LENGTH
                 ? factory.generatePrivate(new ECPrivateKeySpec(new BigInteger(1, privateBytes), parameters))
                 : factory.generatePrivate(new PKCS8EncodedKeySpec(privateBytes)));
             verifyPair(ecPublic, ecPrivate);
@@ -75,7 +75,7 @@ public final class VapidKeys {
 
     private static byte[] decode(String value, String name) {
         if (value == null || value.isBlank()) { throw new IllegalArgumentException(name + " is not configured"); }
-        var trimmed = value.strip();
+        String trimmed = value.strip();
         try {
             return Base64.getUrlDecoder().decode(trimmed);
         } catch (IllegalArgumentException urlFailure) {
@@ -88,16 +88,16 @@ public final class VapidKeys {
     }
 
     private static ECParameterSpec p256() throws GeneralSecurityException {
-        var parameters = AlgorithmParameters.getInstance("EC");
+        AlgorithmParameters parameters = AlgorithmParameters.getInstance("EC");
         parameters.init(new ECGenParameterSpec("secp256r1"));
         return parameters.getParameterSpec(ECParameterSpec.class);
     }
 
     private static void verifyPair(ECPublicKey ecPublic, ECPrivateKey ecPrivate) throws GeneralSecurityException {
-        var signature = Signature.getInstance("SHA256withECDSA");
+        Signature signature = Signature.getInstance("SHA256withECDSA");
         signature.initSign(ecPrivate);
         signature.update(PROBE);
-        var signed = signature.sign();
+        byte[] signed = signature.sign();
         signature.initVerify(ecPublic);
         signature.update(PROBE);
         if (!signature.verify(signed)) { throw new IllegalArgumentException("VAPID public key does not match the private key"); }

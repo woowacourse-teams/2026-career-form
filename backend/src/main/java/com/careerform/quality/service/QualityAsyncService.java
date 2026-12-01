@@ -19,8 +19,10 @@ import com.careerform.quality.domain.QualityCapturedSnapshot;
 import com.careerform.quality.domain.QualityObservationCapture;
 import com.careerform.quality.domain.QualityProjection;
 import com.careerform.quality.domain.QualityProjection.Snapshot;
+import com.careerform.quality.domain.QualityRecord.Group;
 import com.careerform.quality.domain.QualitySite;
 import com.careerform.quality.exception.QualityAdmissionException;
+import com.careerform.quality.service.QualityRegistration.Context;
 import com.careerform.quality.service.QualityRegistration.Credentials;
 import com.careerform.quality.config.QualityTaskQueue.Prepared;
 import com.careerform.quality.dto.QualityRegistrationRequest;
@@ -101,8 +103,8 @@ public final class QualityAsyncService {
 
     public boolean observeCaptured(Function<QualityCaptureBudget, QualityObservationCapture> capture) {
         return tasks.submitCaptured(limit -> {
-            var budget = new QualityCaptureBudget(limit);
-            var captured = capture.apply(budget);
+            QualityCaptureBudget budget = new QualityCaptureBudget(limit);
+            QualityObservationCapture captured = capture.apply(budget);
             return Prepared.of(budget.bytes(), new Callable<Boolean>() {
                 private Observation observation;
                 public Boolean call() {
@@ -117,15 +119,16 @@ public final class QualityAsyncService {
     }
 
     private boolean collect(Observation observation) {
-        var context = observation.connection() == null ? null : registration.find(observation.connection());
+        Context context = observation.connection() == null ? null : registration.find(observation.connection());
         if (observation.connection() != null && context == null) { return false; }
         if (context != null && !context.persisted()) { return false; }
-        var snapshot = observation.snapshot();
-        var host = observation.host();
-        var identity = host.equals("UNKNOWN") ? null : QualitySite.identify(host, observation.company(), observation.greeting(),
+        Snapshot snapshot = observation.snapshot();
+        String host = observation.host();
+        QualitySite identity =
+            host.equals("UNKNOWN") ? null : QualitySite.identify(host, observation.company(), observation.greeting(),
             registry != null && snapshot != null && registry.dedicated(host.toLowerCase(Locale.ROOT), snapshot.structureKey()),
             context == null ? UUID.randomUUID().toString() : context.runId());
-        var group = identity == null ? collector.group("UNKNOWN", "UNKNOWN", "UNKNOWN", null, null)
+        Group group = identity == null ? collector.group("UNKNOWN", "UNKNOWN", "UNKNOWN", null, null)
             : collector.group(identity, snapshot == null ? "UNKNOWN" : snapshot.structureKey(), observation.route(),
                 observation.policyVersion(), observation.extension(), observation.event().calls());
         if (context == null) {
@@ -144,23 +147,23 @@ public final class QualityAsyncService {
 
     public void reportBatch(String runId, String token, List<Report> reports) {
         QualityReports.validateBatch(reports);
-        var eventBytes = reports.size() == 1 ? bytes(reports.getFirst()) : bytes(Map.of("reports", reports));
-        var retained = QualityReports.retainedBytes(reports);
+        int eventBytes = reports.size() == 1 ? bytes(reports.getFirst()) : bytes(Map.of("reports", reports));
+        long retained = QualityReports.retainedBytes(reports);
         registration.reportBatch(runId, token, reports.stream().map(Report::eventId).toList(), context -> {
-            var pending = reports.stream()
+            List<Report> pending = reports.stream()
                 .filter(report -> !context.events().contains(QualityProjection.digest(report.eventId()))).toList();
-            var connection = context.connection();
+            String connection = context.connection();
             return tasks.submit(retained, eventBytes, new Callable<Boolean>() {
                 private List<PendingReport> remaining;
                 public Boolean call() {
-                    var current = registration.find(connection);
+                    Context current = registration.find(connection);
                     if (current == null) { throw new QualityAdmissionException(401); }
                     if (!current.persisted()) { return false; }
                     if (remaining == null) {
                         remaining = pending.stream().map(report -> new PendingReport(report,
                             report.snapshotId() == null ? null : QualityProjection.digest(report.snapshotId()))).toList();
                     }
-                    var ready = remaining.stream()
+                    PendingReport ready = remaining.stream()
                         .filter(member -> member.snapshotKey() == null || current.snapshots().contains(member.snapshotKey()))
                         .findFirst().orElse(null);
                     if (ready == null) { return false; }

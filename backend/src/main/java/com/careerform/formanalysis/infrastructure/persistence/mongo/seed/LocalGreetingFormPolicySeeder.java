@@ -9,6 +9,7 @@ import org.springframework.dao.DuplicateKeyException;
 
 import com.careerform.formanalysis.infrastructure.persistence.mongo.FormAnalysisCompanyDocument;
 import com.careerform.formanalysis.infrastructure.persistence.mongo.FormAnalysisCompanyMongoRepository;
+import com.careerform.formanalysis.infrastructure.persistence.mongo.FormAnalysisPolicyDocument;
 import com.careerform.formanalysis.infrastructure.persistence.mongo.FormAnalysisPolicyMongoRepository;
 import com.careerform.formanalysis.infrastructure.persistence.mongo.factory.GreetingCompanyFormPolicyFactory;
 
@@ -31,7 +32,7 @@ public final class LocalGreetingFormPolicySeeder implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments arguments) {
-        var policy = GreetingCompanyFormPolicyFactory.create();
+        FormAnalysisPolicyDocument policy = GreetingCompanyFormPolicyFactory.create();
         if (!policies.existsById(policy.id()) && policies.findByCompanyKeyAndVersion(policy.companyKey(), policy.version()).isEmpty()) {
             try { policies.insert(policy); } catch (DuplicateKeyException ignored) { /* preserve existing */ }
         }

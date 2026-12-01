@@ -13,6 +13,7 @@ import java.io.IOException;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 import lombok.RequiredArgsConstructor;
@@ -42,7 +43,7 @@ public final class InteractionDecisionPayloadLimitFilter extends OncePerRequestF
 
     private boolean exceedsCalendarBudget(byte[] body) throws IOException {
         try {
-            for (var decision : mapper.readTree(body).path("decisions")) {
+            for (JsonNode decision : mapper.readTree(body).path("decisions")) {
                 if (decision.path("role").asString().startsWith("CALENDAR_")) return true;
             }
             return false;

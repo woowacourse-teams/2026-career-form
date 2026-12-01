@@ -1,6 +1,7 @@
 package com.careerform.formanalysis.domain.policy;
 
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -9,6 +10,8 @@ import java.util.stream.StreamSupport;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest.ActionCandidate;
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.ActionStructure;
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.FieldRule;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DirectBinding;
@@ -33,7 +36,7 @@ public final class StagedAddressContract {
     }
 
     public static void validate(JsonNode a, List<FieldRule> rules, JsonNode action) {
-        var allowed = new HashSet<>(SELECTORS);
+        HashSet<String> allowed = new HashSet<>(SELECTORS);
         allowed.addAll(LABELS);
         allowed.addAll(List.of("protocol", "enabled", "fields", "stageSelectors", "stagePostcodePlaceholder", "activation", "timeoutMs"));
         require(keys(a, allowed) && a.path("protocol").asText().equals("STAGED_MODAL_COMMIT") && a.path("enabled").isBoolean()
@@ -44,7 +47,7 @@ public final class StagedAddressContract {
             && a.path("actionId").asText().equals("hplace.mrs2.currentAddress.search")
             && action.path("domId").equals(a.path("actionId")) && action.path("element").asText().equals("button")
             && !action.has("domName"));
-        var fixedTargets = Map.ofEntries(
+        Map<String, String> fixedTargets = Map.ofEntries(
             Map.entry("rowSelector", "section.writeResume[data-code=\"13\"] div[data-row=\"address\"].address"),
             Map.entry("triggerSelector", "div.addresszipcode button[type=\"button\"][data-type=\"currentAddress\"]"),
             Map.entry("modalSelector", "#modal.modal-bg"),
@@ -63,19 +66,20 @@ public final class StagedAddressContract {
         require(a.path("stageSelectors").equals(MAPPER.valueToTree(List.of(".internal input.postcode", ".internal input.address",
             ".internal input.details"))));
         require(a.path("activation").isArray() && a.path("activation").size() == 1);
-        var activation = a.path("activation").get(0);
+        JsonNode activation = a.path("activation").get(0);
         require(keys(activation, Set.of("op", "target")) && activation.path("op").asText().equals("ACTIVATE_PRIMARY")
             && activation.path("target").asText().equals("commit"));
         require(a.path("stageSelectors").isArray() && a.path("stageSelectors").size() == 3);
         require(text(a.path("stagePostcodePlaceholder")) && a.path("stagePostcodePlaceholder").asText().length() <= 10);
-        var stages = new HashSet<String>();
-        for (var s : a.path("stageSelectors")) require(text(s) && stages.add(s.asText()));
-        var fields = a.path("fields");
+        HashSet<String> stages = new HashSet<String>();
+        for (JsonNode s : a.path("stageSelectors")) require(text(s) && stages.add(s.asText()));
+        JsonNode fields = a.path("fields");
         require(fields.isArray() && fields.size() == 3);
-        var suffixes = List.of("zipCode", "address", "detailAddress");
-        var profile = List.of("contact.contact.postalCode", "contact.contact.addressLine1", "contact.contact.addressLine2");
+        List<String> suffixes = List.of("zipCode", "address", "detailAddress");
+        List<String> profile =
+            List.of("contact.contact.postalCode", "contact.contact.addressLine1", "contact.contact.addressLine2");
         for (int i = 0; i < 3; i++) {
-            var f = fields.get(i);
+            JsonNode f = fields.get(i);
             String name = "hplace.mrs2.currentAddress." + suffixes.get(i);
             require(keys(f, Set.of("name", "rawName", "key", "readonly", "hidden", "legacyName")) && f.path("name").asText().equals(name)
                 && f.path("rawName").asText().equals("currentAddress." + suffixes.get(i)) && f.path("key").asText().equals(profile.get(i))
@@ -91,7 +95,7 @@ public final class StagedAddressContract {
     }
 
     public static List<ActionStructure> actions(CompanyFormPolicy policy) {
-        var a = policy.stagedAddress();
+        JsonNode a = policy.stagedAddress();
         return a.path("enabled").asBoolean()
             ? List.of(ActionStructure.of(a.path("actionId").asText(), PreparationAnalysisRequest.FormElement.BUTTON,
                 PreparationAnalysisRequest.FormControl.BUTTON))
@@ -101,7 +105,7 @@ public final class StagedAddressContract {
     public static boolean preparation(JsonNode a, PreparationAnalysisRequest.Section s, Set<String> ids) {
         if (!a.path("enabled").asBoolean() || s.parentSectionId() != null || s.items() != null && !s.items().isEmpty()
             || s.actionCandidates().size() != 1) return false;
-        var c = s.actionCandidates().getFirst();
+        ActionCandidate c = s.actionCandidates().getFirst();
         return ids.add(c.candidateId()) && c.domName() == null && a.path("actionId").asText().equals(c.domId())
             && c.element() == PreparationAnalysisRequest.FormElement.BUTTON && c.control() == PreparationAnalysisRequest.FormControl.BUTTON
             && c.visibility() == PreparationAnalysisRequest.Visibility.VISIBLE && !Boolean.TRUE.equals(c.disabled())
@@ -111,9 +115,9 @@ public final class StagedAddressContract {
     public static boolean fields(JsonNode a, FieldsAnalysisRequest.Section s, Set<String> ids, FieldsAnalysisRequest request) {
         if (!a.path("enabled").asBoolean() || s.parentSectionId() != null || s.items() != null && !s.items().isEmpty()
             || s.fields().size() < 2 || s.fields().size() > 3) return false;
-        var names = new HashSet<String>();
-        for (var c : s.fields()) {
-            var f = StreamSupport.stream(a.path("fields").spliterator(), false)
+        HashSet<String> names = new HashSet<String>();
+        for (FieldCandidate c : s.fields()) {
+            JsonNode f = StreamSupport.stream(a.path("fields").spliterator(), false)
                 .filter(n -> n.path("name").asText().equals(c.domName()))
                 .findFirst()
                 .orElse(null);
@@ -134,7 +138,7 @@ public final class StagedAddressContract {
 
     private static boolean keys(JsonNode n, Set<String> allowed) {
         if (!n.isObject()) return false;
-        var it = n.fieldNames();
+        Iterator<String> it = n.fieldNames();
         while (it.hasNext()) if (!allowed.contains(it.next())) return false;
         return true;
     }

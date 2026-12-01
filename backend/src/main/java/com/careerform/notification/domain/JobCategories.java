@@ -1,6 +1,7 @@
 package com.careerform.notification.domain;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -55,7 +56,7 @@ public final class JobCategories {
     }
 
     public static JobCategories load() {
-        try (var stream = JobCategories.class.getResourceAsStream(RESOURCE)) {
+        try (InputStream stream = JobCategories.class.getResourceAsStream(RESOURCE)) {
             if (stream == null) { throw new IllegalStateException("Job categories resource is missing: " + RESOURCE); }
             return parse(new String(stream.readAllBytes(), StandardCharsets.UTF_8));
         } catch (IOException exception) {
@@ -71,33 +72,33 @@ public final class JobCategories {
             throw new IllegalStateException("Job categories JSON is malformed", exception);
         }
         if (!root.isObject()) { throw new IllegalStateException("Job categories root must be an object"); }
-        var version = root.path("version");
+        JsonNode version = root.path("version");
         if (!version.isIntegralNumber() || !version.canConvertToInt() || version.intValue() < 1) {
             throw new IllegalStateException("Job categories version must be an integer of 1 or more");
         }
-        var categoryNodes = root.path("categories");
+        JsonNode categoryNodes = root.path("categories");
         if (!categoryNodes.isArray() || categoryNodes.isEmpty()) {
             throw new IllegalStateException("Job categories must have at least one category");
         }
-        var codes = new HashSet<String>();
-        var roleLabels = new LinkedHashMap<String, String>();
-        var categories = new ArrayList<Category>();
-        for (var categoryNode : categoryNodes) {
-            var code = text(categoryNode, "code", "category");
+        HashSet<String> codes = new HashSet<String>();
+        LinkedHashMap<String, String> roleLabels = new LinkedHashMap<String, String>();
+        ArrayList<Category> categories = new ArrayList<Category>();
+        for (JsonNode categoryNode : categoryNodes) {
+            String code = text(categoryNode, "code", "category");
             if (!CODE.matcher(code).matches()) { throw new IllegalStateException("Category code has an invalid format: " + code); }
             if (!codes.add(code)) { throw new IllegalStateException("Duplicate code: " + code); }
-            var roleNodes = categoryNode.path("roles");
+            JsonNode roleNodes = categoryNode.path("roles");
             if (!roleNodes.isArray() || roleNodes.isEmpty()) {
                 throw new IllegalStateException("Category must have at least one role: " + code);
             }
-            var roles = new ArrayList<Role>();
-            for (var roleNode : roleNodes) {
-                var roleCode = text(roleNode, "code", "role of " + code);
+            ArrayList<Role> roles = new ArrayList<Role>();
+            for (JsonNode roleNode : roleNodes) {
+                String roleCode = text(roleNode, "code", "role of " + code);
                 if (!roleCode.startsWith(code + ".") || !CODE.matcher(roleCode.substring(code.length() + 1)).matches()) {
                     throw new IllegalStateException("Role code must be <" + code + ">.<code>: " + roleCode);
                 }
                 if (!codes.add(roleCode)) { throw new IllegalStateException("Duplicate code: " + roleCode); }
-                var role = new Role(roleCode, label(roleNode, roleCode));
+                Role role = new Role(roleCode, label(roleNode, roleCode));
                 roles.add(role);
                 roleLabels.put(roleCode, role.label());
             }
@@ -131,22 +132,23 @@ public final class JobCategories {
      * 분류의 소분류 전체를 골랐으면 길이와 무관하게 ALL_ROLES_LABEL("전체 직무")이다.
      */
     public String label(List<String> roleCodes, int maxLength) {
-        var labels = roleCodes.stream()
+        List<String> labels = roleCodes.stream()
             .map(code -> roleLabel(code).orElseThrow(() -> new IllegalArgumentException("Unknown role code")))
             .toList();
         if (labels.isEmpty()) { throw new IllegalArgumentException("At least one role code is required"); }
         if (new HashSet<>(roleCodes).size() == roleLabels.size()) { return ALL_ROLES_LABEL; }
-        var joined = String.join(LABEL_SEPARATOR, labels);
+        String joined = String.join(LABEL_SEPARATOR, labels);
         if (joined.length() <= maxLength) { return joined; }
-        for (var kept = labels.size() - 1; kept > 1; kept--) {
-            var candidate = String.join(LABEL_SEPARATOR, labels.subList(0, kept)) + " 외 " + (labels.size() - kept) + "개";
+        for (int kept = labels.size() - 1; kept > 1; kept--) {
+            String candidate =
+                String.join(LABEL_SEPARATOR, labels.subList(0, kept)) + " 외 " + (labels.size() - kept) + "개";
             if (candidate.length() <= maxLength) { return candidate; }
         }
         return labels.getFirst() + " 외 " + (labels.size() - 1) + "개";
     }
 
     private static String label(JsonNode node, String owner) {
-        var label = text(node, "label", owner);
+        String label = text(node, "label", owner);
         if (label.isBlank() || label.length() > MAX_LABEL_LENGTH || label.chars().anyMatch(Character::isISOControl)) {
             throw new IllegalStateException("Label must be 1-" + MAX_LABEL_LENGTH + " characters without control characters: " + owner);
         }
@@ -154,7 +156,7 @@ public final class JobCategories {
     }
 
     private static String text(JsonNode node, String field, String owner) {
-        var value = node.path(field);
+        JsonNode value = node.path(field);
         if (!value.isString()) { throw new IllegalStateException("Missing or non-string " + field + ": " + owner); }
         return value.stringValue();
     }

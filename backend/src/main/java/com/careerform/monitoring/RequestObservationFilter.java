@@ -34,9 +34,9 @@ public class RequestObservationFilter extends OncePerRequestFilter {
         HttpServletResponse response,
         FilterChain chain
     ) throws ServletException, IOException {
-        var requestId = UUID.randomUUID().toString();
-        var previous = MDC.get("requestId");
-        var started = System.nanoTime();
+        String requestId = UUID.randomUUID().toString();
+        String previous = MDC.get("requestId");
+        long started = System.nanoTime();
         response.setHeader("X-Request-Id", requestId);
         MDC.put("requestId", requestId);
         try {
@@ -61,9 +61,9 @@ public class RequestObservationFilter extends OncePerRequestFilter {
         String requestId,
         String failure
     ) {
-        var matched = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
-        var route = matched == null || "/**".equals(matched.toString()) ? "UNKNOWN" : matched.toString();
-        var method = METHODS.contains(request.getMethod()) ? request.getMethod() : "OTHER";
+        Object matched = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
+        String route = matched == null || "/**".equals(matched.toString()) ? "UNKNOWN" : matched.toString();
+        String method = METHODS.contains(request.getMethod()) ? request.getMethod() : "OTHER";
         log.info("API_RESULT env={} service=career-form-backend method={} route={} status={} durationMs={} requestId={} failure={}",
             environment, method, route, status,
             TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started), requestId, failure);

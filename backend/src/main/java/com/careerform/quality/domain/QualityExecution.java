@@ -111,16 +111,17 @@ public record QualityExecution(
             || (finished != null && finished != Status.COMPLETED && finished != Status.CANCELLED)) {
             throw new IllegalArgumentException("실행 결과 보고를 확인할 수 없습니다");
         }
-        var key = QualityProjection.digest(eventId);
+        String key = QualityProjection.digest(eventId);
         if (events.contains(key)) {
             return this;
         }
-        var checked = Map.copyOf(updates);
+        Map<String, ClientState> checked = Map.copyOf(updates);
         if (events.size() >= 200 || checked.size() > 2000 || !fields.keySet().containsAll(checked.keySet())) {
             throw new IllegalArgumentException("실행 결과 보고의 범위 또는 횟수를 초과했습니다");
         }
-        var next = fields.entrySet().stream().collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, entry -> {
-            var update = checked.get(entry.getKey());
+        Map<String, Field> next =
+            fields.entrySet().stream().collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, entry -> {
+            ClientState update = checked.get(entry.getKey());
             return update == null ? entry.getValue() : entry.getValue().merge(update);
         }));
         return new QualityExecution(startedAt, now.isAfter(lastObservedAt) ? now : lastObservedAt,

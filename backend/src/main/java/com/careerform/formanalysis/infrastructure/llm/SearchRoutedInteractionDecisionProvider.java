@@ -4,11 +4,14 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
+import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Decision;
+import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Resolution;
 import com.careerform.formanalysis.config.AnalysisProviderSelection;
 import com.careerform.formanalysis.api.dto.InteractionDecisionRequest.Role;
 import com.careerform.formanalysis.application.exception.ResolverException;
@@ -37,8 +40,9 @@ public final class SearchRoutedInteractionDecisionProvider implements Interactio
             groups.computeIfAbsent(providerFor(decision.role()), ignored -> new ArrayList<>()).add(decision);
         }
         Map<String, Result> combined = new LinkedHashMap<>();
-        for (var entry : groups.entrySet()) {
-            var resolution = providers.get(entry.getKey()).decide(new Batch(batch.schemaVersion(), entry.getValue()));
+        for (Entry<String, List<Decision>> entry : groups.entrySet()) {
+            Resolution resolution =
+                providers.get(entry.getKey()).decide(new Batch(batch.schemaVersion(), entry.getValue()));
             if (resolution == null || resolution.schemaVersion() != batch.schemaVersion() || resolution.results() == null
                 || resolution.results().size() != entry.getValue().size()) throw invalid();
             for (Result result : resolution.results()) {

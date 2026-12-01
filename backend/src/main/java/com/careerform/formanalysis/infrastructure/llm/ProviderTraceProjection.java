@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Set;
 
 import tools.jackson.databind.JsonNode;
@@ -63,7 +64,7 @@ public final class ProviderTraceProjection {
                 collect(child, depth + 1);
             }
         } else if (node.isObject()) {
-            for (var property : node.properties()) {
+            for (Entry<String, JsonNode> property : node.properties()) {
                 String key = property.getKey();
                 if (identifierKind(key) != null && !key.equals("parentSectionId") && !key.equals("targetSectionId")
                     && property.getValue().isString()) register(key, property.getValue().asString());
@@ -92,7 +93,7 @@ public final class ProviderTraceProjection {
     private Map<String, Object> object(JsonNode node, int depth) {
         if (!node.isObject() || depth > 12 || remaining-- <= 0) return Map.of("projection", "STRUCTURE_LIMIT");
         Map<String, Object> result = new LinkedHashMap<>();
-        for (var property : node.properties()) {
+        for (Entry<String, JsonNode> property : node.properties()) {
             if (remaining <= 0) {
                 result.put("projection", "STRUCTURE_LIMIT");
                 break;
@@ -138,7 +139,7 @@ public final class ProviderTraceProjection {
     }
 
     public static String role(String value) {
-        for (var role : Role.values()) if (role.name().equals(value)) return role.name();
+        for (Role role : Role.values()) if (role.name().equals(value)) return role.name();
         return "UNRECOGNIZED_ROLE";
     }
 
