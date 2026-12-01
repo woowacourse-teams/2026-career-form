@@ -16,10 +16,10 @@ import com.careerform.formanalysis.application.service.GenericFieldsService;
 @RequiredArgsConstructor
 public final class GenericFieldsController {
 
-    private final GenericFieldsService service;
+    private final GenericFieldsService genericFieldsService;
 
     @PostMapping("/api/v1/generic/fields/analyze")
     public GenericFieldsResponse analyze(@Valid @RequestBody GenericFieldsRequest request) {
-        return service.analyze(request);
+        return genericFieldsService.analyze(request);
     }
 }

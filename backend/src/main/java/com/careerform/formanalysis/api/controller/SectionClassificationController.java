@@ -16,10 +16,10 @@ import com.careerform.formanalysis.application.service.SectionClassificationServ
 @RequiredArgsConstructor
 public final class SectionClassificationController {
 
-    private final SectionClassificationService service;
+    private final SectionClassificationService sectionClassificationService;
 
     @PostMapping("/api/v1/generic/sections/classify")
     public SectionClassificationResponse classify(@Valid @RequestBody SectionClassificationRequest request) {
-        return service.classify(request);
+        return sectionClassificationService.classify(request);
     }
 }

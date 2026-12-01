@@ -26,21 +26,21 @@ import com.careerform.profileimport.dto.request.ProfileImportRequest;
 @RestController
 public final class ProfileImportController {
     static final int SCHEMA_VERSION = 1;
-    private final ProfileImportService service;
+    private final ProfileImportService profileImportService;
     private final AddressRateLimiter limiter;
 
     @Autowired
     public ProfileImportController(
-        ProfileImportService service,
+        ProfileImportService profileImportService,
         @Value("${career-form.profile-import.rate-limit.max-requests:10}") int maxRequests,
         @Value("${career-form.profile-import.rate-limit.window:60s}") Duration window,
         @Value("${career-form.profile-import.rate-limit.max-clients:10000}") int maxClients
     ) {
-        this(service, new AddressRateLimiter(maxRequests, window, maxClients));
+        this(profileImportService, new AddressRateLimiter(maxRequests, window, maxClients));
     }
 
-    public ProfileImportController(ProfileImportService service, AddressRateLimiter limiter) {
-        this.service = service;
+    public ProfileImportController(ProfileImportService profileImportService, AddressRateLimiter limiter) {
+        this.profileImportService = profileImportService;
         this.limiter = limiter;
     }
 
@@ -48,17 +48,17 @@ public final class ProfileImportController {
     public ResponseEntity<?> importResume(@RequestBody(required = false) ProfileImportRequest body, HttpServletRequest request) {
         String text = body == null ? null : body.text();
         if (!limiter.tryAcquire(request.getRemoteAddr())) {
-            service.rejected(Result.RATE_LIMITED, ProfileImportService.inputChars(text));
+            profileImportService.rejected(Result.RATE_LIMITED, ProfileImportService.inputChars(text));
             return ResponseEntity.status(429).cacheControl(CacheControl.noStore())
                 .header(HttpHeaders.RETRY_AFTER, String.valueOf(limiter.retryAfterSeconds()))
                 .body(Map.of("error", "RATE_LIMITED"));
         }
-        Outcome outcome = service.importResume(text);
+        Outcome outcome = profileImportService.importResume(text);
         return switch (outcome.result()) {
             case OK -> ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(new DraftResponse(SCHEMA_VERSION, outcome.profile()));
             case EMPTY_INPUT -> error(400, Map.of("error", "RESUME_TEXT_EMPTY"));
-            case TOO_LONG -> error(413, Map.of("error", "RESUME_TEXT_TOO_LONG", "maxLength", service.maxChars()));
+            case TOO_LONG -> error(413, Map.of("error", "RESUME_TEXT_TOO_LONG", "maxLength", profileImportService.maxChars()));
             case NOT_CONFIGURED -> error(503, Map.of("error", "PROFILE_IMPORT_NOT_CONFIGURED"));
             case LLM_FAILED -> error(502, Map.of("error", "PROFILE_IMPORT_UNAVAILABLE"));
             case INVALID_INPUT, RATE_LIMITED -> throw new IllegalStateException("Unexpected profile import result");
@@ -67,7 +67,7 @@ public final class ProfileImportController {
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<Map<String, Object>> invalidInput() {
-        service.rejected(Result.INVALID_INPUT, 0);
+        profileImportService.rejected(Result.INVALID_INPUT, 0);
         return error(400, Map.of("error", "INVALID_INPUT"));
     }
 
