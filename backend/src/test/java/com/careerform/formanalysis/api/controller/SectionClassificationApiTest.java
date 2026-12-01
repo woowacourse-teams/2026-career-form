@@ -161,7 +161,8 @@ class SectionClassificationApiTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"schemaVersion\":1,\"snapshotId\":\"synthetic-snapshot\","
                     + "\"site\":{\"host\":\"example.test\",\"pathPattern\":\"/apply\"},\"sections\":[]}"))
-            .andExpect(status().isBadRequest());
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         assertThat(http.bodies()).isEmpty();
     }
 
@@ -171,7 +172,8 @@ class SectionClassificationApiTest {
         mockMvc.perform(post("/api/v1/generic/sections/classify")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(requestJson("example.test", true)))
-            .andExpect(status().isBadRequest());
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         assertThat(http.bodies()).isEmpty();
     }
 

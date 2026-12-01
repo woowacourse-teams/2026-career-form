@@ -9,12 +9,11 @@ import java.util.Set;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import lombok.RequiredArgsConstructor;
 
+import com.careerform.formanalysis.application.exception.InvalidSnapshotException;
 import com.careerform.formanalysis.application.port.SectionClassifier;
 import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
 import com.careerform.formanalysis.application.routing.GenericRouteKind;
@@ -106,6 +105,6 @@ public final class SectionClassificationService {
     }
 
     private static void invalid() {
-        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "범용 섹션 구조 요청을 처리할 수 없습니다");
+        throw new InvalidSnapshotException("범용 섹션 구조 요청을 처리할 수 없습니다");
     }
 }

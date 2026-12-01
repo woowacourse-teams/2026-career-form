@@ -18,8 +18,8 @@ import java.util.Set;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.web.server.ResponseStatusException;
 
+import com.careerform.formanalysis.application.exception.InvalidSnapshotException;
 import com.careerform.formanalysis.application.routing.TestRouters;
 import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
 import com.careerform.formanalysis.domain.FieldInteractionPolicy;
@@ -109,7 +109,7 @@ class GenericFieldsServiceTest {
             List.of(field("a", "학교명")), null, "EDUCATION")));
 
         for (var invalid : List.of(duplicateSection, duplicateField, orphan)) {
-            assertThatThrownBy(() -> service.analyze(invalid)).isInstanceOf(ResponseStatusException.class);
+            assertThatThrownBy(() -> service.analyze(invalid)).isInstanceOf(InvalidSnapshotException.class);
         }
         assertThat(http.calls()).isEmpty();
     }

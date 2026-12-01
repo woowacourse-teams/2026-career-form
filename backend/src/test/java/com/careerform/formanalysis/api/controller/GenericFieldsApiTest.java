@@ -179,7 +179,8 @@ class GenericFieldsApiTest {
         mockMvc.perform(post("/api/v1/generic/fields/analyze")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(requestJson("example.test", true)))
-            .andExpect(status().isBadRequest());
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
 
         assertThat(http.bodies()).isEmpty();
     }

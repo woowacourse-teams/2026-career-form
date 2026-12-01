@@ -13,8 +13,8 @@ import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.springframework.web.server.ResponseStatusException;
 
+import com.careerform.formanalysis.application.exception.InvalidSnapshotException;
 import com.careerform.formanalysis.application.port.SectionClassifier;
 import com.careerform.formanalysis.application.routing.TestRouters;
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicyFixture;
@@ -125,7 +125,7 @@ class SectionClassificationServiceTest {
             section("one", null)));
 
         for (var invalid : List.of(duplicate, orphan, version))
-            assertThatThrownBy(() -> service.classify(invalid)).isInstanceOf(ResponseStatusException.class);
+            assertThatThrownBy(() -> service.classify(invalid)).isInstanceOf(InvalidSnapshotException.class);
     }
 
     @Test

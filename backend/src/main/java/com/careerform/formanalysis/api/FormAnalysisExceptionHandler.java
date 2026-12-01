@@ -7,20 +7,9 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 
-import com.careerform.formanalysis.api.controller.ExecutionPolicyController;
-import com.careerform.formanalysis.api.controller.FieldsAnalysisController;
-import com.careerform.formanalysis.api.controller.InteractionDecisionController;
-import com.careerform.formanalysis.api.controller.PolicyVersionsController;
-import com.careerform.formanalysis.api.controller.PreparationAnalysisController;
 import com.careerform.formanalysis.application.exception.InvalidSnapshotException;
 
-@RestControllerAdvice(assignableTypes = {
-    ExecutionPolicyController.class,
-    FieldsAnalysisController.class,
-    InteractionDecisionController.class,
-    PolicyVersionsController.class,
-    PreparationAnalysisController.class
-})
+@RestControllerAdvice(basePackages = "com.careerform.formanalysis.api.controller")
 public final class FormAnalysisExceptionHandler {
 
     @ExceptionHandler({
