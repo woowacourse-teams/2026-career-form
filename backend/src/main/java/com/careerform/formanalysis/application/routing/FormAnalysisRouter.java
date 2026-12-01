@@ -100,6 +100,15 @@ public final class FormAnalysisRouter {
         public ActionRoute(RouteKind kind, ActionResolver resolver) {
             this(kind, resolver, false);
         }
+
+        public boolean adapter() {
+            return kind == RouteKind.ADAPTER;
+        }
+
+        /** 회사 전용 경로면 그 resolver를, 아니면 넘겨받은 범용 resolver를 쓴다. */
+        public Optional<ActionResolver> resolverOr(Optional<ActionResolver> generic) {
+            return adapter() ? Optional.of(resolver) : generic;
+        }
     }
 
     public record FieldRoute(
@@ -113,6 +122,15 @@ public final class FormAnalysisRouter {
         }
         public FieldRoute(RouteKind kind, FieldMappingResolver resolver) {
             this(kind, resolver, false);
+        }
+
+        public boolean adapter() {
+            return kind == RouteKind.ADAPTER;
+        }
+
+        /** 회사 전용 경로면 그 resolver를, 아니면 넘겨받은 범용 resolver를 쓴다. */
+        public Optional<FieldMappingResolver> resolverOr(Optional<FieldMappingResolver> generic) {
+            return adapter() ? Optional.of(resolver) : generic;
         }
     }
 }

@@ -43,11 +43,11 @@ public final class PreparationAnalysisService {
         if (route.kind() == RouteKind.POLICY_UNAVAILABLE) {
             return PreparationAnalysisResponse.adapterPolicyUnavailable(request.snapshotId());
         }
-        Optional<ActionResolver> selected = selectResolver(route);
+        Optional<ActionResolver> selected = route.resolverOr(genericResolver());
         if (selected.isEmpty()) {
             return PreparationAnalysisResponse.llmUnavailable(request.snapshotId());
         }
-        Mode mode = route.kind() == RouteKind.ADAPTER ? Mode.ADAPTER : Mode.GENERIC;
+        Mode mode = route.adapter() ? Mode.ADAPTER : Mode.GENERIC;
         if (request.actionCandidatesInTraversalOrder().isEmpty()) {
             return PreparationAnalysisResponse.complete(request.snapshotId(), mode, List.of());
         }
@@ -55,10 +55,8 @@ public final class PreparationAnalysisService {
         return resolve(request, selected.get(), mode, addressSearch);
     }
 
-    private Optional<ActionResolver> selectResolver(ActionRoute route) {
-        if (route.kind() == RouteKind.ADAPTER) {
-            return Optional.of(route.resolver());
-        }
+    /** 분석이 꺼져 있으면 범용 resolver를 쓰지 않는다. */
+    private Optional<ActionResolver> genericResolver() {
         if (!selection.enabled()) {
             return Optional.empty();
         }

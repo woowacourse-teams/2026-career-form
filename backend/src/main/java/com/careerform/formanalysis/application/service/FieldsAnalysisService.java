@@ -59,21 +59,19 @@ public final class FieldsAnalysisService {
         if (route.kind() == RouteKind.POLICY_UNAVAILABLE) {
             return FieldsAnalysisResponse.adapterPolicyUnavailable(request.snapshotId());
         }
-        Optional<FieldMappingResolver> selected = selectResolver(route);
+        Optional<FieldMappingResolver> selected = route.resolverOr(genericResolver());
         if (selected.isEmpty()) {
             return FieldsAnalysisResponse.llmUnavailable(request.snapshotId());
         }
-        Mode mode = route.kind() == RouteKind.ADAPTER ? Mode.ADAPTER : Mode.GENERIC;
+        Mode mode = route.adapter() ? Mode.ADAPTER : Mode.GENERIC;
         if (request.fieldCandidatesInTraversalOrder().isEmpty()) {
             return completedResponse(request, route, mode, List.of());
         }
         return resolve(request, selected.get(), route, mode);
     }
 
-    private Optional<FieldMappingResolver> selectResolver(FieldRoute route) {
-        if (route.kind() == RouteKind.ADAPTER) {
-            return Optional.of(route.resolver());
-        }
+    /** 분석이 꺼져 있으면 범용 resolver를 쓰지 않는다. */
+    private Optional<FieldMappingResolver> genericResolver() {
         if (!selection.enabled()) {
             return Optional.empty();
         }
