@@ -100,6 +100,22 @@ INFO [requestId=<요청 UUID> fillId=<실행 UUID> traceId=<trace ID>] ... API_R
 `fillId`는 HTTP 진입 span에만 붙는다. 비동기 스레드의 로그에는 `fillId`가 없을 수
 있으므로 같은 `requestId`로 이어서 본다. 메트릭 라벨에는 `fillId`를 넣지 않는다.
 
+## 메트릭에서 트레이스로 이동
+
+백엔드는 요청 처리 중 기록하는 히스토그램과 카운터에 그 요청의 trace ID를 견본(exemplar)으로
+붙인다. 응답 시간(`http_server_requests_seconds`)과 MongoDB 명령·연결 대기 시간이 해당한다.
+Alloy가 OpenMetrics 형식으로 수집해 Prometheus에 저장하고, Grafana는 그래프의 마름모 점에서
+`Query with Tempo` 링크로 해당 트레이스를 연다.
+
+- 대시보드: 백엔드 대시보드의 응답 시간 p95 패널에 견본을 표시한다.
+- Explore: Prometheus 쿼리의 Options에서 Exemplars를 켠다.
+
+견본은 구간마다 하나만 유지되고 같은 구간에서는 7초 이상 지난 뒤에만 바뀐다. 모든 요청이
+점으로 나오지 않으며 Grafana는 시간과 값이 가까운 점을 더 줄여 그린다. 세로축 범위를
+벗어난 견본은 그래프에 보이지 않으므로 전체 목록은 Query inspector의 Data에서 확인한다.
+Prometheus는 견본을 메모리에 최대 10,000개 보관하며 재시작하면 사라진다. 견본이 없는
+오래된 구간은 시간대와 경로로 Tempo에서 직접 검색한다. agent가 꺼진 백엔드는 견본을 만들지 않는다.
+
 ## Explore 사용
 
 Grafana → Explore → Tempo를 선택하고 최근 15분 등 요청 발생 시간으로 맞춘다.

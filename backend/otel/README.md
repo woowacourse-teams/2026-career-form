@@ -14,4 +14,7 @@
 
 요청 헤더는 `X-Career-Form-Fill-Id` 하나만 캡처한다. 자동기입 한 번의 요청을 묶는
 무작위 식별자이며 중앙 Alloy가 UUID 형식만 `fillId` 속성으로 남긴다. 다른 헤더를 추가하지 않는다.
-로그 패턴의 `traceId`는 agent가 Logback MDC에 넣는 `trace_id`다. agent가 꺼져 있으면 `none`이다.
+로그 패턴의 `traceId`는 agent가 로그 이벤트에 넣는 `trace_id`다. agent가 꺼져 있으면 `none`이다.
+이 값은 로그를 찍는 순간에만 주입되므로 코드에서 `MDC.get("trace_id")`로 읽을 수 없다.
+메트릭 견본은 `opentelemetry-api`의 현재 span에서 trace ID를 읽는다(`ExemplarSpanContextConfiguration`).
+agent가 이 API를 자신의 tracer에 연결하며, API 버전은 Spring Boot가 관리하는 버전을 따른다.
