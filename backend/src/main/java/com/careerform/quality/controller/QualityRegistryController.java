@@ -23,6 +23,7 @@ import com.careerform.quality.domain.QualityDigest;
 import com.careerform.quality.domain.QualityRecord;
 import com.careerform.quality.domain.QualityRecord.Group;
 import com.careerform.quality.domain.QualitySite;
+import com.careerform.quality.filter.QualityApiFilter;
 import com.careerform.quality.service.QualityAccess;
 import com.careerform.quality.service.QualityCandidateGroups;
 import com.careerform.quality.service.QualityCandidateGroups.Site;

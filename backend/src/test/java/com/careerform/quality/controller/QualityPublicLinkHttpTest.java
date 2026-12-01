@@ -22,6 +22,7 @@ import com.careerform.quality.QualityCollectionService;
 import com.careerform.quality.QualityRegistry;
 import com.careerform.quality.QualityTestRuntime;
 import com.careerform.quality.domain.QualityRecord;
+import com.careerform.quality.filter.QualityObservationFilter;
 import com.careerform.quality.service.QualityScope;
 import com.careerform.quality.repository.QualityStore;
 import com.careerform.quality.service.QualityPublicLinks;

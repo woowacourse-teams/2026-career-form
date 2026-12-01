@@ -32,7 +32,7 @@ import com.careerform.notification.domain.PushDelivery;
 import com.careerform.notification.domain.PushSubscription;
 import com.careerform.notification.service.JobPostingService;
 import com.careerform.quality.service.QualityAccess;
-import com.careerform.quality.controller.QualityApiFilter;
+import com.careerform.quality.filter.QualityApiFilter;
 
 import tools.jackson.databind.json.JsonMapper;
 import com.careerform.quality.domain.QualitySession;

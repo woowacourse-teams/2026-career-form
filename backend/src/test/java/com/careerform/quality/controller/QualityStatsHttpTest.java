@@ -23,6 +23,7 @@ import com.careerform.quality.domain.QualityHistogram;
 import com.careerform.quality.domain.QualityMetrics;
 import com.careerform.quality.domain.QualityRecord;
 import com.careerform.quality.domain.QualitySite;
+import com.careerform.quality.filter.QualityApiFilter;
 import com.careerform.quality.repository.QualityStore;
 import com.careerform.quality.service.QualityAccess;
 import com.careerform.quality.service.QualityStats;

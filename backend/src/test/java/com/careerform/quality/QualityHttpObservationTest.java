@@ -29,7 +29,7 @@ import com.careerform.formanalysis.application.port.AnalysisRouteObserver;
 import com.careerform.monitoring.ExternalCallMetrics;
 import com.careerform.quality.service.QualityTaskQueue;
 import com.careerform.quality.controller.QualityBodyAdvice;
-import com.careerform.quality.controller.QualityObservationFilter;
+import com.careerform.quality.filter.QualityObservationFilter;
 import com.careerform.quality.domain.QualityRecord;
 import com.careerform.quality.service.QualityScope;
 import com.careerform.quality.repository.QualityStore;

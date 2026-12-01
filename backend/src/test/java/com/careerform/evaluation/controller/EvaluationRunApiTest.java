@@ -35,7 +35,7 @@ import com.careerform.evaluation.service.RescoringService;
 import com.careerform.evaluation.service.RunDeletionService;
 import com.careerform.evaluation.service.RunService;
 import com.careerform.quality.service.QualityAccess;
-import com.careerform.quality.controller.QualityApiFilter;
+import com.careerform.quality.filter.QualityApiFilter;
 import tools.jackson.databind.json.JsonMapper;
 import com.careerform.quality.domain.QualitySession;
 import com.careerform.quality.repository.QualitySessionStore;
