@@ -8,14 +8,11 @@ import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
 
+import com.careerform.formanalysis.application.resolver.CompanyResolverFactory;
 import com.careerform.formanalysis.application.port.routing.AnalysisRouteObserver;
 import com.careerform.formanalysis.application.routing.CompanyPolicyLocator.Located;
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicy;
-import com.careerform.formanalysis.application.resolver.GreetingActionResolver;
-import com.careerform.formanalysis.application.resolver.GreetingFieldMappingResolver;
 import com.careerform.formanalysis.domain.policy.HplaceApplicantSite;
-import com.careerform.formanalysis.application.resolver.StoredPolicyActionResolver;
-import com.careerform.formanalysis.application.resolver.StoredPolicyFieldMappingResolver;
 import com.careerform.formanalysis.application.port.ActionResolver;
 import com.careerform.formanalysis.application.port.routing.AnalysisRouteObserver.Operation;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
@@ -39,7 +36,7 @@ public final class FormAnalysisRouter {
         if (located.kind() != RouteKind.ADAPTER) {
             return observed(new ActionRoute(located.kind(), null, located.greetingCandidate()), policy);
         }
-        return observed(new ActionRoute(RouteKind.ADAPTER, actionResolver(policy), policy.greeting()), policy);
+        return observed(new ActionRoute(RouteKind.ADAPTER, CompanyResolverFactory.actionResolver(policy), policy.greeting()), policy);
     }
 
     public FieldRoute route(FieldsAnalysisRequest request) {
@@ -51,7 +48,7 @@ public final class FormAnalysisRouter {
             return observed(new FieldRoute(located.kind(), null), policy, greeting);
         }
         FieldRoute route = new FieldRoute(
-            RouteKind.ADAPTER, fieldResolver(policy), policy.greeting(), executionPolicy(policy, request));
+            RouteKind.ADAPTER, CompanyResolverFactory.fieldResolver(policy), policy.greeting(), executionPolicy(policy, request));
         return observed(route, policy, policy.greeting());
     }
 
@@ -69,21 +66,7 @@ public final class FormAnalysisRouter {
         return GenericRouteKind.POLICY_UNAVAILABLE;
     }
 
-    private static ActionResolver actionResolver(CompanyFormPolicy policy) {
-        if (policy.greeting()) {
-            return new GreetingActionResolver();
-        }
-        return new StoredPolicyActionResolver(policy);
-    }
-
-    private static FieldMappingResolver fieldResolver(CompanyFormPolicy policy) {
-        if (policy.greeting()) {
-            return new GreetingFieldMappingResolver(policy);
-        }
-        return new StoredPolicyFieldMappingResolver(policy, policy.hplace());
-    }
-
-    /** router가 직접 담는 것은 Hplace 상세 입력 경로뿐이다. 나머지는 컨트롤러가 ExecutionPolicyLookup으로 채운다. */
+    /** router가 직접 담는 것은 Hplace 상세 입력 경로뿐이다. 나머지는 FieldsAnalysisService가 ExecutionPolicySource로 채운다. */
     private static ExecutionPolicy executionPolicy(CompanyFormPolicy policy, FieldsAnalysisRequest request) {
         if (policy.hplace() && HplaceApplicantSite.DETAIL_PATH.equals(request.site().pathPattern())) {
             return policy.executionPolicy();
