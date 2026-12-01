@@ -72,8 +72,10 @@ class TracingRuntimeTest(MonitoringFixture, unittest.TestCase):
         raise AssertionError(f'Condition timed out; last={last}')
 
     @classmethod
-    def backend(cls, path, data=None, trace=None):
+    def backend(cls, path, data=None, trace=None, fill=None):
         headers = {'Content-Type': 'application/json'}
+        if fill:
+            headers['X-Career-Form-Fill-Id'] = fill
         if trace:
             headers['traceparent'] = f'00-{trace}-1234567890abcdef-01'
         request = urllib.request.Request(f'http://127.0.0.1:{cls.backend_port}{path}',
@@ -99,7 +101,9 @@ class TracingRuntimeTest(MonitoringFixture, unittest.TestCase):
         trace = self.trace(identifier)
         encoded = json.dumps(trace)
         self.assertNotIn('DO_NOT_STORE', encoded)
-        self.assertIn('http.response.status_code', encoded)
+        # The actuator request span is dropped; only its DB child span remains.
+        self.assertNotIn('actuator', encoded)
+        self.assertNotIn('http.response.status_code', encoded)
         self.assertIn('db.system', encoded)
         query = urllib.parse.urlencode({'q': '{ resource.service.name = "career-form-backend" && resource.deployment.environment.name = "synthetic" }'})
         self.assertTrue(self.wait_for(lambda: self.tempo('/api/search?' + query).get('traces')))
@@ -108,8 +112,34 @@ class TracingRuntimeTest(MonitoringFixture, unittest.TestCase):
         status, _ = self.backend('/api/v1/fields/analyze', fixture.read_bytes(), identifier)
         self.assertEqual(200, status)
         encoded = json.dumps(self.trace(identifier))
+        self.assertIn('http.response.status_code', encoded)
         self.assertIn('FieldsAnalysisService', encoded)
         self.assertIn('analyze', encoded)
+
+    def test_fill_id_groups_request_traces_and_logs_carry_trace_id(self):
+        fill = str(uuid.uuid4())
+        marker = 'SYNTHETIC_PRIVATE_FILL'
+        body = (ROOT / 'backend/src/test/resources/formanalysis/fields-request-v2.json').read_bytes()
+        identifiers = [uuid.uuid4().hex for _ in range(2)]
+        for identifier in identifiers:
+            self.assertEqual(200, self.backend('/api/v1/fields/analyze', body, identifier, fill)[0])
+        malformed = uuid.uuid4().hex
+        self.assertEqual(200, self.backend('/api/v1/fields/analyze', body, malformed, marker)[0])
+
+        query = urllib.parse.urlencode({'q': '{ span.fillId = "%s" }' % fill})
+        expected = {identifier.lstrip('0') for identifier in identifiers}
+        found = lambda: {trace['traceID'].lstrip('0')
+                         for trace in self.tempo('/api/search?' + query).get('traces', [])}
+        self.wait_for(lambda: found() == expected)
+        self.assertNotIn('fillId', json.dumps(self.trace(malformed)))
+
+        logs = subprocess.run(['docker', 'logs', self.project + '-backend-1'],
+                              capture_output=True, text=True)
+        output = logs.stdout + logs.stderr
+        for identifier in identifiers:
+            self.assertRegex(output, r'fillId=%s traceId=%s\].*API_RESULT.*fillId=%s' % (fill, identifier, fill))
+        self.assertRegex(output, r'fillId=none traceId=%s\].*API_RESULT.*fillId=none' % malformed)
+        self.assertNotIn(marker, output)
 
     def test_proxy_auth_and_trace_payload_sanitization(self):
         url = f'http://127.0.0.1:{self.ports["traces"]}/v1/traces'
