@@ -64,4 +64,16 @@ public record JobPosting(
     /** 확장에 내려주는 모양. 진행 중 목록 항목과 푸시 payload가 같은 모양을 쓰고, 레거시 공고는 roles를 생략하되 기존 자유 글자 role이 있으면 유지하고 role도 null일 때만 생략한다. */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record View(String id, String company, String role, List<String> roles, String link, Instant opensAt, Instant closesAt) { }
+
+    /** 직무가 없는 레거시 공고와 직무를 고르지 않은 구독에는 보내고, 고른 구독은 직무가 겹쳐야 보낸다. */
+    public boolean deliversTo(PushSubscription subscription) {
+        if (roles == null) {
+            return true;
+        }
+        List<String> selected = subscription.roles();
+        if (selected == null || selected.isEmpty()) {
+            return true;
+        }
+        return selected.stream().anyMatch(roles::contains);
+    }
 }
