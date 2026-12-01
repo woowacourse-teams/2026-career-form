@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import com.careerform.formanalysis.application.mapper.FieldAnalysisAssembler;
 import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
 import com.careerform.formanalysis.generic.GenericFieldsJevHttp;
 import com.careerform.formanalysis.application.service.FieldsAnalysisService;
@@ -175,7 +176,8 @@ class GenericFieldPolicyContractTest {
             }
         };
         var service = new FieldsAnalysisService(Optional.of(resolver), TestRouters.router(notRegistered()),
-            new FieldInteractionPolicy(), new SupportedProfileFields(),
+            new FieldAnalysisAssembler(new FieldInteractionPolicy(),
+                new SupportedProfileFields()), new SupportedProfileFields(),
             AnalysisProviderSelection.alwaysEnabled(),
             (siteHost, sitePath) -> null);
 

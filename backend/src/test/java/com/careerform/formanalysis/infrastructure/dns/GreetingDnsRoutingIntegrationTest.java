@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
+import com.careerform.formanalysis.application.mapper.FieldAnalysisAssembler;
 import com.careerform.formanalysis.domain.FieldInteractionPolicy;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.application.service.FieldsAnalysisService;
@@ -49,7 +50,8 @@ class GreetingDnsRoutingIntegrationTest {
             List.of(new FieldsAnalysisRequest.Section("root", null, null, List.of(), null)));
         var service = new FieldsAnalysisService(Optional.of(request -> {
             throw new AssertionError("known Greeting mismatch must not invoke LLM");
-        }), router, new FieldInteractionPolicy(), new SupportedProfileFields(),
+        }), router, new FieldAnalysisAssembler(new FieldInteractionPolicy(),
+                new SupportedProfileFields()), new SupportedProfileFields(),
             AnalysisProviderSelection.alwaysEnabled(),
             (siteHost, sitePath) -> null);
         assertThat(service.analyze(changed).blockCode())
@@ -72,7 +74,8 @@ class GreetingDnsRoutingIntegrationTest {
     }
 
     private static FieldsAnalysisService service(FormAnalysisRouter router) {
-        return new FieldsAnalysisService(Optional.empty(), router, new FieldInteractionPolicy(), new SupportedProfileFields(),
+        return new FieldsAnalysisService(Optional.empty(), router, new FieldAnalysisAssembler(new FieldInteractionPolicy(),
+                new SupportedProfileFields()), new SupportedProfileFields(),
             AnalysisProviderSelection.alwaysEnabled(),
             (siteHost, sitePath) -> null);
     }

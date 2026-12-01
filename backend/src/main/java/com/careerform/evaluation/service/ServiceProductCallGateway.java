@@ -17,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 import com.careerform.evaluation.domain.CallTarget;
 import com.careerform.evaluation.service.EvaluationProviders.Provider;
 import com.careerform.evaluation.domain.CallKind;
+import com.careerform.formanalysis.application.mapper.SectionClassificationMapper;
 import com.careerform.formanalysis.domain.FieldInteractionPolicy;
 import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
 import com.careerform.formanalysis.application.service.InteractionDecisionService;
@@ -135,7 +136,7 @@ public final class ServiceProductCallGateway implements ProductCallGateway {
             ChoiceModel model = provider.model().apply(target.model());
             return new Services(
                 new SectionClassificationService(Optional.of(new ChoiceSectionClassifier(model, parts.categories())),
-                    parts.router(), parts.categories()),
+                    parts.router(), new SectionClassificationMapper(parts.categories())),
                 new InteractionDecisionService(Optional.of(new ChoiceInteractionDecisions(model)), parts.router(),
                     parts.aliasMapper(), AnalysisProviderSelection.alwaysEnabled()),
                 new GenericFieldsService(Optional.of(parts.resolvers().create(model, concurrency, batch)),

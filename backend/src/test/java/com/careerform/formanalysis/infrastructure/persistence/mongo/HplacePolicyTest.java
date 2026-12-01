@@ -14,6 +14,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 
+import com.careerform.formanalysis.application.mapper.FieldAnalysisAssembler;
 import com.careerform.formanalysis.domain.FieldInteractionPolicy;
 import com.careerform.formanalysis.application.service.FieldsAnalysisService;
 import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
@@ -72,7 +73,8 @@ class HplacePolicyTest {
         assertThat(prep.mode()).isEqualTo(PreparationAnalysisResponse.Mode.ADAPTER);
         assertThat(prep.preparationPlans()).isEmpty();
         var response = new FieldsAnalysisService(Optional.empty(), router,
-            new FieldInteractionPolicy(), new SupportedProfileFields(),
+            new FieldAnalysisAssembler(new FieldInteractionPolicy(),
+                new SupportedProfileFields()), new SupportedProfileFields(),
             AnalysisProviderSelection.alwaysEnabled(),
             (siteHost, sitePath) -> null).analyze(request());
         assertThat(response.mode()).isEqualTo(FieldsAnalysisResponse.Mode.ADAPTER);
@@ -155,7 +157,8 @@ class HplacePolicyTest {
     void detailedBasicPolicyMapsOnlyVerifiedTextFields(boolean emergency) {
         var router = router(new Available(policy()));
         var response = new FieldsAnalysisService(Optional.empty(), router,
-            new FieldInteractionPolicy(), new SupportedProfileFields(),
+            new FieldAnalysisAssembler(new FieldInteractionPolicy(),
+                new SupportedProfileFields()), new SupportedProfileFields(),
             AnalysisProviderSelection.alwaysEnabled(),
             (siteHost, sitePath) -> null).analyze(detailRequest(emergency));
         assertThat(response.mode()).isEqualTo(FieldsAnalysisResponse.Mode.ADAPTER);
@@ -242,7 +245,8 @@ class HplacePolicyTest {
         var request = new FieldsAnalysisRequest(2, "fields", detailRequest(false).site(),
             List.of(new Section("hplace-detail-basic", null, null, fields, null)));
         var response = new FieldsAnalysisService(Optional.empty(), router(new Available(policy())),
-            new FieldInteractionPolicy(), new SupportedProfileFields(),
+            new FieldAnalysisAssembler(new FieldInteractionPolicy(),
+                new SupportedProfileFields()), new SupportedProfileFields(),
             AnalysisProviderSelection.alwaysEnabled(),
             (siteHost, sitePath) -> null).analyze(request);
         assertThat(response.analysisStatus()).isEqualTo(FieldsAnalysisResponse.AnalysisStatus.COMPLETE);

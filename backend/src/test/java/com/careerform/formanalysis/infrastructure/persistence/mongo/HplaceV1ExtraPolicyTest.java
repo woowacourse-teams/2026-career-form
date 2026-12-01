@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import com.careerform.formanalysis.application.mapper.FieldAnalysisAssembler;
 import com.careerform.formanalysis.domain.FieldInteractionPolicy;
 import com.careerform.formanalysis.application.service.FieldsAnalysisService;
 import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
@@ -113,7 +114,8 @@ class HplaceV1ExtraPolicyTest {
             groupField.put(key, group + "." + field);
         })));
         assertThat(fields).hasSize(10);
-        var response = new FieldsAnalysisService(Optional.empty(), router, new FieldInteractionPolicy(),
+        var response = new FieldsAnalysisService(Optional.empty(), router, new FieldAnalysisAssembler(new FieldInteractionPolicy(),
+                new SupportedProfileFields()),
             new SupportedProfileFields(),
             AnalysisProviderSelection.alwaysEnabled(),
             (siteHost, sitePath) -> null).analyze(request(fields));

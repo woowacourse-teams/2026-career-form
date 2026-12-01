@@ -5,6 +5,7 @@ import static org.mockito.Mockito.*;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.careerform.formanalysis.application.mapper.FieldAnalysisAssembler;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Available;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.ValueBinding;
@@ -30,7 +31,8 @@ class HplaceNativePolicyTest {
             (h,p)->{throw new AssertionError("DNS fallback");}, com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Unavailable::new,
             new MongoHplacePolicyProvider(repository,new SupportedProfileFields(),4));
         return new com.careerform.formanalysis.application.service.FieldsAnalysisService(Optional.empty(),router,
-            new com.careerform.formanalysis.domain.FieldInteractionPolicy(),new SupportedProfileFields(),
+            new FieldAnalysisAssembler(new com.careerform.formanalysis.domain.FieldInteractionPolicy(),
+                new SupportedProfileFields()),new SupportedProfileFields(),
             com.careerform.formanalysis.config.AnalysisProviderSelection.alwaysEnabled(),
             (siteHost, sitePath) -> null);
     }

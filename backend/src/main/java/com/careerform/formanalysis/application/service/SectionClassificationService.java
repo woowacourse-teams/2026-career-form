@@ -18,7 +18,6 @@ import com.careerform.formanalysis.application.port.model.SectionClassifier.Clas
 import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
 import com.careerform.formanalysis.application.routing.GenericRouteKind;
 import com.careerform.formanalysis.application.validator.SectionClassificationRequestValidator;
-import com.careerform.formanalysis.domain.SectionCategories;
 import com.careerform.formanalysis.exception.ResolverException;
 import com.careerform.formanalysis.exception.TokenLimitExceeded;
 
@@ -30,7 +29,7 @@ public final class SectionClassificationService {
 
     private final Optional<SectionClassifier> classifier;
     private final FormAnalysisRouter router;
-    private final SectionCategories categories;
+    private final SectionClassificationMapper mapper;
 
     public SectionClassificationResponse classify(SectionClassificationRequest request) {
         SectionClassificationRequestValidator.validate(request);
@@ -41,16 +40,12 @@ public final class SectionClassificationService {
         if (route == GenericRouteKind.POLICY_UNAVAILABLE) {
             return SectionClassificationResponse.policyUnavailable(request.snapshotId());
         }
-        SectionClassificationMapper mapper = new SectionClassificationMapper(categories);
-        Map<String, Classification> answers = askClassifier(request, mapper);
+        Map<String, Classification> answers = askClassifier(request);
         return SectionClassificationResponse.complete(request.snapshotId(), mapper.sections(request, answers));
     }
 
     /** 분류기가 없거나 실패하면 빈 답이고, 모든 섹션이 기권이 된다. */
-    private Map<String, Classification> askClassifier(
-        SectionClassificationRequest request,
-        SectionClassificationMapper mapper
-    ) {
+    private Map<String, Classification> askClassifier(SectionClassificationRequest request) {
         if (classifier.isEmpty()) {
             return Map.of();
         }

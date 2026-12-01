@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import com.careerform.formanalysis.application.mapper.SectionClassificationMapper;
 import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
 import com.careerform.formanalysis.infrastructure.llm.ChoiceSectionClassifier;
 import com.careerform.formanalysis.domain.masking.RawLabelMask;
@@ -94,7 +95,7 @@ class GenericDateTextMatchingTest {
                         List.of(SectionClassificationRequest.ControlKind.TEXT), false)));
                 var classification = new SectionClassificationService(
                     Optional.of(new ChoiceSectionClassifier(client(http), CATEGORIES)),
-                    TestRouters.router(POLICIES), CATEGORIES).classify(classificationRequest);
+                    TestRouters.router(POLICIES), new SectionClassificationMapper(CATEGORIES)).classify(classificationRequest);
                 var returnedSection = classification.sections().getFirst();
                 assertThat(classification.status()).isEqualTo(SectionClassificationResponse.Status.COMPLETE);
                 assertThat(returnedSection.category()).isEqualTo(providerCategory);

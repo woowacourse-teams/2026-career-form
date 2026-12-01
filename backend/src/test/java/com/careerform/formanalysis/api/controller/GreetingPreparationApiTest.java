@@ -16,6 +16,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
+import com.careerform.formanalysis.application.mapper.FieldAnalysisAssembler;
 import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
 import com.careerform.formanalysis.application.routing.TestRouters;
 import com.careerform.formanalysis.application.port.routing.GreetingDomainEvidence.Decision;
@@ -137,7 +138,8 @@ class GreetingPreparationApiTest {
                 new PreparationAnalysisService(Optional.empty(), router,
             AnalysisProviderSelection.alwaysEnabled())),
                 new FieldsAnalysisController(new FieldsAnalysisService(Optional.empty(), router,
-                    new FieldInteractionPolicy(), new SupportedProfileFields(),
+                    new FieldAnalysisAssembler(new FieldInteractionPolicy(),
+                new SupportedProfileFields()), new SupportedProfileFields(),
             AnalysisProviderSelection.alwaysEnabled(),
             (siteHost, sitePath) -> null)))
             .setControllerAdvice(new FormAnalysisExceptionHandler()).build();

@@ -24,7 +24,10 @@ import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.Match
 import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.NoMatchFieldAnalysis;
 import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.WriteCommand;
 
+import org.springframework.stereotype.Component;
+
 /** 답을 요청의 후보 순서대로 필드별 분석 결과로 옮긴다. */
+@Component
 @RequiredArgsConstructor
 public final class FieldAnalysisAssembler {
 

@@ -14,6 +14,7 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.careerform.formanalysis.application.mapper.SectionClassificationMapper;
 import com.careerform.formanalysis.exception.InvalidSnapshotException;
 import com.careerform.formanalysis.application.port.model.SectionClassifier;
 import com.careerform.formanalysis.application.routing.TestRouters;
@@ -87,7 +88,7 @@ class SectionClassificationServiceTest {
     @DisplayName("분류기가 없거나 범주 밖 결과를 내면 ABSTAIN으로 응답한다")
     void missingClassifierOrUnknownCategoryAbstains() {
         var withoutClassifier = new SectionClassificationService(Optional.empty(),
-            TestRouters.router(notRegistered()), new SectionCategories(new com.careerform.formanalysis.domain.SupportedProfileFields()))
+            TestRouters.router(notRegistered()), new SectionClassificationMapper(new SectionCategories(new com.careerform.formanalysis.domain.SupportedProfileFields())))
             .classify(request());
         assertThat(withoutClassifier.sections()).extracting(SectionClassificationResponse.Section::category)
             .containsExactly("ABSTAIN", "ABSTAIN");
@@ -148,7 +149,7 @@ class SectionClassificationServiceTest {
 
     private static SectionClassificationService service(CompanyFormPolicyProvider policies, SectionClassifier classifier) {
         return new SectionClassificationService(Optional.of(classifier), TestRouters.router(policies),
-            new SectionCategories(new com.careerform.formanalysis.domain.SupportedProfileFields()));
+            new SectionClassificationMapper(new SectionCategories(new com.careerform.formanalysis.domain.SupportedProfileFields())));
     }
 
     private static CompanyFormPolicyProvider notRegistered() {

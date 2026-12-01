@@ -3,6 +3,7 @@ package com.careerform.formanalysis.application;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.charset.StandardCharsets;
+import com.careerform.formanalysis.application.mapper.FieldAnalysisAssembler;
 import com.careerform.formanalysis.application.port.routing.GreetingDomainEvidence.Decision;
 import java.util.List;
 import java.util.Optional;
@@ -62,7 +63,8 @@ class GreetingAnalysisIntegrationTest {
             AnalysisProviderSelection.alwaysEnabled()
         );
         FieldsAnalysisService fieldsService = new FieldsAnalysisService(
-            Optional.empty(), router, new FieldInteractionPolicy(), new SupportedProfileFields(),
+            Optional.empty(), router, new FieldAnalysisAssembler(new FieldInteractionPolicy(),
+                new SupportedProfileFields()), new SupportedProfileFields(),
             AnalysisProviderSelection.alwaysEnabled(),
             (siteHost, sitePath) -> null
         );

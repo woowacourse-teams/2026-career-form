@@ -15,6 +15,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import com.careerform.formanalysis.application.mapper.FieldAnalysisAssembler;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DirectBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedBinding;
@@ -502,7 +503,8 @@ class FieldsAnalysisServiceTest {
             TestRouters.router((host, path) ->
                 new com.careerform.formanalysis.application.port.policy
                     .CompanyFormPolicyProvider.NotRegistered()),
-            new FieldInteractionPolicy(),
+            new FieldAnalysisAssembler(new FieldInteractionPolicy(),
+                new SupportedProfileFields()),
             new SupportedProfileFields(),
             AnalysisProviderSelection.alwaysEnabled(),
             (siteHost, sitePath) -> null

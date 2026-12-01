@@ -8,6 +8,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.InteractionStatus;
 import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.MatchedFieldAnalysis;
 import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.WriteCommand;
+import com.careerform.formanalysis.application.mapper.FieldAnalysisAssembler;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy;
 import com.careerform.formanalysis.application.policyresolver.GreetingFieldMappingResolver;
@@ -178,7 +179,8 @@ class GreetingExpandedMappingTest {
         var router = com.careerform.formanalysis.application.routing.TestRouters.router((host, path) ->
             new com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Available(policy));
         var service = new com.careerform.formanalysis.application.service.FieldsAnalysisService(java.util.Optional.empty(),
-            router, new com.careerform.formanalysis.domain.FieldInteractionPolicy(), new SupportedProfileFields(),
+            router, new FieldAnalysisAssembler(new com.careerform.formanalysis.domain.FieldInteractionPolicy(),
+                new SupportedProfileFields()), new SupportedProfileFields(),
             com.careerform.formanalysis.config.AnalysisProviderSelection.alwaysEnabled(),
             (siteHost, sitePath) -> null);
         var request = new FieldsAnalysisRequest(2, "snapshot", new Site("a.career.greetinghr.com", "/ko/o/*/apply"),

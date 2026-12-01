@@ -20,6 +20,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import com.careerform.formanalysis.application.mapper.FieldAnalysisAssembler;
 import com.careerform.formanalysis.infrastructure.llm.ChoiceFieldResolver;
 import com.careerform.formanalysis.domain.FieldInteractionPolicy;
 import com.careerform.formanalysis.domain.GenericFieldPolicy;
@@ -153,7 +154,8 @@ class GenericSyntheticBindingTest {
             FieldMappingResolver resolver = request -> new FieldMappingResolver.Resolution(2, request.snapshotId(),
                 List.of(new FieldMappingResolver.Match("name", new DerivedBinding(DerivedRecipe.valueOf(recipe)))));
             var shared = new FieldsAnalysisService(Optional.of(resolver), TestRouters.router(POLICIES),
-                new FieldInteractionPolicy(), new SupportedProfileFields(),
+                new FieldAnalysisAssembler(new FieldInteractionPolicy(),
+                new SupportedProfileFields()), new SupportedProfileFields(),
             AnalysisProviderSelection.alwaysEnabled(),
             (siteHost, sitePath) -> null).analyze(new FieldsAnalysisRequest(
                     2, "synthetic-snapshot", new FieldsAnalysisRequest.Site("example.test", "/apply"),

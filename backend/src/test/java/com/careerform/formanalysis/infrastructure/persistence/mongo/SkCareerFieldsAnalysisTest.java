@@ -13,6 +13,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
+import com.careerform.formanalysis.application.mapper.FieldAnalysisAssembler;
 import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.domain.FieldInteractionPolicy;
 import com.careerform.formanalysis.application.service.FieldsAnalysisService;
@@ -178,7 +179,8 @@ class SkCareerFieldsAnalysisTest {
             Optional.empty(),
             TestRouters.router((host, path) ->
                 new CompanyFormPolicyProvider.Available(policy)),
-            new FieldInteractionPolicy(),
+            new FieldAnalysisAssembler(new FieldInteractionPolicy(),
+                supportedProfileFields),
             supportedProfileFields,
             AnalysisProviderSelection.alwaysEnabled(),
             (siteHost, sitePath) -> null

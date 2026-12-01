@@ -11,7 +11,6 @@ import com.careerform.formanalysis.application.mapper.FieldAnalysisAssembler;
 import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
 import com.careerform.formanalysis.application.validator.FieldsRequestValidator;
 import com.careerform.formanalysis.application.validator.FieldsResolutionValidator;
-import com.careerform.formanalysis.domain.FieldInteractionPolicy;
 import com.careerform.formanalysis.application.routing.RouteKind;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.application.routing.FormAnalysisRouter.FieldRoute;
@@ -33,7 +32,7 @@ public final class FieldsAnalysisService {
 
     private final Optional<FieldMappingResolver> resolver;
     private final FormAnalysisRouter router;
-    private final FieldInteractionPolicy interactionPolicy;
+    private final FieldAnalysisAssembler assembler;
     private final SupportedProfileFields supportedProfileFields;
     private final AnalysisProviderSelection selection;
     private final ExecutionPolicySource executionPolicies;
@@ -118,7 +117,6 @@ public final class FieldsAnalysisService {
         Mode mode
     ) {
         MappingStatus status = mode == Mode.ADAPTER ? MappingStatus.ADAPTER_VERIFIED : MappingStatus.LLM_SUGGESTED;
-        FieldAnalysisAssembler mapper = new FieldAnalysisAssembler(interactionPolicy, supportedProfileFields);
-        return mapper.inRequestOrder(request, resolution, status, route.greeting());
+        return assembler.inRequestOrder(request, resolution, status, route.greeting());
     }
 }

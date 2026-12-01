@@ -13,7 +13,10 @@ import com.careerform.formanalysis.application.port.model.SectionClassifier.Sect
 import com.careerform.formanalysis.domain.SectionCategories;
 import com.careerform.formanalysis.domain.masking.ProviderSemanticSanitizer;
 
+import org.springframework.stereotype.Component;
+
 /** 요청을 분류기에 보낼 비식별 섹션 구조로, 분류 답을 응답 섹션으로 옮긴다. */
+@Component
 @RequiredArgsConstructor
 public final class SectionClassificationMapper {
 
