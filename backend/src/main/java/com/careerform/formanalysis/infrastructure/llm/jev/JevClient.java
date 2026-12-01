@@ -6,20 +6,13 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.ArrayList;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
-import java.util.function.Function;
-import java.util.function.Supplier;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-import com.fasterxml.jackson.annotation.JsonProperty;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
@@ -27,24 +20,25 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
+
 import tools.jackson.core.StreamReadFeature;
 import tools.jackson.core.json.JsonFactory;
 import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.MapperFeature;
 import tools.jackson.databind.json.JsonMapper;
 
-import com.careerform.formanalysis.exception.ResolverException;
-import com.careerform.formanalysis.exception.TokenLimitExceeded;
 import com.careerform.formanalysis.config.InteractionProviderConditions;
 import com.careerform.formanalysis.config.LocalLlmDiagnostics;
+import com.careerform.formanalysis.exception.ResolverException;
+import com.careerform.formanalysis.exception.TokenLimitExceeded;
+import com.careerform.formanalysis.infrastructure.llm.jev.JevCallTracer.Traced;
+import com.careerform.formanalysis.infrastructure.llm.jev.JevWire.Call;
+import com.careerform.formanalysis.infrastructure.llm.jev.JevWire.Request;
+import com.careerform.formanalysis.infrastructure.llm.jev.JevWire.Response;
+import com.careerform.formanalysis.infrastructure.llm.jev.JevWire.Sent;
 import com.careerform.monitoring.ExternalCallMetrics;
-import com.careerform.monitoring.ExternalCallObserver;
-import com.careerform.monitoring.ExternalCallObserver.Context;
-import com.careerform.monitoring.ModelCallRecording;
-import com.careerform.monitoring.ModelCallRecording.Attempt;
 import com.careerform.monitoring.ModelCallRecording.Outcome;
 import com.careerform.monitoring.tracing.LangSmithTraceRecorder;
-import com.careerform.monitoring.tracing.LangSmithTraceRecorder.Trace;
 
 @Component
 @Conditional(InteractionProviderConditions.JevClient.class)
@@ -62,23 +56,17 @@ public final class JevClient {
     private static final int DEFAULT_RATE_LIMIT_RETRIES = 2;
     private static final int MAX_RATE_LIMIT_RETRIES = 5;
     private static final Duration RATE_LIMIT_BACKOFF = Duration.ofMillis(500);
-    private static final double CHOOSE_PROBABILITY_SUM_TOLERANCE = 0.01;
-    private static final double ANSWER_PROBABILITY_SUM_TOLERANCE = 0.05;
-    /** 0.95·1.05 같은 허용 경계가 이진 부동소수점 오차(약 4e-17)로 거부되지 않게 하는 여유다. */
-    private static final double PROBABILITY_SUM_EPSILON = 1e-9;
     private static final String TOKEN_LIMIT_ERROR = "max_tokens_exceeded";
     private static final Pattern ERROR_TYPE = Pattern.compile("\"error_type\"\\s*:\\s*\"([a-z_]{1,64})\"");
 
     private final String apiKey;
     private final String model;
     private final int timeoutMs;
-    private final double minConfidence;
     private final boolean dataPolicyReviewed;
     private final int rateLimitRetries;
-    private final ExternalCallMetrics metrics;
-    private final LangSmithTraceRecorder traces;
-    private final boolean tracingEnabled;
-    private final LocalLlmDiagnostics localDiagnostics;
+    private final JevResponseReader reader;
+    private final JevCallRecorder recorder;
+    private final JevCallTracer tracer;
     private final JsonMapper mapper = strictMapper();
     private final HttpClient http;
     private final Sleeper sleeper = Thread::sleep;
@@ -132,13 +120,11 @@ public final class JevClient {
         this.apiKey = apiKey;
         this.model = model;
         this.timeoutMs = timeoutMs;
-        this.minConfidence = minConfidence;
         this.dataPolicyReviewed = dataPolicyReviewed;
         this.rateLimitRetries = rateLimitRetries;
-        this.metrics = metrics;
-        this.traces = traces;
-        this.tracingEnabled = tracingEnabled;
-        this.localDiagnostics = localDiagnostics;
+        this.reader = new JevResponseReader(minConfidence);
+        this.recorder = new JevCallRecorder(metrics, localDiagnostics);
+        this.tracer = new JevCallTracer(traces, tracingEnabled, model, minConfidence);
         this.http = HttpClient.newBuilder()
             .connectTimeout(Duration.ofMillis(Math.min(timeoutMs, MAX_CONNECT_TIMEOUT_MS)))
             .followRedirects(HttpClient.Redirect.NEVER)
@@ -157,32 +143,32 @@ public final class JevClient {
         }
         requireAnswerable(questions);
         Call call = new Call();
-        Traced<JevTraceProjection> trace = beginTrace(
+        Traced<JevTraceProjection> trace = tracer.beginTrace(
             () -> JevTraceProjection.create(state, questions),
             JevTraceProjection::stage,
             JevTraceProjection::inputs
         );
         try {
             HttpRequest request = request(state, questions);
-            markCalled(call, state);
+            recorder.markCalled(call, state);
             call.sent = send(request, "choose");
             call.httpStatus = call.sent.response().statusCode();
             if (call.httpStatus != 200 || tooLarge(call.sent)) {
                 throw unavailable();
             }
             call.output = parse(call.sent);
-            if (!validEnvelope(call.output, questions)) {
+            if (!reader.validEnvelope(call.output, questions)) {
                 throw unavailable();
             }
-            Map<String, String> selected = select(call.output, questions);
-            completeChooseTrace(trace, call.output, selected, call.httpStatus, null);
-            recordMetrics(call, null);
-            finishAttempt("choose", call, true);
+            Map<String, String> selected = reader.select(call.output, questions);
+            tracer.completeChooseTrace(trace, call.output, selected, call.httpStatus, null);
+            recorder.recordMetrics(call, null);
+            JevCallRecorder.finishAttempt("choose", call, true);
             return Map.copyOf(selected);
         } catch (RuntimeException exception) {
-            finishAttempt("choose", call, false);
-            completeChooseTrace(trace, null, Map.of(), call.httpStatus, exception);
-            recordMetrics(call, exception);
+            JevCallRecorder.finishAttempt("choose", call, false);
+            tracer.completeChooseTrace(trace, null, Map.of(), call.httpStatus, exception);
+            recorder.recordMetrics(call, exception);
             throw unavailable();
         }
     }
@@ -197,31 +183,31 @@ public final class JevClient {
         }
         requireAnswerable(questions);
         Call call = new Call();
-        Traced<JevAnswerTraceProjection> trace = beginTrace(
+        Traced<JevAnswerTraceProjection> trace = tracer.beginTrace(
             () -> new JevAnswerTraceProjection(state, questions),
             JevAnswerTraceProjection::stage,
             JevAnswerTraceProjection::inputs
         );
         try {
             HttpRequest request = request(state, questions);
-            markCalled(call, state);
+            recorder.markCalled(call, state);
             call.sent = sendWithRateLimitRetries(request, status -> call.httpStatus = status);
             if (tooLarge(call.sent)) {
                 throw unavailable();
             }
             call.output = parse(call.sent);
-            if (!validEnvelope(call.output, questions)) {
-                throw invalid("ENVELOPE");
+            if (!reader.validEnvelope(call.output, questions)) {
+                throw JevResponseReader.invalid("ENVELOPE");
             }
-            Map<String, Judgement> judgements = judgements(call.output, questions);
-            recordMetrics(call, null);
-            finishAttempt("answer", call, true);
-            completeAnswerTrace(trace, call.output, judgements, call.httpStatus, null);
+            Map<String, Judgement> judgements = reader.judgements(call.output, questions);
+            recorder.recordMetrics(call, null);
+            JevCallRecorder.finishAttempt("answer", call, true);
+            tracer.completeAnswerTrace(trace, call.output, judgements, call.httpStatus, null);
             return Map.copyOf(judgements);
         } catch (RuntimeException exception) {
-            finishAttempt("answer", call, false);
-            recordMetrics(call, exception);
-            completeAnswerTrace(trace, call.output, Map.of(), call.httpStatus, exception);
+            JevCallRecorder.finishAttempt("answer", call, false);
+            recorder.recordMetrics(call, exception);
+            tracer.completeAnswerTrace(trace, call.output, Map.of(), call.httpStatus, exception);
             if (exception instanceof TokenLimitExceeded tokenLimit) {
                 throw tokenLimit;
             }
@@ -255,13 +241,6 @@ public final class JevClient {
             .header("Content-Type", "application/json")
             .POST(HttpRequest.BodyPublishers.ofString(json, StandardCharsets.UTF_8))
             .build();
-    }
-
-    private void markCalled(Call call, Object state) {
-        if (localDiagnostics != null) {
-            localDiagnostics.start("jev", state.getClass().getSimpleName());
-        }
-        call.called = true;
     }
 
     // ---- 전송 -------------------------------------------------------------------------------------------------
@@ -312,7 +291,7 @@ public final class JevClient {
             Outcome outcome = ExternalCallMetrics.isTimeout(exception)
                 ? Outcome.TIMEOUT
                 : Outcome.NETWORK_ERROR;
-            recordAttempt(operation, System.nanoTime() - started, null, outcome, null, null, null);
+            JevCallRecorder.recordAttempt(operation, System.nanoTime() - started, null, outcome, null, null, null);
             throw exception;
         } finally {
             if (!pending.isDone()) {
@@ -324,7 +303,7 @@ public final class JevClient {
             Outcome outcome = isTokenLimit(response)
                 ? Outcome.TOKEN_LIMIT
                 : Outcome.HTTP_ERROR;
-            recordAttempt(operation, sent.durationNanos(), response.statusCode(), outcome, null, null, null);
+            JevCallRecorder.recordAttempt(operation, sent.durationNanos(), response.statusCode(), outcome, null, null, null);
         }
         return sent;
     }
@@ -342,252 +321,12 @@ public final class JevClient {
         return matcher.find() ? matcher.group(1) : "UNRECOGNIZED";
     }
 
-    // ---- 응답 해석 ----------------------------------------------------------------------------------------------
-
     private static boolean tooLarge(Sent sent) {
         return sent.response().body().length() > MAX_PAYLOAD;
     }
 
     private Response parse(Sent sent) {
         return mapper.readValue(sent.response().body(), Response.class);
-    }
-
-    /** 모델 이름, 질문 전체에 대한 답, 0 이상의 토큰 사용량이 모두 있어야 한다. */
-    private static boolean validEnvelope(Response output, Map<String, Choice> questions) {
-        return output.model() != null
-            && !output.model().isBlank()
-            && output.answers() != null
-            && output.answers().keySet().equals(questions.keySet())
-            && output.usage() != null
-            && output.usage().inputTokens() != null
-            && output.usage().outputTokens() != null
-            && output.usage().inputTokens() >= 0
-            && output.usage().outputTokens() >= 0;
-    }
-
-    /** 고른 선택지와 확률 목록이 질문의 선택지와 맞고 모든 값이 0~1 사이여야 한다. 확률 합은 따로 본다. */
-    private static boolean validAnswer(Answer answer, Choice question) {
-        return answer != null
-            && "choice".equals(answer.type())
-            && answer.choice() != null
-            && question.criteria().containsKey(answer.choice())
-            && answer.probabilities() != null
-            && answer.probabilities().keySet().equals(question.criteria().keySet())
-            && answer.confidence() != null
-            && validProbability(answer.confidence())
-            && answer.probabilities().values().stream().allMatch(p -> p != null && validProbability(p));
-    }
-
-    private static double probabilitySum(Answer answer) {
-        return answer.probabilities().values().stream().mapToDouble(Double::doubleValue).sum();
-    }
-
-    private static boolean sumsToOne(double sum, double tolerance) {
-        return Math.abs(sum - 1) <= tolerance + PROBABILITY_SUM_EPSILON;
-    }
-
-    private static boolean validProbability(double value) {
-        return Double.isFinite(value) && value >= 0 && value <= 1;
-    }
-
-    private Map<String, String> select(Response output, Map<String, Choice> questions) {
-        Map<String, String> selected = new LinkedHashMap<>();
-        for (Map.Entry<String, Choice> entry : questions.entrySet()) {
-            Answer answer = output.answers().get(entry.getKey());
-            if (!validAnswer(answer, entry.getValue()) || !sumsToOne(probabilitySum(answer), CHOOSE_PROBABILITY_SUM_TOLERANCE)) {
-                throw unavailable();
-            }
-            String choice = confidentChoiceOrAbstain(answer);
-            selected.put(entry.getKey(), choice);
-            log.info(
-                "[JEV] 분류 결과 question={} choice={} confidence={} selected={} probabilities={}",
-                entry.getKey(),
-                answer.choice(),
-                answer.confidence(),
-                choice,
-                answer.probabilities()
-            );
-        }
-        return selected;
-    }
-
-    /** 고른 선택지의 확률이 단독 최고이고 확신도가 기준 이상일 때만 그 선택지, 아니면 기권이다. */
-    private String confidentChoiceOrAbstain(Answer answer) {
-        double probability = answer.probabilities().get(answer.choice());
-        boolean uniqueWinner = answer.probabilities().entrySet().stream()
-            .filter(option -> !option.getKey().equals(answer.choice()))
-            .allMatch(option -> option.getValue() < probability);
-        return uniqueWinner && answer.confidence() >= minConfidence ? answer.choice() : ABSTAIN;
-    }
-
-    private static Map<String, Judgement> judgements(Response output, Map<String, Choice> questions) {
-        Map<String, Judgement> judgements = new LinkedHashMap<>();
-        for (Map.Entry<String, Choice> entry : questions.entrySet()) {
-            Answer answer = output.answers().get(entry.getKey());
-            if (!validAnswer(answer, entry.getValue())) {
-                throw invalid("ANSWER");
-            }
-            double sum = probabilitySum(answer);
-            if (!sumsToOne(sum, ANSWER_PROBABILITY_SUM_TOLERANCE)) {
-                throw invalid(String.format(Locale.ROOT, "PROBABILITY_SUM sum=%.4f options=%d",
-                    sum, answer.probabilities().size()));
-            }
-            judgements.put(entry.getKey(), new Judgement(answer.choice(), answer.confidence(), answer.probabilities()));
-        }
-        return judgements;
-    }
-
-    // ---- 기록 -------------------------------------------------------------------------------------------------
-
-    private void recordMetrics(Call call, RuntimeException failure) {
-        if (localDiagnostics != null) {
-            localDiagnostics.end("jev", call.called, call.startedAt, failure);
-        }
-        if (metrics != null) {
-            String modelVersion = ExternalCallMetrics.modelVersion(call.output == null ? null : call.output.model());
-            metrics.record("jev", "analysis", System.nanoTime() - call.startedAt,
-                failure != null, ExternalCallMetrics.isTimeout(failure),
-                Context.of(call.called, modelVersion));
-        }
-    }
-
-    /** 200 응답의 기록. 응답이 쓸 수 없어도 공급자가 알려 준 사용량은 남긴다. */
-    private static void finishAttempt(String operation, Call call, boolean success) {
-        if (call.sent == null || call.sent.response().statusCode() != 200) {
-            return;
-        }
-        Usage usage = call.output == null ? null : call.output.usage();
-        Outcome outcome = success
-            ? Outcome.SUCCESS
-            : Outcome.INVALID_RESPONSE;
-        recordAttempt(
-            operation,
-            call.sent.durationNanos(),
-            200,
-            outcome,
-            usage == null ? null : nonNegative(usage.inputTokens()),
-            usage == null ? null : nonNegative(usage.outputTokens()),
-            call.output == null ? null : call.output.model()
-        );
-    }
-
-    private static void recordAttempt(
-        String operation,
-        long durationNanos,
-        Integer status,
-        Outcome outcome,
-        Long inputTokens,
-        Long outputTokens,
-        String observedModel
-    ) {
-        ModelCallRecording.record(Attempt.of(
-            "jev", operation, durationNanos, status, outcome, inputTokens, outputTokens, observedModel));
-    }
-
-    private static Long nonNegative(Long value) {
-        return value == null || value < 0 ? null : value;
-    }
-
-    // ---- 트레이스 ----------------------------------------------------------------------------------------------
-
-    private <P> Traced<P> beginTrace(
-        Supplier<P> projection,
-        Function<P, String> stage,
-        Function<P, Map<String, Object>> inputs
-    ) {
-        if (!tracingEnabled || traces == null) {
-            return Traced.none();
-        }
-        try {
-            P created = projection.get();
-            return new Traced<>(created, traces.begin("jev", stage.apply(created), model, inputs.apply(created)));
-        } catch (RuntimeException exception) {
-            log.warn("JEV_TRACE_DROPPED reason=input_projection");
-            return Traced.none();
-        }
-    }
-
-    private void completeChooseTrace(
-        Traced<JevTraceProjection> traced,
-        Response output,
-        Map<String, String> selected,
-        Integer httpStatus,
-        RuntimeException failure
-    ) {
-        if (traced.trace() == null) {
-            return;
-        }
-        try {
-            if (output == null) {
-                traces.complete(traced.trace(), Map.of("outcome", "UNAVAILABLE"), Map.of(),
-                    failureDiagnostic(failure, httpStatus), httpStatus);
-                return;
-            }
-            JevTraceProjection projection = traced.projection();
-            List<Map<String, Object>> answers = new ArrayList<>();
-            output.answers().forEach((id, answer) -> answers.add(projection.answer(id, answer.choice(),
-                answer.confidence(), answer.probabilities(), selected.get(id),
-                projection.conflicts(id, selected.get(id)), minConfidence)));
-            traces.complete(traced.trace(), Map.of("answers", List.copyOf(answers), "model", tracedModel(output)),
-                Map.of("input_tokens", output.usage().inputTokens(), "output_tokens", output.usage().outputTokens()),
-                null, httpStatus);
-        } catch (RuntimeException exception) {
-            traces.complete(traced.trace(), Map.of("projection", "OUTPUT_UNAVAILABLE"), Map.of(), null, httpStatus);
-            log.warn("JEV_TRACE_DROPPED reason=output_projection");
-        }
-    }
-
-    private void completeAnswerTrace(
-        Traced<JevAnswerTraceProjection> traced,
-        Response output,
-        Map<String, Judgement> judgements,
-        Integer httpStatus,
-        RuntimeException failure
-    ) {
-        if (traced.trace() == null) {
-            return;
-        }
-        try {
-            Map<String, Number> usage = new LinkedHashMap<>();
-            if (output != null && output.usage() != null) {
-                Long inputTokens = nonNegative(output.usage().inputTokens());
-                Long outputTokens = nonNegative(output.usage().outputTokens());
-                if (inputTokens != null) {
-                    usage.put("input_tokens", inputTokens);
-                }
-                if (outputTokens != null) {
-                    usage.put("output_tokens", outputTokens);
-                }
-            }
-            if (failure != null) {
-                traces.complete(traced.trace(), Map.of("outcome", "UNAVAILABLE"), usage,
-                    failureDiagnostic(failure, httpStatus), httpStatus);
-                return;
-            }
-            List<Map<String, Object>> answers = new ArrayList<>();
-            judgements.forEach((id, judgement) -> answers.add(traced.projection().answer(id, judgement)));
-            traces.complete(traced.trace(), Map.of("answers", List.copyOf(answers), "model", tracedModel(output)),
-                usage, null, httpStatus);
-        } catch (RuntimeException exception) {
-            log.warn("JEV_TRACE_DROPPED reason=output_projection");
-        }
-    }
-
-    private String tracedModel(Response output) {
-        return model.equals(output.model()) ? model : "UNRECOGNIZED_MODEL";
-    }
-
-    private static String failureDiagnostic(RuntimeException failure, Integer httpStatus) {
-        if (failure instanceof TokenLimitExceeded) {
-            return "TOKEN_LIMIT";
-        }
-        if (ExternalCallMetrics.isTimeout(failure)) {
-            return "TIMEOUT";
-        }
-        if (httpStatus == null) {
-            return "CONNECTION_NETWORK";
-        }
-        return httpStatus != 200 ? "HTTP_ERROR" : "INVALID_RESPONSE_DATA";
     }
 
     // ---- 구성 -------------------------------------------------------------------------------------------------
@@ -617,12 +356,7 @@ public final class JevClient {
             .build();
     }
 
-    private static ResolverException invalid(String reason) {
-        log.warn("JEV_INVALID_RESPONSE reason={}", reason);
-        return unavailable();
-    }
-
-    private static ResolverException unavailable() {
+    static ResolverException unavailable() {
         return new ResolverException("Jev 분석 응답을 사용할 수 없습니다");
     }
 
@@ -649,28 +383,4 @@ public final class JevClient {
         void sleep(Duration delay) throws InterruptedException;
     }
 
-    /** 한 번의 호출 동안 기록에 필요한 값을 모은다. 실패 경로에서도 여기까지 진행된 값으로 기록한다. */
-    private static final class Call {
-        private final long startedAt = System.nanoTime();
-        private boolean called;
-        private Integer httpStatus;
-        private Sent sent;
-        private Response output;
-    }
-
-    private record Traced<P>(P projection, Trace trace) {
-        static <P> Traced<P> none() {
-            return new Traced<>(null, null);
-        }
-    }
-
-    private record Sent(HttpResponse<String> response, long durationNanos) {}
-
-    private record Request(Object state, String model, Map<String, Choice> questions) {}
-
-    private record Response(String model, Map<String, Answer> answers, Usage usage) {}
-
-    private record Answer(String type, String choice, Double confidence, Map<String, Double> probabilities) {}
-
-    private record Usage(@JsonProperty("input_tokens") Long inputTokens, @JsonProperty("output_tokens") Long outputTokens) {}
 }
