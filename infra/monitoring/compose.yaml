@@ -60,6 +60,7 @@ services:
       - --storage.tsdb.path=/prometheus
       - --storage.tsdb.retention.time=14d
       - --web.enable-remote-write-receiver
+      - --enable-feature=exemplar-storage
       - --query.max-concurrency=2
     volumes:
       - type: bind

@@ -129,5 +129,37 @@ class TracingCorrelationConfigTest(unittest.TestCase):
                          pattern['logging']['pattern']['level'])
 
 
+class MetricExemplarConfigTest(unittest.TestCase):
+    def test_agent_scrapes_backend_metrics_in_a_format_that_carries_exemplars(self):
+        import re
+        alloy = (ROOT / 'infra/monitoring/alloy/config.alloy').read_text()
+        backend = re.search(r'prometheus\.scrape "backend" \{(.*?)\n\}', alloy, re.S).group(1)
+        self.assertIn('scrape_protocols = ["OpenMetricsText1.0.0", "PrometheusText0.0.4"]', backend)
+        host = re.search(r'prometheus\.scrape "host" \{(.*?)\n\}', alloy, re.S).group(1)
+        self.assertNotIn('scrape_protocols', host)
+
+    def test_prometheus_stores_a_bounded_number_of_exemplars(self):
+        import yaml
+        compose = yaml.safe_load((ROOT / 'infra/monitoring/compose.yaml').read_text())
+        self.assertIn('--enable-feature=exemplar-storage', compose['services']['prometheus']['command'])
+        config = yaml.safe_load((ROOT / 'infra/monitoring/prometheus.yaml').read_text())
+        self.assertEqual(10000, config['storage']['exemplars']['max_exemplars'])
+
+    def test_grafana_links_metric_exemplars_to_tempo_on_the_latency_panel(self):
+        import json
+        import yaml
+        sources = yaml.safe_load((ROOT / 'infra/monitoring/grafana/provisioning/datasources/datasources.yaml')
+                                 .read_text())['datasources']
+        prometheus = next(source for source in sources if source['uid'] == 'prometheus')
+        self.assertEqual([{'name': 'trace_id', 'datasourceUid': 'tempo'}],
+                         prometheus['jsonData']['exemplarTraceIdDestinations'])
+        panels = json.loads((ROOT / 'infra/monitoring/grafana/dashboards/backend.json').read_text())['panels']
+        targets = [target for panel in panels for target in panel.get('targets', [])]
+        latency = [target for target in targets if 'http_server_requests_seconds_bucket' in target.get('expr', '')]
+        self.assertTrue(latency)
+        self.assertTrue(all(target.get('exemplar') is True for target in latency))
+        self.assertFalse(any(target.get('exemplar') for target in targets if target not in latency))
+
+
 if __name__ == '__main__':
     unittest.main()

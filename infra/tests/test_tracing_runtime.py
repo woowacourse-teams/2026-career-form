@@ -39,6 +39,7 @@ class TracingRuntimeTest(MonitoringFixture, unittest.TestCase):
         data = cls.root / 'data/tempo'
         data.mkdir(); data.chmod(0o777)
         cls.backend_port = cls._port()
+        cls.management_port = cls._port()
         config['services']['mongodb'] = {'image': 'mongo:8.0-noble',
                                         'command': ['mongod', '--quiet']}
         token = base64.b64encode(f'synthetic:{cls.password}'.encode()).decode()
@@ -53,7 +54,8 @@ class TracingRuntimeTest(MonitoringFixture, unittest.TestCase):
                 'OTEL_EXPORTER_OTLP_ENDPOINT': 'http://ingest:4318',
                 'OTEL_EXPORTER_OTLP_HEADERS': 'Authorization=Basic%20' + token,
                 'OTEL_TRACES_SAMPLER': 'always_on', 'OTEL_BSP_SCHEDULE_DELAY': '100'},
-            'ports': [{'target': 8080, 'published': str(cls.backend_port), 'host_ip': '127.0.0.1'}]}
+            'ports': [{'target': 8080, 'published': str(cls.backend_port), 'host_ip': '127.0.0.1'},
+                      {'target': 9091, 'published': str(cls.management_port), 'host_ip': '127.0.0.1'}]}
         cls._start_stack(config)
         cls.wait_for(lambda: cls.backend('/actuator/health')[0] == 200)
 
@@ -115,6 +117,24 @@ class TracingRuntimeTest(MonitoringFixture, unittest.TestCase):
         self.assertIn('http.response.status_code', encoded)
         self.assertIn('FieldsAnalysisService', encoded)
         self.assertIn('analyze', encoded)
+
+    def test_request_duration_buckets_carry_the_request_trace_as_exemplar(self):
+        identifier = uuid.uuid4().hex
+        body = (ROOT / 'backend/src/test/resources/formanalysis/fields-request-v2.json').read_bytes()
+        self.assertEqual(200, self.backend('/api/v1/fields/analyze', body, identifier)[0])
+
+        def exemplars(accept):
+            request = urllib.request.Request(
+                f'http://127.0.0.1:{self.management_port}/actuator/prometheus', headers={'Accept': accept})
+            with urllib.request.urlopen(request, timeout=10) as response:
+                lines = response.read().decode().splitlines()
+            return [line for line in lines if 'trace_id="%s"' % identifier in line]
+
+        matched = self.wait_for(lambda: exemplars('application/openmetrics-text; version=1.0.0'))
+        # Any meter recorded inside the request may carry its trace; the request duration must.
+        self.assertTrue(any(line.startswith('http_server_requests_seconds_bucket')
+                            and 'uri="/api/v1/fields/analyze"' in line for line in matched))
+        self.assertEqual([], exemplars('text/plain; version=0.0.4'))
 
     def test_fill_id_groups_request_traces_and_logs_carry_trace_id(self):
         fill = str(uuid.uuid4())

@@ -9,6 +9,9 @@ datasources:
     editable: false
     jsonData:
       timeInterval: 30s
+      exemplarTraceIdDestinations:
+        - name: trace_id
+          datasourceUid: tempo
   - name: Loki
     uid: loki
     type: loki
