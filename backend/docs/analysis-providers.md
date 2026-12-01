@@ -15,7 +15,7 @@ Jev 및 실제 채용 사이트의 최신 빌드 검증은 남아 있으며, Iss
 | 설정 | 기본값 | 의미 |
 | --- | --- | --- |
 | `CAREER_FORM_ANALYSIS_ENABLED` | 미지정 | 새 공통 enable 설정 |
-| `CAREER_FORM_ANALYSIS_PROVIDER` | `openai` | 준비·필드 매핑과 상호작용 fallback 공급자 |
+| `CAREER_FORM_ANALYSIS_PROVIDER` | `jev` | 준비·필드 매핑과 상호작용 fallback 공급자 |
 | `CAREER_FORM_SEARCH_PROVIDER` | 미지정 | 검색 역할 공급자, 미지정 시 기본 분석 공급자 상속 |
 | `CAREER_FORM_CALENDAR_PROVIDER` | `jev` | 달력 역할 공급자 |
 | `CAREER_FORM_LLM_ENABLED` | 미지정 | 기존 enable 설정 호환 |
