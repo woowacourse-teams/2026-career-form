@@ -10,17 +10,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
-import org.slf4j.LoggerFactory;
-
+import com.careerform.quality.service.QualityRecordWriter;
+import com.careerform.quality.service.QualitySnapshotAttacher;
 import com.careerform.quality.domain.QualityDigest;
 import com.careerform.quality.service.QualityCorrespondence;
 import com.careerform.quality.domain.QualityExecution;
 import com.careerform.quality.domain.QualityExecution.ClientState;
-import com.careerform.quality.domain.QualityExecution.Field;
 import com.careerform.quality.domain.QualityMetrics.Counts;
-import com.careerform.quality.service.QualityProjection;
 import com.careerform.quality.service.QualityProjection.Baseline;
 import com.careerform.quality.service.QualityProjection.Snapshot;
 import com.careerform.quality.domain.QualityRecord;
@@ -30,7 +27,6 @@ import com.careerform.quality.service.QualityScope;
 import com.careerform.quality.domain.QualitySite;
 import com.careerform.quality.repository.QualityDirtySources;
 import com.careerform.quality.repository.QualityStore;
-import com.careerform.quality.service.QualityPostings;
 import com.careerform.quality.service.QualityPublicLinks;
 import com.careerform.quality.domain.QualityRetention;
 import com.careerform.quality.service.QualityRollup;
@@ -40,10 +36,10 @@ public final class QualityCollectionService {
     private final Clock clock;
     private final String environment;
     private final String buildVersion;
-    private final QualityRollup rollup;
     private final QualityRegistry registry;
     private final SecureRandom random = new SecureRandom();
-    private final QualityDirtySources dirty;
+    private final QualitySnapshotAttacher attacher;
+    private final QualityRecordWriter writer;
 
     public QualityCollectionService(QualityStore store, Clock clock, String environment, String buildVersion) {
         this(store, clock, environment, buildVersion, null, null);
@@ -73,9 +69,9 @@ public final class QualityCollectionService {
         this.clock = clock;
         this.environment = environment;
         this.buildVersion = buildVersion;
-        this.rollup = rollup;
         this.registry = registry;
-        this.dirty = dirty;
+        this.attacher = new QualitySnapshotAttacher(clock);
+        this.writer = new QualityRecordWriter(store, rollup, registry, dirty);
     }
 
     public record AiCall(String provider, String operation, String outcome, long durationMs, String modelVersion) {
@@ -311,7 +307,7 @@ public final class QualityCollectionService {
             return observeLinked(group, event, snapshot, runId, token, reportingCapable, publicLink);
         } catch (IllegalArgumentException exception) {
             Instant now = clock.instant();
-            insert(new QualityRecord("request_" + UUID.randomUUID(), Kind.REQUEST, group, 0, now,
+            writer.insert(new QualityRecord("request_" + UUID.randomUUID(), Kind.REQUEST, group, 0, now,
                 now.plusSeconds(30L * 86400), event.linked(null, snapshot, "REJECTED")));
             throw exception;
         }
@@ -331,7 +327,7 @@ public final class QualityCollectionService {
 
     public void register(String runId, String tokenHash, Instant createdAt) {
         Run run = new Run(tokenHash, QualityExecution.start(createdAt, Map.of()), Map.of(), false);
-        if (!insert(new QualityRecord(runId, Kind.EXECUTION, group("UNKNOWN", "UNKNOWN", "UNKNOWN", null, null),
+        if (!writer.insert(new QualityRecord(runId, Kind.EXECUTION, group("UNKNOWN", "UNKNOWN", "UNKNOWN", null, null),
             0, createdAt, createdAt.plusSeconds(30L * 86400), run))) { throw unavailable(); }
     }
 
@@ -375,7 +371,7 @@ public final class QualityCollectionService {
             registry.observe(group, now, publicLink);
         }
         if (!reportingCapable) {
-            insert(new QualityRecord("request_" + UUID.randomUUID(), Kind.REQUEST, group, 0, now,
+            writer.insert(new QualityRecord("request_" + UUID.randomUUID(), Kind.REQUEST, group, 0, now,
                 now.plusSeconds(30L * 86400), event.linked(null, snapshot, "LEGACY")));
             return null;
         }
@@ -385,13 +381,13 @@ public final class QualityCollectionService {
             Receipt receipt =
                 new Receipt(UUID.randomUUID().toString().replace("-", ""), HexFormat.of().formatHex(bytes));
             Run run =
-                attach(new Run(QualityDigest.of(receipt.token()), QualityExecution.start(now, Map.of()), Map.of(), false),
+                attacher.attach(new Run(QualityDigest.of(receipt.token()), QualityExecution.start(now, Map.of()), Map.of(), false),
                 snapshot, group, publicLink);
-            if (!insert(new QualityRecord(receipt.runId(), Kind.EXECUTION, group, 0, now,
+            if (!writer.insert(new QualityRecord(receipt.runId(), Kind.EXECUTION, group, 0, now,
                 now.plusSeconds(30L * 86400), run))) {
                 throw unavailable();
             }
-            insert(new QualityRecord("request_" + UUID.randomUUID(), Kind.REQUEST, group, 0, now,
+            writer.insert(new QualityRecord("request_" + UUID.randomUUID(), Kind.REQUEST, group, 0, now,
                 now.plusSeconds(30L * 86400), event.linked(receipt.runId(), snapshot, "VALIDATED")));
             return receipt;
         }
@@ -402,13 +398,13 @@ public final class QualityCollectionService {
             if (!initializing && !previous.group().host().equals(group.host())) {
                 throw unavailable();
             }
-            Run next = attach((Run) previous.payload(), snapshot, group, publicLink);
+            Run next = attacher.attach((Run) previous.payload(), snapshot, group, publicLink);
             QualityRecord changed =
                 initializing ? new QualityRecord(previous.id(), previous.kind(), group, previous.revision() + 1,
                 previous.createdAt(), previous.expiresAt(), next) : previous.withPayload(next);
             if (store.replace(previous, changed)) {
-                maintain(changed);
-                insert(new QualityRecord("request_" + UUID.randomUUID(), Kind.REQUEST, group, 0, now,
+                writer.maintain(changed);
+                writer.insert(new QualityRecord("request_" + UUID.randomUUID(), Kind.REQUEST, group, 0, now,
                     now.plusSeconds(30L * 86400), event.linked(runId, snapshot, "VALIDATED")));
                 return hashed ? null : new Receipt(runId, token);
             }
@@ -427,7 +423,7 @@ public final class QualityCollectionService {
             QualityRecord previous = owned(runId, token, hashed);
             Run original = (Run) previous.payload();
             if (report.eventId() != null && original.execution().events().contains(QualityDigest.of(report.eventId()))) {
-                maintain(previous);
+                writer.maintain(previous);
                 return;
             }
             Run run = QualityCorrespondence.apply(original, report.snapshotId(), report.identities(), clock.instant());
@@ -449,7 +445,7 @@ public final class QualityCollectionService {
             QualityRecord changed =
                 previous.withPayload(new Run(run.tokenHash(), execution, run.snapshots(), run.scopeMismatch()));
             if (execution == run.execution() && run == previous.payload() || store.replace(previous, changed)) {
-                maintain(execution == run.execution() ? previous : changed);
+                writer.maintain(execution == run.execution() ? previous : changed);
                 return;
             }
         }
@@ -471,79 +467,7 @@ public final class QualityCollectionService {
         return record;
     }
 
-    private Run attach(Run run, Snapshot snapshot, Group group, String publicLink) {
-        if (snapshot == null) {
-            return run;
-        }
-        if (snapshot.fields().size() > 2000 || run.snapshots().size() >= 200) {
-            throw unavailable();
-        }
-        String prefix = QualityDigest.of(group.toString()) + ":" + snapshot.snapshotKey() + ":";
-        SnapshotLink recorded = run.snapshots().get(snapshot.snapshotKey());
-        if (recorded != null && recorded.identityVerified()) {
-            if (!recorded.group().equals(group)
-                || !recorded.aliases().keySet()
-                    .equals(snapshot.fields().stream().map(QualityProjection.Field::key).collect(Collectors.toSet()))) {
-                throw unavailable();
-            }
-            return run;
-        }
-        Map<String, String> aliases =
-            snapshot.fields().stream().collect(Collectors.toUnmodifiableMap(QualityProjection.Field::key,
-            field -> prefix + field.position()));
-        Map<String, String> controls = snapshot.fields().stream()
-            .collect(Collectors.toUnmodifiableMap(field -> prefix + field.position(), QualityProjection.Field::control));
-        String safe = QualityPublicLinks.validate(group.host(), publicLink);
-        SnapshotLink link =
-            new SnapshotLink(group, aliases, controls, false, safe == null ? null : QualityPostings.id(group, safe),
-            snapshot.baseline());
-        SnapshotLink existing = run.snapshots().get(snapshot.snapshotKey());
-        if (existing != null && !existing.equals(link)) {
-            throw unavailable();
-        }
-        Map<String, Field> snapshotFields =
-            snapshot.fields().stream().collect(Collectors.toUnmodifiableMap(field -> prefix + field.position(),
-            field -> {
-                Field prior = run.execution().fields().get(prefix + field.position());
-                return QualityExecution.Field.of(field.mapped() || (prior != null && prior.mapped()),
-                    field.eligible() || (prior != null && prior.eligible()), prior == null ? null : prior.progress(),
-                    prior != null && prior.observed());
-            }));
-        Map<String, Field> fields = Stream.concat(
-            run.execution().fields().entrySet().stream().filter(entry -> !snapshotFields.containsKey(entry.getKey())),
-            snapshotFields.entrySet().stream()).collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
-        if (fields.size() > 2000) {
-            throw unavailable();
-        }
-        Map<String, SnapshotLink> snapshots = Stream.concat(
-            run.snapshots().entrySet().stream().filter(entry -> !entry.getKey().equals(snapshot.snapshotKey())),
-            Stream.of(Map.entry(snapshot.snapshotKey(), link)))
-            .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
-        return new Run(run.tokenHash(), new QualityExecution(run.execution().startedAt(), clock.instant(), fields,
-            run.execution().events(), run.execution().terminal()), snapshots,
-            snapshots.values().stream().map(value -> value.group().structure()).distinct().count() > 1);
-    }
-
     private IllegalArgumentException unavailable() {
         return new IllegalArgumentException("Quality observation unavailable");
-    }
-
-    private boolean insert(QualityRecord record) {
-        boolean inserted = store.insert(record);
-        if (inserted) { maintain(record); }
-        return inserted;
-    }
-
-    private void maintain(QualityRecord record) {
-        try {
-            if (registry != null && record.kind() == Kind.REQUEST
-                && ((RequestEvent) record.payload()).counts() != null && !record.group().structure().equals("UNKNOWN")) {
-                registry.observe(record.group(), record.createdAt());
-            }
-            if (dirty != null) { dirty.mark(record); }
-            else if (rollup != null) { rollup.observe(record); }
-        } catch (RuntimeException exception) {
-            LoggerFactory.getLogger(QualityCollectionService.class).warn("QUALITY_DERIVED_OBSERVATION_UNAVAILABLE");
-        }
     }
 }
