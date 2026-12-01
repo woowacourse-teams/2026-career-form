@@ -8,6 +8,7 @@ import java.io.IOException;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
+import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,6 +23,9 @@ public class RequestObservationFilter extends OncePerRequestFilter {
 
     private static final Logger log = LoggerFactory.getLogger(RequestObservationFilter.class);
     private static final Set<String> METHODS = Set.of("GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS");
+    private static final String FILL_ID_HEADER = "X-Career-Form-Fill-Id";
+    private static final Pattern FILL_ID = Pattern.compile(
+        "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
     private final String environment;
 
     public RequestObservationFilter(@Value("${management.metrics.tags.env:local}") String environment) {
@@ -35,22 +39,35 @@ public class RequestObservationFilter extends OncePerRequestFilter {
         FilterChain chain
     ) throws ServletException, IOException {
         String requestId = UUID.randomUUID().toString();
+        String fillId = fillId(request);
         String previous = MDC.get("requestId");
+        String previousFillId = MDC.get("fillId");
         long started = System.nanoTime();
         response.setHeader("X-Request-Id", requestId);
         MDC.put("requestId", requestId);
+        restore("fillId", fillId);
         try {
             chain.doFilter(request, response);
-            record(request, response.getStatus(), started, requestId, "none");
+            record(request, response.getStatus(), started, requestId, fillId, "none");
         } catch (ServletException | IOException | RuntimeException exception) {
-            record(request, 500, started, requestId, exception.getClass().getSimpleName());
+            record(request, 500, started, requestId, fillId, exception.getClass().getSimpleName());
             throw exception;
         } finally {
-            if (previous == null) {
-                MDC.remove("requestId");
-            } else {
-                MDC.put("requestId", previous);
-            }
+            restore("requestId", previous);
+            restore("fillId", previousFillId);
+        }
+    }
+
+    private static String fillId(HttpServletRequest request) {
+        String value = request.getHeader(FILL_ID_HEADER);
+        return value != null && FILL_ID.matcher(value).matches() ? value : null;
+    }
+
+    private static void restore(String key, String value) {
+        if (value == null) {
+            MDC.remove(key);
+        } else {
+            MDC.put(key, value);
         }
     }
 
@@ -59,13 +76,16 @@ public class RequestObservationFilter extends OncePerRequestFilter {
         int status,
         long started,
         String requestId,
+        String fillId,
         String failure
     ) {
         Object matched = request.getAttribute(HandlerMapping.BEST_MATCHING_PATTERN_ATTRIBUTE);
         String route = matched == null || "/**".equals(matched.toString()) ? "UNKNOWN" : matched.toString();
         String method = METHODS.contains(request.getMethod()) ? request.getMethod() : "OTHER";
-        log.info("API_RESULT env={} service=career-form-backend method={} route={} status={} durationMs={} requestId={} failure={}",
+        log.info("API_RESULT env={} service=career-form-backend method={} route={} status={} durationMs={} "
+                + "requestId={} fillId={} failure={}",
             environment, method, route, status,
-            TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started), requestId, failure);
+            TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started), requestId,
+            fillId == null ? "none" : fillId, failure);
     }
 }
