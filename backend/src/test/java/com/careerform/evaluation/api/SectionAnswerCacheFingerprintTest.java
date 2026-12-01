@@ -14,16 +14,17 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import com.careerform.evaluation.dataset.DatasetLoader;
-import com.careerform.evaluation.run.BehaviorFingerprint;
-import com.careerform.evaluation.run.InMemoryResultStore;
-import com.careerform.evaluation.run.InMemoryRunStore;
-import com.careerform.evaluation.run.InMemoryScoringStore;
-import com.careerform.evaluation.run.ResultStore;
-import com.careerform.evaluation.run.RunStore;
-import com.careerform.evaluation.run.ScoringStore;
-import com.careerform.evaluation.run.ServiceProductCallGateway;
-import com.careerform.formanalysis.generic.ChoiceFieldResolver;
+import com.careerform.evaluation.service.DatasetLoader;
+import com.careerform.evaluation.service.BehaviorFingerprint;
+import com.careerform.evaluation.repository.InMemoryResultStore;
+import com.careerform.evaluation.repository.InMemoryRunStore;
+import com.careerform.evaluation.repository.InMemoryScoringStore;
+import com.careerform.evaluation.repository.ResultStore;
+import com.careerform.evaluation.repository.RunStore;
+import com.careerform.evaluation.repository.ScoringStore;
+import com.careerform.evaluation.service.ServiceProductCallGateway;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolvers;
 import com.careerform.formanalysis.infrastructure.persistence.mongo.FormAnalysisCompanyMongoRepository;
 import io.micrometer.core.instrument.MeterRegistry;
 import tools.jackson.databind.json.JsonMapper;
@@ -69,8 +70,8 @@ class SectionAnswerCacheFingerprintTest {
     void evaluationCopiesKeepBehaviorFingerprint() {
         var dataset = datasets.load("generic-matching", 5);
         var withoutCache = new ServiceProductCallGateway.ProductParts(parts.router(), parts.categories(),
-            parts.projector(), parts.interactionPolicy(), parts.fields(),
-            (model, concurrency, batch) -> new ChoiceFieldResolver(model, parts.fields(), parts.categories(),
+            parts.aliasMapper(), parts.interactionPolicy(), parts.fields(),
+            (model, concurrency, batch) -> ChoiceFieldResolvers.of(model, parts.fields(), parts.categories(),
                 concurrency, batch, 10, 8000));
 
         String fromProductCopies = new BehaviorFingerprint(mapper, validator, parts).digest(dataset, 3, 5);

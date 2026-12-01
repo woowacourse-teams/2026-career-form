@@ -29,32 +29,35 @@ import javax.net.ssl.SSLParameters;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-import com.careerform.formanalysis.application.SupportedProfileFields;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.Item;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.Section;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.application.port.ChoiceModel;
-import com.careerform.formanalysis.infrastructure.adapter.jev.JevChoiceModel;
-import com.careerform.formanalysis.infrastructure.adapter.jev.JevClient;
+import com.careerform.formanalysis.domain.SectionCategories;
+import com.careerform.formanalysis.domain.SupportedProfileFields;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Item;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Section;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.application.port.model.ChoiceModel;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
+import com.careerform.formanalysis.infrastructure.ai.jev.client.JevChoiceModel;
+import com.careerform.formanalysis.infrastructure.ai.jev.client.JevClient;
+import com.careerform.formanalysis.infrastructure.ai.jev.client.JevClients;
 
 /** 모의 JEV HTTP. 공급자 요청 본문을 캡처하고 호출한 스레드에서 응답을 만든다. */
-final class GenericFieldsJevHttp extends HttpClient {
+public final class GenericFieldsJevHttp extends HttpClient {
 
-    static final JsonMapper JSON = JsonMapper.builder().build();
-    static final SupportedProfileFields FIELDS = new SupportedProfileFields();
-    static final SectionCategories CATEGORIES = new SectionCategories(FIELDS);
+    public static final JsonMapper JSON = JsonMapper.builder().build();
+    public static final SupportedProfileFields FIELDS = new SupportedProfileFields();
+    public static final SectionCategories CATEGORIES = new SectionCategories(FIELDS);
 
-    record Call(JsonNode request, Thread thread) {
+    public record Call(JsonNode request, Thread thread) {
         List<String> questionIds() {
             List<String> ids = new ArrayList<>();
             request.path("questions").propertyNames().forEach(ids::add);
             return ids;
         }
 
-        List<String> criteria(String questionId) {
+        public List<String> criteria(String questionId) {
             List<String> keys = new ArrayList<>();
             request.path("questions").path(questionId).path("criteria").propertyNames().forEach(keys::add);
             return keys;
@@ -69,11 +72,11 @@ final class GenericFieldsJevHttp extends HttpClient {
         }
     }
 
-    record Reply(int status, String body) {
+    public record Reply(int status, String body) {
     }
 
     @FunctionalInterface
-    interface Responder {
+    public interface Responder {
         Reply reply(Call call) throws Exception;
     }
 
@@ -82,17 +85,17 @@ final class GenericFieldsJevHttp extends HttpClient {
     private volatile Responder responder = call -> answerAll(call, null, 0.9);
 
     /** 가짜 HTTP로 응답하는 JEV를 선택 모델 포트로 감싼다(제품과 같은 JevClient 경로). */
-    static ChoiceModel client(GenericFieldsJevHttp http) {
+    public static ChoiceModel client(GenericFieldsJevHttp http) {
         return new JevChoiceModel(jevClient(http));
     }
 
-    static JevClient jevClient(GenericFieldsJevHttp http) {
-        JevClient client = new JevClient("synthetic-test-key", "jev-test", 8000, 0.8, true);
+    public static JevClient jevClient(GenericFieldsJevHttp http) {
+        JevClient client = JevClients.of("synthetic-test-key", "jev-test", 8000, 0.8, true);
         install(client, http);
         return client;
     }
 
-    static void install(JevClient client, GenericFieldsJevHttp http) {
+    public static void install(JevClient client, GenericFieldsJevHttp http) {
         try {
             Field field = JevClient.class.getDeclaredField("http");
             field.setAccessible(true);
@@ -103,30 +106,30 @@ final class GenericFieldsJevHttp extends HttpClient {
         }
     }
 
-    void respond(Responder responder) {
+    public void respond(Responder responder) {
         this.responder = responder;
     }
 
-    List<String> bodies() {
+    public List<String> bodies() {
         synchronized (bodies) {
             return List.copyOf(bodies);
         }
     }
 
-    List<Call> calls() {
+    public List<Call> calls() {
         synchronized (calls) {
             return List.copyOf(calls);
         }
     }
 
     /** 질문마다 choice가 선택지에 있으면 그 키, 없으면 ABSTAIN을 고른 성공 응답. */
-    static Reply answerAll(Call call, String choice, double confidence) {
+    public static Reply answerAll(Call call, String choice, double confidence) {
         Map<String, String> choices = new LinkedHashMap<>();
         call.questionIds().forEach(id -> choices.put(id, choice));
         return answers(call, choices, confidence);
     }
 
-    static Reply answers(Call call, Map<String, String> choices, double confidence) {
+    public static Reply answers(Call call, Map<String, String> choices, double confidence) {
         Map<String, Object> answers = new LinkedHashMap<>();
         for (String id : call.questionIds()) {
             List<String> criteria = call.criteria(id);
@@ -143,7 +146,7 @@ final class GenericFieldsJevHttp extends HttpClient {
     }
 
     /** src/test/resources/generic의 비식별 요청 fixture를 읽는다. */
-    static GenericFieldsRequest fixture(String name) {
+    public static GenericFieldsRequest fixture(String name) {
         try (var stream = GenericFieldsJevHttp.class.getResourceAsStream("/generic/" + name)) {
             return JSON.readValue(java.util.Objects.requireNonNull(stream, name), GenericFieldsRequest.class);
         }
@@ -152,24 +155,24 @@ final class GenericFieldsJevHttp extends HttpClient {
         }
     }
 
-    static Reply tokenLimit() {
+    public static Reply tokenLimit() {
         return new Reply(400, "{\"error_type\":\"max_tokens_exceeded\"}");
     }
 
-    static FieldCandidate field(String candidateId, String label) {
+    public static FieldCandidate field(String candidateId, String label) {
         return new FieldCandidate(candidateId, FormElement.INPUT, FormControl.TEXT, Visibility.VISIBLE, label,
             null, null, null, null, null, null, null);
     }
 
-    static Section section(String sectionId, String category, List<FieldCandidate> fields) {
+    public static Section section(String sectionId, String category, List<FieldCandidate> fields) {
         return new Section(sectionId, null, "학력", fields, null, category);
     }
 
-    static Section repeatedSection(String sectionId, String category, List<Item> items) {
+    public static Section repeatedSection(String sectionId, String category, List<Item> items) {
         return new Section(sectionId, null, "학력", List.of(), items, category);
     }
 
-    static GenericFieldsRequest request(String host, List<Section> sections) {
+    public static GenericFieldsRequest request(String host, List<Section> sections) {
         return new GenericFieldsRequest(2, "synthetic-snapshot",
             new GenericFieldsRequest.Site(host, "/apply"), sections);
     }

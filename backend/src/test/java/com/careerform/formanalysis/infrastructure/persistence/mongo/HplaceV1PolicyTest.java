@@ -14,36 +14,40 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import com.careerform.formanalysis.application.FieldInteractionPolicy;
-import com.careerform.formanalysis.application.FieldsAnalysisService;
-import com.careerform.formanalysis.application.FormAnalysisRouter;
-import com.careerform.formanalysis.application.FormAnalysisRouter.GenericRouteKind;
-import com.careerform.formanalysis.application.FormAnalysisRouter.RouteKind;
-import com.careerform.formanalysis.application.PreparationAnalysisService;
-import com.careerform.formanalysis.application.SupportedProfileFields;
-import com.careerform.formanalysis.application.policy.CompanyFormPolicy.FieldRule;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.NotRegistered;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Unavailable;
+import com.careerform.formanalysis.application.mapper.FieldAnalysisAssembler;
+import com.careerform.formanalysis.domain.FieldInteractionPolicy;
+import com.careerform.formanalysis.application.service.FieldsAnalysisService;
+import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
+import com.careerform.formanalysis.application.routing.GenericRouteKind;
+import com.careerform.formanalysis.application.routing.RouteKind;
+import com.careerform.formanalysis.application.service.PreparationAnalysisService;
+import com.careerform.formanalysis.domain.SupportedProfileFields;
+import com.careerform.formanalysis.application.routing.TestRouters;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.FieldRule;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.NotRegistered;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Unavailable;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DirectBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.LookupBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.ValueBinding;
-import com.careerform.formanalysis.application.port.GreetingDomainEvidence.Decision;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FieldCandidate;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FormControl;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FormElement;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Option;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Section;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Site;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Visibility;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.MappingStatus;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.MatchedFieldAnalysis;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.WriteCommand;
-import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
-import com.careerform.formanalysis.dto.PreparationAnalysisResponse;
+import com.careerform.formanalysis.application.port.routing.GreetingDomainEvidence.Decision;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Option;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Section;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Site;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Visibility;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.MappingStatus;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.MatchedFieldAnalysis;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.WriteCommand;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
+import com.careerform.formanalysis.api.dto.response.PreparationAnalysisResponse;
+import com.careerform.formanalysis.config.AnalysisProviderSelection;
+import com.careerform.formanalysis.infrastructure.persistence.mongo.factory.HplaceCompanyFormPolicyFactory;
 
 class HplaceV1PolicyTest {
     private static final String HOST = "synthetic.recruiter.co.kr";
@@ -57,7 +61,7 @@ class HplaceV1PolicyTest {
 
     private final FormAnalysisPolicyMongoRepository policies = mock(FormAnalysisPolicyMongoRepository.class);
     private final MongoHplacePolicyProvider provider = new MongoHplacePolicyProvider(policies, new SupportedProfileFields(), 4);
-    private final FormAnalysisRouter router = new FormAnalysisRouter((host, path) -> new NotRegistered(),
+    private final FormAnalysisRouter router = TestRouters.router((host, path) -> new NotRegistered(),
         (host, path) -> Decision.NO_POSITIVE_EVIDENCE, Unavailable::new, provider);
 
     @Test
@@ -66,7 +70,8 @@ class HplaceV1PolicyTest {
         assertThat(route.kind()).isEqualTo(RouteKind.ADAPTER);
         assertThat(route.executionPolicy()).isNull();
         assertThat(router.routeGeneric(HOST, PATH)).isEqualTo(GenericRouteKind.STATIC_POLICY_PRESENT);
-        var prep = new PreparationAnalysisService(Optional.empty(), router).analyze(new PreparationAnalysisRequest(2, "prep",
+        var prep = new PreparationAnalysisService(Optional.empty(), router,
+            AnalysisProviderSelection.alwaysEnabled()).analyze(new PreparationAnalysisRequest(2, "prep",
             new PreparationAnalysisRequest.Site(HOST, PATH), List.of(
                 new PreparationAnalysisRequest.Section("hplace-v1-basic", null, null, List.of(), null))));
         assertThat(prep.mode()).isEqualTo(PreparationAnalysisResponse.Mode.ADAPTER);
@@ -76,8 +81,11 @@ class HplaceV1PolicyTest {
 
     @Test
     void everyContractRowHasItsExactBindingAndWriteCommand() {
-        var response = new FieldsAnalysisService(Optional.empty(), router, new FieldInteractionPolicy(),
-            new SupportedProfileFields()).analyze(request(allFields()));
+        var response = new FieldsAnalysisService(Optional.empty(), router, new FieldAnalysisAssembler(new FieldInteractionPolicy(),
+                new SupportedProfileFields()),
+            new SupportedProfileFields(),
+            AnalysisProviderSelection.alwaysEnabled(),
+            (siteHost, sitePath) -> null).analyze(request(allFields()));
         assertThat(response.mode()).isEqualTo(FieldsAnalysisResponse.Mode.ADAPTER);
         assertThat(response.analysisStatus()).isEqualTo(FieldsAnalysisResponse.AnalysisStatus.COMPLETE);
         Map<String, MatchedFieldAnalysis> mapped = response.fields().stream().filter(MatchedFieldAnalysis.class::isInstance)

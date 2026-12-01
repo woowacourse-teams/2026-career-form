@@ -11,6 +11,7 @@ SKILLS = ROOT / ".agents" / "skills"
 class SkillGraphTest(unittest.TestCase):
     def test_repository_contains_only_expected_cf_skills(self) -> None:
         expected = {
+            "cf-backend-convention-review",
             "cf-code-understanding",
             "cf-code-review",
             "cf-deep-interview",

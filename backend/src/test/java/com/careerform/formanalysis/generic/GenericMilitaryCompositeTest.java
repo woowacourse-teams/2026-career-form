@@ -11,11 +11,15 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.Option;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
+import com.careerform.formanalysis.domain.GenericProfileSemantics;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Option;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
+import com.careerform.formanalysis.application.service.GenericFieldsService;
 
 class GenericMilitaryCompositeTest {
 
@@ -58,10 +62,10 @@ class GenericMilitaryCompositeTest {
             java.util.Map.of("m", new ChoiceFieldResolver.Mapping("military.military.militaryType", 0.32, true,
                 null)), 1));
         var response = new GenericFieldsService(java.util.Optional.of(resolver),
-            new com.careerform.formanalysis.application.FormAnalysisRouter(
-                (host, path) -> new com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.NotRegistered()),
-            new com.careerform.formanalysis.application.FieldInteractionPolicy(),
-            new com.careerform.formanalysis.application.SupportedProfileFields()).analyze(request);
+            com.careerform.formanalysis.application.routing.TestRouters.router(
+                (host, path) -> new com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.NotRegistered()),
+            new com.careerform.formanalysis.domain.FieldInteractionPolicy(),
+            new com.careerform.formanalysis.domain.SupportedProfileFields()).analyze(request);
 
         assertThat(response.fields().getFirst().profileFieldKey()).isEqualTo("military.military.militaryStatus");
     }

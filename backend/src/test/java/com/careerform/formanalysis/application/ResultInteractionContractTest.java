@@ -7,10 +7,14 @@ import java.util.Optional;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest;
-import com.careerform.formanalysis.dto.InteractionDecisionResponse;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest;
+import com.careerform.formanalysis.api.dto.response.InteractionDecisionResponse;
+import com.careerform.formanalysis.config.AnalysisProviderSelection;
+import com.careerform.formanalysis.application.service.InteractionDecisionService;
+import com.careerform.formanalysis.application.mapper.InteractionAliasMapper;
+import com.careerform.formanalysis.application.routing.TestRouters;
 
 import tools.jackson.databind.ObjectMapper;
 
@@ -35,8 +39,9 @@ class ResultInteractionContractTest {
             return new InteractionDecisionProvider.Resolution(2, batch.decisions().stream()
                 .map(d -> (InteractionDecisionProvider.Result) new InteractionDecisionProvider.Selected(
                     d.decisionId(), d.role(), d.candidates().getFirst().candidateId())).toList());
-        }), new FormAnalysisRouter((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
-            new InteractionObservationProjector());
+        }), TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
+            new InteractionAliasMapper(),
+            AnalysisProviderSelection.alwaysEnabled());
         assertThat(service.decide(request).status()).isEqualTo(InteractionDecisionResponse.Status.COMPLETE);
     }
 }

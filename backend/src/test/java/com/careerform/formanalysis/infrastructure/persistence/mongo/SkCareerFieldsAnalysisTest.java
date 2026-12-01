@@ -13,32 +13,36 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
-import com.careerform.formanalysis.application.FieldInteractionPolicy;
-import com.careerform.formanalysis.application.FieldsAnalysisService;
-import com.careerform.formanalysis.application.FormAnalysisRouter;
-import com.careerform.formanalysis.application.SupportedProfileFields;
-import com.careerform.formanalysis.application.policy.CompanyFormPolicy;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.application.mapper.FieldAnalysisAssembler;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.domain.FieldInteractionPolicy;
+import com.careerform.formanalysis.application.service.FieldsAnalysisService;
+import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
+import com.careerform.formanalysis.domain.SupportedProfileFields;
+import com.careerform.formanalysis.application.routing.TestRouters;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DirectBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.LookupBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.ValueBinding;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FieldCandidate;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FormControl;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FormElement;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Item;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Section;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Site;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Visibility;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.InteractionStatus;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.MatchType;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.MatchedFieldAnalysis;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.Mode;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.NoMatchFieldAnalysis;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.WriteCommand;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Item;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Section;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Site;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Visibility;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.InteractionStatus;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.MatchType;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.MatchedFieldAnalysis;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.Mode;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.NoMatchFieldAnalysis;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.WriteCommand;
+import com.careerform.formanalysis.config.AnalysisProviderSelection;
+import com.careerform.formanalysis.infrastructure.persistence.mongo.seed.LocalCompanyFormPolicySeeder;
 
 @DisplayName("SK 경력 필드 분석")
 class SkCareerFieldsAnalysisTest {
@@ -173,10 +177,13 @@ class SkCareerFieldsAnalysisTest {
         SupportedProfileFields supportedProfileFields = new SupportedProfileFields();
         return new FieldsAnalysisService(
             Optional.empty(),
-            new FormAnalysisRouter((host, path) ->
+            TestRouters.router((host, path) ->
                 new CompanyFormPolicyProvider.Available(policy)),
-            new FieldInteractionPolicy(),
-            supportedProfileFields
+            new FieldAnalysisAssembler(new FieldInteractionPolicy(),
+                supportedProfileFields),
+            supportedProfileFields,
+            AnalysisProviderSelection.alwaysEnabled(),
+            (siteHost, sitePath) -> null
         );
     }
 

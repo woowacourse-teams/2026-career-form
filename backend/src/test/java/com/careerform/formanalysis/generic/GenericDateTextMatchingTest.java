@@ -25,16 +25,27 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import com.careerform.formanalysis.application.RawLabelMask;
-import com.careerform.formanalysis.application.FieldInteractionPolicy;
-import com.careerform.formanalysis.application.FormAnalysisRouter;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.Option;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.Section;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.application.mapper.SectionClassificationMapper;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolvers;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceSectionClassifier;
+import com.careerform.formanalysis.domain.masking.RawLabelMask;
+import com.careerform.formanalysis.domain.FieldInteractionPolicy;
+import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse;
+import com.careerform.formanalysis.api.dto.response.SectionClassificationResponse;
+import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
+import com.careerform.formanalysis.application.service.GenericFieldsService;
+import com.careerform.formanalysis.application.service.SectionClassificationService;
+import com.careerform.formanalysis.application.routing.TestRouters;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Option;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Section;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
+import com.careerform.formanalysis.api.dto.request.SectionClassificationRequest;
 
 /**
  * 전체 날짜 TEXT 칸(생년월일)의 범용 JEV 매칭 경로를 두 무관한 비식별 구조로 추적한다.
@@ -85,7 +96,7 @@ class GenericDateTextMatchingTest {
                         List.of(SectionClassificationRequest.ControlKind.TEXT), false)));
                 var classification = new SectionClassificationService(
                     Optional.of(new ChoiceSectionClassifier(client(http), CATEGORIES)),
-                    new FormAnalysisRouter(POLICIES), CATEGORIES).classify(classificationRequest);
+                    TestRouters.router(POLICIES), new SectionClassificationMapper(CATEGORIES)).classify(classificationRequest);
                 var returnedSection = classification.sections().getFirst();
                 assertThat(classification.status()).isEqualTo(SectionClassificationResponse.Status.COMPLETE);
                 assertThat(returnedSection.category()).isEqualTo(providerCategory);
@@ -286,8 +297,8 @@ class GenericDateTextMatchingTest {
     }
 
     private GenericFieldsService service() {
-        return new GenericFieldsService(Optional.of(new ChoiceFieldResolver(
-            client(http), FIELDS, CATEGORIES, 3, 5, 10, 8000)), new FormAnalysisRouter(POLICIES),
+        return new GenericFieldsService(Optional.of(ChoiceFieldResolvers.of(
+            client(http), FIELDS, CATEGORIES, 3, 5, 10, 8000)), TestRouters.router(POLICIES),
             new FieldInteractionPolicy(), FIELDS);
     }
 

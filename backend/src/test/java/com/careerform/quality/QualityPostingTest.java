@@ -11,6 +11,15 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
+import com.careerform.quality.domain.QualityDigest;
+import com.careerform.quality.domain.QualityMetrics;
+import com.careerform.quality.service.QualityProjection;
+import com.careerform.quality.domain.QualityRecord;
+import com.careerform.quality.domain.QualitySite;
+import com.careerform.quality.repository.QualityStore;
+import com.careerform.quality.service.QualityCandidateGroups;
+import com.careerform.quality.service.QualityRollup;
+
 class QualityPostingTest {
     private final Instant now = Instant.parse("2030-01-01T00:00:00Z");
     private final java.util.Map<String, QualityRecord> records = new java.util.concurrent.ConcurrentHashMap<>();
@@ -188,7 +197,7 @@ class QualityPostingTest {
         var receipt = collector.observe(scope, event, snapshot, null, null, true);
         var contribution = records.values().stream().filter(record -> record.kind() == QualityRecord.Kind.AGGREGATE)
             .map(record -> (QualityDailyAggregate) record.payload())
-            .map(bucket -> bucket.contributions().get("EXECUTION_" + QualityProjection.digest(receipt.runId())))
+            .map(bucket -> bucket.contributions().get("EXECUTION_" + QualityDigest.of(receipt.runId())))
             .filter(java.util.Objects::nonNull).findFirst().orElseThrow();
         assertThat(contribution.referenceStatus()).isEqualTo(QualityMetrics.CoverageStatus.UNREGISTERED);
     }
@@ -231,8 +240,8 @@ class QualityPostingTest {
         registry.confirm(posting.id(), "owner", 1, url);
         var clock = Clock.fixed(now.plusSeconds(1), ZoneOffset.UTC);
         var collector = new QualityCollectionService(store, clock, "test", "fixture", new QualityRollup(store, registry, clock), registry);
-        var snapshot = new QualityProjection.Snapshot(QualityProjection.digest("snapshot"), host, "baseline",
-            List.of(new QualityProjection.Field(QualityProjection.digest("snapshot|field-1"), "0", "TEXT", true, true)), new QualityProjection.Baseline(1, true));
+        var snapshot = new QualityProjection.Snapshot(QualityDigest.of("snapshot"), host, "baseline",
+            List.of(new QualityProjection.Field(QualityDigest.of("snapshot|field-1"), "0", "TEXT", true, true)), new QualityProjection.Baseline(1, true));
         var event = new QualityCollectionService.RequestEvent("FIELDS", 200, 1, snapshot.counts(), List.of());
         var receipt = collector.observe(scope, event, snapshot, null, null, true, url);
         collector.report(receipt.runId(), receipt.token(), new QualityCollectionService.Report("event", "snapshot", java.util.Map.of(),

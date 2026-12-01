@@ -20,10 +20,10 @@ import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
 
 /** 브라우저(수신 측) 역할의 RFC 8291 aes128gcm 복호화. 라이브러리 출력이 실제 수신기에서 풀리는지 확인한다. */
-final class WebPushReceiver {
+public final class WebPushReceiver {
     private WebPushReceiver() { }
 
-    static byte[] decrypt(ECPrivateKey uaPrivate, byte[] uaPublic, byte[] authSecret, byte[] body) throws GeneralSecurityException {
+    public static byte[] decrypt(ECPrivateKey uaPrivate, byte[] uaPublic, byte[] authSecret, byte[] body) throws GeneralSecurityException {
         var buffer = ByteBuffer.wrap(body);
         var salt = new byte[16];
         buffer.get(salt);

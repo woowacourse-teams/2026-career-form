@@ -1,8 +1,8 @@
 package com.careerform.evaluation;
 
 import java.util.List;
-import com.careerform.evaluation.run.CallTarget;
-import com.careerform.evaluation.run.EvaluationProviders;
+import com.careerform.evaluation.domain.CallTarget;
+import com.careerform.evaluation.service.EvaluationProviders;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -10,9 +10,9 @@ import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.Map;
 import java.util.Optional;
-import com.careerform.evaluation.dataset.DatasetLoader;
-import com.careerform.formanalysis.application.PromptSource;
-import com.careerform.evaluation.scoring.CallKind;
+import com.careerform.evaluation.service.DatasetLoader;
+import com.careerform.formanalysis.application.port.model.PromptSource;
+import com.careerform.evaluation.domain.CallKind;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 

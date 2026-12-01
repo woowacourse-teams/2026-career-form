@@ -8,6 +8,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -16,6 +17,16 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
 import com.careerform.monitoring.ExternalCallMetrics;
+import com.careerform.notification.domain.PushSettings;
+import com.careerform.notification.domain.JobCategories;
+import com.careerform.notification.domain.JobPosting;
+import com.careerform.notification.domain.PushDelivery;
+import com.careerform.notification.domain.PushSubscription;
+import com.careerform.notification.service.RetryPolicy;
+import com.careerform.notification.repository.NotificationStore;
+import com.careerform.notification.service.JobPostingService;
+import com.careerform.notification.service.PushDispatchMetrics;
+import com.careerform.notification.service.PushDispatcher;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
@@ -34,7 +45,7 @@ class RegistrationRecoveryTest {
     private final MutableClock clock = new MutableClock(NOW);
     private final FakeWebPushClient client = new FakeWebPushClient();
     private final SimpleMeterRegistry meters = new SimpleMeterRegistry();
-    private final PushDispatchMetrics metrics = new PushDispatchMetrics(meters, new ExternalCallMetrics(meters));
+    private final PushDispatchMetrics metrics = new PushDispatchMetrics(meters, new ExternalCallMetrics(meters, Optional.empty()));
     private final PushSettings settings = PushSettings.defaults();
     private final PushDispatcher dispatcher = dispatcher(store);
     private final String p256dh = VapidTestKeys.generate().publicKey;

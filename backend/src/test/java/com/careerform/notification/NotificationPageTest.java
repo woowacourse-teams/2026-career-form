@@ -8,6 +8,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 
+import com.careerform.notification.controller.NotificationPageController;
+
 @DisplayName("공고 관리 화면 정적 자원")
 class NotificationPageTest {
     @Test

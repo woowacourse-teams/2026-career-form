@@ -14,38 +14,45 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 
-import com.careerform.formanalysis.application.FieldInteractionPolicy;
-import com.careerform.formanalysis.application.FieldsAnalysisService;
-import com.careerform.formanalysis.application.FormAnalysisRouter;
-import com.careerform.formanalysis.application.PreparationAnalysisService;
-import com.careerform.formanalysis.application.SupportedProfileFields;
-import com.careerform.formanalysis.application.policy.CompanyFormPolicy;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Available;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.LookupResult;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.NotRegistered;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Unavailable;
+import com.careerform.formanalysis.application.mapper.FieldAnalysisAssembler;
+import com.careerform.formanalysis.domain.FieldInteractionPolicy;
+import com.careerform.formanalysis.application.service.FieldsAnalysisService;
+import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
+import com.careerform.formanalysis.application.routing.GenericRouteKind;
+import com.careerform.formanalysis.application.service.PreparationAnalysisService;
+import com.careerform.formanalysis.application.routing.RouteKind;
+import com.careerform.formanalysis.domain.SupportedProfileFields;
+import com.careerform.formanalysis.application.routing.TestRouters;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Available;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.LookupResult;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.NotRegistered;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Unavailable;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DirectBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.LookupBinding;
-import com.careerform.formanalysis.application.port.GreetingDomainEvidence.Decision;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FieldCandidate;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FormControl;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FormElement;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Section;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Site;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Visibility;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.AutofillPolicy;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.InteractionStatus;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.MappingStatus;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.MatchType;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.MatchedFieldAnalysis;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.WriteCommand;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.WritePlan;
-import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
-import com.careerform.formanalysis.dto.PreparationAnalysisResponse;
+import com.careerform.formanalysis.application.port.routing.GreetingDomainEvidence.Decision;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Section;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Site;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Visibility;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.AutofillPolicy;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.InteractionStatus;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.MappingStatus;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.MatchType;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.MatchedFieldAnalysis;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.WriteCommand;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.WritePlan;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
+import com.careerform.formanalysis.api.dto.response.PreparationAnalysisResponse;
+import com.careerform.formanalysis.config.AnalysisProviderSelection;
+import com.careerform.formanalysis.infrastructure.persistence.mongo.factory.HplaceCompanyFormPolicyFactory;
+import com.careerform.formanalysis.infrastructure.persistence.mongo.seed.HplaceFormPolicySeeder;
 
 class HplacePolicyTest {
     @Test
@@ -56,16 +63,20 @@ class HplacePolicyTest {
         verify(policies, org.mockito.Mockito.times(2)).insert(document.capture());
         when(policies.findByCompanyKeyAndVersion("hplace", 3)).thenReturn(Optional.of(document.getAllValues().getFirst()));
         var provider = new MongoHplacePolicyProvider(policies, new SupportedProfileFields(), 3);
-        var router = new FormAnalysisRouter((host, path) -> new NotRegistered(),
+        var router = TestRouters.router((host, path) -> new NotRegistered(),
             (host, path) -> Decision.NO_POSITIVE_EVIDENCE, Unavailable::new, provider);
-        var prep = new PreparationAnalysisService(Optional.empty(), router).analyze(
+        var prep = new PreparationAnalysisService(Optional.empty(), router,
+            AnalysisProviderSelection.alwaysEnabled()).analyze(
             new PreparationAnalysisRequest(2, "prep", new PreparationAnalysisRequest.Site(
                 "ahnlab.recruiter.co.kr", "/app/applicant/registResume"), List.of(
                     new PreparationAnalysisRequest.Section("hplace-registration", null, null, List.of(), null))));
         assertThat(prep.mode()).isEqualTo(PreparationAnalysisResponse.Mode.ADAPTER);
         assertThat(prep.preparationPlans()).isEmpty();
         var response = new FieldsAnalysisService(Optional.empty(), router,
-            new FieldInteractionPolicy(), new SupportedProfileFields()).analyze(request());
+            new FieldAnalysisAssembler(new FieldInteractionPolicy(),
+                new SupportedProfileFields()), new SupportedProfileFields(),
+            AnalysisProviderSelection.alwaysEnabled(),
+            (siteHost, sitePath) -> null).analyze(request());
         assertThat(response.mode()).isEqualTo(FieldsAnalysisResponse.Mode.ADAPTER);
         assertThat(response.analysisStatus()).isEqualTo(FieldsAnalysisResponse.AnalysisStatus.COMPLETE);
         assertThat(response.fields()).containsExactly(
@@ -108,28 +119,28 @@ class HplacePolicyTest {
     void tenantRegistrationCannotBypassPolicyUsingGenericEndpoint(String host) {
         var router = router(new Available(policy()));
         assertThat(router.routeGeneric(host, "/app/applicant/registResume"))
-            .isEqualTo(FormAnalysisRouter.GenericRouteKind.STATIC_POLICY_PRESENT);
+            .isEqualTo(GenericRouteKind.STATIC_POLICY_PRESENT);
         assertThat(router.routeGeneric(host, "/app/applicant/login"))
-            .isEqualTo(FormAnalysisRouter.GenericRouteKind.POLICY_UNAVAILABLE);
+            .isEqualTo(GenericRouteKind.POLICY_UNAVAILABLE);
     }
 
     @Test
     void registeredCompanyStillHasPriority() {
-        var router = new FormAnalysisRouter((host, path) -> new Available(policy()),
+        var router = TestRouters.router((host, path) -> new Available(policy()),
             (host, path) -> { throw new AssertionError("must not use greeting fallback"); },
             () -> { throw new AssertionError("must not use greeting policy"); },
             () -> { throw new AssertionError("must not use hplace fallback"); });
-        assertThat(router.route(request()).kind()).isEqualTo(FormAnalysisRouter.RouteKind.ADAPTER);
+        assertThat(router.route(request()).kind()).isEqualTo(RouteKind.ADAPTER);
         assertThat(router.routeGeneric("ahnlab.recruiter.co.kr", "/app/applicant/registResume"))
-            .isEqualTo(FormAnalysisRouter.GenericRouteKind.STATIC_POLICY_PRESENT);
+            .isEqualTo(GenericRouteKind.STATIC_POLICY_PRESENT);
     }
 
     @Test
     void sharedProviderNotRegisteredIsStillUnavailable() {
         assertThat(router(new NotRegistered()).route(request()).kind())
-            .isEqualTo(FormAnalysisRouter.RouteKind.POLICY_UNAVAILABLE);
+            .isEqualTo(RouteKind.POLICY_UNAVAILABLE);
         assertThat(router(new NotRegistered()).routeGeneric("ahnlab.recruiter.co.kr", "/app/applicant/registResume"))
-            .isEqualTo(FormAnalysisRouter.GenericRouteKind.POLICY_UNAVAILABLE);
+            .isEqualTo(GenericRouteKind.POLICY_UNAVAILABLE);
     }
 
     @Test
@@ -138,7 +149,7 @@ class HplacePolicyTest {
         var invalid = new FieldsAnalysisRequest(2, "fields", request.site(),
             List.of(new Section("other", null, null, request.sections().getFirst().fields(), null)));
         assertThat(router(new Available(policy())).route(invalid).kind())
-            .isEqualTo(FormAnalysisRouter.RouteKind.STRUCTURE_MISMATCH);
+            .isEqualTo(RouteKind.STRUCTURE_MISMATCH);
     }
 
     @ParameterizedTest
@@ -146,7 +157,10 @@ class HplacePolicyTest {
     void detailedBasicPolicyMapsOnlyVerifiedTextFields(boolean emergency) {
         var router = router(new Available(policy()));
         var response = new FieldsAnalysisService(Optional.empty(), router,
-            new FieldInteractionPolicy(), new SupportedProfileFields()).analyze(detailRequest(emergency));
+            new FieldAnalysisAssembler(new FieldInteractionPolicy(),
+                new SupportedProfileFields()), new SupportedProfileFields(),
+            AnalysisProviderSelection.alwaysEnabled(),
+            (siteHost, sitePath) -> null).analyze(detailRequest(emergency));
         assertThat(response.mode()).isEqualTo(FieldsAnalysisResponse.Mode.ADAPTER);
         assertThat(response.analysisStatus()).isEqualTo(FieldsAnalysisResponse.AnalysisStatus.COMPLETE);
         var expected = new java.util.ArrayList<FieldsAnalysisResponse.FieldAnalysis>(List.of(
@@ -161,7 +175,8 @@ class HplacePolicyTest {
             MappingStatus.ADAPTER_VERIFIED, InteractionStatus.READY, new WritePlan(WriteCommand.SET_TEXT)));
         assertThat(response.fields()).containsExactlyElementsOf(expected);
         assertThat(HplaceCompanyFormPolicyFactory.create().fieldRules()).hasSize(20);
-        var prep = new PreparationAnalysisService(Optional.empty(), router).analyze(
+        var prep = new PreparationAnalysisService(Optional.empty(), router,
+            AnalysisProviderSelection.alwaysEnabled()).analyze(
             new PreparationAnalysisRequest(2, "prep", new PreparationAnalysisRequest.Site(
                 "hi.recruiter.co.kr", "/mrs2/applicant/resume/writeResume"), List.of(
                     new PreparationAnalysisRequest.Section("hplace-detail-basic", null, null, List.of(), null))));
@@ -175,13 +190,13 @@ class HplacePolicyTest {
         var router = router(new Available(policy()));
         var request = detailRequest(false);
         assertThat(router.route(new FieldsAnalysisRequest(2, "fields", new Site("hi.recruiter.co.kr", path), request.sections())).kind())
-            .isEqualTo(FormAnalysisRouter.RouteKind.POLICY_UNAVAILABLE);
+            .isEqualTo(RouteKind.POLICY_UNAVAILABLE);
         assertThat(router.routeGeneric("hi.recruiter.co.kr", path))
-            .isEqualTo(FormAnalysisRouter.GenericRouteKind.POLICY_UNAVAILABLE);
+            .isEqualTo(GenericRouteKind.POLICY_UNAVAILABLE);
         assertThat(router.route(new PreparationAnalysisRequest(2, "prep", new PreparationAnalysisRequest.Site(
             "hi.recruiter.co.kr", path), List.of(new PreparationAnalysisRequest.Section(
                 "hplace-detail-basic", null, null, List.of(), null)))).kind())
-            .isEqualTo(FormAnalysisRouter.RouteKind.POLICY_UNAVAILABLE);
+            .isEqualTo(RouteKind.POLICY_UNAVAILABLE);
     }
 
     @Test
@@ -189,12 +204,12 @@ class HplacePolicyTest {
         var detail = detailRequest(false);
         var router = router(new Available(policy()));
         assertThat(router.route(new FieldsAnalysisRequest(2, "fields", detail.site(), request().sections())).kind())
-            .isEqualTo(FormAnalysisRouter.RouteKind.STRUCTURE_MISMATCH);
+            .isEqualTo(RouteKind.STRUCTURE_MISMATCH);
         assertThat(router.route(new FieldsAnalysisRequest(2, "fields", request().site(), detail.sections())).kind())
-            .isEqualTo(FormAnalysisRouter.RouteKind.STRUCTURE_MISMATCH);
-        assertThat(router(new Unavailable()).route(detail).kind()).isEqualTo(FormAnalysisRouter.RouteKind.POLICY_UNAVAILABLE);
+            .isEqualTo(RouteKind.STRUCTURE_MISMATCH);
+        assertThat(router(new Unavailable()).route(detail).kind()).isEqualTo(RouteKind.POLICY_UNAVAILABLE);
         assertThat(router.routeGeneric("hi.recruiter.co.kr", detail.site().pathPattern()))
-            .isEqualTo(FormAnalysisRouter.GenericRouteKind.STATIC_POLICY_PRESENT);
+            .isEqualTo(GenericRouteKind.STATIC_POLICY_PRESENT);
     }
 
     @ParameterizedTest
@@ -203,7 +218,7 @@ class HplacePolicyTest {
         var detail = detailRequest(false);
         assertThat(router(new Available(policy())).route(new FieldsAnalysisRequest(2, "fields",
             new Site(host, detail.site().pathPattern()), detail.sections())).kind())
-            .isEqualTo(FormAnalysisRouter.RouteKind.GENERIC);
+            .isEqualTo(RouteKind.GENERIC);
     }
 
     @Test
@@ -215,7 +230,7 @@ class HplacePolicyTest {
             "hi.recruiter.co.kr", "/mrs2/applicant/resume/writeResume"), List.of(
                 new PreparationAnalysisRequest.Section("hplace-detail-basic", null, null, List.of(action), null)));
         assertThat(router(new Available(policy())).route(request).kind())
-            .isEqualTo(FormAnalysisRouter.RouteKind.STRUCTURE_MISMATCH);
+            .isEqualTo(RouteKind.STRUCTURE_MISMATCH);
     }
 
     @Test
@@ -230,7 +245,10 @@ class HplacePolicyTest {
         var request = new FieldsAnalysisRequest(2, "fields", detailRequest(false).site(),
             List.of(new Section("hplace-detail-basic", null, null, fields, null)));
         var response = new FieldsAnalysisService(Optional.empty(), router(new Available(policy())),
-            new FieldInteractionPolicy(), new SupportedProfileFields()).analyze(request);
+            new FieldAnalysisAssembler(new FieldInteractionPolicy(),
+                new SupportedProfileFields()), new SupportedProfileFields(),
+            AnalysisProviderSelection.alwaysEnabled(),
+            (siteHost, sitePath) -> null).analyze(request);
         assertThat(response.analysisStatus()).isEqualTo(FieldsAnalysisResponse.AnalysisStatus.COMPLETE);
         var mapped = response.fields().stream().filter(MatchedFieldAnalysis.class::isInstance)
             .map(MatchedFieldAnalysis.class::cast).collect(java.util.stream.Collectors.toMap(MatchedFieldAnalysis::candidateId, x -> x));
@@ -280,7 +298,7 @@ class HplacePolicyTest {
     }
 
     private static FormAnalysisRouter router(LookupResult lookup) {
-        return new FormAnalysisRouter((host, path) -> new NotRegistered(),
+        return TestRouters.router((host, path) -> new NotRegistered(),
             (host, path) -> Decision.NO_POSITIVE_EVIDENCE, Unavailable::new, () -> lookup);
     }
 

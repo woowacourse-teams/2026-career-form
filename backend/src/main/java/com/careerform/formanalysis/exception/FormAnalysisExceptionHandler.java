@@ -1,5 +1,7 @@
 package com.careerform.formanalysis.exception;
 
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -7,7 +9,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 
-@RestControllerAdvice(basePackages = "com.careerform.formanalysis.api")
+@Order(Ordered.HIGHEST_PRECEDENCE)
+@RestControllerAdvice(basePackages = "com.careerform.formanalysis.api.controller")
 public final class FormAnalysisExceptionHandler {
 
     @ExceptionHandler({
@@ -20,14 +23,6 @@ public final class FormAnalysisExceptionHandler {
         return ResponseEntity.badRequest().body(new ApiError(
             "INVALID_REQUEST",
             "지원서 snapshot 요청을 처리할 수 없습니다"
-        ));
-    }
-
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<ApiError> internalError() {
-        return ResponseEntity.internalServerError().body(new ApiError(
-            "INTERNAL_ERROR",
-            "지원서 분석을 처리할 수 없습니다"
         ));
     }
 

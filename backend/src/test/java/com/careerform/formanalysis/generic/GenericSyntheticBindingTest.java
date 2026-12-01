@@ -20,21 +20,29 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import com.careerform.formanalysis.application.FieldInteractionPolicy;
-import com.careerform.formanalysis.application.FieldsAnalysisService;
-import com.careerform.formanalysis.application.FormAnalysisRouter;
-import com.careerform.formanalysis.application.SupportedProfileFields;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.application.mapper.FieldAnalysisAssembler;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
+import com.careerform.formanalysis.domain.FieldInteractionPolicy;
+import com.careerform.formanalysis.domain.GenericFieldPolicy;
+import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse;
+import com.careerform.formanalysis.application.service.FieldsAnalysisService;
+import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
+import com.careerform.formanalysis.domain.SupportedProfileFields;
+import com.careerform.formanalysis.application.service.GenericFieldsService;
+import com.careerform.formanalysis.application.routing.TestRouters;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.Option;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Option;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.config.AnalysisProviderSelection;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolvers;
 
 class GenericSyntheticBindingTest {
 
@@ -146,8 +154,11 @@ class GenericSyntheticBindingTest {
                 "이름", null, null, null, state.equals("disabled"), state.equals("readonly"), false, null);
             FieldMappingResolver resolver = request -> new FieldMappingResolver.Resolution(2, request.snapshotId(),
                 List.of(new FieldMappingResolver.Match("name", new DerivedBinding(DerivedRecipe.valueOf(recipe)))));
-            var shared = new FieldsAnalysisService(Optional.of(resolver), new FormAnalysisRouter(POLICIES),
-                new FieldInteractionPolicy(), new SupportedProfileFields()).analyze(new FieldsAnalysisRequest(
+            var shared = new FieldsAnalysisService(Optional.of(resolver), TestRouters.router(POLICIES),
+                new FieldAnalysisAssembler(new FieldInteractionPolicy(),
+                new SupportedProfileFields()), new SupportedProfileFields(),
+            AnalysisProviderSelection.alwaysEnabled(),
+            (siteHost, sitePath) -> null).analyze(new FieldsAnalysisRequest(
                     2, "synthetic-snapshot", new FieldsAnalysisRequest.Site("example.test", "/apply"),
                     List.of(new FieldsAnalysisRequest.Section("personal", null, "기본정보",
                         List.of(GenericFieldPolicy.toShared(candidate)), null))));
@@ -187,8 +198,8 @@ class GenericSyntheticBindingTest {
     }
 
     private GenericFieldsService service() {
-        return new GenericFieldsService(Optional.of(new ChoiceFieldResolver(
-            client(http), FIELDS, CATEGORIES, 3, 5, 10, 8000)), new FormAnalysisRouter(POLICIES),
+        return new GenericFieldsService(Optional.of(ChoiceFieldResolvers.of(
+            client(http), FIELDS, CATEGORIES, 3, 5, 10, 8000)), TestRouters.router(POLICIES),
             new FieldInteractionPolicy(), FIELDS);
     }
 

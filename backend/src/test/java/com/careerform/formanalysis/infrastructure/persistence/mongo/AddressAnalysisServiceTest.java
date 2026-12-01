@@ -6,11 +6,15 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import com.careerform.formanalysis.application.FormAnalysisRouter;
-import com.careerform.formanalysis.application.PreparationAnalysisService;
-import com.careerform.formanalysis.application.policy.CompanyFormPolicy;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
-import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.domain.ClientCapabilities;
+import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
+import com.careerform.formanalysis.application.service.PreparationAnalysisService;
+import com.careerform.formanalysis.application.routing.TestRouters;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
+import com.careerform.formanalysis.config.AnalysisProviderSelection;
+import com.careerform.formanalysis.infrastructure.persistence.mongo.seed.LocalCompanyFormPolicySeeder;
 import tools.jackson.databind.ObjectMapper;
 
 class AddressAnalysisServiceTest {
@@ -29,7 +33,6 @@ class AddressAnalysisServiceTest {
         return policy("sk");
     }
 
-
     private PreparationAnalysisRequest request(String host, String domId, boolean disabled) {
         var action = new PreparationAnalysisRequest.ActionCandidate("address-action",
             PreparationAnalysisRequest.FormElement.BUTTON, PreparationAnalysisRequest.FormControl.BUTTON,
@@ -43,28 +46,32 @@ class AddressAnalysisServiceTest {
     void includesSearchOnlyWhenClientOptsIn() throws Exception {
         var p = policy();
         var service = new PreparationAnalysisService(Optional.empty(),
-            new FormAnalysisRouter((host, path) ->
+            TestRouters.router((host, path) ->
                 host.equals("www.skcareers.com")
                     ? new CompanyFormPolicyProvider.Available(p)
-                    : new CompanyFormPolicyProvider.NotRegistered()));
+                    : new CompanyFormPolicyProvider.NotRegistered()),
+            AnalysisProviderSelection.alwaysEnabled());
         var request = request("www.skcareers.com", "btnSearchAddress", false);
         assertThat(new ObjectMapper().writeValueAsString(service.analyze(request)))
             .doesNotContain("SEARCH_ADDRESS");
-        assertThat(new ObjectMapper().writeValueAsString(service.analyze(request, true)))
+        assertThat(new ObjectMapper().writeValueAsString(
+            service.analyze(request, ClientCapabilities.from("address-search-v1"))))
             .contains("\"command\":\"SEARCH_ADDRESS\"").contains("\"expectedEffect\":\"ADDRESS_SELECTED\"");
     }
     @Test
     void deniesForeignHostDisabledAndInexactIdentity() throws Exception {
         var p = policy();
         var service = new PreparationAnalysisService(Optional.empty(),
-            new FormAnalysisRouter((host, path) ->
+            TestRouters.router((host, path) ->
                 host.equals("www.skcareers.com")
                     ? new CompanyFormPolicyProvider.Available(p)
-                    : new CompanyFormPolicyProvider.NotRegistered()));
+                    : new CompanyFormPolicyProvider.NotRegistered()),
+            AnalysisProviderSelection.alwaysEnabled());
         for (var request : List.of(request("example.test", "btnSearchAddress", false),
             request("www.skcareers.com", "btnSearchAddress", true),
             request("www.skcareers.com", "btnSearchAddress_1", false))) {
-            assertThat(new ObjectMapper().writeValueAsString(service.analyze(request, true)))
+            assertThat(new ObjectMapper().writeValueAsString(
+                service.analyze(request, ClientCapabilities.from("address-search-v1"))))
                 .doesNotContain("SEARCH_ADDRESS");
         }
     }
@@ -73,7 +80,8 @@ class AddressAnalysisServiceTest {
     void includesHyundaiSearchWhenRegisteredPolicyAndClientCapabilityMatch() throws Exception {
         var p = policy("hyundai");
         var service = new PreparationAnalysisService(Optional.empty(),
-            new FormAnalysisRouter((host, path) -> new CompanyFormPolicyProvider.Available(p)));
+            TestRouters.router((host, path) -> new CompanyFormPolicyProvider.Available(p)),
+            AnalysisProviderSelection.alwaysEnabled());
         var address = new PreparationAnalysisRequest.ActionCandidate(
             "hyundai-address-action",
             PreparationAnalysisRequest.FormElement.INPUT,
@@ -107,7 +115,8 @@ class AddressAnalysisServiceTest {
 
         assertThat(new ObjectMapper().writeValueAsString(service.analyze(request)))
             .doesNotContain("SEARCH_ADDRESS");
-        assertThat(new ObjectMapper().writeValueAsString(service.analyze(request, true)))
+        assertThat(new ObjectMapper().writeValueAsString(
+            service.analyze(request, ClientCapabilities.from("address-search-v1"))))
             .contains("\"command\":\"SEARCH_ADDRESS\"")
             .contains("\"expectedEffect\":\"ADDRESS_SELECTED\"");
     }

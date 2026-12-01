@@ -3,7 +3,8 @@ package com.careerform.formanalysis.application;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.nio.charset.StandardCharsets;
-import com.careerform.formanalysis.application.port.GreetingDomainEvidence.Decision;
+import com.careerform.formanalysis.application.mapper.FieldAnalysisAssembler;
+import com.careerform.formanalysis.application.port.routing.GreetingDomainEvidence.Decision;
 import java.util.List;
 import java.util.Optional;
 
@@ -12,25 +13,32 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.core.io.ClassPathResource;
 
-import com.careerform.formanalysis.application.policy.CompanyFormPolicyFixture;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Available;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.NotRegistered;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicyFixture;
+import com.careerform.formanalysis.domain.FieldInteractionPolicy;
+import com.careerform.formanalysis.domain.SupportedProfileFields;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Available;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.NotRegistered;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DirectBinding;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.AutofillPolicy;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.InteractionStatus;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.MappingStatus;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.MatchType;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.MatchedFieldAnalysis;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.NoMatchFieldAnalysis;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.ReasonCode;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.WriteCommand;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.WritePlan;
-import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
-import com.careerform.formanalysis.dto.PreparationAnalysisResponse;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.AutofillPolicy;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.InteractionStatus;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.MappingStatus;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.MatchType;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.MatchedFieldAnalysis;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.NoMatchFieldAnalysis;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.ReasonCode;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.WriteCommand;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.WritePlan;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
+import com.careerform.formanalysis.api.dto.response.PreparationAnalysisResponse;
+import com.careerform.formanalysis.config.AnalysisProviderSelection;
+import com.careerform.formanalysis.application.service.FieldsAnalysisService;
+import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
+import com.careerform.formanalysis.application.service.PreparationAnalysisService;
+import com.careerform.formanalysis.application.routing.TestRouters;
 
 import tools.jackson.databind.ObjectMapper;
 
@@ -45,16 +53,20 @@ class GreetingAnalysisIntegrationTest {
     @DisplayName("기존 요청으로 준비와 필드 매핑을 각각 검증한다")
     void mapsKnownSitesUsingIndependentRequests(String host)
         throws Exception {
-        FormAnalysisRouter router = new FormAnalysisRouter(
+        FormAnalysisRouter router = TestRouters.router(
             (candidateHost, path) -> new NotRegistered(),
             (candidateHost, path) -> Decision.POSITIVE,
             () -> new Available(CompanyFormPolicyFixture.greeting())
         );
         PreparationAnalysisService preparationService = new PreparationAnalysisService(
-            Optional.empty(), router
+            Optional.empty(), router,
+            AnalysisProviderSelection.alwaysEnabled()
         );
         FieldsAnalysisService fieldsService = new FieldsAnalysisService(
-            Optional.empty(), router, new FieldInteractionPolicy(), new SupportedProfileFields()
+            Optional.empty(), router, new FieldAnalysisAssembler(new FieldInteractionPolicy(),
+                new SupportedProfileFields()), new SupportedProfileFields(),
+            AnalysisProviderSelection.alwaysEnabled(),
+            (siteHost, sitePath) -> null
         );
         ObjectMapper mapper = new ObjectMapper();
         PreparationAnalysisRequest preparationFixture = mapper.readValue(

@@ -11,18 +11,19 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 
-import com.careerform.formanalysis.application.SupportedProfileFields;
-import com.careerform.formanalysis.application.policy.CompanyFormPolicy;
-import com.careerform.formanalysis.application.policy.StoredPolicyFieldMappingResolver;
-import com.careerform.formanalysis.application.policy.StoredPolicyActionResolver;
+import com.careerform.formanalysis.domain.SupportedProfileFields;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy;
+import com.careerform.formanalysis.application.policyresolver.StoredPolicyFieldMappingResolver;
+import com.careerform.formanalysis.application.policyresolver.StoredPolicyActionResolver;
 import com.careerform.formanalysis.application.port.ActionResolver;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
-import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FieldCandidate;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FormControl;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FormElement;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Visibility;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Visibility;
+import com.careerform.formanalysis.infrastructure.persistence.mongo.seed.LocalCompanyFormPolicySeeder;
 
 class AutofillRegressionPolicyTest {
 
@@ -134,11 +135,11 @@ class AutofillRegressionPolicyTest {
             new FieldMappingResolver.NoMatch("wrong-control")
         );
         assertThat(new SupportedProfileFields().policyOf("disability.disability.disabilityStatus"))
-            .contains(com.careerform.formanalysis.dto.FieldsAnalysisResponse.AutofillPolicy.ALLOWED);
+            .contains(com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.AutofillPolicy.ALLOWED);
         assertThat(new SupportedProfileFields().policyOf("disability.disability.disabilityGrade"))
-            .contains(com.careerform.formanalysis.dto.FieldsAnalysisResponse.AutofillPolicy.ALLOWED);
+            .contains(com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.AutofillPolicy.ALLOWED);
         assertThat(new SupportedProfileFields().policyOf("disability.disability.disabilityType"))
-            .contains(com.careerform.formanalysis.dto.FieldsAnalysisResponse.AutofillPolicy.ALLOWED);
+            .contains(com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.AutofillPolicy.ALLOWED);
     }
 
     @Test

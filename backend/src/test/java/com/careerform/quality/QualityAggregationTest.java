@@ -6,6 +6,8 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.careerform.quality.domain.QualityMetrics;
+
 @DisplayName("자동 입력 품질 지표 집계")
 class QualityAggregationTest {
 

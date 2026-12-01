@@ -23,16 +23,21 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.careerform.formanalysis.application.port.ChoiceModel;
-import com.careerform.formanalysis.generic.ChoiceFieldResolver.Mapping;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.Item;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.Option;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.Section;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.generic.GenericFieldsResponse.Reason;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
+import com.careerform.formanalysis.application.port.model.ChoiceModel;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver.Mapping;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolvers;
+import com.careerform.formanalysis.infrastructure.ai.SectionAnswerCache;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Item;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Option;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Section;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
+import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.Reason;
+import com.github.benmanes.caffeine.cache.Ticker;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
@@ -44,7 +49,7 @@ class GenericSectionAnswerCacheTest {
 
     private final GenericFieldsJevHttp http = new GenericFieldsJevHttp();
     private final SimpleMeterRegistry registry = new SimpleMeterRegistry();
-    private final SectionAnswerCache cache = new SectionAnswerCache(true, 5000, Duration.ofDays(7), registry);
+    private final SectionAnswerCache cache = new SectionAnswerCache(true, 5000, Duration.ofDays(7), registry, Ticker.systemTicker());
 
     @Test
     @DisplayName("공급자에 보낼 내용이 같은 섹션을 두 번 분석하면 두 번째에는 공급자를 부르지 않고 매핑이 같다")
@@ -180,7 +185,7 @@ class GenericSectionAnswerCacheTest {
     @DisplayName("허가 대기 초과로 답하지 못한 섹션은 저장하지 않는다")
     void permitTimeoutIsNotStored() throws Exception {
         var permits = new Semaphore(1);
-        var resolver = new ChoiceFieldResolver(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 1, 5, permits, 1,
+        var resolver = ChoiceFieldResolvers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 1, 5, permits, 1,
             cache);
         var request = request("example.test", List.of(section("edu", "EDUCATION", List.of(field("school", "학교명")))));
         http.respond(call -> answerAll(call, SCHOOL, 0.9));
@@ -262,7 +267,7 @@ class GenericSectionAnswerCacheTest {
     void resolverBuiltWithoutCacheAlwaysAsks() {
         http.respond(call -> answerAll(call, SCHOOL, 0.9));
         var request = request("example.test", List.of(section("edu", "EDUCATION", List.of(field("school", "학교명")))));
-        var plain = new ChoiceFieldResolver(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 1, 5, 10, 8000);
+        var plain = ChoiceFieldResolvers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 1, 5, 10, 8000);
 
         assertThat(plain.resolve(request).modelCalls()).isEqualTo(1);
         assertThat(plain.resolve(request).modelCalls()).isEqualTo(1);
@@ -274,8 +279,8 @@ class GenericSectionAnswerCacheTest {
         http.respond(call -> answers(call, Map.of("field_0", SCHOOL), 0.9));
         var request = request("example.test", List.of(
             section("edu", "EDUCATION", List.of(field("school", "학교명"), field("other", "설명")))));
-        var disabled = resolver(new SectionAnswerCache(false, 5000, Duration.ofDays(7), registry));
-        var plain = new ChoiceFieldResolver(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 1, 5, 10, 8000);
+        var disabled = resolver(new SectionAnswerCache(false, 5000, Duration.ofDays(7), registry, Ticker.systemTicker()));
+        var plain = ChoiceFieldResolvers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 1, 5, 10, 8000);
 
         var first = disabled.resolve(request);
         var second = disabled.resolve(request);
@@ -329,7 +334,7 @@ class GenericSectionAnswerCacheTest {
     @Test
     @DisplayName("크기 상한을 넘게 넣어도 저장된 섹션 수는 상한 안에 머문다")
     void keepsAtMostConfiguredSections() {
-        var small = new SectionAnswerCache(true, 2, Duration.ofDays(7), registry);
+        var small = new SectionAnswerCache(true, 2, Duration.ofDays(7), registry, Ticker.systemTicker());
         var judgement = Map.of("field_0", new ChoiceModel.Judgement(SCHOOL, 0.9, Map.of()));
 
         IntStream.range(0, 20).forEach(index -> small.store(
@@ -372,14 +377,14 @@ class GenericSectionAnswerCacheTest {
     @Test
     @DisplayName("켠 캐시의 크기 상한이나 기한이 0 이하이면 시작하지 않는다")
     void rejectsInvalidConfiguration() {
-        assertThatThrownBy(() -> new SectionAnswerCache(true, 0, Duration.ofDays(7), registry))
+        assertThatThrownBy(() -> new SectionAnswerCache(true, 0, Duration.ofDays(7), registry, Ticker.systemTicker()))
             .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> new SectionAnswerCache(true, 5000, Duration.ZERO, registry))
+        assertThatThrownBy(() -> new SectionAnswerCache(true, 5000, Duration.ZERO, registry, Ticker.systemTicker()))
             .isInstanceOf(IllegalStateException.class);
     }
 
     private ChoiceFieldResolver resolver(SectionAnswerCache answerCache) {
-        return new ChoiceFieldResolver(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 1, 5, new Semaphore(10),
+        return ChoiceFieldResolvers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 1, 5, new Semaphore(10),
             8000, answerCache);
     }
 

@@ -10,6 +10,13 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
+import com.careerform.notification.domain.DeliveryProgress;
+import com.careerform.notification.domain.DeliverySummary;
+import com.careerform.notification.domain.JobPosting;
+import com.careerform.notification.domain.PushDelivery;
+import com.careerform.notification.domain.PushSubscription;
+import com.careerform.notification.repository.NotificationStore;
+
 /** 테스트용 메모리 저장소. 조건부 갱신(선점·완료)은 MongoDB findAndModify와 같은 비교 후 교체 의미를 synchronized로 재현한다. */
 public final class MemoryNotificationStore implements NotificationStore {
     private final Map<String, JobPosting> postings = new LinkedHashMap<>();

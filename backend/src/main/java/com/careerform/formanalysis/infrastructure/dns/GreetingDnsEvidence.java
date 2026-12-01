@@ -1,27 +1,22 @@
 package com.careerform.formanalysis.infrastructure.dns;
 
+import java.util.HashSet;
 import java.util.Hashtable;
 import java.util.Locale;
-import java.util.HashSet;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Semaphore;
 import java.util.regex.Pattern;
-
-import javax.naming.NamingException;
 import javax.naming.Context;
+import javax.naming.NamingException;
 import javax.naming.directory.Attribute;
 import javax.naming.directory.Attributes;
 import javax.naming.directory.DirContext;
 import javax.naming.directory.InitialDirContext;
 
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
 
-import com.careerform.formanalysis.application.port.GreetingDomainEvidence;
+import com.careerform.formanalysis.application.port.routing.GreetingDomainEvidence;
 
-@Component
 public final class GreetingDnsEvidence implements GreetingDomainEvidence {
 
     private static final Pattern GREETING_HOST = Pattern.compile(
@@ -42,19 +37,11 @@ public final class GreetingDnsEvidence implements GreetingDomainEvidence {
     private final ConcurrentHashMap<String, CacheEntry> cache = new ConcurrentHashMap<>();
     private final Semaphore queries = new Semaphore(16);
 
-    int cachedHostCount() {
+    public int cachedHostCount() {
         return cache.size();
     }
 
-    @Autowired
-    public GreetingDnsEvidence(
-        @Value("${careerform.greeting.dns-provider-url:dns://1.1.1.1 dns://8.8.8.8}")
-        String dnsProviderUrl
-    ) {
-        this(host -> queryCname(host, dnsProviderUrl));
-    }
-
-    GreetingDnsEvidence(CnameLookup lookup) {
+    public GreetingDnsEvidence(CnameLookup lookup) {
         this.lookup = lookup;
     }
 
@@ -135,6 +122,10 @@ public final class GreetingDnsEvidence implements GreetingDomainEvidence {
         }
     }
 
+    public static CnameLookup dnsLookup(String dnsProviderUrl) {
+        return host -> queryCname(host, dnsProviderUrl);
+    }
+
     private static LookupResult queryCname(String host, String dnsProviderUrl) {
         Hashtable<String, String> environment = new Hashtable<>();
         environment.put("java.naming.factory.initial", "com.sun.jndi.dns.DnsContextFactory");
@@ -184,20 +175,20 @@ public final class GreetingDnsEvidence implements GreetingDomainEvidence {
     }
 
     @FunctionalInterface
-    interface CnameLookup {
+    public interface CnameLookup {
         LookupResult find(String host);
     }
 
-    sealed interface LookupResult permits Alias, NoAlias, LookupFailure {
+    public sealed interface LookupResult permits Alias, NoAlias, LookupFailure {
     }
 
-    record Alias(String target) implements LookupResult {
+    public record Alias(String target) implements LookupResult {
     }
 
-    record NoAlias() implements LookupResult {
+    public record NoAlias() implements LookupResult {
     }
 
-    record LookupFailure() implements LookupResult {
+    public record LookupFailure() implements LookupResult {
     }
 
     private record CacheEntry(Decision decision, long createdAtNanos, long ttlNanos) {

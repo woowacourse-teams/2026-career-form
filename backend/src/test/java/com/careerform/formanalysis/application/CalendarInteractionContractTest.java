@@ -9,19 +9,23 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.CalendarStructure;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.Candidate;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.Control;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.Decision;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.Element;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.RelationToTarget;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.Role;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.Visibility;
-import com.careerform.formanalysis.dto.InteractionDecisionResponse;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.CalendarStructure;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Candidate;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Control;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Decision;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Element;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.RelationToTarget;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Role;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Visibility;
+import com.careerform.formanalysis.api.dto.response.InteractionDecisionResponse;
 import com.careerform.formanalysis.exception.InvalidSnapshotException;
+import com.careerform.formanalysis.config.AnalysisProviderSelection;
+import com.careerform.formanalysis.application.service.InteractionDecisionService;
+import com.careerform.formanalysis.application.mapper.InteractionAliasMapper;
+import com.careerform.formanalysis.application.routing.TestRouters;
 
 import tools.jackson.databind.ObjectMapper;
 
@@ -136,7 +140,8 @@ class CalendarInteractionContractTest {
 
     private static InteractionDecisionService service(InteractionDecisionProvider provider) {
         return new InteractionDecisionService(Optional.of(provider),
-            new FormAnalysisRouter((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
-            new InteractionObservationProjector());
+            TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
+            new InteractionAliasMapper(),
+            AnalysisProviderSelection.alwaysEnabled());
     }
 }

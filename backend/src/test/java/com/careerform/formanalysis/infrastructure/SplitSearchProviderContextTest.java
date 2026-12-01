@@ -18,12 +18,12 @@ import tools.jackson.databind.json.JsonMapper;
 import com.careerform.formanalysis.application.port.ActionResolver;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.Role;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Role;
 import com.careerform.formanalysis.exception.ResolverException;
-import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiClient;
-import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiActionResolver;
-import com.careerform.formanalysis.infrastructure.adapter.openai.OpenAiFieldMappingResolver;
-import com.careerform.formanalysis.infrastructure.adapter.jev.JevClient;
+import com.careerform.formanalysis.infrastructure.ai.openai.client.OpenAiClient;
+import com.careerform.formanalysis.infrastructure.ai.openai.resolver.OpenAiActionResolver;
+import com.careerform.formanalysis.infrastructure.ai.openai.resolver.OpenAiFieldMappingResolver;
+import com.careerform.formanalysis.infrastructure.ai.jev.client.JevClient;
 
 @SpringBootTest(properties = {
     "spring.mongodb.uri=mongodb://localhost/career-form-test",

@@ -15,19 +15,19 @@ import org.springframework.dao.DataAccessResourceFailureException;
 
 import tools.jackson.databind.ObjectMapper;
 
-import com.careerform.formanalysis.application.SupportedProfileFields;
-import com.careerform.formanalysis.application.policy.CompanyFormPolicy.ActionKind;
-import com.careerform.formanalysis.application.policy.CompanyFormPolicy.ActionRule;
-import com.careerform.formanalysis.application.policy.CompanyFormPolicy.ActionStructure;
-import com.careerform.formanalysis.application.policy.CompanyFormPolicy.FieldRule;
-import com.careerform.formanalysis.application.policy.CompanyFormPolicy.FieldStructure;
-import com.careerform.formanalysis.application.policy.CompanyFormPolicy.FieldsFingerprint;
-import com.careerform.formanalysis.application.policy.CompanyFormPolicy.PreparationFingerprint;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Available;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.NotRegistered;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Unavailable;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
+import com.careerform.formanalysis.domain.SupportedProfileFields;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.ActionKind;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.ActionRule;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.ActionStructure;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.FieldRule;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.FieldStructure;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.FieldsFingerprint;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.PreparationFingerprint;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Available;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.NotRegistered;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Unavailable;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
 
 @DisplayName("MongoDB 회사별 지원서 정책 조회")
 class MongoCompanyFormPolicyProviderTest {
@@ -65,18 +65,18 @@ class MongoCompanyFormPolicyProviderTest {
     @Test
     @DisplayName("등록 host의 다른 경로는 공유 Hplace·Greeting 조회 없이 범용 경로를 유지한다")
     void keepsRegisteredOtherPathsGenericWithoutSharedPolicies() {
-        var router = new com.careerform.formanalysis.application.FormAnalysisRouter(provider,
+        var router = com.careerform.formanalysis.application.routing.TestRouters.router(provider,
             (host, path) -> { throw new AssertionError("shared Greeting lookup"); },
             () -> { throw new AssertionError("Greeting policy lookup"); },
             () -> { throw new AssertionError("Hplace policy lookup"); });
         for (String host : List.of("www.skcareers.com", "talent.hyundai.com", "jobs.greetinghr.com")) {
             when(companies.findByHost(host)).thenReturn(Optional.of(new FormAnalysisCompanyDocument("synthetic", "synthetic", host, List.of("/registered/"), 2)));
             String path = "/mrs2/applicant/resume/writeResume";
-            assertThat(router.routeGeneric(host, path)).isEqualTo(com.careerform.formanalysis.application.FormAnalysisRouter.GenericRouteKind.GENERIC);
+            assertThat(router.routeGeneric(host, path)).isEqualTo(com.careerform.formanalysis.application.routing.GenericRouteKind.GENERIC);
             assertThat(router.route(new FieldsAnalysisRequest(2, "synthetic", new FieldsAnalysisRequest.Site(host, path), List.of())).kind())
-                .isEqualTo(com.careerform.formanalysis.application.FormAnalysisRouter.RouteKind.GENERIC);
+                .isEqualTo(com.careerform.formanalysis.application.routing.RouteKind.GENERIC);
             assertThat(router.route(new PreparationAnalysisRequest(2, "synthetic", new PreparationAnalysisRequest.Site(host, path), List.of())).kind())
-                .isEqualTo(com.careerform.formanalysis.application.FormAnalysisRouter.RouteKind.GENERIC);
+                .isEqualTo(com.careerform.formanalysis.application.routing.RouteKind.GENERIC);
         }
     }
 
@@ -89,16 +89,16 @@ class MongoCompanyFormPolicyProviderTest {
 
     @Test
     void neverRoutesRegisteredSupplierHostsToGenericOnPathMismatch() {
-        var router = new com.careerform.formanalysis.application.FormAnalysisRouter(provider,
+        var router = com.careerform.formanalysis.application.routing.TestRouters.router(provider,
             (host, path) -> { throw new AssertionError("shared Greeting lookup"); },
             () -> { throw new AssertionError("Greeting policy lookup"); },
             () -> { throw new AssertionError("Hplace policy lookup"); });
         for(String host:List.of("synthetic.recruiter.co.kr","synthetic.recruiter.im")) {
             when(companies.findByHost(host)).thenReturn(Optional.of(new FormAnalysisCompanyDocument("synthetic","synthetic",host,List.of("/registered/"),2)));
             for(String path:List.of("/mrs2/applicant/resume/other","/outside")) {
-                assertThat(router.routeGeneric(host,path)).isEqualTo(com.careerform.formanalysis.application.FormAnalysisRouter.GenericRouteKind.POLICY_UNAVAILABLE);
-                assertThat(router.route(new FieldsAnalysisRequest(2,"synthetic",new FieldsAnalysisRequest.Site(host,path),List.of())).kind()).isEqualTo(com.careerform.formanalysis.application.FormAnalysisRouter.RouteKind.POLICY_UNAVAILABLE);
-                assertThat(router.route(new PreparationAnalysisRequest(2,"synthetic",new PreparationAnalysisRequest.Site(host,path),List.of())).kind()).isEqualTo(com.careerform.formanalysis.application.FormAnalysisRouter.RouteKind.POLICY_UNAVAILABLE);
+                assertThat(router.routeGeneric(host,path)).isEqualTo(com.careerform.formanalysis.application.routing.GenericRouteKind.POLICY_UNAVAILABLE);
+                assertThat(router.route(new FieldsAnalysisRequest(2,"synthetic",new FieldsAnalysisRequest.Site(host,path),List.of())).kind()).isEqualTo(com.careerform.formanalysis.application.routing.RouteKind.POLICY_UNAVAILABLE);
+                assertThat(router.route(new PreparationAnalysisRequest(2,"synthetic",new PreparationAnalysisRequest.Site(host,path),List.of())).kind()).isEqualTo(com.careerform.formanalysis.application.routing.RouteKind.POLICY_UNAVAILABLE);
             }
         }
     }

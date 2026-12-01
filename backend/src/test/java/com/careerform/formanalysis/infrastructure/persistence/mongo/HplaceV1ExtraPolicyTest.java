@@ -16,38 +16,42 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import com.careerform.formanalysis.application.FieldInteractionPolicy;
-import com.careerform.formanalysis.application.FieldsAnalysisService;
-import com.careerform.formanalysis.application.FormAnalysisRouter;
-import com.careerform.formanalysis.application.FormAnalysisRouter.RouteKind;
-import com.careerform.formanalysis.application.PreparationAnalysisService;
-import com.careerform.formanalysis.application.SupportedProfileFields;
-import com.careerform.formanalysis.application.policy.CompanyFormPolicy;
-import com.careerform.formanalysis.application.policy.CompanyFormPolicy.ActionKind;
-import com.careerform.formanalysis.application.policy.CompanyFormPolicy.FieldRule;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.NotRegistered;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Unavailable;
+import com.careerform.formanalysis.application.mapper.FieldAnalysisAssembler;
+import com.careerform.formanalysis.domain.FieldInteractionPolicy;
+import com.careerform.formanalysis.application.service.FieldsAnalysisService;
+import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
+import com.careerform.formanalysis.application.routing.RouteKind;
+import com.careerform.formanalysis.application.service.PreparationAnalysisService;
+import com.careerform.formanalysis.domain.SupportedProfileFields;
+import com.careerform.formanalysis.application.routing.TestRouters;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.ActionKind;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy.FieldRule;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.NotRegistered;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Unavailable;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DirectBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.LookupBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.ValueBinding;
-import com.careerform.formanalysis.application.port.GreetingDomainEvidence.Decision;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FieldCandidate;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FormControl;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.FormElement;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Option;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Section;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Site;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.Visibility;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.AutofillPolicy;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.MappingStatus;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.MatchedFieldAnalysis;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.WriteCommand;
-import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
-import com.careerform.formanalysis.dto.PreparationAnalysisRequest.ActionCandidate;
-import com.careerform.formanalysis.dto.PreparationAnalysisResponse;
-import com.careerform.formanalysis.dto.PreparationAnalysisResponse.AddRepeatableGroupPlan;
+import com.careerform.formanalysis.application.port.routing.GreetingDomainEvidence.Decision;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Option;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Section;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Site;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Visibility;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.AutofillPolicy;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.MappingStatus;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.MatchedFieldAnalysis;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.WriteCommand;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.ActionCandidate;
+import com.careerform.formanalysis.api.dto.response.PreparationAnalysisResponse;
+import com.careerform.formanalysis.api.dto.response.PreparationAnalysisResponse.AddRepeatableGroupPlan;
+import com.careerform.formanalysis.config.AnalysisProviderSelection;
+import com.careerform.formanalysis.infrastructure.persistence.mongo.factory.HplaceV1CompanyFormPolicyFactory;
 
 /** Hplace v1 resume-form step 3 (어학/자격/기타: 자격증 and 외국어활용능력 rows): section {@code hplace-v1-extra}. */
 class HplaceV1ExtraPolicyTest {
@@ -64,7 +68,7 @@ class HplaceV1ExtraPolicyTest {
 
     private final FormAnalysisPolicyMongoRepository policies = mock(FormAnalysisPolicyMongoRepository.class);
     private final MongoHplacePolicyProvider provider = new MongoHplacePolicyProvider(policies, new SupportedProfileFields(), 4);
-    private final FormAnalysisRouter router = new FormAnalysisRouter((host, path) -> new NotRegistered(),
+    private final FormAnalysisRouter router = TestRouters.router((host, path) -> new NotRegistered(),
         (host, path) -> Decision.NO_POSITIVE_EVIDENCE, Unavailable::new, provider);
 
     /** group -> field -> control: the measured step-3 controls in scope (5 templates). */
@@ -110,8 +114,11 @@ class HplaceV1ExtraPolicyTest {
             groupField.put(key, group + "." + field);
         })));
         assertThat(fields).hasSize(10);
-        var response = new FieldsAnalysisService(Optional.empty(), router, new FieldInteractionPolicy(),
-            new SupportedProfileFields()).analyze(request(fields));
+        var response = new FieldsAnalysisService(Optional.empty(), router, new FieldAnalysisAssembler(new FieldInteractionPolicy(),
+                new SupportedProfileFields()),
+            new SupportedProfileFields(),
+            AnalysisProviderSelection.alwaysEnabled(),
+            (siteHost, sitePath) -> null).analyze(request(fields));
         assertThat(response.mode()).isEqualTo(FieldsAnalysisResponse.Mode.ADAPTER);
         assertThat(response.analysisStatus()).isEqualTo(FieldsAnalysisResponse.AnalysisStatus.COMPLETE);
         Map<String, MatchedFieldAnalysis> mapped = response.fields().stream().filter(MatchedFieldAnalysis.class::isInstance)
@@ -217,7 +224,8 @@ class HplaceV1ExtraPolicyTest {
         var actions = names.stream().map(name -> action("c-" + name, name)).toList();
         var request = preparation(List.of(new PreparationAnalysisRequest.Section(SECTION, null, null, actions, null)));
         assertThat(router.route(request).kind()).isEqualTo(RouteKind.ADAPTER);
-        var response = new PreparationAnalysisService(Optional.empty(), router).analyze(request);
+        var response = new PreparationAnalysisService(Optional.empty(), router,
+            AnalysisProviderSelection.alwaysEnabled()).analyze(request);
         assertThat(response.mode()).isEqualTo(PreparationAnalysisResponse.Mode.ADAPTER);
         assertThat(response.preparationPlans()).hasSize(2);
         for (int i = 0; i < names.size(); i++) {
@@ -228,7 +236,8 @@ class HplaceV1ExtraPolicyTest {
         }
         var empty = preparation(List.of(new PreparationAnalysisRequest.Section(SECTION, null, null, List.of(), null)));
         assertThat(router.route(empty).kind()).isEqualTo(RouteKind.ADAPTER);
-        assertThat(new PreparationAnalysisService(Optional.empty(), router).analyze(empty).preparationPlans()).isEmpty();
+        assertThat(new PreparationAnalysisService(Optional.empty(), router,
+            AnalysisProviderSelection.alwaysEnabled()).analyze(empty).preparationPlans()).isEmpty();
         verifyNoInteractions(policies);
     }
 

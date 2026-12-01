@@ -7,14 +7,21 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
-import com.careerform.formanalysis.application.*;
-import com.careerform.formanalysis.application.policy.CompanyFormPolicyFixture;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Available;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.NotRegistered;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse;
-import com.careerform.formanalysis.dto.PreparationAnalysisRequest;
-import com.careerform.formanalysis.dto.PreparationAnalysisResponse;
+import com.careerform.formanalysis.application.mapper.FieldAnalysisAssembler;
+import com.careerform.formanalysis.domain.FieldInteractionPolicy;
+import com.careerform.formanalysis.domain.SupportedProfileFields;
+import com.careerform.formanalysis.application.service.FieldsAnalysisService;
+import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
+import com.careerform.formanalysis.application.service.PreparationAnalysisService;
+import com.careerform.formanalysis.application.routing.TestRouters;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicyFixture;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Available;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.NotRegistered;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
+import com.careerform.formanalysis.api.dto.response.PreparationAnalysisResponse;
+import com.careerform.formanalysis.config.AnalysisProviderSelection;
 import com.careerform.formanalysis.infrastructure.dns.GreetingDnsEvidence.Alias;
 import com.careerform.formanalysis.infrastructure.dns.GreetingDnsEvidence.LookupFailure;
 import tools.jackson.databind.ObjectMapper;
@@ -25,7 +32,8 @@ class GreetingDnsRoutingIntegrationTest {
     @Test
     void sameCnameEvidenceRoutesPreparationAndFieldsWithoutSession() throws Exception {
         var router = router(new GreetingDnsEvidence(host -> new Alias("tenant.career.greetinghr.com.")));
-        var preparation = new PreparationAnalysisService(Optional.empty(), router).analyze(preparation());
+        var preparation = new PreparationAnalysisService(Optional.empty(), router,
+            AnalysisProviderSelection.alwaysEnabled()).analyze(preparation());
         var fields = service(router).analyze(fields());
         assertThat(preparation.mode()).isEqualTo(PreparationAnalysisResponse.Mode.ADAPTER);
         assertThat(preparation.analysisStatus()).isEqualTo(PreparationAnalysisResponse.AnalysisStatus.COMPLETE);
@@ -42,7 +50,10 @@ class GreetingDnsRoutingIntegrationTest {
             List.of(new FieldsAnalysisRequest.Section("root", null, null, List.of(), null)));
         var service = new FieldsAnalysisService(Optional.of(request -> {
             throw new AssertionError("known Greeting mismatch must not invoke LLM");
-        }), router, new FieldInteractionPolicy(), new SupportedProfileFields());
+        }), router, new FieldAnalysisAssembler(new FieldInteractionPolicy(),
+                new SupportedProfileFields()), new SupportedProfileFields(),
+            AnalysisProviderSelection.alwaysEnabled(),
+            (siteHost, sitePath) -> null);
         assertThat(service.analyze(changed).blockCode())
             .isEqualTo(FieldsAnalysisResponse.BlockCode.ADAPTER_STRUCTURE_MISMATCH);
     }
@@ -50,19 +61,23 @@ class GreetingDnsRoutingIntegrationTest {
     @Test
     void dnsFailureBlocksBothStagesUsingExistingContract() throws Exception {
         var router = router(new GreetingDnsEvidence(host -> new LookupFailure()));
-        var preparation = new PreparationAnalysisService(Optional.empty(), router).analyze(preparation());
+        var preparation = new PreparationAnalysisService(Optional.empty(), router,
+            AnalysisProviderSelection.alwaysEnabled()).analyze(preparation());
         assertThat(preparation.blockCode()).isEqualTo(PreparationAnalysisResponse.BlockCode.ADAPTER_POLICY_UNAVAILABLE);
         assertThat(service(router).analyze(fields()).blockCode())
             .isEqualTo(FieldsAnalysisResponse.BlockCode.ADAPTER_POLICY_UNAVAILABLE);
     }
 
     private static FormAnalysisRouter router(GreetingDnsEvidence evidence) {
-        return new FormAnalysisRouter((host, path) -> new NotRegistered(), evidence,
+        return TestRouters.router((host, path) -> new NotRegistered(), evidence,
             () -> new Available(CompanyFormPolicyFixture.greeting()));
     }
 
     private static FieldsAnalysisService service(FormAnalysisRouter router) {
-        return new FieldsAnalysisService(Optional.empty(), router, new FieldInteractionPolicy(), new SupportedProfileFields());
+        return new FieldsAnalysisService(Optional.empty(), router, new FieldAnalysisAssembler(new FieldInteractionPolicy(),
+                new SupportedProfileFields()), new SupportedProfileFields(),
+            AnalysisProviderSelection.alwaysEnabled(),
+            (siteHost, sitePath) -> null);
     }
 
     private static PreparationAnalysisRequest preparation() throws Exception {

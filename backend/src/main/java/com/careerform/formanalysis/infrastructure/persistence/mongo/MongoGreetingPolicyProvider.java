@@ -7,12 +7,13 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import com.careerform.formanalysis.application.SupportedProfileFields;
-import com.careerform.formanalysis.application.policy.CompanyFormPolicy;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Available;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.LookupResult;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Unavailable;
-import com.careerform.formanalysis.application.port.GreetingPolicyProvider;
+import com.careerform.formanalysis.application.port.policy.GreetingPolicyProvider;
+import com.careerform.formanalysis.domain.SupportedProfileFields;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Available;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.LookupResult;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Unavailable;
+import com.careerform.formanalysis.domain.companypolicy.ExecutionPolicy;
 
 @Component
 public final class MongoGreetingPolicyProvider implements GreetingPolicyProvider {
@@ -25,7 +26,6 @@ public final class MongoGreetingPolicyProvider implements GreetingPolicyProvider
     private final long fallbackVersion;
     private final FormAnalysisCompanyMongoRepository companies;
 
-    @org.springframework.beans.factory.annotation.Autowired
     public MongoGreetingPolicyProvider(
         FormAnalysisCompanyMongoRepository companies,
         FormAnalysisPolicyMongoRepository policies,
@@ -38,17 +38,12 @@ public final class MongoGreetingPolicyProvider implements GreetingPolicyProvider
         this.companies = companies;
     }
 
-    // Retain the explicit-version constructor for isolated repository consumers.
-    MongoGreetingPolicyProvider(FormAnalysisPolicyMongoRepository policies, SupportedProfileFields supportedProfileFields, long activeVersion) {
-        this(null, policies, supportedProfileFields, activeVersion);
-    }
-
     private long activeVersion() {
         return companies == null ? fallbackVersion : companies.findByCompanyKey(POLICY_KEY)
             .map(FormAnalysisCompanyDocument::activePolicyVersion).orElse(fallbackVersion);
     }
 
-    public com.careerform.formanalysis.dto.ExecutionPolicy executionPolicy() {
+    public ExecutionPolicy executionPolicy() {
         return policies.findByCompanyKeyAndVersion(POLICY_KEY, activeVersion())
             .map(FormAnalysisPolicyDocument::executionPolicy)
             .orElseThrow(() -> new IllegalStateException("Component execution policy unavailable"));
@@ -60,7 +55,7 @@ public final class MongoGreetingPolicyProvider implements GreetingPolicyProvider
         try {
             long activeVersion = activeVersion();
             if(activeVersion < 1)return new Unavailable();
-            var result = policies.findByCompanyKeyAndVersion(POLICY_KEY, activeVersion)
+            LookupResult result = policies.findByCompanyKeyAndVersion(POLICY_KEY, activeVersion)
                 .filter(document -> POLICY_KEY.equals(document.companyKey())
                     && document.version() == activeVersion)
                 .<LookupResult>map(document -> new Available(CompanyFormPolicy.create(

@@ -1,5 +1,6 @@
 package com.careerform.monitoring.tracing;
 
+import jakarta.annotation.PreDestroy;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -9,6 +10,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.UUID;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.ConcurrentHashMap;
@@ -18,20 +20,20 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import jakarta.annotation.PreDestroy;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
-import org.slf4j.MDC;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.stereotype.Component;
-
 import com.langchain.smith.client.LangsmithClient;
 import com.langchain.smith.client.LangsmithClientImpl;
 import com.langchain.smith.client.okhttp.OkHttpClient;
 import com.langchain.smith.core.ClientOptions;
 import com.langchain.smith.core.JsonValue;
 import com.langchain.smith.core.http.HttpClient;
+import com.langchain.smith.errors.LangChainServiceException;
 import com.langchain.smith.models.runs.RunIngest;
+import com.langchain.smith.models.runs.RunIngest.Builder;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
 
 /**
  * Best-effort completed-run transport. Callers must project provider data before admission;
@@ -114,14 +116,19 @@ public final class LangSmithTraceRecorder implements AutoCloseable {
         }
     }
 
-    public void complete(Trace trace, Map<String, Object> outputs, Map<String, Number> usage,
-                         String failure, Integer httpStatus) {
+    public void complete(
+        Trace trace,
+        Map<String, Object> outputs,
+        Map<String, Number> usage,
+        String failure,
+        Integer httpStatus
+    ) {
         if (trace == null || !active.remove(trace.id(), trace)) {
             return;
         }
         try {
-            var safeOutputs = snapshot(outputs);
-            var metadata = new LinkedHashMap<String, Object>();
+            Map<String, Object> safeOutputs = snapshot(outputs);
+            LinkedHashMap<String, Object> metadata = new LinkedHashMap<String, Object>();
             metadata.put("provider", trace.provider());
             metadata.put("stage", trace.stage());
             metadata.put("ls_provider", trace.provider());
@@ -129,12 +136,12 @@ public final class LangSmithTraceRecorder implements AutoCloseable {
             metadata.put("duration_ms", TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - trace.startedNanos()));
             if (trace.requestId() != null) metadata.put("request_id", trace.requestId());
             if (httpStatus != null) metadata.put("http_status", httpStatus);
-            var inputBuilder = RunIngest.Inputs.builder();
+            RunIngest.Inputs.Builder inputBuilder = RunIngest.Inputs.builder();
             trace.inputs().forEach((key, value) -> inputBuilder.putAdditionalProperty(key, JsonValue.from(value)));
-            var outputBuilder = RunIngest.Outputs.builder();
+            RunIngest.Outputs.Builder outputBuilder = RunIngest.Outputs.builder();
             safeOutputs.forEach((key, value) -> outputBuilder.putAdditionalProperty(key, JsonValue.from(value)));
             if (!usage.isEmpty()) outputBuilder.putAdditionalProperty("usage_metadata", JsonValue.from(Map.copyOf(usage)));
-            var builder = RunIngest.builder()
+            Builder builder = RunIngest.builder()
                 .id(trace.id()).traceId(trace.id())
                 .dottedOrder(ORDER_TIME.format(trace.startedAt()) + trace.id())
                 .name(trace.provider() + "." + trace.stage())
@@ -151,7 +158,7 @@ public final class LangSmithTraceRecorder implements AutoCloseable {
                     client.runs().create(run);
                 } catch (RuntimeException exception) {
                     // SDK errors can contain response bodies or credentials; only finite diagnostics leave here.
-                    Integer status = exception instanceof com.langchain.smith.errors.LangChainServiceException service
+                    Integer status = exception instanceof LangChainServiceException service
                         ? service.statusCode() : null;
                     log.warn("LANGSMITH_DROPPED reason=transport type={} status={}",
                         exception.getClass().getSimpleName(), status);
@@ -169,8 +176,8 @@ public final class LangSmithTraceRecorder implements AutoCloseable {
     }
 
     private static Map<String, Object> snapshot(Map<String, Object> source) {
-        var budget = new int[]{MAX_NODES, MAX_BYTES};
-        var copy = new LinkedHashMap<String, Object>();
+        int[] budget = new int[]{MAX_NODES, MAX_BYTES};
+        LinkedHashMap<String, Object> copy = new LinkedHashMap<String, Object>();
         source.forEach((key, value) -> {
             freeze(key, budget, 0);
             copy.put(key, freeze(value, budget, 0));
@@ -187,8 +194,8 @@ public final class LangSmithTraceRecorder implements AutoCloseable {
             return string;
         }
         if (value instanceof Map<?, ?> map) {
-            var copy = new LinkedHashMap<String, Object>();
-            for (var entry : map.entrySet()) {
+            LinkedHashMap<String, Object> copy = new LinkedHashMap<String, Object>();
+            for (Entry<?, ?> entry : map.entrySet()) {
                 if (!(entry.getKey() instanceof String key)) throw new IllegalArgumentException("Trace key");
                 freeze(key, budget, depth + 1);
                 copy.put(key, freeze(entry.getValue(), budget, depth + 1));
@@ -196,7 +203,7 @@ public final class LangSmithTraceRecorder implements AutoCloseable {
             return Collections.unmodifiableMap(copy);
         }
         if (value instanceof List<?> list) {
-            var copy = new ArrayList<>();
+            ArrayList<Object> copy = new ArrayList<>();
             for (Object item : list) copy.add(freeze(item, budget, depth + 1));
             return Collections.unmodifiableList(copy);
         }
@@ -219,7 +226,15 @@ public final class LangSmithTraceRecorder implements AutoCloseable {
         }
     }
 
-    public record Trace(String id, String provider, String stage, String model, String requestId,
-                        Instant startedAt, long startedNanos, Map<String, Object> inputs) {
+    public record Trace(
+        String id,
+        String provider,
+        String stage,
+        String model,
+        String requestId,
+        Instant startedAt,
+        long startedNanos,
+        Map<String, Object> inputs
+    ) {
     }
 }

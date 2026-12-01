@@ -6,27 +6,20 @@ import java.util.Optional;
 
 import org.springframework.stereotype.Component;
 
-import com.careerform.formanalysis.application.SupportedProfileFields;
-import com.careerform.formanalysis.application.policy.CompanyFormPolicy;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
+import lombok.RequiredArgsConstructor;
+
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.domain.SupportedProfileFields;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy;
 
 @Component
+@RequiredArgsConstructor
 public final class MongoCompanyFormPolicyProvider
     implements CompanyFormPolicyProvider {
 
     private final FormAnalysisCompanyMongoRepository companies;
     private final FormAnalysisPolicyMongoRepository policies;
     private final SupportedProfileFields supportedProfileFields;
-
-    public MongoCompanyFormPolicyProvider(
-        FormAnalysisCompanyMongoRepository companies,
-        FormAnalysisPolicyMongoRepository policies,
-        SupportedProfileFields supportedProfileFields
-    ) {
-        this.companies = companies;
-        this.policies = policies;
-        this.supportedProfileFields = supportedProfileFields;
-    }
 
     @Override
     public LookupResult find(String host, String pathPattern) {
@@ -37,7 +30,7 @@ public final class MongoCompanyFormPolicyProvider
             if (company.isEmpty()) {
                 return new NotRegistered();
             }
-            var registered = company.orElseThrow();
+            FormAnalysisCompanyDocument registered = company.orElseThrow();
             if (!normalizeHost(host).equals(normalizeHost(registered.host()))) return new Unavailable();
             if (!matchesPath(registered, pathPattern)) {
                 return new RegisteredPathMismatch(normalizeHost(registered.host()));

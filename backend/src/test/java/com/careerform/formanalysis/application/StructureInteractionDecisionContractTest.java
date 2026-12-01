@@ -14,12 +14,16 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.Test;
 
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest;
-import com.careerform.formanalysis.dto.InteractionDecisionResponse;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.TargetKind;
-import com.careerform.formanalysis.infrastructure.adapter.jev.JevClient;
-import com.careerform.formanalysis.infrastructure.adapter.jev.JevInteractionDecisionProvider;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest;
+import com.careerform.formanalysis.api.dto.response.InteractionDecisionResponse;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.TargetKind;
+import com.careerform.formanalysis.config.AnalysisProviderSelection;
+import com.careerform.formanalysis.infrastructure.ai.jev.client.JevClient;
+import com.careerform.formanalysis.infrastructure.ai.jev.resolver.JevInteractionDecisionProvider;
+import com.careerform.formanalysis.application.service.InteractionDecisionService;
+import com.careerform.formanalysis.application.mapper.InteractionAliasMapper;
+import com.careerform.formanalysis.application.routing.TestRouters;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -117,7 +121,8 @@ class StructureInteractionDecisionContractTest {
 
     private static InteractionDecisionService service(JevClient client) {
         return new InteractionDecisionService(Optional.of(new JevInteractionDecisionProvider(client)),
-            new FormAnalysisRouter((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
-            new InteractionObservationProjector());
+            TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
+            new InteractionAliasMapper(),
+            AnalysisProviderSelection.alwaysEnabled());
     }
 }
