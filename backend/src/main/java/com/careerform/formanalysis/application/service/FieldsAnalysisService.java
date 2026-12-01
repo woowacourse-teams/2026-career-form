@@ -66,8 +66,7 @@ public final class FieldsAnalysisService {
         }
         Mode mode = route.kind() == RouteKind.ADAPTER ? Mode.ADAPTER : Mode.GENERIC;
         if (request.fieldCandidatesInTraversalOrder().isEmpty()) {
-            return FieldsAnalysisResponse.complete(request.snapshotId(), mode, List.of())
-                .withExecutionPolicy(route.executionPolicy());
+            return completed(request, route, mode, List.of());
         }
         return resolve(request, selected.get(), route, mode);
     }
@@ -91,9 +90,7 @@ public final class FieldsAnalysisService {
         try {
             Resolution resolution = selected.resolve(request);
             FieldsResolutionValidator.validate(request, resolution, supportedProfileFields);
-            List<FieldAnalysis> fields = analyses(request, resolution, route, mode);
-            return FieldsAnalysisResponse.complete(request.snapshotId(), mode, fields)
-                .withExecutionPolicy(route.executionPolicy());
+            return completed(request, route, mode, analyses(request, resolution, route, mode));
         }
         catch (ResolverException exception) {
             if (mode == Mode.ADAPTER) {
@@ -101,6 +98,17 @@ public final class FieldsAnalysisService {
             }
             return FieldsAnalysisResponse.llmUnavailable(request.snapshotId());
         }
+    }
+
+    /** 성공 응답에는 router가 정한 실행 정책을 담는다. 없으면 analyze가 찾아 붙인다. */
+    private static FieldsAnalysisResponse completed(
+        FieldsAnalysisRequest request,
+        FieldRoute route,
+        Mode mode,
+        List<FieldAnalysis> fields
+    ) {
+        return FieldsAnalysisResponse.complete(request.snapshotId(), mode, fields)
+            .withExecutionPolicy(route.executionPolicy());
     }
 
     private List<FieldAnalysis> analyses(
