@@ -1,4 +1,4 @@
-package com.careerform.quality.domain;
+package com.careerform.quality.service;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -21,10 +21,10 @@ import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.InteractionSta
 import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse.MatchedFieldAnalysis;
 import com.careerform.formanalysis.domain.masking.ProviderSemanticSanitizer;
 import com.careerform.formanalysis.domain.masking.ProviderSemanticSanitizer.SafeLabel;
-import com.careerform.quality.domain.QualityProjection.Baseline;
-import com.careerform.quality.domain.QualityProjection.Snapshot;
+import com.careerform.quality.domain.QualityDigest;
+import com.careerform.quality.service.QualityProjection.Baseline;
+import com.careerform.quality.service.QualityProjection.Snapshot;
 import com.careerform.quality.exception.QualityAdmissionException;
-import com.careerform.quality.service.QualityCaptureBudget;
 
 public record QualityCapturedSnapshot(
     String snapshot,
@@ -169,12 +169,12 @@ public record QualityCapturedSnapshot(
         List<QualityProjection.Field> projected = IntStream.range(0, source.size()).mapToObj(index -> {
             Field field = source.get(index);
             Match match = matched.get(field.id());
-            return QualityProjection.Field.of(QualityProjection.digest(snapshot + "|" + field.id()),
+            return QualityProjection.Field.of(QualityDigest.of(snapshot + "|" + field.id()),
                 Integer.toString(index),
                 field.control(), match != null, visible(field) && match != null && match.ready());
         }).toList();
-        return Snapshot.of(QualityProjection.digest(snapshot), host.toLowerCase(Locale.ROOT),
-            QualityProjection.digest("quality-structure-v1|" + String.join("|", shapes)), projected,
+        return Snapshot.of(QualityDigest.of(snapshot), host.toLowerCase(Locale.ROOT),
+            QualityDigest.of("quality-structure-v1|" + String.join("|", shapes)), projected,
             Baseline.of(source.size(), source.stream().allMatch(field -> visible(field)
                 && (field.semantic() == null || field.semantic().group() == null || Integer.valueOf(1).equals(field.semantic().rows())))));
     }

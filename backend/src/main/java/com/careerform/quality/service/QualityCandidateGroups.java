@@ -6,7 +6,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 import com.careerform.quality.QualityRegistry;
-import com.careerform.quality.domain.QualityProjection;
+import com.careerform.quality.domain.QualityDigest;
 import com.careerform.quality.domain.QualityRecord;
 import com.careerform.quality.domain.QualityRecord.Group;
 import com.careerform.quality.domain.QualityRecord.Kind;
@@ -36,7 +36,7 @@ public final class QualityCandidateGroups {
 
     public static List<Site> group(List<QualityRecord> records) {
         return records.stream().collect(Collectors.groupingBy(QualityCandidateGroups::groupKey)).entrySet().stream()
-            .map(entry -> new Site("site_" + QualityProjection.digest(entry.getKey()), entry.getValue().stream()
+            .map(entry -> new Site("site_" + QualityDigest.of(entry.getKey()), entry.getValue().stream()
                 .sorted(Comparator.comparing((QualityRecord record) -> candidate(record).firstSeen())
                     .thenComparing(QualityRecord::id)).toList()))
             .sorted(Comparator.comparing(Site::firstSeen).thenComparing(Site::id)).toList();

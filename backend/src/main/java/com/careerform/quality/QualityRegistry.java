@@ -14,7 +14,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import com.careerform.quality.QualityCollectionService.SnapshotLink;
-import com.careerform.quality.domain.QualityProjection;
+import com.careerform.quality.domain.QualityDigest;
 import com.careerform.quality.domain.QualityRecord;
 import com.careerform.quality.domain.QualitySite;
 import com.careerform.quality.repository.QualityStore;
@@ -353,7 +353,7 @@ public final class QualityRegistry {
     }
 
     private String hostReferenceId(String host, String structure) {
-        return "host_reference_" + QualityProjection.digest(environment + "|" + host + "|" + structure);
+        return "host_reference_" + QualityDigest.of(environment + "|" + host + "|" + structure);
     }
 
     private void saveHostReference(Group group, Confirmation confirmation) {
@@ -467,11 +467,11 @@ public final class QualityRegistry {
 
     private String ownerHash(String owner) {
         if (owner == null || owner.isBlank()) { throw new IllegalArgumentException("Missing claimant"); }
-        return QualityProjection.digest(owner);
+        return QualityDigest.of(owner);
     }
 
     private String id(Group group) {
-        return "candidate_" + QualityProjection.digest(group.environment() + "|" + group.site() + "|" + group.structure());
+        return "candidate_" + QualityDigest.of(group.environment() + "|" + group.site() + "|" + group.structure());
     }
 
     private Candidate copy(

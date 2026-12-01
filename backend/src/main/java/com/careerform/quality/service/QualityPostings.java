@@ -10,7 +10,7 @@ import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
 
 import com.careerform.quality.QualityRegistry;
-import com.careerform.quality.domain.QualityProjection;
+import com.careerform.quality.domain.QualityDigest;
 import com.careerform.quality.domain.QualityRecord;
 import com.careerform.quality.domain.QualitySite;
 import com.careerform.quality.repository.QualityStore;
@@ -43,7 +43,7 @@ public final class QualityPostings {
 
     public static String id(Group group, String url) {
         String site = group.identity() == QualitySite.Status.POLICY ? group.site() : group.host();
-        return "candidate_" + QualityProjection.digest("posting-v1|" + group.environment() + "|" + site + "|" + url);
+        return "candidate_" + QualityDigest.of("posting-v1|" + group.environment() + "|" + site + "|" + url);
     }
 
     public void observe(QualityRecord source, String url, Instant at) {

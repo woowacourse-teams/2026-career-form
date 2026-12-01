@@ -31,7 +31,7 @@ import com.careerform.formanalysis.api.dto.PreparationAnalysisRequest;
 import com.careerform.formanalysis.api.dto.PreparationAnalysisResponse;
 import com.careerform.quality.QualityCollectionService.AiCall;
 import com.careerform.quality.service.QualityCaptureBudget;
-import com.careerform.quality.domain.QualityCapturedSnapshot;
+import com.careerform.quality.service.QualityCapturedSnapshot;
 import com.careerform.quality.service.QualityObservationCapture;
 import com.careerform.quality.service.QualityScope;
 import com.careerform.quality.service.QualityAsyncService;

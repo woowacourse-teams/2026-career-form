@@ -17,8 +17,8 @@ import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
+import com.careerform.quality.domain.QualityDigest;
 import com.careerform.quality.domain.QualityPassword;
-import com.careerform.quality.domain.QualityProjection;
 import com.careerform.quality.domain.QualitySession;
 import com.careerform.quality.repository.QualitySessionStore;
 
@@ -64,7 +64,7 @@ public final class QualityAccess {
         attempts = attempts.entrySet().stream()
             .filter(entry -> now.isBefore(entry.getValue().startedAt.plus(ATTEMPT_WINDOW)))
             .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
-        String key = QualityProjection.digest(source == null ? "UNKNOWN" : source);
+        String key = QualityDigest.of(source == null ? "UNKNOWN" : source);
         Attempt attempt = attempts.getOrDefault(key, new Attempt(now, 0));
         if (attempt.failures >= 5 || (attempts.size() >= 1000 && !attempts.containsKey(key))) {
             return failed(LoginStatus.THROTTLED);
@@ -87,18 +87,18 @@ public final class QualityAccess {
 
     public synchronized String renewVerifiedClaimant(String claimed) {
         if (!validToken(claimed)) { throw new IllegalArgumentException("Invalid claimant"); }
-        sessions.save(new QualitySession("claimant_" + QualityProjection.digest(claimed), "", "CLAIMANT", clock.instant().plusSeconds(86400)));
+        sessions.save(new QualitySession("claimant_" + QualityDigest.of(claimed), "", "CLAIMANT", clock.instant().plusSeconds(86400)));
         return claimed;
     }
 
     public boolean validClaimant(String token) {
-        return validToken(token) && sessions.find("claimant_" + QualityProjection.digest(token))
+        return validToken(token) && sessions.find("claimant_" + QualityDigest.of(token))
             .filter(session -> session.configurationKey().equals("CLAIMANT") && clock.instant().isBefore(session.expiresAt())).isPresent();
     }
 
     public boolean canQuery(String provided) {
         return readonlyHash.matches("[0-9a-f]{64}") && provided != null && provided.length() >= 16 && provided.length() <= 256
-            && equal(readonlyHash, QualityProjection.digest(provided));
+            && equal(readonlyHash, QualityDigest.of(provided));
     }
 
     private Map<String, Attempt> replaceAttempt(String key, Attempt attempt) {

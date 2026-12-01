@@ -19,9 +19,9 @@ import com.mongodb.client.MongoClients;
 import com.careerform.quality.QualityCollectionService;
 import com.careerform.quality.QualityDailyAggregate;
 import com.careerform.quality.QualityRegistry;
+import com.careerform.quality.domain.QualityDigest;
 import com.careerform.quality.domain.QualityExecution;
 import com.careerform.quality.domain.QualityMetrics;
-import com.careerform.quality.domain.QualityProjection;
 import com.careerform.quality.domain.QualityRecord;
 import com.careerform.quality.repository.MongoQualityStore;
 import com.careerform.quality.repository.QualityStore;
@@ -41,8 +41,8 @@ class QualityRollupPersistenceTest {
             var rollup = new QualityRollup(store, registry, clock);
             var collector = new QualityCollectionService(store, clock, "test", "build", rollup, registry);
             var group = new QualityRecord.Group("test", "example.test", "shape", "GENERIC", "build");
-            var snapshot = new QualityProjection.Snapshot(QualityProjection.digest("snapshot"), "example.test", "shape",
-                List.of(new QualityProjection.Field(QualityProjection.digest("snapshot|field"), "0", "TEXT", true, true)));
+            var snapshot = new QualityProjection.Snapshot(QualityDigest.of("snapshot"), "example.test", "shape",
+                List.of(new QualityProjection.Field(QualityDigest.of("snapshot|field"), "0", "TEXT", true, true)));
             var receipt = collector.observe(group, new QualityCollectionService.RequestEvent("FIELDS", 200, 20, snapshot.counts(), List.of()),
                 snapshot, null, null, true);
             var report = new QualityCollectionService.Report("event", "snapshot",

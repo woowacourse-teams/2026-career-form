@@ -17,6 +17,6 @@ public record QualitySite(String siteId, String host, Status status) {
             return new QualitySite(host, host, Status.TENANT);
         }
         if (manuallyConfirmed) { return new QualitySite(host, host, Status.MANUAL); }
-        return new QualitySite(host + "|unverified=" + QualityProjection.digest(runScope), host, Status.UNVERIFIED);
+        return new QualitySite(host + "|unverified=" + QualityDigest.of(runScope), host, Status.UNVERIFIED);
     }
 }

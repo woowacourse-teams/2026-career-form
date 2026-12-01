@@ -17,7 +17,7 @@ import java.util.stream.Stream;
 
 import io.micrometer.core.instrument.MeterRegistry;
 
-import com.careerform.quality.domain.QualityProjection;
+import com.careerform.quality.domain.QualityDigest;
 import com.careerform.quality.dto.QualityRegistrationRequest;
 import com.careerform.quality.exception.QualityAdmissionException;
 
@@ -70,7 +70,7 @@ public final class QualityRegistration {
             new Credentials(UUID.randomUUID().toString().replace("-", ""), HexFormat.of().formatHex(bytes),
             now.plusSeconds(86400));
         Context context =
-            new Context(connection, credentials.runId(), QualityProjection.digest(credentials.token()), now, Set.of(), false,
+            new Context(connection, credentials.runId(), QualityDigest.of(credentials.token()), now, Set.of(), false,
             Set.of());
         connections.put(connection, context);
         runs.put(context.runId(), context);
@@ -84,7 +84,7 @@ public final class QualityRegistration {
 
     public String connection(String clientRun, String key) {
         if (clientRun == null || !clientRun.matches("[0-9a-f]{32}") || key == null || !key.matches("[0-9a-f]{64}")) { reject(400); }
-        return QualityProjection.digest(clientRun + "|" + key);
+        return QualityDigest.of(clientRun + "|" + key);
     }
 
     public synchronized Context find(String connection) {
@@ -101,10 +101,10 @@ public final class QualityRegistration {
         Context context = runs.get(runId);
         if (context == null || token == null || !token.matches("[0-9a-f]{64}")
             || !MessageDigest.isEqual(context.tokenHash().getBytes(StandardCharsets.US_ASCII),
-                QualityProjection.digest(token).getBytes(StandardCharsets.US_ASCII))) {
+                QualityDigest.of(token).getBytes(StandardCharsets.US_ASCII))) {
             reject(401);
         }
-        Set<String> events = eventIds.stream().map(QualityProjection::digest).collect(Collectors.toUnmodifiableSet());
+        Set<String> events = eventIds.stream().map(QualityDigest::of).collect(Collectors.toUnmodifiableSet());
         if (context.events().containsAll(events)) { return; }
         Set<String> combined =
             Stream.concat(context.events().stream(), events.stream()).collect(Collectors.toUnmodifiableSet());

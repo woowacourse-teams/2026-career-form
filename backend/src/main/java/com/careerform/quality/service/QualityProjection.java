@@ -1,4 +1,4 @@
-package com.careerform.quality.domain;
+package com.careerform.quality.service;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -9,7 +9,6 @@ import java.util.List;
 import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
 import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse;
 import com.careerform.quality.domain.QualityMetrics.Counts;
-import com.careerform.quality.service.QualityCaptureBudget;
 
 public final class QualityProjection {
 
@@ -54,14 +53,5 @@ public final class QualityProjection {
 
     public static Snapshot fields(FieldsAnalysisRequest request, FieldsAnalysisResponse response) {
         return QualityCapturedSnapshot.from(request, response, new QualityCaptureBudget(Long.MAX_VALUE)).project();
-    }
-
-    public static String digest(String value) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256")
-                .digest(value.getBytes(StandardCharsets.UTF_8)));
-        } catch (NoSuchAlgorithmException exception) {
-            throw new IllegalStateException("품질 식별 해시를 생성할 수 없습니다", exception);
-        }
     }
 }

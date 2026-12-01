@@ -20,12 +20,12 @@ import com.careerform.quality.QualityDailyAggregate;
 import com.careerform.quality.QualityDailyAggregate.Contribution;
 import com.careerform.quality.QualityRegistry;
 import com.careerform.quality.QualityRegistry.Reference;
+import com.careerform.quality.domain.QualityDigest;
 import com.careerform.quality.domain.QualityExecution;
 import com.careerform.quality.domain.QualityExecution.Field;
 import com.careerform.quality.domain.QualityExecution.Reason;
 import com.careerform.quality.domain.QualityHistogram;
 import com.careerform.quality.domain.QualityMetrics.Counts;
-import com.careerform.quality.domain.QualityProjection;
 import com.careerform.quality.domain.QualityRecord;
 import com.careerform.quality.domain.QualityRecord.Group;
 import com.careerform.quality.domain.QualityRecord.Kind;
@@ -120,8 +120,8 @@ public final class QualityRollup {
     private void save(QualityRecord source, Group group, Contribution contribution) {
         LocalDate day = source.createdAt().atZone(ZONE).toLocalDate();
         Instant start = day.atStartOfDay(ZONE).toInstant();
-        String id = "daily_" + QualityProjection.digest(day + "|" + group);
-        String key = source.kind().name() + "_" + QualityProjection.digest(source.id());
+        String id = "daily_" + QualityDigest.of(day + "|" + group);
+        String key = source.kind().name() + "_" + QualityDigest.of(source.id());
         for (int attempt = 0; attempt < 5; attempt++) {
             Optional<QualityRecord> previous = store.find(id, clock.instant());
             if (previous.isEmpty()) {

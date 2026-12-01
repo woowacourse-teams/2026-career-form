@@ -17,9 +17,8 @@ import org.junit.jupiter.api.Test;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 
 import com.careerform.quality.QualityCollectionService;
-import com.careerform.quality.domain.QualityCapturedSnapshot;
+import com.careerform.quality.domain.QualityDigest;
 import com.careerform.quality.domain.QualityExecution;
-import com.careerform.quality.domain.QualityProjection;
 import com.careerform.quality.domain.QualityRecord;
 import com.careerform.quality.dto.QualityRegistrationRequest;
 import com.careerform.quality.exception.QualityAdmissionException;
@@ -206,7 +205,7 @@ class QualityAsyncServiceTest {
                 new QualityCollectionService.Report("ready", null, Map.of(), QualityExecution.Status.COMPLETED)));
             org.awaitility.Awaitility.await().atMost(Duration.ofSeconds(2)).untilAsserted(() ->
                 assertThat(((QualityCollectionService.Run) records.get(credentials.runId()).payload()).execution().events())
-                    .contains(QualityProjection.digest("ready")).doesNotContain(QualityProjection.digest("missing")));
+                    .contains(QualityDigest.of("ready")).doesNotContain(QualityDigest.of("missing")));
         }
     }
 
@@ -241,7 +240,7 @@ class QualityAsyncServiceTest {
         var registration = new QualityRegistration(256, clock, meters);
         var credentials = registration.register(new QualityRegistrationRequest("a".repeat(32), "b".repeat(64)), ignored -> true);
         var collector = new QualityCollectionService(store, clock, "test", "build");
-        collector.register(credentials.runId(), QualityProjection.digest(credentials.token()), clock.instant());
+        collector.register(credentials.runId(), QualityDigest.of(credentials.token()), clock.instant());
         registration.prepared(registration.connection("a".repeat(32), "b".repeat(64)), null);
         try (var queue = new QualityTaskQueue(1, 4194304, 88, Duration.ofSeconds(30), clock, meters)) {
             var service = new QualityAsyncService(registration, queue, collector, null);

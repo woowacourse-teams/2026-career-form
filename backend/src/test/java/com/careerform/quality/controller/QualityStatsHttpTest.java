@@ -17,10 +17,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import com.careerform.quality.QualityDailyAggregate;
+import com.careerform.quality.domain.QualityDigest;
 import com.careerform.quality.domain.QualityExecution;
 import com.careerform.quality.domain.QualityHistogram;
 import com.careerform.quality.domain.QualityMetrics;
-import com.careerform.quality.domain.QualityProjection;
 import com.careerform.quality.domain.QualityRecord;
 import com.careerform.quality.domain.QualitySite;
 import com.careerform.quality.repository.QualityStore;
@@ -41,7 +41,7 @@ class QualityStatsHttpTest {
         var record = new QualityRecord("record", QualityRecord.Kind.AGGREGATE, group, 0,
             Instant.parse("2029-12-31T15:00:00Z"), now.plusSeconds(86400), new QualityDailyAggregate(Map.of("run", source)));
         when(store.list(any(), any())).thenReturn(List.of(record));
-        var access = new QualityAccess(clock, "", QualityProjection.digest("synthetic-query-token"), mock(QualitySessionStore.class));
+        var access = new QualityAccess(clock, "", QualityDigest.of("synthetic-query-token"), mock(QualitySessionStore.class));
         var mvc = MockMvcBuilders.standaloneSetup(new QualityStatsController(new QualityStats(store, clock, "test")))
             .addFilters(new QualityApiFilter(access)).build();
         mvc.perform(get("/api/v1/quality/stats/sites").header("Authorization", "Bearer synthetic-query-token"))

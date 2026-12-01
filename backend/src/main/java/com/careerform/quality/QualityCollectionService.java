@@ -14,14 +14,15 @@ import java.util.stream.Stream;
 
 import org.slf4j.LoggerFactory;
 
+import com.careerform.quality.domain.QualityDigest;
 import com.careerform.quality.service.QualityCorrespondence;
 import com.careerform.quality.domain.QualityExecution;
 import com.careerform.quality.domain.QualityExecution.ClientState;
 import com.careerform.quality.domain.QualityExecution.Field;
 import com.careerform.quality.domain.QualityMetrics.Counts;
-import com.careerform.quality.domain.QualityProjection;
-import com.careerform.quality.domain.QualityProjection.Baseline;
-import com.careerform.quality.domain.QualityProjection.Snapshot;
+import com.careerform.quality.service.QualityProjection;
+import com.careerform.quality.service.QualityProjection.Baseline;
+import com.careerform.quality.service.QualityProjection.Snapshot;
 import com.careerform.quality.domain.QualityRecord;
 import com.careerform.quality.domain.QualityRecord.Group;
 import com.careerform.quality.domain.QualityRecord.Kind;
@@ -384,7 +385,7 @@ public final class QualityCollectionService {
             Receipt receipt =
                 new Receipt(UUID.randomUUID().toString().replace("-", ""), HexFormat.of().formatHex(bytes));
             Run run =
-                attach(new Run(QualityProjection.digest(receipt.token()), QualityExecution.start(now, Map.of()), Map.of(), false),
+                attach(new Run(QualityDigest.of(receipt.token()), QualityExecution.start(now, Map.of()), Map.of(), false),
                 snapshot, group, publicLink);
             if (!insert(new QualityRecord(receipt.runId(), Kind.EXECUTION, group, 0, now,
                 now.plusSeconds(30L * 86400), run))) {
@@ -425,19 +426,19 @@ public final class QualityCollectionService {
         for (int attempt = 0; attempt < 5; attempt++) {
             QualityRecord previous = owned(runId, token, hashed);
             Run original = (Run) previous.payload();
-            if (report.eventId() != null && original.execution().events().contains(QualityProjection.digest(report.eventId()))) {
+            if (report.eventId() != null && original.execution().events().contains(QualityDigest.of(report.eventId()))) {
                 maintain(previous);
                 return;
             }
             Run run = QualityCorrespondence.apply(original, report.snapshotId(), report.identities(), clock.instant());
             SnapshotLink link =
-                report.snapshotId() == null ? null : run.snapshots().get(QualityProjection.digest(report.snapshotId()));
+                report.snapshotId() == null ? null : run.snapshots().get(QualityDigest.of(report.snapshotId()));
             if (report.fields().size() > 2000 || (link == null && (report.snapshotId() != null || !report.fields().isEmpty()))) {
                 throw unavailable();
             }
             Map<String, ClientState> updates =
                 report.fields().entrySet().stream().collect(Collectors.toUnmodifiableMap(entry -> {
-                String alias = link.aliases().get(QualityProjection.digest(report.snapshotId() + "|" + entry.getKey()));
+                String alias = link.aliases().get(QualityDigest.of(report.snapshotId() + "|" + entry.getKey()));
                 if (alias == null) {
                     throw unavailable();
                 }
@@ -464,7 +465,7 @@ public final class QualityCollectionService {
         Run run = (Run) record.payload();
         if (!QualityRetention.reportAllowed(record.createdAt(), clock.instant())
             || !MessageDigest.isEqual(run.tokenHash().getBytes(StandardCharsets.US_ASCII),
-                (hashed ? token : QualityProjection.digest(token)).getBytes(StandardCharsets.US_ASCII))) {
+                (hashed ? token : QualityDigest.of(token)).getBytes(StandardCharsets.US_ASCII))) {
             throw unavailable();
         }
         return record;
@@ -477,7 +478,7 @@ public final class QualityCollectionService {
         if (snapshot.fields().size() > 2000 || run.snapshots().size() >= 200) {
             throw unavailable();
         }
-        String prefix = QualityProjection.digest(group.toString()) + ":" + snapshot.snapshotKey() + ":";
+        String prefix = QualityDigest.of(group.toString()) + ":" + snapshot.snapshotKey() + ":";
         SnapshotLink recorded = run.snapshots().get(snapshot.snapshotKey());
         if (recorded != null && recorded.identityVerified()) {
             if (!recorded.group().equals(group)

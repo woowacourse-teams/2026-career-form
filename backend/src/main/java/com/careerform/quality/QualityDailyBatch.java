@@ -13,8 +13,8 @@ import com.careerform.quality.QualityRegistry.Candidate;
 import com.careerform.quality.client.QualityDiscord;
 import com.careerform.quality.client.QualityDiscord.Result;
 import com.careerform.quality.client.QualityDiscord.Sender;
+import com.careerform.quality.domain.QualityDigest;
 import com.careerform.quality.domain.QualityMetrics.Counts;
-import com.careerform.quality.domain.QualityProjection;
 import com.careerform.quality.domain.QualityRecord;
 import com.careerform.quality.domain.QualityRecord.Group;
 import com.careerform.quality.domain.QualityRecord.Kind;
@@ -84,7 +84,7 @@ public final class QualityDailyBatch {
         Instant now = clock.instant();
         if (!QualitySelection.isNotificationTime(now)) { return null; }
         String date = now.atZone(ZONE).toLocalDate().toString();
-        String id = "batch_" + QualityProjection.digest(environment + "|" + date);
+        String id = "batch_" + QualityDigest.of(environment + "|" + date);
         QualityRecord record = store.find(id, now).orElse(null);
         if (record == null) {
             Batch batch = select(date, now);

@@ -4,10 +4,9 @@ import java.util.Map;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
-import com.careerform.quality.domain.QualityCapturedSnapshot;
 import com.careerform.quality.service.QualityAsyncService.Observation;
 import com.careerform.quality.QualityCollectionService.RequestEvent;
-import com.careerform.quality.domain.QualityProjection.Snapshot;
+import com.careerform.quality.service.QualityProjection.Snapshot;
 
 public record QualityObservationCapture(Observation metadata, QualityCapturedSnapshot snapshot) {
     @Override public String toString() { return "QualityObservationCapture[redacted]"; }

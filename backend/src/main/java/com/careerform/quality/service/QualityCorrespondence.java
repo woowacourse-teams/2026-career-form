@@ -8,11 +8,11 @@ import java.util.stream.Stream;
 
 import com.careerform.quality.QualityCollectionService.Run;
 import com.careerform.quality.QualityCollectionService.SnapshotLink;
+import com.careerform.quality.domain.QualityDigest;
 import com.careerform.quality.domain.QualityExecution;
 import com.careerform.quality.domain.QualityExecution.ClientState;
 import com.careerform.quality.domain.QualityExecution.Field;
 import com.careerform.quality.domain.QualityExecution.Reason;
-import com.careerform.quality.domain.QualityProjection;
 
 public final class QualityCorrespondence {
     private QualityCorrespondence() { }
@@ -29,15 +29,15 @@ public final class QualityCorrespondence {
                 .anyMatch(value -> value.length() > 2048 || !value.matches("e[1-9][0-9]{0,7}(?:\\.e[1-9][0-9]{0,7}){0,99}"))) {
             throw new IllegalArgumentException("Invalid local control correspondence");
         }
-        String snapshot = QualityProjection.digest(snapshotId);
+        String snapshot = QualityDigest.of(snapshotId);
         SnapshotLink original = run.snapshots().get(snapshot);
         Map<String, String> hashes = identities.entrySet().stream().collect(Collectors.toUnmodifiableMap(
-            entry -> QualityProjection.digest(snapshotId + "|" + entry.getKey()), Map.Entry::getValue));
+            entry -> QualityDigest.of(snapshotId + "|" + entry.getKey()), Map.Entry::getValue));
         if (original == null || !original.aliases().keySet().equals(hashes.keySet())) {
             throw new IllegalArgumentException("Invalid correspondence membership");
         }
         Map<String, String> aliases = hashes.entrySet().stream().collect(Collectors.toUnmodifiableMap(Map.Entry::getKey,
-            entry -> QualityProjection.digest(original.group().toString()) + ":control:" + QualityProjection.digest(entry.getValue())));
+            entry -> QualityDigest.of(original.group().toString()) + ":control:" + QualityDigest.of(entry.getValue())));
         if (original.identityVerified()) {
             if (!original.aliases().equals(aliases)) { throw new IllegalArgumentException("Control correspondence changed"); }
             return run;

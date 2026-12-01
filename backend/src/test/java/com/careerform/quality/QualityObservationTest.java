@@ -11,9 +11,9 @@ import org.junit.jupiter.api.Test;
 import com.careerform.formanalysis.api.dto.FieldsAnalysisRequest;
 import com.careerform.formanalysis.api.dto.FieldsAnalysisResponse;
 import com.careerform.quality.service.QualityCaptureBudget;
-import com.careerform.quality.domain.QualityCapturedSnapshot;
+import com.careerform.quality.service.QualityCapturedSnapshot;
 import com.careerform.quality.domain.QualityMetrics;
-import com.careerform.quality.domain.QualityProjection;
+import com.careerform.quality.service.QualityProjection;
 import com.careerform.quality.exception.QualityAdmissionException;
 
 import tools.jackson.databind.ObjectMapper;

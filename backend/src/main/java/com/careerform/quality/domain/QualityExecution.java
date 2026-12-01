@@ -110,7 +110,7 @@ public record QualityExecution(
             || (finished != null && finished != Status.COMPLETED && finished != Status.CANCELLED)) {
             throw new IllegalArgumentException("실행 결과 보고를 확인할 수 없습니다");
         }
-        String key = QualityProjection.digest(eventId);
+        String key = QualityDigest.of(eventId);
         if (events.contains(key)) {
             return this;
         }

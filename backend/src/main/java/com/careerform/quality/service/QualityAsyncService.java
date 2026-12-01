@@ -13,9 +13,8 @@ import com.careerform.quality.QualityCollectionService;
 import com.careerform.quality.QualityCollectionService.Report;
 import com.careerform.quality.QualityCollectionService.RequestEvent;
 import com.careerform.quality.QualityRegistry;
-import com.careerform.quality.domain.QualityCapturedSnapshot;
-import com.careerform.quality.domain.QualityProjection;
-import com.careerform.quality.domain.QualityProjection.Snapshot;
+import com.careerform.quality.domain.QualityDigest;
+import com.careerform.quality.service.QualityProjection.Snapshot;
 import com.careerform.quality.domain.QualityRecord.Group;
 import com.careerform.quality.domain.QualitySite;
 import com.careerform.quality.exception.QualityAdmissionException;
@@ -148,7 +147,7 @@ public final class QualityAsyncService {
         long retained = QualityReports.retainedBytes(reports);
         registration.reportBatch(runId, token, reports.stream().map(Report::eventId).toList(), context -> {
             List<Report> pending = reports.stream()
-                .filter(report -> !context.events().contains(QualityProjection.digest(report.eventId()))).toList();
+                .filter(report -> !context.events().contains(QualityDigest.of(report.eventId()))).toList();
             String connection = context.connection();
             return tasks.submit(retained, eventBytes, new Callable<Boolean>() {
                 private List<PendingReport> remaining;
@@ -158,7 +157,7 @@ public final class QualityAsyncService {
                     if (!current.persisted()) { return false; }
                     if (remaining == null) {
                         remaining = pending.stream().map(report -> new PendingReport(report,
-                            report.snapshotId() == null ? null : QualityProjection.digest(report.snapshotId()))).toList();
+                            report.snapshotId() == null ? null : QualityDigest.of(report.snapshotId()))).toList();
                     }
                     PendingReport ready = remaining.stream()
                         .filter(member -> member.snapshotKey() == null || current.snapshots().contains(member.snapshotKey()))

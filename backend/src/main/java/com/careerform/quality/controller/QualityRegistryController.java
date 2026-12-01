@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import lombok.RequiredArgsConstructor;
 
 import com.careerform.quality.QualityRegistry;
-import com.careerform.quality.domain.QualityProjection;
+import com.careerform.quality.domain.QualityDigest;
 import com.careerform.quality.domain.QualityRecord;
 import com.careerform.quality.domain.QualityRecord.Group;
 import com.careerform.quality.domain.QualitySite;
@@ -153,7 +153,7 @@ public final class QualityRegistryController {
             candidate.homepage(), candidate.publicLink(), candidate.firstSeen(), candidate.lastSeen(), candidate.statusAt(now),
             record.group().identity(), candidate.recheck(),
             session != null && candidate.claimedAt(now) && access.validClaimant(session)
-                && QualityProjection.digest(session).equals(candidate.claimOwner()),
+                && QualityDigest.of(session).equals(candidate.claimOwner()),
             candidate.claimedAt(now) ? candidate.claimant() : null, candidate.claimExpiresAt(),
             candidate.deferReason(), candidate.deferredUntil(), candidate.history(), candidate.links(), candidate.linksOverflow(),
             record.kind() == Kind.POSTING);
