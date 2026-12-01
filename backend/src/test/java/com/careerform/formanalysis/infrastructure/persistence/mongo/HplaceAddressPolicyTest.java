@@ -13,7 +13,7 @@ import com.careerform.formanalysis.application.resolver.StoredPolicyFieldMapping
 import com.careerform.formanalysis.application.port.ActionResolver;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
 import com.careerform.formanalysis.infrastructure.persistence.mongo.factory.HplaceCompanyFormPolicyFactory;
-import com.careerform.formanalysis.api.dto.response.ExecutionPolicy;
+import com.careerform.formanalysis.domain.policy.ExecutionPolicy;
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
 import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
 

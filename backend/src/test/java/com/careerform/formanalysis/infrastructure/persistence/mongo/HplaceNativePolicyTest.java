@@ -80,7 +80,7 @@ class HplaceNativePolicyTest {
         var doc=HplaceCompanyFormPolicyFactory.createNative();
         var tree=new ObjectMapper().valueToTree(doc.executionPolicy());
         ((com.fasterxml.jackson.databind.node.ObjectNode)tree.path("browserPolicy").path("nativeForm").path("sections").get(1)).put("enabled",false).put("reason","실DOM 확인 대기");
-        var execution=new ObjectMapper().treeToValue(tree,com.careerform.formanalysis.api.dto.response.ExecutionPolicy.class);
+        var execution=new ObjectMapper().treeToValue(tree,com.careerform.formanalysis.domain.policy.ExecutionPolicy.class);
         var response=service(doc.withExecutionPolicy(execution)).analyze(career("hplace.mrs2.career",0,1));
         assertThat(response.mode().name()).isEqualTo("ADAPTER");
         assertThat(response.fields()).allMatch(f->f instanceof com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.NoMatchFieldAnalysis);
@@ -106,7 +106,7 @@ class HplaceNativePolicyTest {
                 var driver = (com.fasterxml.jackson.databind.node.ObjectNode) form.path("sections").get(1).path("fields").get(0).path("driver");
                 driver.withArray("dependencies").add("hplace.mrs2.career.careerCriteriaCodeSn");
             }
-            var execution = mapper.treeToValue(tree,com.careerform.formanalysis.api.dto.response.ExecutionPolicy.class);
+            var execution = mapper.treeToValue(tree,com.careerform.formanalysis.domain.policy.ExecutionPolicy.class);
             var repository = mock(FormAnalysisPolicyMongoRepository.class);
             when(repository.findByCompanyKeyAndVersion("hplace",4)).thenReturn(Optional.of(doc.withExecutionPolicy(execution)));
             assertThat(new MongoHplacePolicyProvider(repository,new SupportedProfileFields(),4).find()).isInstanceOf(com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Unavailable.class);

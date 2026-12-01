@@ -15,7 +15,6 @@ import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.Ac
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.ActionStructure;
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.FieldRule;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DirectBinding;
-import com.careerform.formanalysis.api.dto.response.ExecutionPolicy;
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
 import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
 

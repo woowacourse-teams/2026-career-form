@@ -12,7 +12,6 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.FieldRule;
-import com.careerform.formanalysis.api.dto.response.ExecutionPolicy;
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicy.FieldStructure;
 
 /** Validates agreement between one DB snapshot's browser and mapping contracts. */

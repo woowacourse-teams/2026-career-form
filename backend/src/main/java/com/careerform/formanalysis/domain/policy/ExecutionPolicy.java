@@ -1,4 +1,4 @@
-package com.careerform.formanalysis.api.dto.response;
+package com.careerform.formanalysis.domain.policy;
 
 import java.io.IOException;
 import java.io.InputStream;

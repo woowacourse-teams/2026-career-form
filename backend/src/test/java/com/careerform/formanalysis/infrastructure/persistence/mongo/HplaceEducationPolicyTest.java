@@ -49,7 +49,7 @@ class HplaceEducationPolicyTest {
             assertThat(target).isPresent();
             if(mutation.equals("depth")) ((ObjectNode)target.orElseThrow()).put("rawName","college[{index}].collegeMajor[0].child[0].majorName");
             else ((ObjectNode)target.orElseThrow().path("gpa")).put("peer","hplace.mrs2.graduateSchool.perfectScore");
-            var bad=doc.withExecutionPolicy(MAPPER.treeToValue(tree,com.careerform.formanalysis.api.dto.response.ExecutionPolicy.class));
+            var bad=doc.withExecutionPolicy(MAPPER.treeToValue(tree,com.careerform.formanalysis.domain.policy.ExecutionPolicy.class));
             assertThatThrownBy(()->policy(bad)).isInstanceOf(RuntimeException.class);
         }
     }
@@ -75,7 +75,7 @@ class HplaceEducationPolicyTest {
             ((ObjectNode)section.path("nested")).put("wrapperSelector", "div.subject[data-wrap=\"major\"]")
                 .put("rowSelector", "div.row.loop[data-loop=\"collegeMajor\"]");
         }
-        var updated=doc.withExecutionPolicy(MAPPER.treeToValue(tree,com.careerform.formanalysis.api.dto.response.ExecutionPolicy.class));
+        var updated=doc.withExecutionPolicy(MAPPER.treeToValue(tree,com.careerform.formanalysis.domain.policy.ExecutionPolicy.class));
         assertThatCode(()->policy(updated)).doesNotThrowAnyException();
     }
 

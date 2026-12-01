@@ -27,7 +27,7 @@ import com.careerform.formanalysis.application.port.FieldMappingResolver.Derived
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DirectBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.LookupBinding;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.ValueBinding;
-import com.careerform.formanalysis.api.dto.response.ExecutionPolicy;
+import com.careerform.formanalysis.domain.policy.ExecutionPolicy;
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormControl;
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FormElement;
 import com.careerform.formanalysis.infrastructure.persistence.mongo.FormAnalysisPolicyDocument;
