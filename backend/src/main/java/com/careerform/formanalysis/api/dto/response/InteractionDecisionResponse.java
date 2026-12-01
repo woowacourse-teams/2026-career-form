@@ -12,6 +12,8 @@ public record InteractionDecisionResponse(
     List<Decision> decisions
 ) {
 
+    private static final int SCHEMA_VERSION = 2;
+
     public InteractionDecisionResponse {
         decisions = List.copyOf(decisions);
     }
@@ -21,7 +23,7 @@ public record InteractionDecisionResponse(
         List<Decision> decisions
     ) {
         return new InteractionDecisionResponse(
-            2,
+            SCHEMA_VERSION,
             snapshotId,
             Status.COMPLETE,
             Mode.GENERIC,
@@ -31,7 +33,7 @@ public record InteractionDecisionResponse(
 
     public static InteractionDecisionResponse llmUnavailable(String snapshotId) {
         return new InteractionDecisionResponse(
-            2,
+            SCHEMA_VERSION,
             snapshotId,
             Status.LLM_UNAVAILABLE,
             Mode.GENERIC,
@@ -52,7 +54,7 @@ public record InteractionDecisionResponse(
         Status status
     ) {
         return new InteractionDecisionResponse(
-            2,
+            SCHEMA_VERSION,
             snapshotId,
             status,
             null,

@@ -29,13 +29,15 @@ public record GenericFieldsResponse(
     }
 
     public static GenericFieldsResponse staticPolicyPresent(String snapshotId) {
-        return new GenericFieldsResponse(SCHEMA_VERSION, snapshotId, Status.STATIC_POLICY_PRESENT, List.of(),
-            new Diagnostics(0, 0));
+        return withoutFields(snapshotId, Status.STATIC_POLICY_PRESENT);
     }
 
     public static GenericFieldsResponse policyUnavailable(String snapshotId) {
-        return new GenericFieldsResponse(SCHEMA_VERSION, snapshotId, Status.POLICY_UNAVAILABLE, List.of(),
-            new Diagnostics(0, 0));
+        return withoutFields(snapshotId, Status.POLICY_UNAVAILABLE);
+    }
+
+    private static GenericFieldsResponse withoutFields(String snapshotId, Status status) {
+        return new GenericFieldsResponse(SCHEMA_VERSION, snapshotId, status, List.of(), new Diagnostics(0, 0));
     }
 
     /**

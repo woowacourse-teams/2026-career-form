@@ -22,11 +22,15 @@ public record SectionClassificationResponse(
     }
 
     public static SectionClassificationResponse staticPolicyPresent(String snapshotId) {
-        return new SectionClassificationResponse(SCHEMA_VERSION, snapshotId, Status.STATIC_POLICY_PRESENT, List.of());
+        return withoutSections(snapshotId, Status.STATIC_POLICY_PRESENT);
     }
 
     public static SectionClassificationResponse policyUnavailable(String snapshotId) {
-        return new SectionClassificationResponse(SCHEMA_VERSION, snapshotId, Status.POLICY_UNAVAILABLE, List.of());
+        return withoutSections(snapshotId, Status.POLICY_UNAVAILABLE);
+    }
+
+    private static SectionClassificationResponse withoutSections(String snapshotId, Status status) {
+        return new SectionClassificationResponse(SCHEMA_VERSION, snapshotId, status, List.of());
     }
 
     public record Section(String sectionId, String category, double confidence) {
