@@ -30,7 +30,38 @@ const request: FieldsAnalyzeRequest = {
   ],
 };
 
+const fillIdPattern =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
 describe("RuntimeAnalysisApiClient", () => {
+  it("shares one fillId across a run and renews it when a new fill begins", async () => {
+    const sendMessage = vi.fn(async (message: unknown) => {
+      void message;
+      return { ok: false, code: "NETWORK" };
+    });
+    const client = new RuntimeAnalysisApiClient(sendMessage);
+    const sent = () =>
+      sendMessage.mock.calls.map(
+        ([message]) => (message as { fillId?: unknown }).fillId,
+      );
+
+    await client.analyzeFields(request).catch(() => undefined);
+    await client
+      .classifySections({
+        schemaVersion: 1,
+        snapshotId: "classify-fill",
+      } as SectionClassifyRequest)
+      .catch(() => undefined);
+    client.beginFill();
+    await client.analyzeFields(request).catch(() => undefined);
+
+    const [first, second, third] = sent();
+    expect(first).toMatch(fillIdPattern);
+    expect(second).toBe(first);
+    expect(third).toMatch(fillIdPattern);
+    expect(third).not.toBe(first);
+  });
+
   it("sends the existing field request unchanged after Greeting preparation", async () => {
     const preparation: PreparationAnalyzeRequest = {
       schemaVersion: 2,
@@ -84,6 +115,7 @@ describe("RuntimeAnalysisApiClient", () => {
       type: "AUTOFILL_ANALYZE_FIELDS",
       payload: fieldRequest,
       qualityRun: expect.stringMatching(/^[0-9a-f]{32}$/),
+      fillId: expect.stringMatching(fillIdPattern),
     });
   });
 
@@ -117,6 +149,7 @@ describe("RuntimeAnalysisApiClient", () => {
       type: "AUTOFILL_ANALYZE_FIELDS",
       payload: request,
       qualityRun: expect.stringMatching(/^[0-9a-f]{32}$/),
+      fillId: expect.stringMatching(fillIdPattern),
     });
   });
 
@@ -285,6 +318,7 @@ describe("RuntimeAnalysisApiClient generic endpoints", () => {
       type: "AUTOFILL_GENERIC_CLASSIFY_SECTIONS",
       payload: classifyRequest,
       qualityRun: expect.stringMatching(/^[0-9a-f]{32}$/),
+      fillId: expect.stringMatching(fillIdPattern),
     });
   });
 
@@ -333,6 +367,7 @@ describe("RuntimeAnalysisApiClient generic endpoints", () => {
       type: "AUTOFILL_GENERIC_ANALYZE_FIELDS",
       payload: genericFieldsRequest,
       qualityRun: expect.stringMatching(/^[0-9a-f]{32}$/),
+      fillId: expect.stringMatching(fillIdPattern),
     });
   });
 
@@ -398,6 +433,7 @@ describe("RuntimeAnalysisApiClient generic endpoints", () => {
       type: "AUTOFILL_DECIDE_INTERACTIONS",
       payload: structureRequest,
       qualityRun: expect.stringMatching(/^[0-9a-f]{32}$/),
+      fillId: expect.stringMatching(fillIdPattern),
     });
     expect(JSON.stringify(sendMessage.mock.calls[0]?.[0])).toContain(
       '"targetKind":"MASTER"',
@@ -414,7 +450,10 @@ describe("transport failure classification", () => {
   };
   it.each([
     ["a background TIMEOUT", async () => ({ ok: false, code: "TIMEOUT" })],
-    ["a background NETWORK failure", async () => ({ ok: false, code: "NETWORK" })],
+    [
+      "a background NETWORK failure",
+      async () => ({ ok: false, code: "NETWORK" }),
+    ],
     [
       "an unreachable background",
       async () => {

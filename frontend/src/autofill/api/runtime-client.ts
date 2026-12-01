@@ -15,6 +15,7 @@ import { observeQuality } from "../quality/safe-observation";
 import type { AnalysisResponseEnvelope } from "./messages";
 import { isAnalysisResponseEnvelope } from "./messages";
 import { debugApiMessage } from "../debug/autofill-debug";
+import { newFillId } from "./fill-id";
 import type {
   AnalysisApiClient,
   FieldsAnalyzeRequest,
@@ -71,6 +72,7 @@ export function isTransientAnalysisError(error: unknown): boolean {
 
 export class RuntimeAnalysisApiClient implements AnalysisApiClient {
   readonly quality: QualityObservation;
+  private fillId = newFillId();
   constructor(
     private readonly sendMessage: SendMessage = (message) =>
       browser.runtime.sendMessage(message),
@@ -78,6 +80,11 @@ export class RuntimeAnalysisApiClient implements AnalysisApiClient {
     this.quality = new QualityObservation((message) =>
       this.sendMessage(message),
     );
+  }
+
+  /** Starts a new autofill run so its requests can be looked up together. */
+  beginFill(): void {
+    this.fillId = newFillId();
   }
 
   async loadExecutionPolicy(
@@ -182,6 +189,7 @@ export class RuntimeAnalysisApiClient implements AnalysisApiClient {
       envelope = await this.sendMessage({
         ...message,
         qualityRun: this.quality.runKey,
+        fillId: this.fillId,
       });
     } catch (error) {
       debugApiMessage(message, { error });
