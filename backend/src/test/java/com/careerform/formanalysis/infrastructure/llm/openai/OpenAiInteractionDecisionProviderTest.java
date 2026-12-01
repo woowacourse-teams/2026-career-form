@@ -16,7 +16,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
 import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Role;
-import com.careerform.formanalysis.application.exception.ResolverException;
+import com.careerform.formanalysis.exception.ResolverException;
 
 class OpenAiInteractionDecisionProviderTest {
     @ParameterizedTest

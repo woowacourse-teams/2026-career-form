@@ -50,7 +50,7 @@ import tools.jackson.databind.cfg.CoercionInputShape;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.type.LogicalType;
 
-import com.careerform.formanalysis.application.exception.ResolverException;
+import com.careerform.formanalysis.exception.ResolverException;
 import com.careerform.formanalysis.config.InteractionProviderConditions;
 import com.careerform.formanalysis.config.LocalLlmDiagnostics;
 import com.careerform.formanalysis.config.OpenAiInteractionChatClientConfiguration;

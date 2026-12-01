@@ -37,7 +37,7 @@ import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Option;
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Section;
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.SemanticContext;
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Visibility;
-import com.careerform.formanalysis.application.exception.ResolverException;
+import com.careerform.formanalysis.exception.ResolverException;
 import com.careerform.formanalysis.config.SelectedOpenAi;
 import com.careerform.formanalysis.infrastructure.llm.openai.ProviderSemanticSanitizer.SafeLabel;
 

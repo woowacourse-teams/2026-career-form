@@ -33,8 +33,8 @@ import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.MapperFeature;
 import tools.jackson.databind.json.JsonMapper;
 
-import com.careerform.formanalysis.application.exception.ResolverException;
-import com.careerform.formanalysis.application.exception.TokenLimitExceeded;
+import com.careerform.formanalysis.exception.ResolverException;
+import com.careerform.formanalysis.exception.TokenLimitExceeded;
 import com.careerform.formanalysis.config.InteractionProviderConditions;
 import com.careerform.formanalysis.config.LocalLlmDiagnostics;
 import com.careerform.monitoring.ExternalCallMetrics;

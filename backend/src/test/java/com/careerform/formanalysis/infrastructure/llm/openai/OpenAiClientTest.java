@@ -41,7 +41,7 @@ import com.careerform.formanalysis.config.OpenAiInteractionChatClientConfigurati
 import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.application.port.ActionResolver;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
-import com.careerform.formanalysis.application.exception.ResolverException;
+import com.careerform.formanalysis.exception.ResolverException;
 import com.careerform.formanalysis.infrastructure.llm.openai.OpenAiActionResolver.ActionOutput;
 import com.careerform.formanalysis.infrastructure.llm.openai.OpenAiFieldMappingResolver.FieldOutput;
 

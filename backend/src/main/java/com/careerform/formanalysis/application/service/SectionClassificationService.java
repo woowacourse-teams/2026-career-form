@@ -13,7 +13,7 @@ import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
 
-import com.careerform.formanalysis.application.exception.InvalidSnapshotException;
+import com.careerform.formanalysis.exception.InvalidSnapshotException;
 import com.careerform.formanalysis.application.port.SectionClassifier;
 import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
 import com.careerform.formanalysis.application.routing.GenericRouteKind;
@@ -21,8 +21,8 @@ import com.careerform.formanalysis.domain.SectionCategories;
 import com.careerform.formanalysis.api.dto.request.SectionClassificationRequest;
 import com.careerform.formanalysis.api.dto.request.SectionClassificationRequest.Section;
 import com.careerform.formanalysis.api.dto.response.SectionClassificationResponse;
-import com.careerform.formanalysis.application.exception.ResolverException;
-import com.careerform.formanalysis.application.exception.TokenLimitExceeded;
+import com.careerform.formanalysis.exception.ResolverException;
+import com.careerform.formanalysis.exception.TokenLimitExceeded;
 import com.careerform.formanalysis.application.port.SectionClassifier.Classification;
 import com.careerform.formanalysis.application.port.SectionClassifier.SectionShape;
 import com.careerform.formanalysis.domain.masking.ProviderSemanticSanitizer;

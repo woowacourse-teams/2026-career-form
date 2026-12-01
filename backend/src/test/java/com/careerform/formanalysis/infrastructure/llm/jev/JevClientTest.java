@@ -50,8 +50,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 
-import com.careerform.formanalysis.application.exception.ResolverException;
-import com.careerform.formanalysis.application.exception.TokenLimitExceeded;
+import com.careerform.formanalysis.exception.ResolverException;
+import com.careerform.formanalysis.exception.TokenLimitExceeded;
 
 @ExtendWith(OutputCaptureExtension.class)
 class JevClientTest {

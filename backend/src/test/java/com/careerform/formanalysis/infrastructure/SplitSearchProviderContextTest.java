@@ -19,7 +19,7 @@ import com.careerform.formanalysis.application.port.ActionResolver;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
 import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Role;
-import com.careerform.formanalysis.application.exception.ResolverException;
+import com.careerform.formanalysis.exception.ResolverException;
 import com.careerform.formanalysis.infrastructure.llm.openai.OpenAiClient;
 import com.careerform.formanalysis.infrastructure.llm.openai.OpenAiActionResolver;
 import com.careerform.formanalysis.infrastructure.llm.openai.OpenAiFieldMappingResolver;

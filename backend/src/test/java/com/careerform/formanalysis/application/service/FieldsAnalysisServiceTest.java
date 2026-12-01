@@ -44,8 +44,8 @@ import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.Reaso
 import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.WarningCode;
 import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.WriteCommand;
 import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.WritePlan;
-import com.careerform.formanalysis.application.exception.InvalidSnapshotException;
-import com.careerform.formanalysis.application.exception.ResolverException;
+import com.careerform.formanalysis.exception.InvalidSnapshotException;
+import com.careerform.formanalysis.exception.ResolverException;
 import com.careerform.formanalysis.config.AnalysisProviderSelection;
 
 import tools.jackson.databind.ObjectMapper;

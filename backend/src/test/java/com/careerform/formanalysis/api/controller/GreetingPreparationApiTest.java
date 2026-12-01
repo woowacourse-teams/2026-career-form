@@ -25,7 +25,7 @@ import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.application.service.PreparationAnalysisService;
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicyFixture;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
-import com.careerform.formanalysis.api.FormAnalysisExceptionHandler;
+import com.careerform.formanalysis.exception.FormAnalysisExceptionHandler;
 import com.careerform.formanalysis.config.AnalysisProviderSelection;
 
 @DisplayName("Greeting 준비 API의 클라이언트 기능 계약")

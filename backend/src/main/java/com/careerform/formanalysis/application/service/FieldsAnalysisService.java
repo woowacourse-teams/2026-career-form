@@ -24,7 +24,7 @@ import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse;
 import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.FieldAnalysis;
 import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.MappingStatus;
 import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.Mode;
-import com.careerform.formanalysis.application.exception.ResolverException;
+import com.careerform.formanalysis.exception.ResolverException;
 import com.careerform.formanalysis.config.AnalysisProviderSelection;
 
 @Service

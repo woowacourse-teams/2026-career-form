@@ -21,7 +21,7 @@ import com.careerform.formanalysis.application.port.InteractionDecisionProvider.
 import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest;
 import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Decision;
 import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Role;
-import com.careerform.formanalysis.application.exception.ResolverException;
+import com.careerform.formanalysis.exception.ResolverException;
 
 /** AI의 답이 보낸 문제와 후보에 맞는지, 고른 요소를 그 역할에 써도 되는지 검사한다. */
 public final class InteractionResolutionValidator {

@@ -19,7 +19,7 @@ import com.careerform.formanalysis.application.port.ActionResolver.Resolution;
 import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
 import com.careerform.formanalysis.api.dto.response.PreparationAnalysisResponse;
 import com.careerform.formanalysis.api.dto.response.PreparationAnalysisResponse.Mode;
-import com.careerform.formanalysis.application.exception.ResolverException;
+import com.careerform.formanalysis.exception.ResolverException;
 import com.careerform.formanalysis.config.AnalysisProviderSelection;
 
 @Service

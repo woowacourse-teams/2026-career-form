@@ -1,4 +1,4 @@
-package com.careerform.formanalysis.api;
+package com.careerform.formanalysis.exception;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -6,8 +6,6 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
-
-import com.careerform.formanalysis.application.exception.InvalidSnapshotException;
 
 @RestControllerAdvice(basePackages = "com.careerform.formanalysis.api.controller")
 public final class FormAnalysisExceptionHandler {

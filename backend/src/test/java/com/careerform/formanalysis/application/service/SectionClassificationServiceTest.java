@@ -14,15 +14,15 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.careerform.formanalysis.application.exception.InvalidSnapshotException;
+import com.careerform.formanalysis.exception.InvalidSnapshotException;
 import com.careerform.formanalysis.application.port.SectionClassifier;
 import com.careerform.formanalysis.application.routing.TestRouters;
 import com.careerform.formanalysis.domain.policy.CompanyFormPolicyFixture;
 import com.careerform.formanalysis.domain.SectionCategories;
 import com.careerform.formanalysis.api.dto.response.SectionClassificationResponse;
 import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
-import com.careerform.formanalysis.application.exception.ResolverException;
-import com.careerform.formanalysis.application.exception.TokenLimitExceeded;
+import com.careerform.formanalysis.exception.ResolverException;
+import com.careerform.formanalysis.exception.TokenLimitExceeded;
 import com.careerform.formanalysis.api.dto.request.SectionClassificationRequest.ControlKind;
 import com.careerform.formanalysis.api.dto.request.SectionClassificationRequest.Section;
 import com.careerform.formanalysis.api.dto.request.SectionClassificationRequest;

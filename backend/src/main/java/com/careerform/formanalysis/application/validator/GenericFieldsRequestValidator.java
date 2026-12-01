@@ -6,7 +6,7 @@ import java.util.Set;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
 import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Section;
-import com.careerform.formanalysis.application.exception.InvalidSnapshotException;
+import com.careerform.formanalysis.exception.InvalidSnapshotException;
 
 /** 범용 칸 요청의 섹션 관계와 ID 중복을 검사한다. */
 public final class GenericFieldsRequestValidator {

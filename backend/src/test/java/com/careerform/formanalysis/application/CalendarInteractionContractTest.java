@@ -21,7 +21,7 @@ import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Re
 import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Role;
 import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Visibility;
 import com.careerform.formanalysis.api.dto.response.InteractionDecisionResponse;
-import com.careerform.formanalysis.application.exception.InvalidSnapshotException;
+import com.careerform.formanalysis.exception.InvalidSnapshotException;
 import com.careerform.formanalysis.config.AnalysisProviderSelection;
 import com.careerform.formanalysis.application.service.InteractionDecisionService;
 import com.careerform.formanalysis.application.mapper.InteractionObservationProjector;

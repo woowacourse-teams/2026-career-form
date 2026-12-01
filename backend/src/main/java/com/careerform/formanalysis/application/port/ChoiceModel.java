@@ -2,8 +2,8 @@ package com.careerform.formanalysis.application.port;
 
 import java.util.Map;
 
-import com.careerform.formanalysis.application.exception.ResolverException;
-import com.careerform.formanalysis.application.exception.TokenLimitExceeded;
+import com.careerform.formanalysis.exception.ResolverException;
+import com.careerform.formanalysis.exception.TokenLimitExceeded;
 
 /**
  * 범용 매칭이 모델에 묻는 유일한 공급자 포트. 질문마다 선택지(criteria, ABSTAIN 포함) 중 하나를 고르게 한다.

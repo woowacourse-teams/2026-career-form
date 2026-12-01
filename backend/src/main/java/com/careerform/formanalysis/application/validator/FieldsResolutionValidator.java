@@ -14,7 +14,7 @@ import com.careerform.formanalysis.application.port.FieldMappingResolver.Result;
 import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FieldCandidate;
-import com.careerform.formanalysis.application.exception.ResolverException;
+import com.careerform.formanalysis.exception.ResolverException;
 
 /** 필드 분석 답이 후보마다 하나씩이고, 지원하는 프로필 항목만 가리키는지 검사한다. */
 public final class FieldsResolutionValidator {

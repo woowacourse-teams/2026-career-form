@@ -19,7 +19,7 @@ import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
 import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest;
-import com.careerform.formanalysis.application.exception.ResolverException;
+import com.careerform.formanalysis.exception.ResolverException;
 import com.careerform.monitoring.tracing.LangSmithTraceRecorder;
 import tools.jackson.databind.json.JsonMapper;
 

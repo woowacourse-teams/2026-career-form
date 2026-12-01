@@ -19,8 +19,8 @@ import com.careerform.formanalysis.application.port.InteractionDecisionProvider.
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Selected;
 import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest;
 import com.careerform.formanalysis.api.dto.response.InteractionDecisionResponse;
-import com.careerform.formanalysis.application.exception.InvalidSnapshotException;
-import com.careerform.formanalysis.application.exception.ResolverException;
+import com.careerform.formanalysis.exception.InvalidSnapshotException;
+import com.careerform.formanalysis.exception.ResolverException;
 import com.careerform.formanalysis.application.validator.InteractionRequestValidator;
 import com.careerform.formanalysis.application.validator.InteractionResolutionValidator;
 import com.careerform.formanalysis.config.AnalysisProviderSelection;

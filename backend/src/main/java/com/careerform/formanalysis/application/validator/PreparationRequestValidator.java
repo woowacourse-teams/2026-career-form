@@ -8,7 +8,7 @@ import org.springframework.util.StringUtils;
 import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
 import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.ActionCandidate;
 import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest.Section;
-import com.careerform.formanalysis.application.exception.InvalidSnapshotException;
+import com.careerform.formanalysis.exception.InvalidSnapshotException;
 
 /** 준비 분석 요청의 형식과 ID 중복을 검사한다. */
 public final class PreparationRequestValidator {

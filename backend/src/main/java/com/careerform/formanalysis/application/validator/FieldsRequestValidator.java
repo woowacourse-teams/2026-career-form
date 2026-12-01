@@ -12,7 +12,7 @@ import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FieldCa
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.RepeatContext;
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Section;
 import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.SemanticContext;
-import com.careerform.formanalysis.application.exception.InvalidSnapshotException;
+import com.careerform.formanalysis.exception.InvalidSnapshotException;
 
 /** 필드 분석 요청의 형식, 후보 ID 중복, 반복 행 정보를 검사한다. */
 public final class FieldsRequestValidator {

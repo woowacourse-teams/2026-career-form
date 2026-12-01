@@ -31,8 +31,8 @@ import com.careerform.formanalysis.api.dto.response.PreparationAnalysisResponse.
 import com.careerform.formanalysis.api.dto.response.PreparationAnalysisResponse.Mode;
 import com.careerform.formanalysis.api.dto.response.PreparationAnalysisResponse.RevealSectionPlan;
 import com.careerform.formanalysis.api.dto.response.PreparationAnalysisResponse.WarningCode;
-import com.careerform.formanalysis.application.exception.InvalidSnapshotException;
-import com.careerform.formanalysis.application.exception.ResolverException;
+import com.careerform.formanalysis.exception.InvalidSnapshotException;
+import com.careerform.formanalysis.exception.ResolverException;
 import com.careerform.formanalysis.application.routing.TestRouters;
 import com.careerform.formanalysis.config.AnalysisProviderSelection;
 

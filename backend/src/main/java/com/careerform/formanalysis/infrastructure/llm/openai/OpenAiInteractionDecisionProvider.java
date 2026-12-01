@@ -11,7 +11,7 @@ import lombok.RequiredArgsConstructor;
 
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider;
 import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Role;
-import com.careerform.formanalysis.application.exception.ResolverException;
+import com.careerform.formanalysis.exception.ResolverException;
 import com.careerform.formanalysis.config.InteractionProviderConditions;
 import com.careerform.formanalysis.config.InteractionProviderConditions.OpenAiOnly;
 

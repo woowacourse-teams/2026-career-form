@@ -1,4 +1,4 @@
-package com.careerform.formanalysis.application.exception;
+package com.careerform.formanalysis.exception;
 
 public final class InvalidSnapshotException extends RuntimeException {
 

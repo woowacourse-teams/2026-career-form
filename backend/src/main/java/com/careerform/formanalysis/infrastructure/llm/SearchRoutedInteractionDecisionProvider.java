@@ -14,7 +14,7 @@ import com.careerform.formanalysis.application.port.InteractionDecisionProvider.
 import com.careerform.formanalysis.application.port.InteractionDecisionProvider.Resolution;
 import com.careerform.formanalysis.config.AnalysisProviderSelection;
 import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Role;
-import com.careerform.formanalysis.application.exception.ResolverException;
+import com.careerform.formanalysis.exception.ResolverException;
 import com.careerform.formanalysis.config.InteractionProviderConditions.Split;
 import com.careerform.formanalysis.infrastructure.llm.jev.JevClient;
 import com.careerform.formanalysis.infrastructure.llm.jev.JevInteractionDecisionProvider;

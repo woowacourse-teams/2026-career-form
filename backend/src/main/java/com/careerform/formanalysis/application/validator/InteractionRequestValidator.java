@@ -18,7 +18,7 @@ import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Co
 import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Decision;
 import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Element;
 import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Role;
-import com.careerform.formanalysis.application.exception.InvalidSnapshotException;
+import com.careerform.formanalysis.exception.InvalidSnapshotException;
 
 /** AI에게 묻기 전에 요청의 형식, 개수 상한, 역할과 후보의 조합을 검사한다. */
 public final class InteractionRequestValidator {
