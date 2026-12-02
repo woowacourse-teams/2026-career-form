@@ -1320,4 +1320,5 @@
 - Source-Revision: b33deb8d
 - 사람이 승인한 후보 3개를 [CF-527 bundle](../raw/issues/CF-527/manifest.md)에 기록했다. 정책 값과 위치 결정, 변경 이유, 운영 주의다.
 - [배포 Runbook](topics/deployment-runbook.md)의 Current를 CF-527 payload로 바꾸고 재시작 정책 절을 추가했다.
+- [앱 서버 접속과 OS 보안 업데이트](topics/app-host-maintenance.md)의 Current를 CF-527 payload로 바꾸고, CF-526의 재부팅 뒤 백엔드 수동 기동 서술을 CF-527 정책에 맞게 바꿨다.
 - 호스트 주소, 계정, 시크릿, 대화 전문은 저장하지 않았다.

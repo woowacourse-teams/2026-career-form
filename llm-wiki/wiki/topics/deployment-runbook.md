@@ -38,5 +38,6 @@ CF-41 Runbook은 workflow가 완성되기 전 설계 기준으로 쓰여 hotfix 
 - [확장·백엔드 호환 배포](release-compatibility.md)
 - [CI/CD 설정](cicd-setup.md)
 - [릴리스 브랜치 유지와 정리](release-branch-lifecycle.md)
+- [앱 서버 접속과 OS 보안 업데이트](app-host-maintenance.md)
 - [시스템 PR 공유 파일 검사와 릴리스 본문 계약](release-pr-contract.md)
 - Wiki 밖 정본: [브랜치와 환경](../../../harness/policies/environments.md), [GitHub Ruleset](../../../harness/policies/github-ruleset.md), [GitHub 설정 체크리스트](../../../harness/policies/github-setup.md), [릴리스 브랜치 유지와 정리 운영 안내](../../../infra/RELEASE.md), [Web Push VAPID 키와 알림 기능 배포 설정](../../../infra/WEB_PUSH_VAPID.md). 서술이 workflow와 다르면 workflow가 정본이며 파일 수정은 해당 보호 영역의 별도 Issue로 다룬다.
