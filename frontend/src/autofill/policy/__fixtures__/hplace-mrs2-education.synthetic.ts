@@ -38,6 +38,12 @@ export interface HighschoolFixtureOptions {
   dayOrNight?: boolean;
 }
 type PerKind = { college?: boolean; graduateSchool?: boolean };
+export type CodeShape = "legacy" | "hidden-input";
+let activeCodeShape: CodeShape = "legacy";
+const codeInput = (legacy: string, name: string, attrs = "") =>
+  activeCodeShape === "legacy"
+    ? legacy
+    : `<input type="hidden" name="${name}"${attrs}>`;
 export interface EducationFixtureOptions {
   dateInputFormat?: EducationDateFormat;
   liveGating?: boolean;
@@ -48,6 +54,8 @@ export interface EducationFixtureOptions {
   graduateEntranceType?: boolean;
   /** Live rows: 전공 이수학점/평점/만점 per kind (default: absent). */
   majorScore?: PerKind;
+  /** Search code input: `legacy` = type=text.hidden; `hidden-input` = resources-2.0.3a `type=hidden`, no class. */
+  codeShape?: CodeShape;
 }
 /** Per-row live variations derived from EducationFixtureOptions. */
 export interface LiveRowShape {
@@ -71,7 +79,7 @@ const liveRowShape = (
   };
 };
 export const widget = (prefix: string, kind: string, property: string) =>
-  `<div class="span"><div class="search"><label><input type="search" data-type="${kind}"></label><div class="searchResult"></div></div><input type="hidden" name="${prefix}.${property}Name"><span class="searchResultName"></span><input class="hidden" name="${prefix}.${property}Code"></div>`;
+  `<div class="span"><div class="search"><label><input type="search" data-type="${kind}"></label><div class="searchResult"></div></div><input type="hidden" name="${prefix}.${property}Name"><span class="searchResultName"></span>${codeInput(`<input class="hidden" name="${prefix}.${property}Code">`, `${prefix}.${property}Code`)}</div>`;
 export const majorRow = (parent: string, index: number) =>
   `<div class="row loop" data-loop="collegeMajor"><input type="hidden" name="${parent}.collegeMajor[${index}].collegeMajorSn">${widget(`${parent}.collegeMajor[${index}]`, "major", "major")}${["주전공", "복수전공", "부전공"].map((label, i) => `<label><input type="radio" name="${parent}.collegeMajor[${index}].majorTypeCode" data-rel-target="${parent}" value="0${i + 1}">${label}</label>`).join("")}<select name="${parent}.collegeMajor[${index}].majorCategoryCode" data-rel-target="${parent}"><option value=""></option><option value="118">공학계열(컴퓨터·통신)</option><option value="135">기타</option></select>${["주간", "야간"].map((label, i) => `<label><input type="radio" name="${parent}.collegeMajor[${index}].dayOrNight" data-rel-target="${parent}" value="0${i + 1}">${label}</label>`).join("")}<button type="button" data-button="add" data-rel-target="${parent}"></button><button type="button" data-button="remove"></button></div>`;
 export const collegeRow = (
@@ -94,6 +102,7 @@ export function mountEducation(
     liveGating = false,
     highschool = false,
   } = options;
+  activeCodeShape = options.codeShape ?? "legacy";
   const row = (
     kind: string,
     index: number,
@@ -373,7 +382,7 @@ const searchWidget = (
   hiddenAttrs: string,
   codeAttrs: string,
 ) =>
-  `<div class="span"><div class="search"><label><input type="search" class="text" data-type="${kind}"${queryAttrs}></label><div class="searchResult"></div></div><input type="hidden" name="${prefix}.${property}ActivitySn"${hiddenAttrs}><input type="hidden" name="${prefix}.${property}Name"${hiddenAttrs}><span class="searchResultName"></span><input type="text" name="${prefix}.${property}Code" class="hidden"${codeAttrs}></div>`;
+  `<div class="span"><div class="search"><label><input type="search" class="text" data-type="${kind}"${queryAttrs}></label><div class="searchResult"></div></div><input type="hidden" name="${prefix}.${property}ActivitySn"${hiddenAttrs}><input type="hidden" name="${prefix}.${property}Name"${hiddenAttrs}><span class="searchResultName"></span>${codeInput(`<input type="text" name="${prefix}.${property}Code" class="hidden"${codeAttrs}>`, `${prefix}.${property}Code`, `${codeAttrs}`)}</div>`;
 
 /** Section 140 (T:1066–1190): every control waits for a graduation click. */
 export function highschoolSection(
@@ -398,7 +407,7 @@ export const liveMajorRow = (parent: string, index: number, gated = true) => {
   const row = `${parent}.collegeMajor[${index}]`;
   const outer = ` data-rel-target="${parent}"${gated ? " disabled" : ""}`;
   const detail = ` data-rel-target="${row}" disabled`;
-  return `<div class="row loop" data-loop="collegeMajor"><div class="wrapBtn"><button type="button" data-button="add"${outer}></button><button type="button" data-button="remove"${outer}></button></div><div class="span"><div class="search"><label><input type="search" class="text" data-type="major"${outer}></label><div class="searchResult"></div></div><input type="hidden" name="${row}.collegeMajorSn"><input type="hidden" name="${row}.majorName"><span class="searchResultName"></span><input type="text" name="${row}.majorCode" class="hidden"${outer} data-rel-id="${row}"></div>${radios(`${row}.majorTypeCode`, MAJOR_TYPE, detail)}${select(`${row}.majorCategoryCode`, MAJOR_CATEGORY(), `${detail} required data-rel-id="${row}.majorCategoryCode" data-rel-type="with" data-rel-value="125,126,127,128"`)}${radios(`${row}.dayOrNight`, DAY_OR_NIGHT, detail)}</div>`;
+  return `<div class="row loop" data-loop="collegeMajor"><div class="wrapBtn"><button type="button" data-button="add"${outer}></button><button type="button" data-button="remove"${outer}></button></div><div class="span"><div class="search"><label><input type="search" class="text" data-type="major"${outer}></label><div class="searchResult"></div></div><input type="hidden" name="${row}.collegeMajorSn"><input type="hidden" name="${row}.majorName"><span class="searchResultName"></span>${codeInput(`<input type="text" name="${row}.majorCode" class="hidden"${outer} data-rel-id="${row}">`, `${row}.majorCode`, `${outer} data-rel-id="${row}"`)}</div>${radios(`${row}.majorTypeCode`, MAJOR_TYPE, detail)}${select(`${row}.majorCategoryCode`, MAJOR_CATEGORY(), `${detail} required data-rel-id="${row}.majorCategoryCode" data-rel-type="with" data-rel-value="125,126,127,128"`)}${radios(`${row}.dayOrNight`, DAY_OR_NIGHT, detail)}</div>`;
 };
 
 /** Live-shaped 141/142 row (T:1211–1440): a degree click opens the row. */
@@ -425,7 +434,7 @@ export const liveCollegeRow = (
           ["62", "석사"],
           ["72", "박사"],
         ];
-  return `<div class="wrapSubject" data-loop="${kind}" data-index="${index}"><input type="hidden" name="${parent}.academyActivitySn"><div class="span per100 radio" data-rel-id="${parent}">${degrees.map(([code, label]) => `<label><input type="radio" name="${parent}.degreeTypeCode" value="${code}" required><span class="label">${label}</span></label>`).join("")}</div><div class="span"><div class="search"><label><input type="search" class="text" data-type="college"${gate}></label><div class="searchResult"></div></div><input type="hidden" name="${parent}.academyName"><span class="searchResultName"></span><input type="text" name="${parent}.academyCode" class="hidden"${gate} required></div>${select(`${parent}.locationCode`, LOCATION(), gate)}${radios(
+  return `<div class="wrapSubject" data-loop="${kind}" data-index="${index}"><input type="hidden" name="${parent}.academyActivitySn"><div class="span per100 radio" data-rel-id="${parent}">${degrees.map(([code, label]) => `<label><input type="radio" name="${parent}.degreeTypeCode" value="${code}" required><span class="label">${label}</span></label>`).join("")}</div><div class="span"><div class="search"><label><input type="search" class="text" data-type="college"${gate}></label><div class="searchResult"></div></div><input type="hidden" name="${parent}.academyName"><span class="searchResultName"></span>${codeInput(`<input type="text" name="${parent}.academyCode" class="hidden"${gate} required>`, `${parent}.academyCode`, `${gate} required`)}</div>${select(`${parent}.locationCode`, LOCATION(), gate)}${radios(
     `${parent}.headOrBranch`,
     [
       ["01", "본교"],

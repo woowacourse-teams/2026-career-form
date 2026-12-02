@@ -55,6 +55,16 @@ it("waits for the site's 1s poll then uses plain click and nested Confirm before
     ),
   ).toEqual(["click", "ok"]);
 });
+it("writes the staged address when the zip input is the 2.0.3a type=hidden control", async () => {
+  const s = mountAddress({ liveHandler: true, codeShape: "hidden-input" });
+  expect(s.inputs()[0].type).toBe("hidden");
+  expect(await finish(s)).toMatchObject({ status: "written" });
+  expect(s.inputs().map((e) => e.value)).toEqual([
+    "00001",
+    "서울특별시 가상구 가상새봄로 50",
+    "가상동 101호",
+  ]);
+});
 it.each([
   [{ results: [] }, "result-not-unique", "result-selection"],
   [
