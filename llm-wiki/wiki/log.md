@@ -1306,3 +1306,11 @@
 - Source-Revision: 75600e0b
 - 사람이 승인한 후보 9개를 [CF-521 bundle](../raw/issues/CF-521/manifest.md)에 기록했다. fillId 묶음, 로그의 trace ID, 표본과 actuator 제외, 메트릭 견본, 내부 구간 계측이다.
 - [요청 묶음과 로그·메트릭·트레이스 연결](topics/request-trace-correlation.md) topic을 새로 만들었다.
+
+## [2026-12-02] ingest | CF-527 백엔드 배포 컨테이너 재시작 정책
+
+- Approval-Digest: b5ded5a77ec695b549b13bbc64d5c7217d66e96c87181def07c1e09a69d5245c
+- Source-Revision: b33deb8d
+- 사람이 승인한 후보 3개를 [CF-527 bundle](../raw/issues/CF-527/manifest.md)에 기록했다. 정책 값과 위치 결정, 변경 이유, 운영 주의다.
+- [배포 Runbook](topics/deployment-runbook.md)의 Current를 CF-527 payload로 바꾸고 재시작 정책 절을 추가했다.
+- 호스트 주소, 계정, 시크릿, 대화 전문은 저장하지 않았다.
