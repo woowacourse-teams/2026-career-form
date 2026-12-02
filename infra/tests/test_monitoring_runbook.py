@@ -30,11 +30,12 @@ class MonitoringRunbookTest(unittest.TestCase):
 
     def _section(self, heading: str) -> str:
         text = README.read_text(encoding="utf-8")
-        start = text.find(f"\n{heading}\n")
+        marker = f"\n{heading}\n"
+        start = text.find(marker)
         self.assertNotEqual(-1, start, f"{heading} 절이 없습니다")
-        following = re.search(r"\n#{2,3} ", text[start + len(heading) + 2:])
-        end = len(text) if following is None else start + len(heading) + 2 + following.start()
-        return text[start:end]
+        body = text[start + len(marker):]
+        next_heading = re.search(r"\n#{2,3} ", body)
+        return body if next_heading is None else body[:next_heading.start()]
 
 
 if __name__ == "__main__":
