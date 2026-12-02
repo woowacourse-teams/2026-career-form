@@ -1313,3 +1313,12 @@
 - Source-Revision: 34fd67a8
 - 사람이 승인한 후보 6개를 [CF-526 bundle](../raw/issues/CF-526/manifest.md)에 기록했다. 수집 Nginx 1.30.8 고정, 모니터링 서버의 실제 compose 조합, digest 고정 이미지 교체 순서, 서버 접속 경로, 메모리 2GB 서버의 dnf 순서, 재부팅 뒤 백엔드 수동 기동이다.
 - [공용 모니터링 시스템](topics/monitoring-system.md) Current를 CF-526으로 바꾸고 [앱 서버 접속과 OS 보안 업데이트](topics/app-host-maintenance.md) topic을 새로 만들었다.
+
+## [2026-12-02] ingest | CF-527 백엔드 배포 컨테이너 재시작 정책
+
+- Approval-Digest: b5ded5a77ec695b549b13bbc64d5c7217d66e96c87181def07c1e09a69d5245c
+- Source-Revision: b33deb8d
+- 사람이 승인한 후보 3개를 [CF-527 bundle](../raw/issues/CF-527/manifest.md)에 기록했다. 정책 값과 위치 결정, 변경 이유, 운영 주의다.
+- [배포 Runbook](topics/deployment-runbook.md)의 Current를 CF-527 payload로 바꾸고 재시작 정책 절을 추가했다.
+- [앱 서버 접속과 OS 보안 업데이트](topics/app-host-maintenance.md)의 Current를 CF-527 payload로 바꾸고, CF-526의 재부팅 뒤 백엔드 수동 기동 서술을 CF-527 정책에 맞게 바꿨다.
+- 호스트 주소, 계정, 시크릿, 대화 전문은 저장하지 않았다.
