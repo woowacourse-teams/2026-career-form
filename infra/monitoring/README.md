@@ -240,9 +240,9 @@ sudo docker inspect career-form-monitoring-ingest-1 --format '{{index .Config.La
 sudo docker inspect career-form-monitoring-ingest-1 --format '{{index .Config.Labels "com.docker.compose.project.environment_file"}}'
 ```
 
-아래 명령은 같은 서버 셸에서 순서대로 실행한다. `compose_files`는 위에서 확인한 파일
-목록으로 바꾸고, env 파일이 다르면 `--env-file`도 그 경로로 바꾼다. `sudoedit`에서는 `ingest`의 `image` 줄만 저장소와 같은 태그와 digest로
-바꾼다.
+아래 명령은 같은 서버 bash 셸에서 순서대로 실행한다. `compose_files`는 위에서 확인한
+파일 목록으로 바꾸고, env 파일이 다르면 `--env-file`도 그 경로로 바꾼다. `sudoedit`에서는
+`ingest`의 `image` 줄만 저장소와 같은 태그와 digest로 바꾼다.
 
 ```bash
 compose_files="-f /opt/career-form/monitoring/compose.yaml"
