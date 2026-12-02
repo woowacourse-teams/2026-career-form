@@ -1307,6 +1307,13 @@
 - 사람이 승인한 후보 9개를 [CF-521 bundle](../raw/issues/CF-521/manifest.md)에 기록했다. fillId 묶음, 로그의 trace ID, 표본과 actuator 제외, 메트릭 견본, 내부 구간 계측이다.
 - [요청 묶음과 로그·메트릭·트레이스 연결](topics/request-trace-correlation.md) topic을 새로 만들었다.
 
+## [2026-12-02] ingest | CF-526 공용 모니터링 Nginx 패치 이미지와 앱 서버 운영
+
+- Approval-Digest: 3bb593e82fdcd972aed75fc8b6af1a8cda5782c7480dd9ec3b3e51d1974b9f2c
+- Source-Revision: 34fd67a8
+- 사람이 승인한 후보 6개를 [CF-526 bundle](../raw/issues/CF-526/manifest.md)에 기록했다. 수집 Nginx 1.30.8 고정, 모니터링 서버의 실제 compose 조합, digest 고정 이미지 교체 순서, 서버 접속 경로, 메모리 2GB 서버의 dnf 순서, 재부팅 뒤 백엔드 수동 기동이다.
+- [공용 모니터링 시스템](topics/monitoring-system.md) Current를 CF-526으로 바꾸고 [앱 서버 접속과 OS 보안 업데이트](topics/app-host-maintenance.md) topic을 새로 만들었다.
+
 ## [2026-12-02] ingest | CF-527 백엔드 배포 컨테이너 재시작 정책
 
 - Approval-Digest: b5ded5a77ec695b549b13bbc64d5c7217d66e96c87181def07c1e09a69d5245c

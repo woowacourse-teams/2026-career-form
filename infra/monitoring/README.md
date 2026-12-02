@@ -223,6 +223,52 @@ MONITORING_PUBLIC_URL 기준이므로 외부 URL을 통한 확인이 최종 접�
 ssh -N -L 13000:127.0.0.1:3000 career-monitor
 ```
 
+### 고정 이미지 교체
+
+이미지는 태그와 digest로 고정하므로 `docker compose pull`만으로는 바뀌지 않는다.
+저장소의 이미지 줄을 바꾼 커밋이 머지된 뒤 운영자가 서버 compose의 같은 줄을 바꾸고
+그 서비스만 다시 만든다. 아래는 `ingest`(Nginx) 기준이며 다른 서비스는 서비스 이름과
+버전 확인 명령만 바꾼다.
+
+서버의 실제 실행 구성은 이 문서의 단일 `compose.yaml`과 다를 수 있다. 다시 만들기 전에
+실행 중인 컨테이너의 Compose 라벨로 파일 조합과 env 파일을 확인하고, 확인한 파일마다
+`-f`를 붙여 같은 조합으로 실행한다. 다른 조합으로 다시 만들면 추가 파일이 더한 포트나
+설정이 빠진다. 전체 inspect 출력은 시크릿을 노출할 수 있으므로 라벨만 읽는다.
+
+```bash
+sudo docker inspect career-form-monitoring-ingest-1 --format '{{index .Config.Labels "com.docker.compose.project.config_files"}}' | tr ',' '\n'
+sudo docker inspect career-form-monitoring-ingest-1 --format '{{index .Config.Labels "com.docker.compose.project.environment_file"}}'
+```
+
+아래 명령은 같은 서버 bash 셸에서 순서대로 실행한다. `compose_files`는 위에서 확인한
+파일 목록으로 바꾸고, env 파일이 다르면 `--env-file`도 그 경로로 바꾼다. `sudoedit`에서는
+`ingest`의 `image` 줄만 저장소와 같은 태그와 digest로 바꾼다.
+
+```bash
+compose_files="-f /opt/career-form/monitoring/compose.yaml"
+monitoring_backup="/opt/career-form/monitoring-backup-$(date +%Y%m%d%H%M%S)"
+sudo install -d -m 0700 "$monitoring_backup"
+sudo cp -a /opt/career-form/monitoring/compose.yaml "$monitoring_backup/"
+printf '%s\n' "$monitoring_backup"
+sudoedit /opt/career-form/monitoring/compose.yaml
+sudo docker compose -p career-form-monitoring --env-file /etc/career-form-monitoring/config.env $compose_files config --quiet
+sudo docker compose -p career-form-monitoring --env-file /etc/career-form-monitoring/config.env $compose_files pull ingest
+sudo docker compose -p career-form-monitoring --env-file /etc/career-form-monitoring/config.env $compose_files run --rm --no-deps ingest nginx -t
+sudo docker compose -p career-form-monitoring --env-file /etc/career-form-monitoring/config.env $compose_files up -d --no-deps ingest
+sudo docker exec career-form-monitoring-ingest-1 nginx -v
+sudo docker port career-form-monitoring-ingest-1
+curl --fail --retry 12 --retry-all-errors --retry-delay 2 --max-time 10 http://127.0.0.1/api/health
+```
+
+`ingest`를 다시 만드는 동안 UI와 수집이 잠시 끊긴다. 교체 전과 같은 포트가 열렸는지
+확인하고, Grafana에서 앱 호스트의 지표, 로그와 트레이스가 다시 들어오는지 본다.
+실패하면 백업한 `compose.yaml`을 되돌리고 같은 조합으로 `ingest`를 다시 만든다.
+
+```bash
+sudo cp -a "$monitoring_backup/compose.yaml" /opt/career-form/monitoring/compose.yaml
+sudo docker compose -p career-form-monitoring --env-file /etc/career-form-monitoring/config.env $compose_files up -d --no-deps ingest
+```
+
 ## 앱 호스트 수집기 설치
 
 두 앱 호스트에 같은 수집 파일을 복사하고 HOST_INSTANCE만 구분한다.
