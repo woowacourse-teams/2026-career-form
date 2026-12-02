@@ -32,8 +32,7 @@ export function searchNodes(
     !(name instanceof HTMLInputElement) ||
     name.type !== "hidden" ||
     !(code instanceof HTMLInputElement) ||
-    code.type !== "text" ||
-    !code.classList.contains("hidden") ||
+    !siteCodeControl(code) ||
     !widget ||
     !row.contains(widget) ||
     code.parentElement !== widget ||
@@ -53,6 +52,15 @@ export function searchNodes(
   )
     return;
   return { query, name, code, display, results, widget };
+}
+/**
+ * The site's code companion: `text.hidden` (older Hplace templates) or a
+ * classless `type="hidden"` input (template resources-2.0.3a).
+ */
+export function siteCodeControl(input: HTMLInputElement) {
+  return input.type === "hidden"
+    ? !input.classList.length
+    : input.type === "text" && input.classList.contains("hidden");
 }
 export function sameSearchNodes(a: SearchNodes, b: SearchNodes | undefined) {
   return (

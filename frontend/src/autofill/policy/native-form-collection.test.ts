@@ -203,6 +203,36 @@ describe("nested field diagnostics", () => {
   });
 });
 
+describe("search code input shapes", () => {
+  const collectedNames = () =>
+    collectFieldsSnapshot(document).request.sections.flatMap((s) =>
+      [...s.fields, ...(s.items ?? []).flatMap((i) => i.fields)].map(
+        (f) => f.domName,
+      ),
+    );
+  const mount = (codeShape: "legacy" | "hidden-input") =>
+    mountEducation(1, 1, false, { codeShape });
+  it.each(["legacy", "hidden-input"] as const)(
+    "collects school name searches with the %s code input",
+    (shape) => {
+      mount(shape);
+      expect(collectedNames()).toEqual(
+        expect.arrayContaining([
+          "hplace.mrs2.college.academyName",
+          "hplace.mrs2.graduateSchool.academyName",
+        ]),
+      );
+    },
+  );
+  it("still skips a text code input without class hidden", () => {
+    mount("legacy");
+    document
+      .querySelector('[name="college[0].academyCode"]')!
+      .classList.remove("hidden");
+    expect(collectedNames()).not.toContain("hplace.mrs2.college.academyName");
+    expect(collectedNames()).toContain("hplace.mrs2.graduateSchool.academyName");
+  });
+});
 describe("request privacy", () => {
   it("never serializes page input values or search queries into analysis requests", () => {
     mountEducation(1, 1, false, { liveGating: true, highschool: {} });
