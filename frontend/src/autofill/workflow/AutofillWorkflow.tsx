@@ -527,6 +527,7 @@ function PolicyReadyWorkflow({
           })
         : undefined;
     observeQuality(() => apiClient.quality?.begin());
+    apiClient.beginFill?.();
     const run: {
       controller: AbortController;
       button?: Element;

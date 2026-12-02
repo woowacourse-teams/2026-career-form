@@ -362,6 +362,7 @@ export interface AnalysisApiClient {
     import("../workflow/execution-policy").ExecutionPolicy | undefined
   >;
   readonly quality?: import("../quality/observation").QualityObservation;
+  beginFill?(): void;
   decideInteractions?(
     request: InteractionDecisionRequest,
   ): Promise<InteractionDecisionResponse>;

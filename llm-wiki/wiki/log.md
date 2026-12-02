@@ -1299,3 +1299,10 @@
 - Source-Revision: 0f5113f9
 - 사람이 승인한 후보 3개를 [CF-452 bundle](../raw/issues/CF-452/manifest.md)에 기록했다. 형식 규칙, record 판정 메서드 이름, 패키지 구조 결정이다.
 - [백엔드 코드 컨벤션](topics/backend-code-conventions.md)과 [패키지 구조](topics/backend-package-structure.md) topic을 새로 만들었다. 구조 결정은 CF-40 작성자·승인자 확인 전이다.
+
+## [2026-12-02] ingest | CF-521 요청 묶음과 로그·메트릭·트레이스 연결
+
+- Approval-Digest: 53f675b4256924c10d869e33590badf79dece1c0b628fdcca03820947551e1af
+- Source-Revision: 75600e0b
+- 사람이 승인한 후보 9개를 [CF-521 bundle](../raw/issues/CF-521/manifest.md)에 기록했다. fillId 묶음, 로그의 trace ID, 표본과 actuator 제외, 메트릭 견본, 내부 구간 계측이다.
+- [요청 묶음과 로그·메트릭·트레이스 연결](topics/request-trace-correlation.md) topic을 새로 만들었다.

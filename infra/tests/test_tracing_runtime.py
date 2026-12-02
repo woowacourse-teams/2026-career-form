@@ -39,6 +39,7 @@ class TracingRuntimeTest(MonitoringFixture, unittest.TestCase):
         data = cls.root / 'data/tempo'
         data.mkdir(); data.chmod(0o777)
         cls.backend_port = cls._port()
+        cls.management_port = cls._port()
         config['services']['mongodb'] = {'image': 'mongo:8.0-noble',
                                         'command': ['mongod', '--quiet']}
         token = base64.b64encode(f'synthetic:{cls.password}'.encode()).decode()
@@ -53,7 +54,8 @@ class TracingRuntimeTest(MonitoringFixture, unittest.TestCase):
                 'OTEL_EXPORTER_OTLP_ENDPOINT': 'http://ingest:4318',
                 'OTEL_EXPORTER_OTLP_HEADERS': 'Authorization=Basic%20' + token,
                 'OTEL_TRACES_SAMPLER': 'always_on', 'OTEL_BSP_SCHEDULE_DELAY': '100'},
-            'ports': [{'target': 8080, 'published': str(cls.backend_port), 'host_ip': '127.0.0.1'}]}
+            'ports': [{'target': 8080, 'published': str(cls.backend_port), 'host_ip': '127.0.0.1'},
+                      {'target': 9091, 'published': str(cls.management_port), 'host_ip': '127.0.0.1'}]}
         cls._start_stack(config)
         cls.wait_for(lambda: cls.backend('/actuator/health')[0] == 200)
 
@@ -72,8 +74,10 @@ class TracingRuntimeTest(MonitoringFixture, unittest.TestCase):
         raise AssertionError(f'Condition timed out; last={last}')
 
     @classmethod
-    def backend(cls, path, data=None, trace=None):
+    def backend(cls, path, data=None, trace=None, fill=None):
         headers = {'Content-Type': 'application/json'}
+        if fill:
+            headers['X-Career-Form-Fill-Id'] = fill
         if trace:
             headers['traceparent'] = f'00-{trace}-1234567890abcdef-01'
         request = urllib.request.Request(f'http://127.0.0.1:{cls.backend_port}{path}',
@@ -99,7 +103,9 @@ class TracingRuntimeTest(MonitoringFixture, unittest.TestCase):
         trace = self.trace(identifier)
         encoded = json.dumps(trace)
         self.assertNotIn('DO_NOT_STORE', encoded)
-        self.assertIn('http.response.status_code', encoded)
+        # The actuator request span is dropped; only its DB child span remains.
+        self.assertNotIn('actuator', encoded)
+        self.assertNotIn('http.response.status_code', encoded)
         self.assertIn('db.system', encoded)
         query = urllib.parse.urlencode({'q': '{ resource.service.name = "career-form-backend" && resource.deployment.environment.name = "synthetic" }'})
         self.assertTrue(self.wait_for(lambda: self.tempo('/api/search?' + query).get('traces')))
@@ -108,8 +114,84 @@ class TracingRuntimeTest(MonitoringFixture, unittest.TestCase):
         status, _ = self.backend('/api/v1/fields/analyze', fixture.read_bytes(), identifier)
         self.assertEqual(200, status)
         encoded = json.dumps(self.trace(identifier))
+        self.assertIn('http.response.status_code', encoded)
         self.assertIn('FieldsAnalysisService', encoded)
         self.assertIn('analyze', encoded)
+
+    def test_every_autofill_api_shows_its_service_and_routing_spans(self):
+        # The model is disabled here, so ChoiceFieldResolver and JevClient spans cannot appear.
+        site = {'host': 'synthetic.example.test', 'pathPattern': '/apply'}
+        resources = ROOT / 'backend/src/test/resources'
+        requests = {
+            '/api/v1/preparation/analyze': (
+                (resources / 'formanalysis/preparation-request-v2.json').read_bytes(),
+                ('PreparationAnalysisService', 'route')),
+            '/api/v1/generic/fields/analyze': (
+                (resources / 'generic/independent-synthetic-sections.request.json').read_bytes(),
+                ('GenericFieldsService', 'routeGeneric')),
+            '/api/v1/generic/sections/classify': (json.dumps({
+                'schemaVersion': 1, 'snapshotId': 'synthetic', 'site': site,
+                'sections': [{'sectionId': 's1', 'labels': ['synthetic'], 'controlKinds': ['TEXT'],
+                              'repeated': False}]}).encode(),
+                ('SectionClassificationService', 'routeGeneric')),
+            '/api/v1/generic/interaction-decisions': (json.dumps({
+                'schemaVersion': 2, 'snapshotId': 'synthetic', 'site': site,
+                'decisions': [{'decisionId': 'd1', 'role': 'SEARCH_POPUP_OPENER',
+                               'canonicalFieldKey': 'education.school.name',
+                               'candidates': [{'candidateId': 'c1', 'element': 'button', 'control': 'button',
+                                               'visibility': 'visible',
+                                               'relationToTarget': 'SAME_FIELD_GROUP'}]}]}).encode(),
+                ('InteractionDecisionService',)),
+        }
+        for path, (body, expected) in requests.items():
+            identifier = uuid.uuid4().hex
+            status = self.backend(path, body, identifier)[0]
+            encoded = json.dumps(self.trace(identifier))
+            for name in expected:
+                self.assertIn(name, encoded, f'{path} status={status}')
+
+    def test_request_duration_buckets_carry_the_request_trace_as_exemplar(self):
+        identifier = uuid.uuid4().hex
+        body = (ROOT / 'backend/src/test/resources/formanalysis/fields-request-v2.json').read_bytes()
+        self.assertEqual(200, self.backend('/api/v1/fields/analyze', body, identifier)[0])
+
+        def exemplars(accept):
+            request = urllib.request.Request(
+                f'http://127.0.0.1:{self.management_port}/actuator/prometheus', headers={'Accept': accept})
+            with urllib.request.urlopen(request, timeout=10) as response:
+                lines = response.read().decode().splitlines()
+            return [line for line in lines if 'trace_id="%s"' % identifier in line]
+
+        matched = self.wait_for(lambda: exemplars('application/openmetrics-text; version=1.0.0'))
+        # Any meter recorded inside the request may carry its trace; the request duration must.
+        self.assertTrue(any(line.startswith('http_server_requests_seconds_bucket')
+                            and 'uri="/api/v1/fields/analyze"' in line for line in matched))
+        self.assertEqual([], exemplars('text/plain; version=0.0.4'))
+
+    def test_fill_id_groups_request_traces_and_logs_carry_trace_id(self):
+        fill = str(uuid.uuid4())
+        marker = 'SYNTHETIC_PRIVATE_FILL'
+        body = (ROOT / 'backend/src/test/resources/formanalysis/fields-request-v2.json').read_bytes()
+        identifiers = [uuid.uuid4().hex for _ in range(2)]
+        for identifier in identifiers:
+            self.assertEqual(200, self.backend('/api/v1/fields/analyze', body, identifier, fill)[0])
+        malformed = uuid.uuid4().hex
+        self.assertEqual(200, self.backend('/api/v1/fields/analyze', body, malformed, marker)[0])
+
+        query = urllib.parse.urlencode({'q': '{ span.fillId = "%s" }' % fill})
+        expected = {identifier.lstrip('0') for identifier in identifiers}
+        found = lambda: {trace['traceID'].lstrip('0')
+                         for trace in self.tempo('/api/search?' + query).get('traces', [])}
+        self.wait_for(lambda: found() == expected)
+        self.assertNotIn('fillId', json.dumps(self.trace(malformed)))
+
+        logs = subprocess.run(['docker', 'logs', self.project + '-backend-1'],
+                              capture_output=True, text=True)
+        output = logs.stdout + logs.stderr
+        for identifier in identifiers:
+            self.assertRegex(output, r'fillId=%s traceId=%s\].*API_RESULT.*fillId=%s' % (fill, identifier, fill))
+        self.assertRegex(output, r'fillId=none traceId=%s\].*API_RESULT.*fillId=none' % malformed)
+        self.assertNotIn(marker, output)
 
     def test_proxy_auth_and_trace_payload_sanitization(self):
         url = f'http://127.0.0.1:{self.ports["traces"]}/v1/traces'

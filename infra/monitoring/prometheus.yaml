@@ -1,6 +1,9 @@
 global:
   scrape_interval: 30s
   evaluation_interval: 30s
+storage:
+  exemplars:
+    max_exemplars: 10000
 rule_files:
   - /etc/prometheus/mongodb-metrics.yaml
 scrape_configs:

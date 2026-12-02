@@ -50,4 +50,37 @@ class RequestObservationFilterTest {
         assertThat(output.getAll()).contains("env=prod", "status=500", "failure=IOException")
             .doesNotContain("synthetic-private-path", "synthetic-private-exception-message");
     }
+
+    @Test
+    void recordsValidFillIdInContextAndResultLog(CapturedOutput output) throws Exception {
+        String fillId = "0b9f6c1e-3d2a-4f5b-8c7d-9e0f1a2b3c4d";
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/synthetic");
+        request.addHeader("X-Career-Form-Fill-Id", fillId);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        new RequestObservationFilter("dev").doFilter(request, response, (incoming, outgoing) ->
+            assertThat(MDC.get("fillId")).isEqualTo(fillId));
+
+        assertThat(MDC.get("fillId")).isNull();
+        assertThat(output.getAll()).contains("fillId=" + fillId);
+    }
+
+    @Test
+    void ignoresMalformedFillIdWithoutLoggingItsValue(CapturedOutput output) throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/synthetic");
+        request.addHeader("X-Career-Form-Fill-Id", "synthetic-private-fill 0b9f6c1e-3d2a-4f5b-8c7d-9e0f1a2b3c4d");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        MDC.put("fillId", "previous-fill");
+        try {
+            new RequestObservationFilter("dev").doFilter(request, response, (incoming, outgoing) -> {
+                assertThat(MDC.get("fillId")).isNull();
+                response.setStatus(200);
+            });
+            assertThat(MDC.get("fillId")).isEqualTo("previous-fill");
+            assertThat(output.getAll()).contains("status=200", "fillId=none")
+                .doesNotContain("synthetic-private-fill");
+        } finally {
+            MDC.remove("fillId");
+        }
+    }
 }
