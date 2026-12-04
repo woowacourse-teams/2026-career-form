@@ -1,5 +1,9 @@
 import { universityAdditionalMajors } from "./university-additional-majors";
-import { catalogCertificateIssuer } from "../../profile/catalog";
+import {
+  CATALOG_VERSION,
+  catalogCertificateIssuer,
+  getCatalogEntry,
+} from "../../profile/catalog";
 import { CERTIFICATE_ISSUER_KEY } from "../../profile/certificate-issuer";
 import { PROFILE_CATEGORIES } from "../../profile/field-definitions";
 import { EMPLOYMENT_STATUS_SYNONYMS } from "../../profile/standard-values";
@@ -144,6 +148,31 @@ function directValue(
     : { status: "missing", sensitive: parts.sensitive };
 }
 
+/**
+ * 본교 or 분교 of a university row whose school was picked from the
+ * current catalog; undefined for typed names or a detail naming both or none.
+ */
+function catalogCampusType(entry: ProfileEntry): string | undefined {
+  const identity = entry.identity;
+  if (
+    identity?.status !== "selected" ||
+    identity.catalogVersion !== CATALOG_VERSION ||
+    identity.displayName !== entry.values.schoolName
+  )
+    return undefined;
+  const school = getCatalogEntry(identity.catalogId);
+  if (school?.kind !== "university" || school.name !== identity.displayName)
+    return undefined;
+  const labels = new Set(
+    school.detail
+      .split(" · ")
+      .flatMap((part) =>
+        ["본교", "분교"].filter((label) => part.startsWith(label)),
+      ),
+  );
+  return labels.size === 1 ? [...labels][0] : undefined;
+}
+
 function derivedValue(
   profile: Profile,
   binding: Extract<ValueBinding, { type: "DERIVED" }>,
@@ -161,6 +190,25 @@ function derivedValue(
     return source.status === "resolved"
       ? { ...source, value: "주전공" }
       : source;
+  }
+  if (recipe === "UNIVERSITY_CAMPUS_TYPE") {
+    if (binding.profileFieldKey !== "education.university.schoolName")
+      return { status: "unknown", sensitive: false };
+    const entries = profile.education.filter(
+      (entry) => entry.sectionId === "university",
+    );
+    if (itemIndex === undefined && entries.length > 1)
+      return { status: "ambiguous", sensitive: false };
+    const entry = entries[itemIndex ?? 0];
+    const campus = entry && catalogCampusType(entry);
+    return campus
+      ? {
+          status: "resolved",
+          value: campus,
+          sensitive: false,
+          profileEntryId: entry.id,
+        }
+      : { status: "missing", sensitive: false };
   }
   const majorRecipe =
     /^UNIVERSITY_ADDITIONAL_MAJOR_([12])_(NAME|CLASSIFICATION|FIELD)$/.exec(
