@@ -22,9 +22,21 @@ class HplaceFormPolicySeederTest {
     }
 
     @Test
-    void insertsBothHplaceVersionsWhenMissing() {
+    void insertsEveryHplaceVersionWhenMissing() {
         var policies = mock(FormAnalysisPolicyMongoRepository.class);
         when(policies.findByCompanyKeyAndVersion(any(), anyLong())).thenReturn(Optional.empty());
+        new HplaceFormPolicySeeder(policies).run(null);
+        var inserted = org.mockito.ArgumentCaptor.forClass(FormAnalysisPolicyDocument.class);
+        verify(policies, times(3)).insert(inserted.capture());
+        org.assertj.core.api.Assertions.assertThat(inserted.getAllValues()).extracting(FormAnalysisPolicyDocument::version).containsExactly(3L, 4L, 5L);
+        verify(policies, never()).save(any());
+    }
+
+    @Test
+    void insertsVersionFiveWithoutTouchingAnExistingVersionFive() {
+        var policies = mock(FormAnalysisPolicyMongoRepository.class);
+        when(policies.findByCompanyKeyAndVersion(any(), anyLong())).thenReturn(Optional.empty());
+        when(policies.findByCompanyKeyAndVersion("hplace", 5L)).thenReturn(Optional.of(HplaceCompanyFormPolicyFactory.create()));
         new HplaceFormPolicySeeder(policies).run(null);
         var inserted = org.mockito.ArgumentCaptor.forClass(FormAnalysisPolicyDocument.class);
         verify(policies, times(2)).insert(inserted.capture());
