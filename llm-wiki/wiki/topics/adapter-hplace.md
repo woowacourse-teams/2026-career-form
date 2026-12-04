@@ -2,9 +2,9 @@
 
 > Topic: adapter-hplace
 > Status: Current
-> Current: [CF-510 v1 두 번째 테넌트 실측](../../raw/issues/CF-510/documents/hplace-v1-second-tenant.md)
-> History: [CF-177 근거](../../raw/issues/CF-177/documents/adapter-hplace.md); [CF-177 step 2·3 근거](../../raw/issues/CF-177/documents/live-step23.md); [CF-177 C12·C13·시연 근거](../../raw/issues/CF-177/documents/live-c12-c13-demo.md); [CF-177 KDI·구조 미확인 근거](../../raw/issues/CF-177/documents/live-kdi-unverified.md); [CF-177 후속 보완 묶음 근거](../../raw/issues/CF-177/documents/live-followup-bundle.md); [CF-310 요청 구조 근거](../../raw/issues/CF-310/documents/hplace-mrs2-requests.md); [CF-310 4단계 분석·패널 근거](../../raw/issues/CF-310/documents/hplace-step4-analyze-and-panel.md); [CF-310 빈 단계 분석 생략 근거](../../raw/issues/CF-310/documents/hplace-empty-step-analysis-skip.md); [CF-327 활성 정책 버전 설정값 근거](../../raw/issues/CF-327/documents/hplace-active-policy-version.md); [CF-505 v1 지원자 앱 1단계 근거](../../raw/issues/CF-505/documents/hplace-v1-step1.md); [CF-507 v1 현주소·사진 등록 근거](../../raw/issues/CF-507/documents/hplace-v1-address-photo.md); [CF-509 v1 지원자 앱 2단계 근거](../../raw/issues/CF-509/documents/hplace-v1-step2.md); [CF-510 v1 지원자 앱 3단계 근거](../../raw/issues/CF-510/documents/hplace-v1-step3.md); [CF-510 v1 두 번째 테넌트 실측](../../raw/issues/CF-510/documents/hplace-v1-second-tenant.md)
-> Updated: 2026-11-23
+> Current: [CF-525 MRS2 학교·전공 검색 이름 규칙](../../raw/issues/CF-525/documents/hplace-mrs2-school-major-names.md)
+> History: [CF-177 근거](../../raw/issues/CF-177/documents/adapter-hplace.md); [CF-177 step 2·3 근거](../../raw/issues/CF-177/documents/live-step23.md); [CF-177 C12·C13·시연 근거](../../raw/issues/CF-177/documents/live-c12-c13-demo.md); [CF-177 KDI·구조 미확인 근거](../../raw/issues/CF-177/documents/live-kdi-unverified.md); [CF-177 후속 보완 묶음 근거](../../raw/issues/CF-177/documents/live-followup-bundle.md); [CF-310 요청 구조 근거](../../raw/issues/CF-310/documents/hplace-mrs2-requests.md); [CF-310 4단계 분석·패널 근거](../../raw/issues/CF-310/documents/hplace-step4-analyze-and-panel.md); [CF-310 빈 단계 분석 생략 근거](../../raw/issues/CF-310/documents/hplace-empty-step-analysis-skip.md); [CF-327 활성 정책 버전 설정값 근거](../../raw/issues/CF-327/documents/hplace-active-policy-version.md); [CF-505 v1 지원자 앱 1단계 근거](../../raw/issues/CF-505/documents/hplace-v1-step1.md); [CF-507 v1 현주소·사진 등록 근거](../../raw/issues/CF-507/documents/hplace-v1-address-photo.md); [CF-509 v1 지원자 앱 2단계 근거](../../raw/issues/CF-509/documents/hplace-v1-step2.md); [CF-510 v1 지원자 앱 3단계 근거](../../raw/issues/CF-510/documents/hplace-v1-step3.md); [CF-510 v1 두 번째 테넌트 실측](../../raw/issues/CF-510/documents/hplace-v1-second-tenant.md); [CF-523 MRS2 템플릿 2.0.3a hidden 코드 입력](../../raw/issues/CF-523/documents/hplace-mrs2-template-203a.md); [CF-525 MRS2 학교·전공 검색 이름 규칙](../../raw/issues/CF-525/documents/hplace-mrs2-school-major-names.md)
+> Updated: 2026-12-04
 
 ## 현재 상태
 
@@ -26,7 +26,7 @@ MRS2 등록의 이름·휴대전화·이메일과 기존 기본정보 계약을 
 ## C12·C13와 미검증 테넌트 시연 수정 (2026-10-20)
 
 - **프로젝트154 활성화:** 실구조에서 projectName이 행 구동자(maxlength 128)이고 시작·종료일은 YMD, 역할은 maxlength 128이다. 사용자 승인으로 활성화했고 gsenc·abl step 2에서 이름·기간·역할이 일치했다. 사이트 필수인 발주처·근무지는 프로필 키가 없어 비워 두며 확인 필요에도 표시되지 않으므로 사용자가 직접 입력한다. abl의 기여도도 비워 둔다.
-- **자격증 등록번호:** maxlength 64이며 검색 결과 선택이 hidden code 입력을 focus해 linkedForm이 발급기관·등록번호·취득일을 연다.
+- **자격증 등록번호:** maxlength 64이며 검색 결과를 고르면 사이트가 코드 입력에 값을 넣고 blur로 linkedForm을 적용해 발급기관·등록번호·취득일을 연다(코드 입력 형식은 아래 템플릿 2.0.3a 절).
 - **C14 종료:** 실화면 step 3에서 metadata 이탈 진단이 0건이라 null/undefined 허용 보강은 하지 않았다.
 - **지원 방식 판별:** 공고 상세·position API·공개 리소스로는 구분되지 않고 "지원하기" 뒤 도착 경로가 기준이다. `/app/applicant/registResume`는 MRS2, `/v1/applicant/write-resume/login`은 v1, `www.jobda.im/jobflex/login`은 JOBDA다(표본: ligdna v1, dorco JOBDA, huonsgroup·com2us·kdi MRS2).
 - **현주소·생년월일 없는 기본정보:** com2us처럼 섹션 13에 주소 제어가 전혀 없거나 kdi처럼 생년월일·성별 칸이 없어도 상세 기본정보를 처리한다. 상세 섹션에 필수 앵커는 없고(후속 보완에서 정정) 칸이 있는데 형식이 다른 칸만 차단한다. 아래 후속 보완 묶음 절을 따른다.
@@ -120,6 +120,22 @@ MRS2 등록의 이름·휴대전화·이메일과 기존 기본정보 계약을 
 - **실화면:** 2단계는 빌드 fc0d9bc에서 패널 안내 0건으로 끝났다(모든 카드 채움, 분석 2회, GET 외 요청은 검색 POST와 첨부 업로드 1회, 임시저장·다음 단계·제출 클릭 없음). 3단계는 자격증명·발급기관·취득일·등록번호를 채웠고 자격증명에 `입력 결과를 확인하지 못했어요` 1건이 남았다. 진단 빌드 0eb8030은 2026-11-23 사이트 세션 만료(로그인 화면)로 실행하지 못했다.
 - 근거는 [CF-510 v1 두 번째 테넌트 실측](../../raw/issues/CF-510/documents/hplace-v1-second-tenant.md)를 따른다.
 
+## MRS2 템플릿 2.0.3a의 hidden 코드 입력 (2026-12-02)
+
+- 확인한 MRS2 테넌트 7곳이 모두 `resources-2.0.3a`이고 공용 템플릿이 같다. 이 템플릿은 검색 코드 입력(`academyCode`·`majorCode`·`licenseCode`·`languageExamCode`)과 현주소 `zipCode`를 class 없는 `type="hidden"`으로 그린다. 이전은 `type="text" class="hidden"`이었다.
+- 정적 경로는 코드 입력과 숨은 우편번호 칸을 정확히 이 두 형식으로만 인정한다. 다른 형식과 위젯 구조가 다르면 지금처럼 수집하지 않는다.
+- 수정 전에는 학교명·전공명·자격증·어학시험 검색 칸이 `control-missing`으로 빠져 학력 칸이 채워지지 않았다. 현주소 모달의 단계 입력 형식은 실화면으로 확인하지 않았다.
+- 근거는 [CF-523 템플릿 2.0.3a 근거](../../raw/issues/CF-523/documents/hplace-mrs2-template-203a.md)를 따른다.
+
+## MRS2 학교·전공 검색 이름 (2026-12-04)
+
+- 학교 카탈로그 승인에는 캠퍼스 정보(`requiredDetail`)가 항상 붙고 에이치닷 결과에는 캠퍼스가 없다. 그래서 수정 전에는 카탈로그에서 고른 대학교를 본교까지 모두 거절했다.
+- 에이치닷은 분교를 `고려대학교(세종)`, `건국대학교(글로컬)`, `한양대학교(ERICA)`처럼 괄호로 적는다. 우리 카탈로그는 접미사나 같은 이름+지역으로 구분한다.
+- 대응표 `college-names.json`(우리 대학교 493건 중 406건, `scripts/hplace-college-names/build.mjs`로 생성)에 있는 카탈로그 대학교만 표의 이름으로 검색하고 정확히 같은 결과 1건을 고른다. 표 밖 대학교, 대학원, 수기 입력은 기존 동작이다.
+- 전공은 끝의 `전공`·`과`·`부`를 뗀 이름으로 검색하고, 정확히 같은 결과가 없으면 띄어쓰기와 끝말을 뺀 키가 같은 결과가 정확히 1건일 때만 고른다. `학과`는 떼지 않는다.
+- 저장 뒤 다시 연 화면에서는 사이트 학교명이 프로필 이름과 달라 '기존 값과 다름'으로 보일 수 있다.
+- 근거는 [CF-525 학교·전공 검색 이름 근거](../../raw/issues/CF-525/documents/hplace-mrs2-school-major-names.md)를 따른다.
+
 ## 검증과 배포 경계
 
 10월18/19 두 테넌트의 구조 관측과 P4 자동 검증은 로컬 구현의 근거다. 10월12/13 설치 관측은 과거 revision의 제한된 증거이며 소실된 임시 원본을 복구·재검증한 것으로 취급하지 않는다.
@@ -133,6 +149,10 @@ MRS2 등록의 이름·휴대전화·이메일과 기존 기본정보 계약을 
 활성 정책 버전은 DB 포인터가 아니라 Spring 속성 `careerform.hplace.active-policy-version`이며 기본값이 4다. `HplaceFormPolicySeeder`는 v3·v4 문서를 없을 때만 insert하고 `MongoHplacePolicyProvider`는 설정값으로 문서를 고른다(4가 없으면 3). `application-prod.yml`, `infra/compose.deploy.yaml`, deploy workflow 어디서도 이 값을 전달하지 않아 백엔드 배포 즉시 v4가 활성화되고 운영에서 끌 레버가 없다. 끄거나 v3로 되돌리려면 설정 전달 경로를 추가하는 infra 변경이 필요하다. 이전 raw의 "DB 활성 포인터를 사람이 올린다"는 서술은 이 내용으로 정정하며, 그 결과 [확장·백엔드 호환 배포](release-compatibility.md)의 순서가 v4 활성화를 제어하는 유일한 수단이다. 근거는 [CF-327 활성 정책 버전 설정값 근거](../../raw/issues/CF-327/documents/hplace-active-policy-version.md)를 따른다.
 
 ## 변경 이유
+
+2026-12-04에는 카탈로그에서 고른 대학교가 캠퍼스 확인 불가로 모두 거절되고 분교·전공 표기가 에이치닷과 달라 검색되지 않던 문제를 대응표와 전공 끝말 정규화로 고쳤다(CF-525, release/1.9.0).
+
+2026-12-02에는 에이치닷 MRS2 공용 템플릿이 2.0.3a로 바뀌어 검색 코드 입력과 우편번호가 `type="hidden"`이 되면서 학력·자격증 검색과 현주소가 수집에서 빠진 것을 고쳤다(CF-523, release/1.9.0).
 
 2026-11-21에는 v1 지원자 앱을 범용 경로로 보낸 실험이 2칸 기입에 그쳐, 사용자 결정으로 v1 1단계를 정적 어댑터로 추가했다(CF-505). 같은 날 v1 1단계의 현주소 창 기입과 사진 등록 창 저장을 더했다(CF-507). 2026-11-22에는 사용자 결정(2026-11-21)에 따라 v1 2단계의 학력·경력 카드 추가와 기입을 더했고, 같은 날 사용자 결정으로 검색 등록하기 줄 누르기와 경력기술서·포트폴리오 항목 추가를 더했다(CF-509). 같은 날 v1 3단계의 자격증·외국어활용능력 하위 줄 추가와 기입을 더하고 외부 성적 확인 탭을 여는 공인외국어시험은 뺐다(CF-510). 2026-11-23에는 두 번째 v1 테넌트의 다른 구역 구성, 행이 같은 카드, review-key 없는 화면, 월 단위 날짜, 저장되는 카드에 맞춰 v1 2·3단계 판별과 판독을 고쳤다(CF-510).
 

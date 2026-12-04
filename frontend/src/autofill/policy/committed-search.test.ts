@@ -59,10 +59,16 @@ it("dispatches exactly one cancellable legacy Enter keypress without submitting"
   expect(validDomPlan([{ ...plan[0], key: "Escape" }])).toBe(false);
   expect(validDomPlan([{ ...plan[0], event: "keydown" }])).toBe(false);
 });
-it.each(["highschool", "college", "major", "license"])(
-  "commits %s only through its own exact result and tuple",
-  async (kind) => {
-    mountSearch(kind);
+it.each(
+  (["legacy", "hidden-input"] as const).flatMap((shape) =>
+    ["highschool", "college", "major", "license"].map(
+      (kind) => [kind, shape] as const,
+    ),
+  ),
+)(
+  "commits %s only through its own exact result and tuple (%s code input)",
+  async (kind, shape) => {
+    mountSearch(kind, undefined, shape);
     const { handle, item } = searchItem("가상학교");
     const query = handle.elements[0];
     let clicked = 0;
