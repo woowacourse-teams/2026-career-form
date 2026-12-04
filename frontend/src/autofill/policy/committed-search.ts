@@ -7,6 +7,9 @@ import { executionPolicy, policyDigest } from "../workflow/execution-policy";
 import type { FieldCandidateHandle } from "../dom/types";
 import type { ReviewPlanItem } from "../review/review-plan";
 import { catalogApprovalForItem } from "../profile/catalog-identity";
+import { hplaceCollegeName } from "../adapters/hplace/college-names";
+import { majorKey, majorQuery } from "../adapters/hplace/major-names";
+import type { NativeField, NativeSearch } from "./native-form-contract";
 import { currentNativeOwner, nativeOwnership } from "./native-form-collection";
 import { runDomPlan } from "./action-plan";
 import { visible } from "./primitives";
@@ -59,16 +62,52 @@ function approved(handle: FieldCandidateHandle, item: ReviewPlanItem) {
     if (item.searchIdentity || item.catalogMatch) return;
   } else {
     const approval = catalogApprovalForItem(item);
+    // Hplace results show no campus, so a campus-bound school is searchable
+    // only through the generated college-name table.
     if (
       approval.status === "invalid" ||
       (approval.status === "selected" &&
         (approval.match.kind !== s.catalogKind ||
-          approval.match.requiredDetail !== undefined ||
+          (approval.match.requiredDetail !== undefined &&
+            !tableCollegeName(s, item)) ||
           !approval.match.labels.includes(item.profileValue)))
     )
       return;
   }
   return o;
+}
+function tableCollegeName(
+  s: NativeSearch,
+  item: ReviewPlanItem,
+): string | undefined {
+  const identity = item.searchIdentity;
+  return s.catalogKind === "university" && identity?.status === "selected"
+    ? hplaceCollegeName(identity.catalogId)
+    : undefined;
+}
+const isMajorField = (field: NativeField) =>
+  field.search?.catalogKind === null && field.rawName.endsWith(".majorName");
+/** What to type for an approved search, and which result titles stand for the profile value. */
+interface SearchTarget {
+  readonly query: string;
+  readonly pick: (titles: readonly string[]) => string[];
+}
+function searchTarget(field: NativeField, item: ReviewPlanItem): SearchTarget {
+  const value = item.profileValue!.trim();
+  const exact = (name: string) => (titles: readonly string[]) =>
+    titles.filter((title) => title === name);
+  const college = tableCollegeName(field.search!, item);
+  if (college) return { query: college, pick: exact(college) };
+  if (!isMajorField(field)) return { query: value, pick: exact(value) };
+  return {
+    query: majorQuery(value),
+    pick: (titles) => {
+      const same = exact(value)(titles);
+      return same.length
+        ? same
+        : titles.filter((title) => majorKey(title) === majorKey(value));
+    },
+  };
 }
 export function committedSearchMatches(
   handle: FieldCandidateHandle,
@@ -76,7 +115,9 @@ export function committedSearchMatches(
 ): boolean {
   const o = approved(handle, item);
   if (!o || !nativeRowWritable(o)) return false;
-  return searchReceipt(o.row, o.field, o.index)?.value === item.profileValue;
+  return (
+    searchReceipt(o.row, o.field, o.index)?.profileValue === item.profileValue
+  );
 }
 const pause = (view: Window, ms: number) =>
   new Promise<void>((resolve) => view.setTimeout(resolve, ms));
@@ -141,6 +182,7 @@ export async function executeCommittedSearch(
       code: "SEARCH_FORM_UNVERIFIED",
     });
   const value = item.profileValue!.trim();
+  const { query, pick } = searchTarget(o.field, item);
   const existing = (): SearchExit => {
     const [name, , display] = searchTuple(n);
     return name === value && (display === "" || display === value)
@@ -202,8 +244,8 @@ export async function executeCommittedSearch(
     });
   if (!current()) return fail(contextChanged);
   if (
-    value.length > 500 ||
-    (n.query.maxLength >= 0 && value.length > n.query.maxLength)
+    query.length > 500 ||
+    (n.query.maxLength >= 0 && query.length > n.query.maxLength)
   )
     return fail({
       reason: "control-shape",
@@ -237,12 +279,12 @@ export async function executeCommittedSearch(
   if (n.query.value !== "" || !detailEmpty())
     return fail({ reason: "existing-value", detail: "committed-search-query" });
   const oldResults = new Set(n.results.querySelectorAll(s.resultSelector));
-  const queryWrite = { node: n.query, previous: n.query.value, value };
+  const queryWrite = { node: n.query, previous: n.query.value, value: query };
   if (
     !runDomPlan(
       [{ op: "SET_VALUE", target: "query", value: "{query}" }],
       { query: n.query },
-      { query: value },
+      { query },
       current,
     )
   )
@@ -267,7 +309,7 @@ export async function executeCommittedSearch(
           },
         ],
         { query: n.query },
-        { query: value },
+        { query },
         current,
       )
     )
@@ -278,16 +320,17 @@ export async function executeCommittedSearch(
     let quiet: { shape: Node[]; since: number } | undefined;
     while (
       current() &&
-      n.query.value === value &&
+      n.query.value === query &&
       emptySearchTuple(n) &&
       Date.now() < deadline
     ) {
       const all = Array.from(n.results.querySelectorAll(s.resultSelector));
       if (all.some((e) => !oldResults.has(e))) {
-        buttons = all.filter(
-          (e): e is HTMLButtonElement =>
-            e instanceof HTMLButtonElement && e.title === value,
+        const results = all.filter(
+          (e): e is HTMLButtonElement => e instanceof HTMLButtonElement,
         );
+        const picked = pick(results.map((e) => e.title));
+        buttons = results.filter((e) => picked.includes(e.title));
         break;
       }
       // The site answered (the box changed) without a single result.
@@ -305,7 +348,7 @@ export async function executeCommittedSearch(
     }
     if (!buttons)
       return fail(
-        current() && n.query.value === value && emptySearchTuple(n)
+        current() && n.query.value === query && emptySearchTuple(n)
           ? {
               reason: "no-response",
               detail: "committed-search-no-response",
@@ -325,6 +368,7 @@ export async function executeCommittedSearch(
       code: "SEARCH_ACTIVATION_UNSAFE",
     });
     const button = buttons[0],
+      chosen = button.title,
       code = button.getAttribute("data-code") ?? "",
       meta: Record<string, string> = {};
     if (
@@ -372,17 +416,17 @@ export async function executeCommittedSearch(
       button.type === "button" &&
       visible(button) &&
       current() &&
-      n.query.value === value &&
+      n.query.value === query &&
       emptySearchTuple(n) &&
       detailEmpty() &&
       n.results.contains(button) &&
-      button.title === value &&
+      button.title === chosen &&
       button.getAttribute("data-code") === code &&
       Object.entries(s.metadata).every(
         ([k, a]) => button.getAttribute(a) === meta[k],
       ) &&
       Array.from(n.results.querySelectorAll(s.resultSelector)).filter(
-        (e) => e.getAttribute("title") === value,
+        (e) => e.getAttribute("title") === chosen,
       ).length === 1;
     if (beforeMutation && !(await beforeMutation())) return false;
     if (!resultCurrent() || !nativeRowWritable(o))
@@ -423,7 +467,7 @@ export async function executeCommittedSearch(
     );
     button.click();
     const tupleCurrent = () =>
-      current() && sameSearchTuple(searchTuple(n), [value, code, value]);
+      current() && sameSearchTuple(searchTuple(n), [chosen, code, chosen]);
     /** Why the committed result is not settled yet; undefined once it is. */
     const unsettledInContext = (): SearchExit | undefined => {
       if (emptySearchTuple(n))
@@ -504,7 +548,8 @@ export async function executeCommittedSearch(
     recordSearchReceipt({
       nodes: n,
       row: o.row,
-      value,
+      value: chosen,
+      profileValue: item.profileValue!,
       code,
       policy: policyDigest(s)!,
       url: o.url,
