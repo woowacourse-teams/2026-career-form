@@ -108,7 +108,10 @@ export function protectedSearchRow(
 export interface SearchReceipt {
   nodes: SearchNodes;
   row: Element;
+  /** The committed site name. */
   value: string;
+  /** The profile value the committed name stands for. */
+  profileValue: string;
   code: string;
   policy: string;
   url: string;
