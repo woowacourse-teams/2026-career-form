@@ -60,7 +60,7 @@ class HplacePolicyTest {
         var policies = mock(FormAnalysisPolicyMongoRepository.class);
         var document = ArgumentCaptor.forClass(FormAnalysisPolicyDocument.class);
         new HplaceFormPolicySeeder(policies).run(null);
-        verify(policies, org.mockito.Mockito.times(2)).insert(document.capture());
+        verify(policies, org.mockito.Mockito.times(3)).insert(document.capture());
         when(policies.findByCompanyKeyAndVersion("hplace", 3)).thenReturn(Optional.of(document.getAllValues().getFirst()));
         var provider = new MongoHplacePolicyProvider(policies, new SupportedProfileFields(), 3);
         var router = TestRouters.router((host, path) -> new NotRegistered(),
