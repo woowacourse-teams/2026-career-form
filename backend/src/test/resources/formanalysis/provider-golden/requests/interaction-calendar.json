@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 2,
+  "snapshotId": "golden-calendar",
+  "site": {
+    "host": "example.test",
+    "pathPattern": "/application"
+  },
+  "decisions": [
+    {
+      "decisionId": "open",
+      "role": "CALENDAR_OPENER",
+      "canonicalFieldKey": "education.university.startDate",
+      "candidates": [
+        {
+          "candidateId": "calendar-opener",
+          "element": "button",
+          "control": "button",
+          "visibility": "visible",
+          "disabled": null,
+          "readonly": null,
+          "inert": null,
+          "relationToTarget": "SAME_FIELD_GROUP",
+          "semanticContext": null,
+          "structure": null,
+          "calendarStructure": {
+            "tag": "button",
+            "activation": "click",
+            "ownership": "linked-popup",
+            "unit": "month",
+            "unitEvidence": "target-format",
+            "valueShape": "none"
+          }
+        }
+      ],
+      "targetKind": null
+    },
+    {
+      "decisionId": "year",
+      "role": "CALENDAR_YEAR_TRIGGER",
+      "canonicalFieldKey": "education.university.startDate",
+      "candidates": [
+        {
+          "candidateId": "calendar-year",
+          "element": "button",
+          "control": "button",
+          "visibility": "visible",
+          "disabled": null,
+          "readonly": null,
+          "inert": null,
+          "relationToTarget": "DIALOG_CONTROL",
+          "semanticContext": null,
+          "structure": null,
+          "calendarStructure": {
+            "tag": "button",
+            "activation": "click",
+            "ownership": "linked-popup",
+            "unit": "month",
+            "unitEvidence": "target-format",
+            "valueShape": "none"
+          }
+        }
+      ],
+      "targetKind": null
+    },
+    {
+      "decisionId": "apply",
+      "role": "CALENDAR_APPLY",
+      "canonicalFieldKey": "education.university.startDate",
+      "candidates": [
+        {
+          "candidateId": "calendar-apply",
+          "element": "button",
+          "control": "button",
+          "visibility": "visible",
+          "disabled": null,
+          "readonly": null,
+          "inert": null,
+          "relationToTarget": "DIALOG_CONTROL",
+          "semanticContext": null,
+          "structure": null,
+          "calendarStructure": {
+            "tag": "button",
+            "activation": "click",
+            "ownership": "linked-popup",
+            "unit": "month",
+            "unitEvidence": "target-format",
+            "valueShape": "apply"
+          }
+        }
+      ],
+      "targetKind": null
+    }
+  ]
+}

@@ -1,0 +1,328 @@
+[ {
+  "state" : {
+    "section" : {
+      "label" : "학력",
+      "category" : "EDUCATION"
+    },
+    "fields" : {
+      "field_0" : {
+        "label" : "학교명",
+        "element" : "input",
+        "control" : "text",
+        "visibility" : "visible"
+      },
+      "field_1" : {
+        "label" : "주전공명",
+        "element" : "input",
+        "control" : "text",
+        "visibility" : "visible"
+      }
+    },
+    "confusionBoundaries" : "Family name and given name are separate values; never split a full name.\nKOREAN_FULL_NAME is family name plus given name without a separator.\nEnglish full-name recipes differ only by the explicit target order.\nPrimary email differs from secondary email. Phone differs from emergency phone.\nAddress line 1 is the base, street, road-name, or parcel address. Address\nline 2 is the detail, remainder, or remaining address. Never map explicit\naddress-line-2 evidence to address line 1, or the reverse.\nEducation dates and fields belong to the high-school, university, or\ngraduate-school record named in the canonical key; do not cross record types.\nGPA score, GPA scale, and total credits are different numeric meanings.\nLanguage-test registration number and certificate registration number differ.\nStart and end dates belong to the record category named in the canonical key.\nGeneric activity dates or details are projects only with explicit project context.\nA project organization (the company or institution named inside a project record)\ndiffers from a career company name; map it only with explicit project context.\nUnsupported volunteer, extracurricular, award, contest, and overseas-experience\nsections are not projects. Omit their candidates because the profile has no\ncorresponding category.\nStatus, type, branch, specialty, rank, number, relation, and reason are distinct.\nOmit a candidate when these boundaries or its repeated-row meaning are unclear.\n"
+  },
+  "model" : "jev-latest",
+  "questions" : {
+    "field_0" : {
+      "type" : "choice",
+      "instructions" : "Map fields.field_0 of this job application form section to exactly one applicant profile field using its de-identified observation, the section context and confusionBoundaries. Choose ABSTAIN for absent or ambiguous evidence. Do not split full names or invent values. For an explicit combined full-name target choose the offered name recipe with the required order.",
+      "criteria" : {
+        "education.graduateSchool.labProfessorName" : "Applicant profile field education.graduateSchool.labProfessorName",
+        "education.graduateSchool.doubleMajorStatus" : "Applicant profile field education.graduateSchool.doubleMajorStatus",
+        "education.highSchool.startDate" : "Applicant profile field education.highSchool.startDate",
+        "education.graduateSchool.startDate" : "Applicant profile field education.graduateSchool.startDate",
+        "education.graduateSchool.additionalMajorField" : "Applicant profile field education.graduateSchool.additionalMajorField",
+        "education.university.degreeLevel" : "Applicant profile field education.university.degreeLevel",
+        "education.graduateSchool.minorStatus" : "Applicant profile field education.graduateSchool.minorStatus",
+        "education.graduateSchool.labName" : "Applicant profile field education.graduateSchool.labName",
+        "education.graduateSchool.thesisSummary" : "Applicant profile field education.graduateSchool.thesisSummary",
+        "education.graduateSchool.gpaScale" : "Applicant profile field education.graduateSchool.gpaScale: the maximum value of the grading scale the grade point average is measured on (만점, 기준 평점, e.g. a 4.5 or 4.3 scale). Not the obtained grade point average and not a number of credits.",
+        "education.highSchool.attendanceType" : "Applicant profile field education.highSchool.attendanceType",
+        "education.university.completionStatus" : "Applicant profile field education.university.completionStatus",
+        "education.graduateSchool.majorField" : "Applicant profile field education.graduateSchool.majorField",
+        "education.university.latestEducationType" : "Applicant profile field education.university.latestEducationType",
+        "education.university.majorName" : "Applicant profile field education.university.majorName",
+        "DATE_PART:education.graduateSchool.startDate:MONTH" : "Select only the MONTH component of applicant date field education.graduateSchool.startDate",
+        "education.university.gpaScore" : "Applicant profile field education.university.gpaScore: the grade point average actually obtained in one school record (취득 평점, 학점 평균). Not the maximum of the grading scale and not a number of credits.",
+        "DATE_PART:education.highSchool.endDate:DAY" : "Select only the DAY component of applicant date field education.highSchool.endDate",
+        "education.university.schoolRegion" : "Applicant profile field education.university.schoolRegion",
+        "education.graduateSchool.minorField" : "Applicant profile field education.graduateSchool.minorField",
+        "education.university.attendanceType" : "Applicant profile field education.university.attendanceType",
+        "education.university.minorStatus" : "Applicant profile field education.university.minorStatus",
+        "education.graduateSchool.additionalMajorName" : "Applicant profile field education.graduateSchool.additionalMajorName",
+        "education.university.additionalMajorField" : "Applicant profile field education.university.additionalMajorField",
+        "education.university.majorField" : "Applicant profile field education.university.majorField",
+        "education.graduateSchool.attendanceType" : "Applicant profile field education.graduateSchool.attendanceType",
+        "education.highSchool.endDate" : "Applicant profile field education.highSchool.endDate",
+        "education.university.minorName" : "Applicant profile field education.university.minorName",
+        "education.graduateSchool.additionalMajorClassification" : "Applicant profile field education.graduateSchool.additionalMajorClassification",
+        "DATE_PART:education.graduateSchool.endDate:DAY" : "Select only the DAY component of applicant date field education.graduateSchool.endDate",
+        "DATE_PART:education.highSchool.startDate:DAY" : "Select only the DAY component of applicant date field education.highSchool.startDate",
+        "education.university.minorField" : "Applicant profile field education.university.minorField",
+        "education.graduateSchool.majorName" : "Applicant profile field education.graduateSchool.majorName",
+        "education.graduateSchool.country" : "Applicant profile field education.graduateSchool.country",
+        "DATE_PART:education.graduateSchool.startDate:YEAR" : "Select only the YEAR component of applicant date field education.graduateSchool.startDate",
+        "ABSTAIN" : "No supported unambiguous applicant profile field, or insufficient de-identified meaning.",
+        "DATE_PART:education.graduateSchool.startDate:DAY" : "Select only the DAY component of applicant date field education.graduateSchool.startDate",
+        "DATE_PART:education.university.endDate:DAY" : "Select only the DAY component of applicant date field education.university.endDate",
+        "DATE_PART:education.highSchool.startDate:MONTH" : "Select only the MONTH component of applicant date field education.highSchool.startDate",
+        "education.university.transferStatus" : "Applicant profile field education.university.transferStatus",
+        "education.university.additionalMajorName" : "Applicant profile field education.university.additionalMajorName",
+        "education.graduateSchool.admissionType" : "Applicant profile field education.graduateSchool.admissionType",
+        "DATE_PART:education.highSchool.endDate:MONTH" : "Select only the MONTH component of applicant date field education.highSchool.endDate",
+        "education.graduateSchool.combinedDegreeStatus" : "Applicant profile field education.graduateSchool.combinedDegreeStatus",
+        "education.highSchool.schoolRegion" : "Applicant profile field education.highSchool.schoolRegion",
+        "DATE_PART:education.highSchool.startDate:YEAR" : "Select only the YEAR component of applicant date field education.highSchool.startDate",
+        "education.graduateSchool.gpaScore" : "Applicant profile field education.graduateSchool.gpaScore: the grade point average actually obtained in one school record (취득 평점, 학점 평균). Not the maximum of the grading scale and not a number of credits.",
+        "education.graduateSchool.minorName" : "Applicant profile field education.graduateSchool.minorName",
+        "education.graduateSchool.schoolRegion" : "Applicant profile field education.graduateSchool.schoolRegion",
+        "education.highSchool.schoolName" : "Applicant profile field education.highSchool.schoolName",
+        "DATE_PART:education.graduateSchool.endDate:MONTH" : "Select only the MONTH component of applicant date field education.graduateSchool.endDate",
+        "education.graduateSchool.schoolName" : "Applicant profile field education.graduateSchool.schoolName",
+        "education.highSchool.academicProcess" : "Applicant profile field education.highSchool.academicProcess",
+        "DATE_PART:education.university.endDate:YEAR" : "Select only the YEAR component of applicant date field education.university.endDate",
+        "education.graduateSchool.completionStatus" : "Applicant profile field education.graduateSchool.completionStatus",
+        "DATE_PART:education.university.startDate:YEAR" : "Select only the YEAR component of applicant date field education.university.startDate",
+        "education.highSchool.completionStatus" : "Applicant profile field education.highSchool.completionStatus",
+        "education.university.endDate" : "Applicant profile field education.university.endDate",
+        "education.university.gpaScale" : "Applicant profile field education.university.gpaScale: the maximum value of the grading scale the grade point average is measured on (만점, 기준 평점, e.g. a 4.5 or 4.3 scale). Not the obtained grade point average and not a number of credits.",
+        "education.university.schoolName" : "Applicant profile field education.university.schoolName",
+        "education.graduateSchool.researchField" : "Applicant profile field education.graduateSchool.researchField",
+        "DATE_PART:education.highSchool.endDate:YEAR" : "Select only the YEAR component of applicant date field education.highSchool.endDate",
+        "education.university.totalCredits" : "Applicant profile field education.university.totalCredits: the number of course credits earned or completed in a university record (이수 학점, 취득 학점), an integer count of credit units. Not a grade point average and not the maximum of a grading scale.",
+        "DATE_PART:education.university.startDate:DAY" : "Select only the DAY component of applicant date field education.university.startDate",
+        "education.university.startDate" : "Applicant profile field education.university.startDate",
+        "DATE_PART:education.university.startDate:MONTH" : "Select only the MONTH component of applicant date field education.university.startDate",
+        "education.university.doubleMajorStatus" : "Applicant profile field education.university.doubleMajorStatus",
+        "education.graduateSchool.endDate" : "Applicant profile field education.graduateSchool.endDate",
+        "DATE_PART:education.university.endDate:MONTH" : "Select only the MONTH component of applicant date field education.university.endDate",
+        "education.graduateSchool.degreeLevel" : "Applicant profile field education.graduateSchool.degreeLevel",
+        "DATE_PART:education.graduateSchool.endDate:YEAR" : "Select only the YEAR component of applicant date field education.graduateSchool.endDate",
+        "education.graduateSchool.majorClassification" : "Applicant profile field education.graduateSchool.majorClassification",
+        "education.graduateSchool.thesisTitle" : "Applicant profile field education.graduateSchool.thesisTitle"
+      }
+    },
+    "field_1" : {
+      "type" : "choice",
+      "instructions" : "Map fields.field_1 of this job application form section to exactly one applicant profile field using its de-identified observation, the section context and confusionBoundaries. Choose ABSTAIN for absent or ambiguous evidence. Do not split full names or invent values. For an explicit combined full-name target choose the offered name recipe with the required order.",
+      "criteria" : {
+        "education.graduateSchool.labProfessorName" : "Applicant profile field education.graduateSchool.labProfessorName",
+        "education.graduateSchool.doubleMajorStatus" : "Applicant profile field education.graduateSchool.doubleMajorStatus",
+        "education.highSchool.startDate" : "Applicant profile field education.highSchool.startDate",
+        "education.graduateSchool.startDate" : "Applicant profile field education.graduateSchool.startDate",
+        "education.graduateSchool.additionalMajorField" : "Applicant profile field education.graduateSchool.additionalMajorField",
+        "education.university.degreeLevel" : "Applicant profile field education.university.degreeLevel",
+        "education.graduateSchool.minorStatus" : "Applicant profile field education.graduateSchool.minorStatus",
+        "education.graduateSchool.labName" : "Applicant profile field education.graduateSchool.labName",
+        "education.graduateSchool.thesisSummary" : "Applicant profile field education.graduateSchool.thesisSummary",
+        "education.graduateSchool.gpaScale" : "Applicant profile field education.graduateSchool.gpaScale: the maximum value of the grading scale the grade point average is measured on (만점, 기준 평점, e.g. a 4.5 or 4.3 scale). Not the obtained grade point average and not a number of credits.",
+        "education.highSchool.attendanceType" : "Applicant profile field education.highSchool.attendanceType",
+        "education.university.completionStatus" : "Applicant profile field education.university.completionStatus",
+        "education.graduateSchool.majorField" : "Applicant profile field education.graduateSchool.majorField",
+        "education.university.latestEducationType" : "Applicant profile field education.university.latestEducationType",
+        "education.university.majorName" : "Applicant profile field education.university.majorName",
+        "DATE_PART:education.graduateSchool.startDate:MONTH" : "Select only the MONTH component of applicant date field education.graduateSchool.startDate",
+        "education.university.gpaScore" : "Applicant profile field education.university.gpaScore: the grade point average actually obtained in one school record (취득 평점, 학점 평균). Not the maximum of the grading scale and not a number of credits.",
+        "DATE_PART:education.highSchool.endDate:DAY" : "Select only the DAY component of applicant date field education.highSchool.endDate",
+        "education.university.schoolRegion" : "Applicant profile field education.university.schoolRegion",
+        "education.graduateSchool.minorField" : "Applicant profile field education.graduateSchool.minorField",
+        "education.university.attendanceType" : "Applicant profile field education.university.attendanceType",
+        "education.university.minorStatus" : "Applicant profile field education.university.minorStatus",
+        "education.graduateSchool.additionalMajorName" : "Applicant profile field education.graduateSchool.additionalMajorName",
+        "education.university.additionalMajorField" : "Applicant profile field education.university.additionalMajorField",
+        "education.university.majorField" : "Applicant profile field education.university.majorField",
+        "education.graduateSchool.attendanceType" : "Applicant profile field education.graduateSchool.attendanceType",
+        "education.highSchool.endDate" : "Applicant profile field education.highSchool.endDate",
+        "education.university.minorName" : "Applicant profile field education.university.minorName",
+        "education.graduateSchool.additionalMajorClassification" : "Applicant profile field education.graduateSchool.additionalMajorClassification",
+        "DATE_PART:education.graduateSchool.endDate:DAY" : "Select only the DAY component of applicant date field education.graduateSchool.endDate",
+        "DATE_PART:education.highSchool.startDate:DAY" : "Select only the DAY component of applicant date field education.highSchool.startDate",
+        "education.university.minorField" : "Applicant profile field education.university.minorField",
+        "education.graduateSchool.majorName" : "Applicant profile field education.graduateSchool.majorName",
+        "education.graduateSchool.country" : "Applicant profile field education.graduateSchool.country",
+        "DATE_PART:education.graduateSchool.startDate:YEAR" : "Select only the YEAR component of applicant date field education.graduateSchool.startDate",
+        "ABSTAIN" : "No supported unambiguous applicant profile field, or insufficient de-identified meaning.",
+        "DATE_PART:education.graduateSchool.startDate:DAY" : "Select only the DAY component of applicant date field education.graduateSchool.startDate",
+        "DATE_PART:education.university.endDate:DAY" : "Select only the DAY component of applicant date field education.university.endDate",
+        "DATE_PART:education.highSchool.startDate:MONTH" : "Select only the MONTH component of applicant date field education.highSchool.startDate",
+        "education.university.transferStatus" : "Applicant profile field education.university.transferStatus",
+        "education.university.additionalMajorName" : "Applicant profile field education.university.additionalMajorName",
+        "education.graduateSchool.admissionType" : "Applicant profile field education.graduateSchool.admissionType",
+        "DATE_PART:education.highSchool.endDate:MONTH" : "Select only the MONTH component of applicant date field education.highSchool.endDate",
+        "education.graduateSchool.combinedDegreeStatus" : "Applicant profile field education.graduateSchool.combinedDegreeStatus",
+        "education.highSchool.schoolRegion" : "Applicant profile field education.highSchool.schoolRegion",
+        "DATE_PART:education.highSchool.startDate:YEAR" : "Select only the YEAR component of applicant date field education.highSchool.startDate",
+        "education.graduateSchool.gpaScore" : "Applicant profile field education.graduateSchool.gpaScore: the grade point average actually obtained in one school record (취득 평점, 학점 평균). Not the maximum of the grading scale and not a number of credits.",
+        "education.graduateSchool.minorName" : "Applicant profile field education.graduateSchool.minorName",
+        "education.graduateSchool.schoolRegion" : "Applicant profile field education.graduateSchool.schoolRegion",
+        "education.highSchool.schoolName" : "Applicant profile field education.highSchool.schoolName",
+        "DATE_PART:education.graduateSchool.endDate:MONTH" : "Select only the MONTH component of applicant date field education.graduateSchool.endDate",
+        "education.graduateSchool.schoolName" : "Applicant profile field education.graduateSchool.schoolName",
+        "education.highSchool.academicProcess" : "Applicant profile field education.highSchool.academicProcess",
+        "DATE_PART:education.university.endDate:YEAR" : "Select only the YEAR component of applicant date field education.university.endDate",
+        "education.graduateSchool.completionStatus" : "Applicant profile field education.graduateSchool.completionStatus",
+        "DATE_PART:education.university.startDate:YEAR" : "Select only the YEAR component of applicant date field education.university.startDate",
+        "education.highSchool.completionStatus" : "Applicant profile field education.highSchool.completionStatus",
+        "education.university.endDate" : "Applicant profile field education.university.endDate",
+        "education.university.gpaScale" : "Applicant profile field education.university.gpaScale: the maximum value of the grading scale the grade point average is measured on (만점, 기준 평점, e.g. a 4.5 or 4.3 scale). Not the obtained grade point average and not a number of credits.",
+        "education.university.schoolName" : "Applicant profile field education.university.schoolName",
+        "education.graduateSchool.researchField" : "Applicant profile field education.graduateSchool.researchField",
+        "DATE_PART:education.highSchool.endDate:YEAR" : "Select only the YEAR component of applicant date field education.highSchool.endDate",
+        "education.university.totalCredits" : "Applicant profile field education.university.totalCredits: the number of course credits earned or completed in a university record (이수 학점, 취득 학점), an integer count of credit units. Not a grade point average and not the maximum of a grading scale.",
+        "DATE_PART:education.university.startDate:DAY" : "Select only the DAY component of applicant date field education.university.startDate",
+        "education.university.startDate" : "Applicant profile field education.university.startDate",
+        "DATE_PART:education.university.startDate:MONTH" : "Select only the MONTH component of applicant date field education.university.startDate",
+        "education.university.doubleMajorStatus" : "Applicant profile field education.university.doubleMajorStatus",
+        "education.graduateSchool.endDate" : "Applicant profile field education.graduateSchool.endDate",
+        "DATE_PART:education.university.endDate:MONTH" : "Select only the MONTH component of applicant date field education.university.endDate",
+        "education.graduateSchool.degreeLevel" : "Applicant profile field education.graduateSchool.degreeLevel",
+        "DATE_PART:education.graduateSchool.endDate:YEAR" : "Select only the YEAR component of applicant date field education.graduateSchool.endDate",
+        "education.graduateSchool.majorClassification" : "Applicant profile field education.graduateSchool.majorClassification",
+        "education.graduateSchool.thesisTitle" : "Applicant profile field education.graduateSchool.thesisTitle"
+      }
+    }
+  }
+}, {
+  "state" : {
+    "section" : {
+      "label" : "학력",
+      "category" : "LANGUAGE"
+    },
+    "fields" : {
+      "field_0" : {
+        "label" : "시험명; exam",
+        "element" : "input",
+        "control" : "text",
+        "visibility" : "visible"
+      },
+      "field_1" : {
+        "label" : "점수; test score",
+        "element" : "input",
+        "control" : "text",
+        "visibility" : "visible"
+      }
+    },
+    "confusionBoundaries" : "Family name and given name are separate values; never split a full name.\nKOREAN_FULL_NAME is family name plus given name without a separator.\nEnglish full-name recipes differ only by the explicit target order.\nPrimary email differs from secondary email. Phone differs from emergency phone.\nAddress line 1 is the base, street, road-name, or parcel address. Address\nline 2 is the detail, remainder, or remaining address. Never map explicit\naddress-line-2 evidence to address line 1, or the reverse.\nEducation dates and fields belong to the high-school, university, or\ngraduate-school record named in the canonical key; do not cross record types.\nGPA score, GPA scale, and total credits are different numeric meanings.\nLanguage-test registration number and certificate registration number differ.\nStart and end dates belong to the record category named in the canonical key.\nGeneric activity dates or details are projects only with explicit project context.\nA project organization (the company or institution named inside a project record)\ndiffers from a career company name; map it only with explicit project context.\nUnsupported volunteer, extracurricular, award, contest, and overseas-experience\nsections are not projects. Omit their candidates because the profile has no\ncorresponding category.\nStatus, type, branch, specialty, rank, number, relation, and reason are distinct.\nOmit a candidate when these boundaries or its repeated-row meaning are unclear.\n"
+  },
+  "model" : "jev-latest",
+  "questions" : {
+    "field_0" : {
+      "type" : "choice",
+      "instructions" : "Map fields.field_0 of this job application form section to exactly one applicant profile field using its de-identified observation, the section context and confusionBoundaries. Choose ABSTAIN for absent or ambiguous evidence. Do not split full names or invent values. For an explicit combined full-name target choose the offered name recipe with the required order.",
+      "criteria" : {
+        "languages.languageSkill.conversationalLevel" : "Applicant profile field languages.languageSkill.conversationalLevel",
+        "DATE_PART:languages.languageTest.acquisitionDate:MONTH" : "Select only the MONTH component of applicant date field languages.languageTest.acquisitionDate",
+        "DATE_PART:languages.languageTest.acquisitionDate:DAY" : "Select only the DAY component of applicant date field languages.languageTest.acquisitionDate",
+        "languages.languageTest.registrationNo" : "Applicant profile field languages.languageTest.registrationNo",
+        "languages.languageSkill.language" : "Applicant profile field languages.languageSkill.language",
+        "languages.languageTest.testName" : "Applicant profile field languages.languageTest.testName: the name of the language proficiency exam taken (시험, 시험명). Not the language itself, its score, or its grade.",
+        "languages.languageTest.language" : "Applicant profile field languages.languageTest.language",
+        "ABSTAIN" : "No supported unambiguous applicant profile field, or insufficient de-identified meaning.",
+        "languages.languageTest.grade" : "{\n  \"profileFieldKey\": \"languages.languageTest.grade\",\n  \"meaning\": \"The numeric score or grade/level of one language test result.\",\n  \"acceptedTargetKinds\": [\"NUMERIC_SCORE\", \"GRADE\"],\n  \"multipleTargetPolicy\": \"ABSTAIN_IF_UNRESOLVED\",\n  \"abstainWhen\": \"Separate score and grade controls compete in the same record and structure alone cannot identify the right target without a profile value. Do not force either target.\"\n}",
+        "DATE_PART:languages.languageTest.acquisitionDate:YEAR" : "Select only the YEAR component of applicant date field languages.languageTest.acquisitionDate",
+        "languages.languageTest.acquisitionDate" : "Applicant profile field languages.languageTest.acquisitionDate"
+      }
+    },
+    "field_1" : {
+      "type" : "choice",
+      "instructions" : "Map fields.field_1 of this job application form section to exactly one applicant profile field using its de-identified observation, the section context and confusionBoundaries. Choose ABSTAIN for absent or ambiguous evidence. Do not split full names or invent values. For an explicit combined full-name target choose the offered name recipe with the required order.",
+      "criteria" : {
+        "languages.languageSkill.conversationalLevel" : "Applicant profile field languages.languageSkill.conversationalLevel",
+        "DATE_PART:languages.languageTest.acquisitionDate:MONTH" : "Select only the MONTH component of applicant date field languages.languageTest.acquisitionDate",
+        "DATE_PART:languages.languageTest.acquisitionDate:DAY" : "Select only the DAY component of applicant date field languages.languageTest.acquisitionDate",
+        "languages.languageTest.registrationNo" : "Applicant profile field languages.languageTest.registrationNo",
+        "languages.languageSkill.language" : "Applicant profile field languages.languageSkill.language",
+        "languages.languageTest.testName" : "Applicant profile field languages.languageTest.testName: the name of the language proficiency exam taken (시험, 시험명). Not the language itself, its score, or its grade.",
+        "languages.languageTest.language" : "Applicant profile field languages.languageTest.language",
+        "ABSTAIN" : "No supported unambiguous applicant profile field, or insufficient de-identified meaning.",
+        "languages.languageTest.grade" : "{\n  \"profileFieldKey\": \"languages.languageTest.grade\",\n  \"meaning\": \"The numeric score or grade/level of one language test result.\",\n  \"acceptedTargetKinds\": [\"NUMERIC_SCORE\", \"GRADE\"],\n  \"multipleTargetPolicy\": \"ABSTAIN_IF_UNRESOLVED\",\n  \"abstainWhen\": \"Separate score and grade controls compete in the same record and structure alone cannot identify the right target without a profile value. Do not force either target.\"\n}",
+        "DATE_PART:languages.languageTest.acquisitionDate:YEAR" : "Select only the YEAR component of applicant date field languages.languageTest.acquisitionDate",
+        "languages.languageTest.acquisitionDate" : "Applicant profile field languages.languageTest.acquisitionDate"
+      }
+    }
+  }
+}, {
+  "state" : {
+    "section" : {
+      "label" : "학력",
+      "category" : "PERSONAL"
+    },
+    "fields" : {
+      "field_0" : {
+        "label" : "이름",
+        "element" : "input",
+        "control" : "text",
+        "visibility" : "visible"
+      },
+      "field_1" : {
+        "label" : "생년월일",
+        "element" : "input",
+        "control" : "text",
+        "visibility" : "visible"
+      }
+    },
+    "confusionBoundaries" : "Family name and given name are separate values; never split a full name.\nKOREAN_FULL_NAME is family name plus given name without a separator.\nEnglish full-name recipes differ only by the explicit target order.\nPrimary email differs from secondary email. Phone differs from emergency phone.\nAddress line 1 is the base, street, road-name, or parcel address. Address\nline 2 is the detail, remainder, or remaining address. Never map explicit\naddress-line-2 evidence to address line 1, or the reverse.\nEducation dates and fields belong to the high-school, university, or\ngraduate-school record named in the canonical key; do not cross record types.\nGPA score, GPA scale, and total credits are different numeric meanings.\nLanguage-test registration number and certificate registration number differ.\nStart and end dates belong to the record category named in the canonical key.\nGeneric activity dates or details are projects only with explicit project context.\nA project organization (the company or institution named inside a project record)\ndiffers from a career company name; map it only with explicit project context.\nUnsupported volunteer, extracurricular, award, contest, and overseas-experience\nsections are not projects. Omit their candidates because the profile has no\ncorresponding category.\nStatus, type, branch, specialty, rank, number, relation, and reason are distinct.\nOmit a candidate when these boundaries or its repeated-row meaning are unclear.\n\nEnglish name fields: a field asking for one complete applicant name takes the full-name recipe whose order is explicitly supported by englishNameOrderEvidence: GIVEN_FIRST or FAMILY_FIRST. This finite observation preserves explicit fixed statements, or the one-order standard Hong Gildong example, lost by vocabulary projection; the order of words in sanitized labels is not ordering evidence. If evidence is absent or CONFLICT, choose ABSTAIN for a whole-name target; never assume an order or choose one partial name instead. A field that asks only for the family name or only for the given name takes that single name field. Only fields of the same section's direct fields or the same repeated Item row are siblings; do not pair names across rows or sections. Field count alone does not distinguish a whole name from a partial name."
+  },
+  "model" : "jev-latest",
+  "questions" : {
+    "field_0" : {
+      "type" : "choice",
+      "instructions" : "Map fields.field_0 of this job application form section to exactly one applicant profile field using its de-identified observation, the section context and confusionBoundaries. Choose ABSTAIN for absent or ambiguous evidence. Do not split full names or invent values. For an explicit combined full-name target choose the offered name recipe with the required order.",
+      "criteria" : {
+        "personal.personal.nationality" : "Applicant profile field personal.personal.nationality",
+        "KOREAN_FULL_NAME" : "Explicit combined full-name target using this exact order: KOREAN_FULL_NAME",
+        "contact.contact.emergencyPhoneNumber" : "Applicant profile field contact.contact.emergencyPhoneNumber",
+        "personal.personal.koreanGivenName" : "Applicant profile field personal.personal.koreanGivenName",
+        "contact.contact.addressLine1" : "Applicant profile field contact.contact.addressLine1",
+        "contact.contact.addressLine2" : "Applicant profile field contact.contact.addressLine2",
+        "personal.personal.englishGivenName" : "Applicant profile field personal.personal.englishGivenName; choose it only for a field that asks for the given name alone",
+        "DATE_PART:personal.personal.birthDate:DAY" : "Select only the DAY component of applicant date field personal.personal.birthDate",
+        "contact.contact.phoneNumber" : "Applicant profile field contact.contact.phoneNumber",
+        "personal.personal.hanjaFamilyName" : "Applicant profile field personal.personal.hanjaFamilyName",
+        "ENGLISH_FULL_NAME_GIVEN_FIRST" : "Whole English name, only with explicit GIVEN_FIRST evidence; otherwise ABSTAIN.",
+        "DATE_PART:personal.personal.birthDate:MONTH" : "Select only the MONTH component of applicant date field personal.personal.birthDate",
+        "personal.personal.englishFamilyName" : "Applicant profile field personal.personal.englishFamilyName; choose it only for a field that asks for the family name alone",
+        "DATE_PART:personal.personal.birthDate:YEAR" : "Select only the YEAR component of applicant date field personal.personal.birthDate",
+        "personal.personal.birthDate" : "Applicant profile field personal.personal.birthDate",
+        "contact.contact.email" : "Applicant profile field contact.contact.email",
+        "personal.personal.gender" : "Applicant profile field personal.personal.gender",
+        "personal.personal.koreanFamilyName" : "Applicant profile field personal.personal.koreanFamilyName",
+        "contact.contact.postalCode" : "Applicant profile field contact.contact.postalCode",
+        "contact.contact.secondaryEmail" : "Applicant profile field contact.contact.secondaryEmail",
+        "ABSTAIN" : "No supported unambiguous applicant profile field, or insufficient de-identified meaning.",
+        "ENGLISH_FULL_NAME_FAMILY_FIRST" : "Whole English name, only with explicit FAMILY_FIRST evidence; otherwise ABSTAIN.",
+        "contact.contact.residenceCountry" : "Applicant profile field contact.contact.residenceCountry",
+        "personal.personal.hanjaGivenName" : "Applicant profile field personal.personal.hanjaGivenName"
+      }
+    },
+    "field_1" : {
+      "type" : "choice",
+      "instructions" : "Map fields.field_1 of this job application form section to exactly one applicant profile field using its de-identified observation, the section context and confusionBoundaries. Choose ABSTAIN for absent or ambiguous evidence. Do not split full names or invent values. For an explicit combined full-name target choose the offered name recipe with the required order.",
+      "criteria" : {
+        "personal.personal.nationality" : "Applicant profile field personal.personal.nationality",
+        "KOREAN_FULL_NAME" : "Explicit combined full-name target using this exact order: KOREAN_FULL_NAME",
+        "contact.contact.emergencyPhoneNumber" : "Applicant profile field contact.contact.emergencyPhoneNumber",
+        "personal.personal.koreanGivenName" : "Applicant profile field personal.personal.koreanGivenName",
+        "contact.contact.addressLine1" : "Applicant profile field contact.contact.addressLine1",
+        "contact.contact.addressLine2" : "Applicant profile field contact.contact.addressLine2",
+        "personal.personal.englishGivenName" : "Applicant profile field personal.personal.englishGivenName; choose it only for a field that asks for the given name alone",
+        "DATE_PART:personal.personal.birthDate:DAY" : "Select only the DAY component of applicant date field personal.personal.birthDate",
+        "contact.contact.phoneNumber" : "Applicant profile field contact.contact.phoneNumber",
+        "personal.personal.hanjaFamilyName" : "Applicant profile field personal.personal.hanjaFamilyName",
+        "ENGLISH_FULL_NAME_GIVEN_FIRST" : "Whole English name, only with explicit GIVEN_FIRST evidence; otherwise ABSTAIN.",
+        "DATE_PART:personal.personal.birthDate:MONTH" : "Select only the MONTH component of applicant date field personal.personal.birthDate",
+        "personal.personal.englishFamilyName" : "Applicant profile field personal.personal.englishFamilyName; choose it only for a field that asks for the family name alone",
+        "DATE_PART:personal.personal.birthDate:YEAR" : "Select only the YEAR component of applicant date field personal.personal.birthDate",
+        "personal.personal.birthDate" : "Applicant profile field personal.personal.birthDate",
+        "contact.contact.email" : "Applicant profile field contact.contact.email",
+        "personal.personal.gender" : "Applicant profile field personal.personal.gender",
+        "personal.personal.koreanFamilyName" : "Applicant profile field personal.personal.koreanFamilyName",
+        "contact.contact.postalCode" : "Applicant profile field contact.contact.postalCode",
+        "contact.contact.secondaryEmail" : "Applicant profile field contact.contact.secondaryEmail",
+        "ABSTAIN" : "No supported unambiguous applicant profile field, or insufficient de-identified meaning.",
+        "ENGLISH_FULL_NAME_FAMILY_FIRST" : "Whole English name, only with explicit FAMILY_FIRST evidence; otherwise ABSTAIN.",
+        "contact.contact.residenceCountry" : "Applicant profile field contact.contact.residenceCountry",
+        "personal.personal.hanjaGivenName" : "Applicant profile field personal.personal.hanjaGivenName"
+      }
+    }
+  }
+} ]
