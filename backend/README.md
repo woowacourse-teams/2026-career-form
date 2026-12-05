@@ -79,7 +79,7 @@ com.careerform.ai.autoconfigure  (backend/careerform-ai-spring-boot-starter)
 ```
 
 앱은 스타터 하나(`implementation(project(":careerform-ai-spring-boot-starter"))`)로 Spring AI와 클라이언트를 받는다.
-Spring AI 버전은 `careerform-ai/build.gradle.kts`에서만 정하고, Spring Boot 버전은 쓰는 쪽이 정한다.
+Spring AI 버전은 `careerform-ai/build.gradle`에서만 정하고, Spring Boot 버전은 쓰는 쪽이 정한다.
 스타터를 켜는 스위치는 앱의 `AnalysisProviderEnvironment`가 공급자 선택으로 채운다.
 
 준비·필드 분석은 AI 모델을 호출하지 않는다. 회사 정책이 있는 화면만 정책으로 답하고,

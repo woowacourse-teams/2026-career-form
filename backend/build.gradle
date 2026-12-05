@@ -1,0 +1,133 @@
+import org.gradle.testing.jacoco.plugins.JacocoTaskExtension
+
+plugins {
+    id 'java'
+    id 'jacoco'
+    id 'org.springframework.boot' version '4.1.0'
+    id 'io.spring.dependency-management' version '1.1.7'
+    id 'org.sonarqube' version '7.4.0.8496' apply false
+}
+
+group = 'com.careerform'
+version = '0.0.1-SNAPSHOT'
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    compileOnly 'org.projectlombok:lombok'
+    annotationProcessor 'org.projectlombok:lombok'
+
+    implementation project(':careerform-ai-spring-boot-starter')
+    implementation 'com.langchain.smith:langsmith-java:0.1.0-beta.23'
+
+    implementation 'org.springframework.boot:spring-boot-starter-actuator'
+    implementation 'io.micrometer:micrometer-registry-prometheus'
+    implementation 'io.opentelemetry:opentelemetry-api'
+    implementation 'org.springframework.boot:spring-boot-starter-data-mongodb'
+    implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+    implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.0'
+    implementation 'com.zerodeplibs:zerodep-web-push-java:2.1.5'
+    implementation 'com.github.ben-manes.caffeine:caffeine'
+
+    testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
+}
+
+jacoco {
+    toolVersion = '0.8.15'
+}
+
+def coverageClassExclusions = [
+    'com/careerform/CareerFormApplication.class',
+]
+def coverableClassDirectories = sourceSets.named('main').map { sourceSet ->
+    sourceSet.output.classesDirs.asFileTree.matching {
+        exclude(coverageClassExclusions)
+    }
+}
+def classesTask = tasks.named('classes')
+def testTask = tasks.named('test', Test)
+def jacocoTestExtension = testTask.map { test ->
+    test.extensions.getByType(JacocoTaskExtension)
+}
+def jacocoTestExecutionData = jacocoTestExtension.map { extension ->
+    extension.destinationFile
+}
+
+def verifyCoverageApplicability = tasks.register('verifyCoverageApplicability') {
+    group = 'verification'
+    description = 'Fails when coverable production code has no JaCoCo test execution data.'
+    dependsOn(classesTask, testTask)
+
+    doLast {
+        def coverableClasses = coverableClassDirectories.get()
+        if (coverableClasses.isEmpty()) {
+            logger.lifecycle('JaCoCo coverage: N/A (no coverable production classes)')
+            return
+        }
+
+        def testState = testTask.get().state
+        boolean hasReusableTestExecution =
+            testState.didWork || testState.upToDate || testState.skipMessage == 'FROM-CACHE'
+        if (
+            !jacocoTestExtension.get().enabled ||
+            !hasReusableTestExecution ||
+            !jacocoTestExecutionData.get().isFile()
+        ) {
+            throw new GradleException(
+                'Coverable production classes require JaCoCo test execution data',
+            )
+        }
+    }
+}
+
+tasks.named('test') {
+    finalizedBy(tasks.named('jacocoTestReport'))
+}
+
+tasks.named('jacocoTestReport', JacocoReport) {
+    dependsOn(verifyCoverageApplicability)
+    classDirectories.setFrom(coverableClassDirectories)
+    onlyIf('coverable production classes exist') {
+        !coverableClassDirectories.get().isEmpty()
+    }
+    reports {
+        xml.required = true
+        html.required = true
+        csv.required = false
+    }
+}
+
+tasks.named('jacocoTestCoverageVerification', JacocoCoverageVerification) {
+    dependsOn(tasks.named('jacocoTestReport'))
+    classDirectories.setFrom(coverableClassDirectories)
+    onlyIf('coverable production classes exist') {
+        !coverableClassDirectories.get().isEmpty()
+    }
+    violationRules {
+        rule {
+            limit {
+                counter = 'LINE'
+                value = 'COVEREDRATIO'
+                minimum = 0.80
+            }
+        }
+    }
+}
+
+tasks.named('check') {
+    dependsOn(tasks.named('jacocoTestReport'), tasks.named('jacocoTestCoverageVerification'))
+}
