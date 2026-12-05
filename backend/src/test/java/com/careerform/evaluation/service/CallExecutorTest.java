@@ -14,9 +14,9 @@ import com.careerform.evaluation.domain.CallKind;
 import com.careerform.evaluation.domain.ExecutedCall;
 import com.careerform.evaluation.domain.FailureKind;
 import com.careerform.evaluation.domain.ObservedItem;
-import com.careerform.monitoring.ModelCallRecording;
-import com.careerform.monitoring.ModelCallRecording.Attempt;
-import com.careerform.monitoring.ModelCallRecording.Outcome;
+import com.careerform.ai.observation.ModelCallRecording;
+import com.careerform.ai.observation.ModelCallRecording.Attempt;
+import com.careerform.ai.observation.ModelCallRecording.Outcome;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 

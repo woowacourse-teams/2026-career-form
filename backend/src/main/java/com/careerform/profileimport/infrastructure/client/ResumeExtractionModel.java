@@ -9,9 +9,9 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
-import com.careerform.formanalysis.ai.provider.openai.client.OpenAiChoiceModel.Reply;
-import com.careerform.formanalysis.ai.provider.openai.client.OpenAiChoiceModel.Transport;
-import com.careerform.formanalysis.ai.provider.openai.client.OpenAiChoiceModel;
+import com.careerform.ai.openai.OpenAiChoiceModel.Reply;
+import com.careerform.ai.openai.OpenAiChoiceModel.Transport;
+import com.careerform.ai.openai.OpenAiChoiceModel;
 import com.careerform.monitoring.ExternalCallMetrics;
 import com.careerform.profileimport.domain.ProfileDraftSchema;
 

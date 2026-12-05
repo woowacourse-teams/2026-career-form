@@ -5,7 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import com.careerform.monitoring.ModelCallRecording.Attempt;
+import com.careerform.ai.observation.ModelCallRecording.Attempt;
 
 /**
  * 호출 한 건의 실행 결과. {@code productCallNanos}는 제품 서비스 호출부터 반환까지의 시간이고,

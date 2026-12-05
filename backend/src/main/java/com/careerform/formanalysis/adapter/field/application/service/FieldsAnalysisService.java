@@ -17,7 +17,7 @@ import com.careerform.formanalysis.adapter.field.application.resolver.FieldMappi
 import com.careerform.formanalysis.adapter.field.application.validator.FieldsRequestValidator;
 import com.careerform.formanalysis.adapter.field.application.validator.FieldsResolutionValidator;
 import com.careerform.formanalysis.common.domain.ProfileFields;
-import com.careerform.formanalysis.common.exception.AnalysisFailedException;
+import com.careerform.ai.model.AnalysisFailedException;
 import com.careerform.formanalysis.policy.application.port.ExecutionPolicySource;
 import com.careerform.formanalysis.policy.application.routing.FormAnalysisRouter.FieldRoute;
 import com.careerform.formanalysis.policy.application.routing.FormAnalysisRouter;

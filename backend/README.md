@@ -52,12 +52,24 @@ com.careerform.formanalysis
 ├── policy/              회사 정책 (application/routing = 정책 찾기·경로, infrastructure = Mongo·DNS)
 ├── ai/
 │   ├── analyzer/        무엇을 물을지 (choice · structured · 역할 분할)
-│   ├── model/           어떤 형식으로 (ChoiceModel · StructuredOutputModel)
-│   ├── provider/        누구에게 (등록부 · jev · openai)
+│   ├── provider/        공급자 묶음과 조립 (등록부 · jev · openai, 호출 기록 · 추적 구현)
 │   └── config/          설정으로 고르기
 ├── common/              예외, 공용 도메인, 마스킹
 ├── application/port/FieldMappingResolver           Mongo에 클래스 이름이 저장되어 옮기지 않음
 └── infrastructure/persistence/mongo/*Document      Mongo에 클래스 이름이 저장되어 옮기지 않음
+```
+
+모델 포트, JEV·OpenAI 클라이언트, 호출 정책은 별도 Gradle 모듈 `ai-client`에 있다.
+이 모듈은 앱 패키지(`formanalysis`, `evaluation`, `profileimport`, `monitoring`)에 의존할 수 없고,
+무엇을 추적에 남길지와 지표를 어디에 쓸지는 앱이 `ModelCallObserver`·`JevCallTracing`·`OpenAiCallTracing`을 구현해 넘긴다.
+
+```text
+com.careerform.ai                (backend/ai-client)
+├── model/           어떤 형식으로 (ChoiceModel · StructuredOutputModel · 실패 예외)
+├── jev/             JEV 클라이언트와 선택 모델 포트 구현
+├── openai/          OpenAI 구조화 출력 클라이언트와 선택 모델 포트 구현
+├── policy/          호출 정책 (동시 호출 상한 · 토큰 초과 반분 · 답 캐시)
+└── observation/     호출 기록 포트와 평가 실행 범위 기록
 ```
 
 준비·필드 분석은 AI 모델을 호출하지 않는다. 회사 정책이 있는 화면만 정책으로 답하고,

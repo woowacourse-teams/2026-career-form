@@ -162,7 +162,7 @@ class MetricExemplarConfigTest(unittest.TestCase):
 
 
 class TracedMethodListTest(unittest.TestCase):
-    SOURCES = ROOT / 'backend/src/main/java'
+    SOURCES = (ROOT / 'backend/src/main/java', ROOT / 'backend/ai-client/src/main/java')
     ANALYSIS = 'com.careerform.formanalysis.'
 
     def traced(self):
@@ -179,8 +179,9 @@ class TracedMethodListTest(unittest.TestCase):
     def test_every_traced_method_is_defined_in_the_named_class(self):
         import re
         for name, methods in self.traced().items():
-            source = self.SOURCES / (name.replace('.', '/') + '.java')
-            self.assertTrue(source.is_file(), name)
+            relative = name.replace('.', '/') + '.java'
+            source = next((root / relative for root in self.SOURCES if (root / relative).is_file()), None)
+            self.assertIsNotNone(source, name)
             text = source.read_text()
             for method in methods:
                 definition = r'^[ \t]+(?:(?:public|private|protected|static|final)[ \t]+)*[\w<>\[\], .?]+[ \t]+%s\(' % method
@@ -196,10 +197,10 @@ class TracedMethodListTest(unittest.TestCase):
             'generic.interaction.application.service.InteractionDecisionService': {'decide'},
             'policy.application.routing.FormAnalysisRouter': {'route', 'routeGeneric'},
             'ai.analyzer.choice.ChoiceFieldAnalyzer': {'resolve', 'resolveSection', 'call'},
-            'ai.provider.jev.client.JevClient': {'choose', 'answer'},
         }
         for name, methods in expected.items():
             self.assertEqual(methods, set(traced.get(self.ANALYSIS + name, [])), name)
+        self.assertEqual({'choose', 'answer'}, set(traced.get('com.careerform.ai.jev.JevClient', [])))
 
 
 if __name__ == '__main__':

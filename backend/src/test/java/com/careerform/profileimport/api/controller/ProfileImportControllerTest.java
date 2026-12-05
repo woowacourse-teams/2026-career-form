@@ -15,7 +15,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.mock.web.MockHttpServletRequest;
 
 import com.careerform.address.service.AddressRateLimiter;
-import com.careerform.formanalysis.ai.provider.openai.client.OpenAiChoiceModel;
+import com.careerform.ai.openai.OpenAiChoiceModel;
 import com.careerform.profileimport.infrastructure.client.ResumeExtractionModel;
 import com.careerform.profileimport.infrastructure.config.ProfileImportRateLimit;
 import com.careerform.profileimport.domain.ProfileDraftSchema;

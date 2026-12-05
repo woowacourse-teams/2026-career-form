@@ -18,9 +18,9 @@ import com.careerform.formanalysis.generic.interaction.api.dto.request.Interacti
 import com.careerform.formanalysis.generic.interaction.api.dto.response.InteractionDecisionResponse;
 import com.careerform.formanalysis.generic.interaction.api.dto.request.InteractionDecisionRequest.TargetKind;
 import com.careerform.formanalysis.ai.config.AnalysisProviderSelection;
-import com.careerform.formanalysis.ai.provider.jev.client.JevClient;
+import com.careerform.ai.jev.JevClient;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceInteractionAnalyzer;
-import com.careerform.formanalysis.ai.provider.jev.client.JevChoiceModel;
+import com.careerform.ai.jev.JevChoiceModel;
 import com.careerform.formanalysis.generic.interaction.application.service.InteractionDecisionService;
 import com.careerform.formanalysis.generic.interaction.application.mapper.InteractionAliasMapper;
 import com.careerform.formanalysis.policy.application.routing.TestRouters;

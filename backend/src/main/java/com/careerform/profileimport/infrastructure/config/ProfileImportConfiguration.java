@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 
-import com.careerform.formanalysis.ai.provider.openai.client.OpenAiChoiceModel;
+import com.careerform.ai.openai.OpenAiChoiceModel;
 import com.careerform.monitoring.ExternalCallMetrics;
 import com.careerform.monitoring.tracing.LangSmithTraceRecorder;
 import com.careerform.profileimport.application.service.ProfileImportService;

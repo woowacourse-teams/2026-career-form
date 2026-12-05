@@ -30,6 +30,9 @@ Jev 및 실제 채용 사이트의 최신 빌드 검증은 남아 있으며, Iss
 | 누구에게 | `JevChoiceModel`, `OpenAiChoiceModel`(평가 전용) | `OpenAiClient` |
 
 분석 구현과 모델 포트는 형식 이름, 포트 구현과 모델 묶음은 공급자 이름을 쓴다.
+모델 포트, 포트 구현(클라이언트), 호출 정책(동시 호출 상한, 토큰 초과 반분, 답 캐시)은 별도 Gradle 모듈
+`backend/ai-client`에 있다. 앱은 `JevClientConfiguration`·`OpenAiClientConfiguration`에서 설정값, 호출 기록
+(`ModelCallMetricsObserver`), 폼 분석 추적(`JevCallTracer`·`OpenAiCallTracer`)을 넣어 클라이언트를 조립한다.
 새 모델은 `AnalysisProvider` 구현 하나와 설정값으로 추가한다. 버튼·선택지 결정에 쓸 모델이 등록부에 없으면
 시작하지 않고, 섹션 분류·범용 칸 분석에 쓸 모델이 없으면 그 분석만 사용 불가로 답한다.
 정적 회사 정책 라우팅은 기존 계약을 따른다. 호출 실패 시 공급자를 자동 전환하지 않는다.

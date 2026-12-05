@@ -13,7 +13,7 @@ import com.careerform.formanalysis.adapter.field.api.dto.request.FieldsAnalysisR
 import com.careerform.formanalysis.adapter.field.application.resolver.FieldMappingResolver.Resolution;
 import com.careerform.formanalysis.common.domain.ProfileFields;
 import com.careerform.formanalysis.common.domain.match.Result;
-import com.careerform.formanalysis.common.exception.AnalysisFailedException;
+import com.careerform.ai.model.AnalysisFailedException;
 
 /** 필드 분석 답이 후보마다 하나씩이고, 지원하는 프로필 항목만 가리키는지 검사한다. */
 public final class FieldsResolutionValidator {

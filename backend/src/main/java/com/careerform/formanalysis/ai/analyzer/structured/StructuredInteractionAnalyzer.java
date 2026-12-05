@@ -6,9 +6,9 @@ import java.util.Set;
 
 import lombok.RequiredArgsConstructor;
 
-import com.careerform.formanalysis.ai.model.StructuredOutputModel;
+import com.careerform.ai.model.StructuredOutputModel;
 import com.careerform.formanalysis.common.domain.match.Result;
-import com.careerform.formanalysis.common.exception.AnalysisFailedException;
+import com.careerform.ai.model.AnalysisFailedException;
 import com.careerform.formanalysis.generic.interaction.api.dto.request.InteractionDecisionRequest.Role;
 import com.careerform.formanalysis.generic.interaction.application.port.InteractionAnalyzer;
 

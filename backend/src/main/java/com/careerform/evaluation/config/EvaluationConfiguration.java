@@ -60,11 +60,12 @@ import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldSettings;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceInteractionAnalyzer;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceSectionAnalyzer;
-import com.careerform.formanalysis.ai.analyzer.choice.SectionAnswerCache;
-import com.careerform.formanalysis.ai.model.ChoiceModel;
-import com.careerform.formanalysis.ai.model.PromptSource;
-import com.careerform.formanalysis.ai.provider.jev.client.JevChoiceModel;
-import com.careerform.formanalysis.ai.provider.openai.client.OpenAiChoiceModel;
+import com.careerform.ai.policy.ChoiceAnswerCache;
+import com.careerform.ai.policy.ConcurrencyLimitedChoiceModel;
+import com.careerform.ai.model.ChoiceModel;
+import com.careerform.ai.model.PromptSource;
+import com.careerform.ai.jev.JevChoiceModel;
+import com.careerform.ai.openai.OpenAiChoiceModel;
 import com.careerform.formanalysis.common.domain.FieldInteractionPolicy;
 import com.careerform.formanalysis.common.domain.ProfileFields;
 import com.careerform.formanalysis.common.domain.SectionCategories;
@@ -146,12 +147,10 @@ public class EvaluationConfiguration {
     @Bean
     public EvaluationPromptSources evaluationPromptSources(
         ProfileFields fields,
-        SectionCategories categories,
-        @Value("${career-form.analysis.jev.max-concurrent:10}") int maxConcurrent
+        SectionCategories categories
     ) {
         return new EvaluationPromptSources(List.of(new ChoiceSectionAnalyzer(PROMPT_ONLY, categories),
-            new ChoiceFieldAnalyzer(PROMPT_ONLY, fields, categories, 1, 1,
-                ChoiceFieldAnalyzer.permits(maxConcurrent), 0, SectionAnswerCache.disabled()),
+            new ChoiceFieldAnalyzer(PROMPT_ONLY, categories, fields, 1, 1, ChoiceAnswerCache.disabled()),
             new ChoiceInteractionAnalyzer(PROMPT_ONLY)));
     }
 
@@ -325,10 +324,12 @@ public class EvaluationConfiguration {
         @Value("${career-form.analysis.jev.timeout-ms:8000}") long permitTimeoutMs
     ) {
         return ProductParts.of(router, categories, aliasMapper, interactionPolicy, fields,
-            (model, concurrency, batch) -> new ChoiceFieldAnalyzer(model, fields, categories, concurrency, batch,
-                productSettings.map(ChoiceFieldSettings::permits).orElseGet(() -> ChoiceFieldAnalyzer.permits(maxConcurrent)),
-                productSettings.map(ChoiceFieldSettings::permitTimeoutMs).orElse(permitTimeoutMs),
-                SectionAnswerCache.disabled()));
+            (model, concurrency, batch) -> new ChoiceFieldAnalyzer(
+                new ConcurrencyLimitedChoiceModel(model,
+                    productSettings.map(ChoiceFieldSettings::permits)
+                        .orElseGet(() -> ConcurrencyLimitedChoiceModel.permits(maxConcurrent)),
+                    productSettings.map(ChoiceFieldSettings::permitTimeoutMs).orElse(permitTimeoutMs)),
+                categories, fields, concurrency, batch, ChoiceAnswerCache.disabled()));
     }
 
     @Bean

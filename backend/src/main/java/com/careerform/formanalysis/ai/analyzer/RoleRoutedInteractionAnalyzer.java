@@ -9,7 +9,7 @@ import java.util.Map.Entry;
 import com.careerform.formanalysis.ai.config.AnalysisProviderSelection;
 import com.careerform.formanalysis.ai.provider.AnalysisProviderRegistry;
 import com.careerform.formanalysis.common.domain.match.Result;
-import com.careerform.formanalysis.common.exception.AnalysisFailedException;
+import com.careerform.ai.model.AnalysisFailedException;
 import com.careerform.formanalysis.generic.interaction.api.dto.request.InteractionDecisionRequest.Role;
 import com.careerform.formanalysis.generic.interaction.application.port.InteractionAnalyzer;
 

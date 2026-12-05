@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 import com.careerform.formanalysis.ai.analyzer.structured.StructuredInteractionAnalyzer;
 import com.careerform.formanalysis.ai.config.AnalysisProviderConditions.UsesOpenAi;
 import com.careerform.formanalysis.ai.provider.AnalysisProvider;
-import com.careerform.formanalysis.ai.provider.openai.client.OpenAiClient;
+import com.careerform.ai.openai.OpenAiClient;
 import com.careerform.formanalysis.generic.interaction.application.port.InteractionAnalyzer;
 
 /** OpenAI가 제공하는 분석 묶음. 지금은 버튼·선택지 결정만 제공한다. */

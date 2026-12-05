@@ -23,9 +23,9 @@ import com.careerform.evaluation.exception.ProviderRejected.Code;
 import com.careerform.evaluation.exception.ProviderRejected;
 import com.careerform.evaluation.repository.ProviderRegistrationStore;
 import com.careerform.evaluation.service.EvaluationProviders.Provider;
-import com.careerform.formanalysis.ai.provider.openai.client.OpenAiChoiceModel.Protocol;
-import com.careerform.formanalysis.ai.provider.openai.client.OpenAiChoiceModel.Transport;
-import com.careerform.formanalysis.ai.provider.openai.client.OpenAiChoiceModel;
+import com.careerform.ai.openai.OpenAiChoiceModel.Protocol;
+import com.careerform.ai.openai.OpenAiChoiceModel.Transport;
+import com.careerform.ai.openai.OpenAiChoiceModel;
 
 /**
  * 화면에서 등록한 OpenAI 호환 공급자를 검증해 저장하고 평가 공급자로 만든다. 주소는 저장할 때와 모델을 만들 때마다

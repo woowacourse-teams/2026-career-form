@@ -13,8 +13,8 @@ import com.careerform.evaluation.domain.CallResultRecord;
 import com.careerform.evaluation.domain.CallScore;
 import com.careerform.evaluation.domain.FailureKind;
 import com.careerform.evaluation.domain.ObservedItem;
-import com.careerform.monitoring.ModelCallRecording.Attempt;
-import com.careerform.monitoring.ModelCallRecording.Outcome;
+import com.careerform.ai.observation.ModelCallRecording.Attempt;
+import com.careerform.ai.observation.ModelCallRecording.Outcome;
 
 /** 메모리와 Mongo 결과 저장소가 함께 지키는 저장 계약. */
 public abstract class ResultStoreContract {

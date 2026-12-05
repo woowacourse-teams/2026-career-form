@@ -15,7 +15,7 @@ import com.careerform.formanalysis.adapter.preparation.application.resolver.Prep
 import com.careerform.formanalysis.adapter.preparation.application.resolver.PreparationResolver;
 import com.careerform.formanalysis.adapter.preparation.application.validator.PreparationRequestValidator;
 import com.careerform.formanalysis.adapter.preparation.application.validator.PreparationResolutionValidator;
-import com.careerform.formanalysis.common.exception.AnalysisFailedException;
+import com.careerform.ai.model.AnalysisFailedException;
 import com.careerform.formanalysis.policy.application.routing.FormAnalysisRouter.ActionRoute;
 import com.careerform.formanalysis.policy.application.routing.FormAnalysisRouter;
 import com.careerform.formanalysis.policy.application.routing.RouteKind;

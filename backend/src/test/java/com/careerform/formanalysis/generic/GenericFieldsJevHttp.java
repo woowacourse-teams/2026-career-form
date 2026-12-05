@@ -37,11 +37,11 @@ import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRe
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Item;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Section;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.ai.model.ChoiceModel;
+import com.careerform.ai.model.ChoiceModel;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest;
-import com.careerform.formanalysis.ai.provider.jev.client.JevChoiceModel;
-import com.careerform.formanalysis.ai.provider.jev.client.JevClient;
-import com.careerform.formanalysis.ai.provider.jev.client.JevClients;
+import com.careerform.ai.jev.JevChoiceModel;
+import com.careerform.ai.jev.JevClient;
+import com.careerform.formanalysis.ai.provider.jev.tracing.JevClients;
 
 /** 모의 JEV HTTP. 공급자 요청 본문을 캡처하고 호출한 스레드에서 응답을 만든다. */
 public final class GenericFieldsJevHttp extends HttpClient {

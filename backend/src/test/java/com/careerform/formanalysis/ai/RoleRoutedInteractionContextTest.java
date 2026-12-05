@@ -19,9 +19,9 @@ import com.careerform.formanalysis.adapter.preparation.application.resolver.Prep
 import com.careerform.formanalysis.adapter.field.application.resolver.FieldMappingResolver;
 import com.careerform.formanalysis.generic.interaction.application.port.InteractionAnalyzer;
 import com.careerform.formanalysis.generic.interaction.api.dto.request.InteractionDecisionRequest.Role;
-import com.careerform.formanalysis.common.exception.AnalysisFailedException;
-import com.careerform.formanalysis.ai.provider.openai.client.OpenAiClient;
-import com.careerform.formanalysis.ai.provider.jev.client.JevClient;
+import com.careerform.ai.model.AnalysisFailedException;
+import com.careerform.ai.openai.OpenAiClient;
+import com.careerform.ai.jev.JevClient;
 
 @SpringBootTest(properties = {
     "spring.mongodb.uri=mongodb://localhost/career-form-test",

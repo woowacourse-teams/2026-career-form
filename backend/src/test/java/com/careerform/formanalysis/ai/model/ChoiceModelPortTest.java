@@ -13,7 +13,7 @@ import org.junit.jupiter.api.Test;
 import com.careerform.formanalysis.generic.field.domain.FieldMapping;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
 import com.careerform.formanalysis.generic.section.application.port.SectionAnalyzer;
-import com.careerform.formanalysis.ai.model.ChoiceModel;
+import com.careerform.ai.model.ChoiceModel;
 import com.careerform.formanalysis.common.domain.SectionCategories;
 import com.careerform.formanalysis.common.domain.ProfileFields;
 import com.careerform.formanalysis.generic.interaction.api.dto.request.InteractionDecisionRequest.Role;

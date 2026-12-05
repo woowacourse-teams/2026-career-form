@@ -11,9 +11,9 @@ import org.junit.jupiter.api.Test;
 import com.careerform.evaluation.config.EvaluationConfiguration;
 import com.careerform.evaluation.dto.request.ProviderRegistrationRequest;
 import com.careerform.evaluation.repository.InMemoryProviderRegistrationStore;
-import com.careerform.formanalysis.ai.provider.jev.client.JevChoiceModel;
-import com.careerform.formanalysis.ai.provider.jev.client.JevClients;
-import com.careerform.formanalysis.ai.provider.openai.client.OpenAiChoiceModel;
+import com.careerform.ai.jev.JevChoiceModel;
+import com.careerform.ai.openai.OpenAiChoiceModel;
+import com.careerform.formanalysis.ai.provider.jev.tracing.JevClients;
 
 @DisplayName("평가 공급자 목록 조립")
 class EvaluationProvidersConfigurationTest {

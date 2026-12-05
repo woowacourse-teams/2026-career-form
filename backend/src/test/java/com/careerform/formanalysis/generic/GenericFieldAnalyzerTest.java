@@ -11,7 +11,6 @@ import static com.careerform.formanalysis.generic.GenericFieldsJevHttp.request;
 import static com.careerform.formanalysis.generic.GenericFieldsJevHttp.section;
 import static com.careerform.formanalysis.generic.GenericFieldsJevHttp.tokenLimit;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -36,7 +35,7 @@ import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRe
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest;
 import com.careerform.formanalysis.generic.field.domain.decision.Reason;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzers;
-import com.careerform.formanalysis.ai.provider.jev.client.JevClient;
+import com.careerform.ai.jev.JevClient;
 
 @DisplayName("범용 섹션별 칸 분석기")
 class GenericFieldAnalyzerTest {
@@ -206,7 +205,6 @@ class GenericFieldAnalyzerTest {
         permits.acquire();
         assertThat(copy.resolve(request).mappings().get("edu-1").reason()).isEqualTo(Reason.LLM_UNAVAILABLE);
         permits.release();
-        assertThatThrownBy(() -> original.withBatching(0, 5)).isInstanceOf(IllegalStateException.class);
     }
 
     @Test
