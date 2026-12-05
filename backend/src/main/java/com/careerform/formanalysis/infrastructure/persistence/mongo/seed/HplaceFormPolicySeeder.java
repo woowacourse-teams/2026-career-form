@@ -15,7 +15,7 @@ import com.careerform.formanalysis.infrastructure.persistence.mongo.FormAnalysis
 import com.careerform.formanalysis.infrastructure.persistence.mongo.factory.HplaceCompanyFormPolicyFactory;
 
 /**
- * Insert-only bootstrap of the Hplace policy documents (legacy v3, native v4) in every
+ * Insert-only bootstrap of the Hplace policy documents (legacy v3, native v4 and v5) in every
  * deployed profile, like {@link StartupPolicySeeder}. Existing versions are never modified:
  * a changed policy ships as a new version, and the active-version pointer
  * ({@code careerform.hplace.active-policy-version}) is raised by a person after the matching
@@ -32,7 +32,8 @@ public final class HplaceFormPolicySeeder implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments arguments) {
         List<FormAnalysisPolicyDocument> documents =
-            List.of(HplaceCompanyFormPolicyFactory.create(), HplaceCompanyFormPolicyFactory.createNative());
+            List.of(HplaceCompanyFormPolicyFactory.create(), HplaceCompanyFormPolicyFactory.createNative(),
+                HplaceCompanyFormPolicyFactory.createNativeV5());
         for (FormAnalysisPolicyDocument document : documents) {
             if (policies.findByCompanyKeyAndVersion(document.companyKey(), document.version()).isEmpty()) {
                 try {

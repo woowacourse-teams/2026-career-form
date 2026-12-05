@@ -399,6 +399,7 @@ function validateFieldAnalysis(
             "UNIVERSITY_ADDITIONAL_MAJOR_2_CLASSIFICATION",
             "UNIVERSITY_ADDITIONAL_MAJOR_1_FIELD",
             "UNIVERSITY_ADDITIONAL_MAJOR_2_FIELD",
+            "UNIVERSITY_CAMPUS_TYPE",
           ]) ||
           (value.valueBinding.profileFieldKey !== undefined &&
             (!isNonEmptyString(value.valueBinding.profileFieldKey) ||

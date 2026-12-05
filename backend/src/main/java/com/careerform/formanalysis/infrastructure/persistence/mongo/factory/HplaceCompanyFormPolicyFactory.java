@@ -54,15 +54,24 @@ public final class HplaceCompanyFormPolicyFactory {
     }
 
     public static FormAnalysisPolicyDocument createNative() {
-        try (InputStream stream =
-            HplaceCompanyFormPolicyFactory.class.getResourceAsStream("/policies/hplace-mrs2-v4.json")) {
+        return createNative(4);
+    }
+
+    /** v5 adds the college 본교/분교 radio; it is served only once the active version is raised to 5. */
+    public static FormAnalysisPolicyDocument createNativeV5() {
+        return createNative(5);
+    }
+
+    private static FormAnalysisPolicyDocument createNative(int version) {
+        try (InputStream stream = HplaceCompanyFormPolicyFactory.class.getResourceAsStream(
+            "/policies/hplace-mrs2-v" + version + ".json")) {
             ObjectMapper mapper = new ObjectMapper();
             JsonNode resource = mapper.readTree(stream);
             FormAnalysisPolicyDocument legacy = create();
             ArrayList<FieldRule> fields = new ArrayList<>(legacy.fieldRules());
             fields.addAll(mapper.convertValue(resource.get("fieldRules"),
                 new TypeReference<List<FieldRule>>() {}));
-            return new FormAnalysisPolicyDocument("hplace-policy-v4", "hplace", 4,
+            return new FormAnalysisPolicyDocument("hplace-policy-v" + version, "hplace", version,
                 legacy.preparationFingerprint(), legacy.fieldsFingerprint(),
                 mapper.convertValue(resource.get("actionRules"), new TypeReference<List<ActionRule>>() {}),
                 fields, mapper.treeToValue(resource.get("executionPolicy"), ExecutionPolicy.class),
