@@ -10,11 +10,11 @@ import java.util.Arrays;
 import java.util.Base64;
 
 /** 테스트 실행 시점에 생성하는 합성 VAPID 키. 저장소에는 어떤 키 값도 두지 않는다. */
-final class VapidTestKeys {
-    final KeyPair pair;
-    final String publicKey;
-    final String privateKey;
-    final String pkcs8PrivateKey;
+public final class VapidTestKeys {
+    public final KeyPair pair;
+    public final String publicKey;
+    public final String privateKey;
+    public final String pkcs8PrivateKey;
 
     private VapidTestKeys(KeyPair pair) {
         this.pair = pair;
@@ -29,7 +29,7 @@ final class VapidTestKeys {
         this.pkcs8PrivateKey = base64Url(ecPrivate.getEncoded());
     }
 
-    static VapidTestKeys generate() {
+    public static VapidTestKeys generate() {
         try {
             var generator = KeyPairGenerator.getInstance("EC");
             generator.initialize(new ECGenParameterSpec("secp256r1"));
@@ -39,11 +39,11 @@ final class VapidTestKeys {
         }
     }
 
-    static String base64Url(byte[] bytes) {
+    public static String base64Url(byte[] bytes) {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
-    static byte[] fixed(BigInteger value, int length) {
+    public static byte[] fixed(BigInteger value, int length) {
         var raw = value.toByteArray();
         if (raw.length == length) { return raw; }
         if (raw.length > length) { return Arrays.copyOfRange(raw, raw.length - length, raw.length); }

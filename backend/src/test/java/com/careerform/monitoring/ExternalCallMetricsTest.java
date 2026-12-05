@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.net.http.HttpTimeoutException;
 import java.time.Duration;
+import java.util.Optional;
 import java.util.concurrent.CompletionException;
 import java.util.regex.Pattern;
 
@@ -18,7 +19,7 @@ class ExternalCallMetricsTest {
     void exportsFineGrainedLatencyBucketsAndPreservesExistingAlertCounts() {
         var registry = new PrometheusMeterRegistry(PrometheusConfig.DEFAULT);
         try {
-            var metrics = new ExternalCallMetrics(registry);
+            var metrics = new ExternalCallMetrics(registry, Optional.empty());
             metrics.record("openai", "analysis", Duration.ofSeconds(3).toNanos(), false, false);
             metrics.record("openai", "analysis", Duration.ofSeconds(12).toNanos(), false, false);
             metrics.record("openai", "analysis", Duration.ofSeconds(25).toNanos(), false, false);
@@ -40,7 +41,7 @@ class ExternalCallMetricsTest {
     @Test
     void recordsLatencyAndCountsOnlyTimeoutsSeparately() {
         var registry = new SimpleMeterRegistry();
-        var metrics = new ExternalCallMetrics(registry);
+        var metrics = new ExternalCallMetrics(registry, Optional.empty());
         metrics.record("openai", "analysis", Duration.ofSeconds(21).toNanos(), false, false);
         metrics.record("openai", "analysis", Duration.ofSeconds(30).toNanos(), true, true);
         metrics.record("jev", "analysis", Duration.ofSeconds(1).toNanos(), true, false);
@@ -57,7 +58,7 @@ class ExternalCallMetricsTest {
     @Test
     void providesZeroBaselineBeforeTheFirstTimeoutForLowTrafficAlerts() {
         var registry = new SimpleMeterRegistry();
-        new ExternalCallMetrics(registry);
+        new ExternalCallMetrics(registry, Optional.empty());
         var counter = registry.find("career.form.external.timeouts")
             .tags("provider", "openai", "operation", "analysis").counter();
         assertThat(counter).isNotNull();

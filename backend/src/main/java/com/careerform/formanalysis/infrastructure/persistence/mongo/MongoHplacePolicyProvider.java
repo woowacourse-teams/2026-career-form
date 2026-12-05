@@ -1,5 +1,6 @@
 package com.careerform.formanalysis.infrastructure.persistence.mongo;
 
+import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
 import org.slf4j.Logger;
@@ -7,12 +8,14 @@ import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import com.careerform.formanalysis.application.SupportedProfileFields;
-import com.careerform.formanalysis.application.policy.CompanyFormPolicy;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Available;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.LookupResult;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Unavailable;
-import com.careerform.formanalysis.application.port.HplacePolicyProvider;
+import com.careerform.formanalysis.application.port.policy.HplacePolicyProvider;
+import com.careerform.formanalysis.domain.SupportedProfileFields;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Available;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.LookupResult;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Unavailable;
+import com.careerform.formanalysis.domain.companypolicy.ExecutionPolicy;
+import com.careerform.formanalysis.infrastructure.persistence.mongo.factory.HplaceV1CompanyFormPolicyFactory;
 
 @Component
 public final class MongoHplacePolicyProvider implements HplacePolicyProvider {
@@ -23,6 +26,7 @@ public final class MongoHplacePolicyProvider implements HplacePolicyProvider {
     private final FormAnalysisPolicyMongoRepository policies;
     private final SupportedProfileFields supportedProfileFields;
     private final long activeVersion;
+    private final LookupResult v1ResumeForm;
 
     public MongoHplacePolicyProvider(
         FormAnalysisPolicyMongoRepository policies,
@@ -32,10 +36,16 @@ public final class MongoHplacePolicyProvider implements HplacePolicyProvider {
         this.policies = policies;
         this.supportedProfileFields = supportedProfileFields;
         this.activeVersion = activeVersion;
+        this.v1ResumeForm = new Available(HplaceV1CompanyFormPolicyFactory.create(supportedProfileFields::contains));
     }
 
-    public com.careerform.formanalysis.dto.ExecutionPolicy executionPolicy() {
-        var result = find();
+    @Override
+    public LookupResult findV1ResumeForm() {
+        return v1ResumeForm;
+    }
+
+    public ExecutionPolicy executionPolicy() {
+        LookupResult result = find();
         if (result instanceof Available available) {
             return available.policy().executionPolicy();
         }
@@ -49,7 +59,8 @@ public final class MongoHplacePolicyProvider implements HplacePolicyProvider {
         }
         long startedAt = System.nanoTime();
         try {
-            var documentLookup = policies.findByCompanyKeyAndVersion(POLICY_KEY, activeVersion);
+            Optional<FormAnalysisPolicyDocument> documentLookup =
+                policies.findByCompanyKeyAndVersion(POLICY_KEY, activeVersion);
             // Only an absent v4 document permits the validated legacy contract.
             // Invalid documents and failed lookups must remain unavailable.
             long selectedVersion = activeVersion;
@@ -58,7 +69,7 @@ public final class MongoHplacePolicyProvider implements HplacePolicyProvider {
                 selectedVersion = 3;
             }
             final long expectedVersion = selectedVersion;
-            var result = documentLookup
+            LookupResult result = documentLookup
                 .filter(document -> POLICY_KEY.equals(document.companyKey())
                     && document.version() == expectedVersion
                     && (expectedVersion < 4 || document.executionPolicy() != null && !document.sectionContracts().isEmpty()))

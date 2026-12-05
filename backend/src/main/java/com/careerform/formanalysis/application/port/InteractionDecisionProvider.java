@@ -4,12 +4,15 @@ import java.util.List;
 
 import com.fasterxml.jackson.annotation.JsonInclude;
 
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.Control;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.Element;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.RelationToTarget;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.Role;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.TargetKind;
-import com.careerform.formanalysis.dto.InteractionDecisionRequest.Visibility;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.CalendarStructure;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Control;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Element;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.RelationToTarget;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.ResultStructure;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Role;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.TargetKind;
+import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest.Visibility;
 
 public interface InteractionDecisionProvider {
 
@@ -21,6 +24,10 @@ public interface InteractionDecisionProvider {
     ) {
         public Batch {
             decisions = List.copyOf(decisions);
+        }
+
+        public static Batch of(int schemaVersion, List<Decision> decisions) {
+            return new Batch(schemaVersion, decisions);
         }
     }
 
@@ -38,6 +45,21 @@ public interface InteractionDecisionProvider {
         public Decision {
             candidates = List.copyOf(candidates);
         }
+
+        /** 이 문제에 실어 보낸 후보인지 본다. */
+        public boolean offers(String candidateId) {
+            return candidates.stream().anyMatch(candidate -> candidate.candidateId().equals(candidateId));
+        }
+
+        public static Decision of(
+            String decisionId,
+            Role role,
+            String canonicalFieldKey,
+            List<Candidate> candidates,
+            TargetKind targetKind
+        ) {
+            return new Decision(decisionId, role, canonicalFieldKey, candidates, targetKind);
+        }
     }
 
     record Candidate(
@@ -51,28 +73,68 @@ public interface InteractionDecisionProvider {
         RelationToTarget relationToTarget,
         List<SemanticLabel> labels,
         boolean required,
-        com.careerform.formanalysis.dto.InteractionDecisionRequest.ResultStructure structure,
-        com.careerform.formanalysis.dto.InteractionDecisionRequest.CalendarStructure calendarStructure
+        ResultStructure structure,
+        CalendarStructure calendarStructure
     ) {
-        public Candidate(String candidateId, Element element, Control control, Visibility visibility,
-            boolean disabled, boolean readonly, boolean inert, RelationToTarget relationToTarget,
-            List<SemanticLabel> labels, boolean required) {
+        public Candidate(
+            String candidateId,
+            Element element,
+            Control control,
+            Visibility visibility,
+            boolean disabled,
+            boolean readonly,
+            boolean inert,
+            RelationToTarget relationToTarget,
+            List<SemanticLabel> labels,
+            boolean required
+        ) {
             this(candidateId, element, control, visibility, disabled, readonly, inert,
                 relationToTarget, labels, required, null, null);
         }
-        public Candidate(String candidateId, Element element, Control control, Visibility visibility,
-            boolean disabled, boolean readonly, boolean inert, RelationToTarget relationToTarget,
-            List<SemanticLabel> labels, boolean required,
-            com.careerform.formanalysis.dto.InteractionDecisionRequest.ResultStructure structure) {
+        public Candidate(
+            String candidateId,
+            Element element,
+            Control control,
+            Visibility visibility,
+            boolean disabled,
+            boolean readonly,
+            boolean inert,
+            RelationToTarget relationToTarget,
+            List<SemanticLabel> labels,
+            boolean required,
+            ResultStructure structure
+        ) {
             this(candidateId, element, control, visibility, disabled, readonly, inert,
                 relationToTarget, labels, required, structure, null);
         }
         public Candidate {
             labels = List.copyOf(labels);
         }
+
+        public static Candidate of(
+            String candidateId,
+            Element element,
+            Control control,
+            Visibility visibility,
+            boolean disabled,
+            boolean readonly,
+            boolean inert,
+            RelationToTarget relationToTarget,
+            List<SemanticLabel> labels,
+            boolean required,
+            ResultStructure structure,
+            CalendarStructure calendarStructure
+        ) {
+            return new Candidate(
+                candidateId, element, control, visibility, disabled, readonly, inert, relationToTarget, labels,
+                required, structure, calendarStructure);
+        }
     }
 
     record SemanticLabel(String source, String text) {
+        public static SemanticLabel of(String source, String text) {
+            return new SemanticLabel(source, text);
+        }
     }
 
     record Resolution(
@@ -81,6 +143,10 @@ public interface InteractionDecisionProvider {
     ) {
         public Resolution {
             results = results == null ? null : List.copyOf(results);
+        }
+
+        public static Resolution of(int schemaVersion, List<Result> results) {
+            return new Resolution(schemaVersion, results);
         }
     }
 
@@ -94,8 +160,14 @@ public interface InteractionDecisionProvider {
         Role role,
         String candidateId
     ) implements Result {
+        public static Selected of(String decisionId, Role role, String candidateId) {
+            return new Selected(decisionId, role, candidateId);
+        }
     }
 
     record Abstained(String decisionId, Role role) implements Result {
+        public static Abstained of(String decisionId, Role role) {
+            return new Abstained(decisionId, role);
+        }
     }
 }

@@ -110,6 +110,28 @@ describe("analysis background handler", () => {
     );
   });
 
+  it("sends a well-formed fillId as a header and drops a malformed one", async () => {
+    const fetcher = vi.fn<typeof fetch>(
+      async () => new Response(JSON.stringify({}), { status: 200 }),
+    );
+    const handleMessage = createAnalysisMessageHandler({
+      baseUrl: "https://api.example.test",
+      fetcher,
+    });
+    const fillId = "0b9f6c1e-3d2a-4f5b-8c7d-9e0f1a2b3c4d";
+
+    await handleMessage({ ...message, fillId });
+    await handleMessage({ ...message, fillId: `${fillId}\r\nX-Injected: 1` });
+
+    expect(fetcher.mock.calls[0]?.[1]?.headers).toEqual({
+      "Content-Type": "application/json",
+      "X-Career-Form-Fill-Id": fillId,
+    });
+    expect(fetcher.mock.calls[1]?.[1]?.headers).toEqual({
+      "Content-Type": "application/json",
+    });
+  });
+
   it("waits up to 60 seconds before timing out by default", async () => {
     vi.useFakeTimers();
     try {

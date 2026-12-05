@@ -5,10 +5,13 @@ import java.util.List;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.careerform.formanalysis.application.SupportedProfileFields;
-import com.careerform.formanalysis.application.policy.*;
+import com.careerform.formanalysis.domain.SupportedProfileFields;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy;
+import com.careerform.formanalysis.domain.companypolicy.HplaceFormFingerprint;
+import com.careerform.formanalysis.application.policyresolver.StoredPolicyFieldMappingResolver;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.infrastructure.persistence.mongo.factory.HplaceCompanyFormPolicyFactory;
 
 class HplaceEnglishGuidePolicyTest {
     // Canonical output of the exact live-derived applicant/address fixture in

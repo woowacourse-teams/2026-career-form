@@ -20,15 +20,17 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.SemanticContext;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.SemanticLabel;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.SemanticSource;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.generic.GenericFieldsResponse.NameBinding;
-import com.careerform.formanalysis.generic.ChoiceFieldResolver.Mapping;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticContext;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticLabel;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticSource;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.NameBinding;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver.Mapping;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolvers;
 
 @DisplayName("범용 영문 이름 선택 경계")
 class GenericEnglishNameBoundaryTest {
@@ -154,7 +156,7 @@ class GenericEnglishNameBoundaryTest {
     }
 
     private Mapping resolve(FieldCandidate candidate) {
-        return new ChoiceFieldResolver(client(http), FIELDS, CATEGORIES, 1, 5, 10, 8000)
+        return ChoiceFieldResolvers.of(client(http), FIELDS, CATEGORIES, 1, 5, 10, 8000)
             .resolve(request("example.test", List.of(section("personal", "PERSONAL", List.of(candidate)))))
             .mappings().get("name");
     }

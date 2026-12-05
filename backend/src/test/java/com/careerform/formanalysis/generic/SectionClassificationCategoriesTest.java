@@ -8,7 +8,8 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.careerform.formanalysis.application.SupportedProfileFields;
+import com.careerform.formanalysis.domain.SectionCategories;
+import com.careerform.formanalysis.domain.SupportedProfileFields;
 
 @DisplayName("범용 섹션 분류 범주")
 class SectionClassificationCategoriesTest {

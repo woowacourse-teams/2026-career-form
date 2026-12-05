@@ -6,13 +6,12 @@ import java.util.concurrent.TimeUnit;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 
+import lombok.RequiredArgsConstructor;
+
+@RequiredArgsConstructor
 public final class MongoMetrics {
 
     private final MeterRegistry registry;
-
-    public MongoMetrics(MeterRegistry registry) {
-        this.registry = registry;
-    }
 
     public MeterRegistry registry() {
         return registry;
@@ -23,7 +22,7 @@ public final class MongoMetrics {
     }
 
     public void initialize(String kind, String dimension, String value, String... outcomes) {
-        for (var outcome : outcomes) {
+        for (String outcome : outcomes) {
             timer(kind, dimension, value, outcome);
         }
     }

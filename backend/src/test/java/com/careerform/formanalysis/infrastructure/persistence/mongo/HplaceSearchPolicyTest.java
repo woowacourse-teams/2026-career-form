@@ -5,19 +5,24 @@ import static org.mockito.Mockito.*;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.careerform.formanalysis.application.SupportedProfileFields;
+import com.careerform.formanalysis.application.mapper.FieldAnalysisAssembler;
+import com.careerform.formanalysis.domain.SupportedProfileFields;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.DirectBinding;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.MatchedFieldAnalysis;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.MatchedFieldAnalysis;
+import com.careerform.formanalysis.infrastructure.persistence.mongo.factory.HplaceCompanyFormPolicyFactory;
 
 class HplaceSearchPolicyTest {
     private static final ObjectMapper MAPPER = new ObjectMapper();
-    private com.careerform.formanalysis.application.FieldsAnalysisService service(FormAnalysisPolicyDocument doc) {
+    private com.careerform.formanalysis.application.service.FieldsAnalysisService service(FormAnalysisPolicyDocument doc) {
         var repository=mock(FormAnalysisPolicyMongoRepository.class);
         when(repository.findByCompanyKeyAndVersion("hplace",4)).thenReturn(Optional.of(doc));
-        var router=new com.careerform.formanalysis.application.FormAnalysisRouter((h,p)->new com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.NotRegistered(),
-            (h,p)->{throw new AssertionError("DNS fallback");},com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Unavailable::new,new MongoHplacePolicyProvider(repository,new SupportedProfileFields(),4));
-        return new com.careerform.formanalysis.application.FieldsAnalysisService(Optional.empty(),router,new com.careerform.formanalysis.application.FieldInteractionPolicy(),new SupportedProfileFields());
+        var router=com.careerform.formanalysis.application.routing.TestRouters.router((h,p)->new com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.NotRegistered(),
+            (h,p)->{throw new AssertionError("DNS fallback");},com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Unavailable::new,new MongoHplacePolicyProvider(repository,new SupportedProfileFields(),4));
+        return new com.careerform.formanalysis.application.service.FieldsAnalysisService(Optional.empty(),router,new FieldAnalysisAssembler(new com.careerform.formanalysis.domain.FieldInteractionPolicy(),
+                new SupportedProfileFields()),new SupportedProfileFields(),
+            com.careerform.formanalysis.config.AnalysisProviderSelection.alwaysEnabled(),
+            (siteHost, sitePath) -> null);
     }
     private FieldsAnalysisRequest request(String section,String group,String... fields) throws Exception {
         var root=MAPPER.createObjectNode();root.put("schemaVersion",2).put("snapshotId","synthetic");root.putObject("site").put("host","synthetic.recruiter.im").put("pathPattern","/mrs2/applicant/resume/writeResume");
@@ -49,7 +54,7 @@ class HplaceSearchPolicyTest {
             var field=java.util.stream.StreamSupport.stream(tree.path("browserPolicy").path("nativeForm").path("sections").spliterator(),false).filter(s->s.path("id").asText().equals("hplace-mrs2-foreignExam")).findFirst().orElseThrow().path("fields").get(0);
             var search=(com.fasterxml.jackson.databind.node.ObjectNode)field.path("search");
             if(property.equals("protocol"))search.put("protocol","SUBMIT");else if(property.equals("metadata"))search.putObject("metadata").put("setup","data-unsafe");else ((com.fasterxml.jackson.databind.node.ObjectNode)field).putObject("gate").put("search","unknown").put("mode","COMMITTED");
-            var response=service(doc.withExecutionPolicy(MAPPER.treeToValue(tree,com.careerform.formanalysis.dto.ExecutionPolicy.class))).analyze(request("foreignExam","foreignExam","languageExamName"));
+            var response=service(doc.withExecutionPolicy(MAPPER.treeToValue(tree,com.careerform.formanalysis.domain.companypolicy.ExecutionPolicy.class))).analyze(request("foreignExam","foreignExam","languageExamName"));
             assertThat(response.analysisStatus().name()).isEqualTo("BLOCKED");
         }
     }
@@ -60,7 +65,7 @@ class HplaceSearchPolicyTest {
         var service=service(HplaceCompanyFormPolicyFactory.createNative());
         var response=service.analyze(MAPPER.treeToValue(tree,FieldsAnalysisRequest.class));
         assertThat(response.analysisStatus().name()).isEqualTo("COMPLETE");
-        assertThat(response.fields().getFirst()).isInstanceOf(com.careerform.formanalysis.dto.FieldsAnalysisResponse.NoMatchFieldAnalysis.class);
+        assertThat(response.fields().getFirst()).isInstanceOf(com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.NoMatchFieldAnalysis.class);
         candidate.put("displayName","arbitrary");
         assertThat(service.analyze(MAPPER.treeToValue(tree,FieldsAnalysisRequest.class)).analysisStatus().name()).isEqualTo("BLOCKED");
     }

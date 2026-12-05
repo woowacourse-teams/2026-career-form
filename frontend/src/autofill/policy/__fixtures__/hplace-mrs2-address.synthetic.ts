@@ -114,6 +114,8 @@ export function mountAddress(
     confirmRevealDelay?: number;
     /** Step tabs, 이전/임시저장/다음 bar, 동의 and 인증 around the sections. */
     pageChrome?: boolean;
+    /** `hidden-input` = resources-2.0.3a zip: `type=hidden maxlength=126`, no class. */
+    codeShape?: "legacy" | "hidden-input";
   } = {},
 ) {
   mountSyntheticNative(0);
@@ -122,7 +124,7 @@ export function mountAddress(
   const root = document.querySelector("#wrapResume")!;
   root.insertAdjacentHTML(
     "beforeend",
-    `<section class="writeResume" data-code="13">${["currentAddress", "residentAddress", "parentAddress", "familyAddress"].map((kind) => `<div data-row="address" class="address"><div class="addresszipcode"><button type="button" data-type="${kind}">우편번호</button><span class="postCode" data-type="${kind}" data-span="postcode"></span><input type="text" class="hidden" style="display:none" name="${kind}.zipCode"></div><input name="${kind}.address" readonly><input name="${kind}.detailAddress" maxlength="128"><button type="button" data-button="copyAddress">상동</button></div>`).join("")}</section>`,
+    `<section class="writeResume" data-code="13">${["currentAddress", "residentAddress", "parentAddress", "familyAddress"].map((kind) => `<div data-row="address" class="address"><div class="addresszipcode"><button type="button" data-type="${kind}">우편번호</button><span class="postCode" data-type="${kind}" data-span="postcode"></span>${options.codeShape === "hidden-input" ? `<input type="hidden" name="${kind}.zipCode" maxlength="126">` : `<input type="text" class="hidden" style="display:none" name="${kind}.zipCode">`}</div><input name="${kind}.address" readonly><input name="${kind}.detailAddress" maxlength="128"><button type="button" data-button="copyAddress">상동</button></div>`).join("")}</section>`,
   );
   const inputs = () =>
     ["zipCode", "address", "detailAddress"].map((n) =>

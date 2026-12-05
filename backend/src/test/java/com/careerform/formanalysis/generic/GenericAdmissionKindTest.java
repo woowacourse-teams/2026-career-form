@@ -12,18 +12,23 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
-import com.careerform.formanalysis.application.FieldInteractionPolicy;
-import com.careerform.formanalysis.application.FormAnalysisRouter;
-import com.careerform.formanalysis.application.SupportedProfileFields;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.Option;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.SemanticContext;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.generic.GenericFieldsRequest.WriteCommand;
-import com.careerform.formanalysis.generic.ChoiceFieldResolver.Mapping;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
+import com.careerform.formanalysis.domain.FieldInteractionPolicy;
+import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse;
+import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
+import com.careerform.formanalysis.domain.SupportedProfileFields;
+import com.careerform.formanalysis.application.service.GenericFieldsService;
+import com.careerform.formanalysis.application.routing.TestRouters;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Option;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticContext;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.WriteCommand;
+import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
+import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver.Mapping;
 
 /** 입학·편입 두 선택지만 가진 입학구분 선택칸은 같은 섹션의 학력 기록(대학교·대학원)으로 편입유무·입학유형을 정한다. */
 class GenericAdmissionKindTest {
@@ -158,7 +163,7 @@ class GenericAdmissionKindTest {
         var resolver = mock(ChoiceFieldResolver.class);
         when(resolver.resolve(request)).thenReturn(new ChoiceFieldResolver.Resolution(mappings, 1));
         return new GenericFieldsService(Optional.of(resolver),
-            new FormAnalysisRouter((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
+            TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
             new FieldInteractionPolicy(), new SupportedProfileFields()).analyze(request);
     }
 }

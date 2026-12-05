@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import subprocess
 import tempfile
 import unittest
@@ -8,6 +9,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 COMPOSE = ROOT / "infra/monitoring/compose.yaml"
+# 2026-12 nginx advisory: 1.30.4-1.30.6 are vulnerable; 1.30.8 is the fixed stable image.
+PATCHED_NGINX = (1, 30, 8)
 
 
 class MonitoringComposeTest(unittest.TestCase):
@@ -38,6 +41,13 @@ class MonitoringComposeTest(unittest.TestCase):
             self.assertEqual(f"/srv/career-form-monitoring/{name}", volume["source"])
             self.assertEqual("bind", volume["type"])
             self.assertFalse(volume["bind"].get("create_host_path", False))
+
+    def test_ingest_nginx_uses_patched_release_tag(self) -> None:
+        image = self._render()["services"]["ingest"]["image"]
+        matched = re.fullmatch(r"nginx:(\d+)\.(\d+)\.(\d+)-alpine@sha256:[a-f0-9]{64}", image)
+        self.assertIsNotNone(matched, f"ingest must pin an explicit nginx patch release: {image}")
+        version = tuple(int(part) for part in matched.groups())
+        self.assertGreaterEqual(version, PATCHED_NGINX, f"ingest nginx {version} is below {PATCHED_NGINX}")
 
     def test_metrics_retention_and_receiver_are_enabled(self) -> None:
         command = self._render()["services"]["prometheus"]["command"]

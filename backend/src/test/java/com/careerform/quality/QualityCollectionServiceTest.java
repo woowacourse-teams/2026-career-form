@@ -14,6 +14,13 @@ import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.careerform.quality.domain.QualityDigest;
+import com.careerform.quality.domain.QualityExecution;
+import com.careerform.quality.domain.QualityMetrics;
+import com.careerform.quality.service.QualityProjection;
+import com.careerform.quality.domain.QualityRecord;
+import com.careerform.quality.repository.QualityStore;
+
 @DisplayName("요청 관측과 실제 입력 보고의 분리")
 class QualityCollectionServiceTest {
     private final Instant now = Instant.parse("2030-01-01T00:00:00Z");
@@ -29,8 +36,8 @@ class QualityCollectionServiceTest {
     private final QualityCollectionService service = new QualityCollectionService(store, Clock.fixed(now, ZoneOffset.UTC), "test", "build-test");
     private final QualityRecord.Group group = new QualityRecord.Group("test", "example.test", "shape", "GENERIC", "build-test");
     private final QualityProjection.Snapshot snapshot = new QualityProjection.Snapshot(
-        QualityProjection.digest("snapshot"), "example.test", "shape", List.of(
-            new QualityProjection.Field(QualityProjection.digest("snapshot|candidate"), "0", "TEXT", true, true)));
+        QualityDigest.of("snapshot"), "example.test", "shape", List.of(
+            new QualityProjection.Field(QualityDigest.of("snapshot|candidate"), "0", "TEXT", true, true)));
 
     @Test
     @DisplayName("구형 확장의 요청은 수집하지만 실행 건수를 추정하지 않는다")
@@ -48,7 +55,7 @@ class QualityCollectionServiceTest {
         assertThat(records.values().stream().filter(record -> record.kind() == QualityRecord.Kind.REQUEST)
             .map(record -> (QualityCollectionService.RequestEvent) record.payload())).allSatisfy(request -> {
                 assertThat(request.runId()).isEqualTo(receipt.runId());
-                assertThat(request.snapshotKey()).isEqualTo(QualityProjection.digest("snapshot"));
+                assertThat(request.snapshotKey()).isEqualTo(QualityDigest.of("snapshot"));
             });
         assertThat(records.toString()).doesNotContain(receipt.token());
         service.report(receipt.runId(), receipt.token(), new QualityCollectionService.Report("event1", "snapshot",
@@ -96,8 +103,8 @@ class QualityCollectionServiceTest {
     void deduplicatesOnlyWhenLocalControlCorrespondenceWasReported() {
         var receipt = observe(null, null);
         service.report(receipt.runId(), receipt.token(), new QualityCollectionService.Report("identity1", "snapshot", Map.of(), null, Map.of("candidate", "e1")));
-        var second = new QualityProjection.Snapshot(QualityProjection.digest("second"), "example.test", "shape", List.of(
-            new QualityProjection.Field(QualityProjection.digest("second|other"), "0", "TEXT", true, true)));
+        var second = new QualityProjection.Snapshot(QualityDigest.of("second"), "example.test", "shape", List.of(
+            new QualityProjection.Field(QualityDigest.of("second|other"), "0", "TEXT", true, true)));
         service.observe(group, new QualityCollectionService.RequestEvent("FIELDS", 200, 10, second.counts(), List.of()), second, receipt.runId(), receipt.token(), true);
         service.report(receipt.runId(), receipt.token(), new QualityCollectionService.Report("identity2", "second", Map.of(), null, Map.of("other", "e1")));
         assertThat(((QualityCollectionService.Run) records.get(receipt.runId()).payload()).execution().counts().discovered()).isEqualTo(1);

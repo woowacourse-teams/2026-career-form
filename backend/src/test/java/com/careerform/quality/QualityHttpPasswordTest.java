@@ -17,6 +17,16 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.careerform.quality.filter.QualityApiFilter;
+import com.careerform.quality.controller.QualityLoginController;
+import com.careerform.quality.controller.QualityRegistryController;
+import com.careerform.quality.domain.QualityRecord;
+import com.careerform.quality.filter.QualityApiFilters;
+import com.careerform.quality.repository.QualityStore;
+import com.careerform.quality.service.QualityAccess;
+import com.careerform.quality.domain.QualitySession;
+import com.careerform.quality.repository.QualitySessionStore;
+
 class QualityHttpPasswordTest {
     private static final String HASH = "pbkdf2-sha256$600000$cXVhbGl0eS10ZXN0LXNhbHQ=$/lpJNQ22MGBxyHPYyp6YAZCUPj5Wxy6qAUnA421bHCk=";
 
@@ -30,9 +40,9 @@ class QualityHttpPasswordTest {
     @Test
     void loginOverHttpCreatesNoAuthenticationSessionOrCookie() throws Exception {
         var saves = new AtomicInteger();
-        var store = new QualityAccess.SessionStore() {
-            public Optional<QualityAccess.Session> find(String id) { return Optional.empty(); }
-            public void save(QualityAccess.Session session) {
+        var store = new QualitySessionStore() {
+            public Optional<QualitySession> find(String id) { return Optional.empty(); }
+            public void save(QualitySession session) {
                 assertThat(session.configurationKey()).isEqualTo("CLAIMANT");
                 saves.incrementAndGet();
             }
@@ -40,7 +50,7 @@ class QualityHttpPasswordTest {
         };
         var access = new QualityAccess(Clock.systemUTC(), HASH, "", store);
         var mvc = MockMvcBuilders.standaloneSetup(new QualityLoginController(access), new Fixture())
-            .addFilters(new QualityApiFilter(access)).build();
+            .addFilters(QualityApiFilters.of(access)).build();
         var response = mvc.perform(post("/api/v1/quality/login").contentType(MediaType.APPLICATION_JSON)
             .content("{\"password\":\"synthetic-only\"}")).andExpect(status().isOk()).andReturn().getResponse();
         assertThat(response.getHeaders("Set-Cookie")).isEmpty();
@@ -52,13 +62,13 @@ class QualityHttpPasswordTest {
 
     @Test
     void everyManagementRequestRequiresPasswordAndRejectsForeignOrigin() throws Exception {
-        var store = new QualityAccess.SessionStore() {
-            public Optional<QualityAccess.Session> find(String id) { return Optional.empty(); }
-            public void save(QualityAccess.Session session) { }
+        var store = new QualitySessionStore() {
+            public Optional<QualitySession> find(String id) { return Optional.empty(); }
+            public void save(QualitySession session) { }
             public void delete(String id) { }
         };
         var access = new QualityAccess(Clock.systemUTC(), HASH, "", store);
-        var mvc = MockMvcBuilders.standaloneSetup(new Fixture()).addFilters(new QualityApiFilter(access)).build();
+        var mvc = MockMvcBuilders.standaloneSetup(new Fixture()).addFilters(QualityApiFilters.of(access)).build();
         var auth = "Basic " + Base64.getEncoder().encodeToString("quality:synthetic-only".getBytes(java.nio.charset.StandardCharsets.UTF_8));
         mvc.perform(get("/api/v1/quality/sites").header("Authorization", auth)).andExpect(status().isOk());
         mvc.perform(post("/api/v1/quality/sites/fixture/claim").header("Authorization", auth)
@@ -79,17 +89,17 @@ class QualityHttpPasswordTest {
                 return records.values().stream().filter(record -> record.kind() == query.kind()).toList();
             }
         };
-        var owners = new java.util.HashMap<String, QualityAccess.Session>();
-        var claims = new QualityAccess.SessionStore() {
-            public Optional<QualityAccess.Session> find(String id) { return Optional.ofNullable(owners.get(id)); }
-            public void save(QualityAccess.Session claim) { owners.put(claim.id(), claim); }
+        var owners = new java.util.HashMap<String, QualitySession>();
+        var claims = new QualitySessionStore() {
+            public Optional<QualitySession> find(String id) { return Optional.ofNullable(owners.get(id)); }
+            public void save(QualitySession claim) { owners.put(claim.id(), claim); }
             public void delete(String id) { owners.remove(id); }
         };
         var access = new QualityAccess(Clock.systemUTC(), HASH, "", claims);
         var registry = new QualityRegistry(store, Clock.systemUTC(), "test");
         var candidate = registry.observe(new QualityRecord.Group("test", "careers.example.test", "shape", "GENERIC", "build"));
         var mvc = MockMvcBuilders.standaloneSetup(new QualityRegistryController(registry, access))
-            .addFilters(new QualityApiFilter(access)).build();
+            .addFilters(QualityApiFilters.of(access)).build();
         var auth = "Basic " + Base64.getEncoder().encodeToString("quality:synthetic-only".getBytes(java.nio.charset.StandardCharsets.UTF_8));
         var first = access.claimant(null);
         var second = access.claimant(null);

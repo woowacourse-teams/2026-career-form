@@ -2,6 +2,7 @@ import { debugCollectionSkip } from "../debug/structural-diagnostics";
 import type { StagedAddress } from "./staged-address-contract";
 import { nativeForm, nativeDocument } from "./native-form-collection";
 import { visible } from "./primitives";
+import { siteCodeControl } from "./native-form-search-dom";
 export function one(
   root: ParentNode,
   selector: string,
@@ -54,7 +55,7 @@ export function stagedAddressNodes(document: Document) {
   );
   if (
     fields[0] instanceof HTMLInputElement &&
-    !fields[0].classList.contains("hidden")
+    !siteCodeControl(fields[0])
   )
     debugCollectionSkip(
       policy.actionId,
@@ -65,16 +66,17 @@ export function stagedAddressNodes(document: Document) {
     !fields.every(
       (e, i) =>
         e instanceof HTMLInputElement &&
-        e.type === "text" &&
+        (policy.fields[i].hidden ? siteCodeControl(e) : e.type === "text") &&
         row.contains(e) &&
         e.closest(policy.rowSelector) === row &&
         e.readOnly === policy.fields[i].readonly &&
         !e.disabled &&
         !e.matches(":disabled") &&
         !e.closest('[inert],[aria-hidden="true"]') &&
-        // `hidden` identifies the site's text.hidden companion, not computed CSS.
-        // Some live tenants visibly render it; it is still readback-only.
-        (policy.fields[i].hidden ? e.classList.contains("hidden") : visible(e)),
+        // A hidden policy field is the site's code companion (text.hidden or
+        // type=hidden), not computed CSS. Some live tenants visibly render the
+        // text.hidden form; it is still readback-only.
+        (policy.fields[i].hidden || visible(e)),
     )
   ) {
     debugCollectionSkip(policy.actionId, "owner-mismatch", "triplet-contract");

@@ -289,7 +289,8 @@ export type DerivedRecipe =
   | "UNIVERSITY_ADDITIONAL_MAJOR_2_NAME"
   | "UNIVERSITY_ADDITIONAL_MAJOR_2_CLASSIFICATION"
   | "UNIVERSITY_ADDITIONAL_MAJOR_1_FIELD"
-  | "UNIVERSITY_ADDITIONAL_MAJOR_2_FIELD";
+  | "UNIVERSITY_ADDITIONAL_MAJOR_2_FIELD"
+  | "UNIVERSITY_CAMPUS_TYPE";
 
 export type ValueBinding =
   | { type: "DIRECT"; profileFieldKey: string }
@@ -362,6 +363,7 @@ export interface AnalysisApiClient {
     import("../workflow/execution-policy").ExecutionPolicy | undefined
   >;
   readonly quality?: import("../quality/observation").QualityObservation;
+  beginFill?(): void;
   decideInteractions?(
     request: InteractionDecisionRequest,
   ): Promise<InteractionDecisionResponse>;

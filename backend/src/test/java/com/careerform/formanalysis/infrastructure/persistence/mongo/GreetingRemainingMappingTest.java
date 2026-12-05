@@ -6,14 +6,15 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
-import com.careerform.formanalysis.application.FieldInteractionPolicy;
-import com.careerform.formanalysis.application.SupportedProfileFields;
-import com.careerform.formanalysis.application.policy.CompanyFormPolicy;
-import com.careerform.formanalysis.application.policy.GreetingFieldMappingResolver;
+import com.careerform.formanalysis.domain.FieldInteractionPolicy;
+import com.careerform.formanalysis.domain.SupportedProfileFields;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy;
+import com.careerform.formanalysis.application.policyresolver.GreetingFieldMappingResolver;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.*;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.*;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.WriteCommand;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.*;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.WriteCommand;
+import com.careerform.formanalysis.infrastructure.persistence.mongo.factory.GreetingCompanyFormPolicyFactory;
 
 class GreetingRemainingMappingTest {
     record Example(String name, FormElement element, FormControl control, String group, String key, WriteCommand command) {}

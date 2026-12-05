@@ -476,6 +476,8 @@ export function validNativeForm(value: unknown): value is NativeForm {
           (b.type === "DERIVED" &&
             keys(b, ["type", "recipe", "profileFieldKey"]) &&
             (b.recipe === "HANJA_FULL_NAME" ||
+              (b.recipe === "UNIVERSITY_CAMPUS_TYPE" &&
+                b.profileFieldKey === "education.university.schoolName") ||
               (/^UNIVERSITY_(?:MAIN_MAJOR_CLASSIFICATION|ADDITIONAL_MAJOR_[12]_(?:NAME|CLASSIFICATION|FIELD))$/.test(
                 b.recipe,
               ) &&

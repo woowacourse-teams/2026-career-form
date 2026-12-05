@@ -11,6 +11,7 @@ import type { ReviewPlanItem } from "../../review/review-plan";
 export function mountSearch(
   kind = "college",
   configure?: (section: any) => void,
+  codeShape: "legacy" | "hidden-input" = "legacy",
 ) {
   mountSyntheticNative(0);
   const policy = syntheticNativePolicy();
@@ -100,14 +101,16 @@ export function mountSearch(
     .querySelector("#wrapResume")!
     .insertAdjacentHTML(
       "beforeend",
-      `<section id="synthetic-row"><div class="span"><div class="search"><label><input type="search" data-type="${kind}"></label><div class="searchResult"></div></div><input type="hidden" name="entry.name"><span class="searchResultName"></span><input type="text" class="hidden" name="entry.code"></div><div data-template="detail"><input type="hidden" name="entry.languageExamSn"></div><button type="button" data-button="reset">reset</button></section>`,
+      `<section id="synthetic-row"><div class="span"><div class="search"><label><input type="search" data-type="${kind}"></label><div class="searchResult"></div></div><input type="hidden" name="${section.fields[0].rawName}"><span class="searchResultName"></span>${codeShape === "legacy" ? '<input type="text" class="hidden" name="entry.code">' : '<input type="hidden" name="entry.code">'}</div><div data-template="detail"><input type="hidden" name="entry.languageExamSn"></div><button type="button" data-button="reset">reset</button></section>`,
     );
   installExecutionPolicy(document, policy);
   return policy;
 }
 export function widget() {
   return {
-    name: document.querySelector<HTMLInputElement>('[name="entry.name"]')!,
+    name: document.querySelector<HTMLInputElement>(
+      '[name="entry.name"],[name="entry.majorName"]',
+    )!,
     code: document.querySelector<HTMLInputElement>('[name="entry.code"]')!,
     display: document.querySelector<HTMLElement>(".searchResultName")!,
   };

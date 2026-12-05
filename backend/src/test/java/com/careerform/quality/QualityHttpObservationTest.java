@@ -22,11 +22,20 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse;
-import com.careerform.formanalysis.application.FormAnalysisRouter.RouteKind;
-import com.careerform.formanalysis.application.port.AnalysisRouteObserver;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse;
+import com.careerform.formanalysis.application.routing.RouteKind;
+import com.careerform.formanalysis.application.port.routing.AnalysisRouteObserver;
 import com.careerform.monitoring.ExternalCallMetrics;
+import com.careerform.quality.service.QualityTaskQueue;
+import com.careerform.quality.controller.QualityBodyAdvice;
+import com.careerform.quality.filter.QualityObservationFilter;
+import com.careerform.quality.domain.QualityRecord;
+import com.careerform.quality.service.QualityScope;
+import com.careerform.quality.repository.QualityStore;
+import com.careerform.quality.service.QualityAiObserver;
+import com.careerform.quality.service.QualityAsyncService;
+import com.careerform.quality.service.QualityRegistration;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 

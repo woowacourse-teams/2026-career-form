@@ -5,15 +5,17 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.InteractionStatus;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.MatchedFieldAnalysis;
-import com.careerform.formanalysis.dto.FieldsAnalysisResponse.WriteCommand;
-import com.careerform.formanalysis.application.SupportedProfileFields;
-import com.careerform.formanalysis.application.policy.CompanyFormPolicy;
-import com.careerform.formanalysis.application.policy.GreetingFieldMappingResolver;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.InteractionStatus;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.MatchedFieldAnalysis;
+import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.WriteCommand;
+import com.careerform.formanalysis.application.mapper.FieldAnalysisAssembler;
+import com.careerform.formanalysis.domain.SupportedProfileFields;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy;
+import com.careerform.formanalysis.application.policyresolver.GreetingFieldMappingResolver;
 import com.careerform.formanalysis.application.port.FieldMappingResolver.*;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest.*;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.infrastructure.persistence.mongo.factory.GreetingCompanyFormPolicyFactory;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.*;
 
 class GreetingExpandedMappingTest {
     @Test
@@ -35,14 +37,14 @@ class GreetingExpandedMappingTest {
             new NoMatch("custom"));
         assertThat(resolve(List.of(field("wrong-control", "basicInformation.nationalityCode",
             FormControl.BUTTON, null)), null)).containsExactly(new NoMatch("wrong-control"));
-        assertThat(new com.careerform.formanalysis.application.FieldInteractionPolicy()
+        assertThat(new com.careerform.formanalysis.domain.FieldInteractionPolicy()
             .evaluateGreeting(nationality, mappings.getFirst(), List.of()).writePlan().command())
             .isEqualTo(WriteCommand.SEARCH_SELECTION);
     }
 
     @Test
     void mapsOnlyUniqueGreetingEnglishFullNameGivenFirst() {
-        var policy = new com.careerform.formanalysis.application.FieldInteractionPolicy();
+        var policy = new com.careerform.formanalysis.domain.FieldInteractionPolicy();
         var englishName = field("english", "basicInformation.englishName", FormControl.TEXT, null);
         var ordinaryQuestion = field("question", "applicationDetail.englishName", FormControl.TEXT, null);
         var wrongControl = field("button", "basicInformation.englishName", FormControl.BUTTON, null);
@@ -174,10 +176,13 @@ class GreetingExpandedMappingTest {
         var doc = GreetingCompanyFormPolicyFactory.create();
         var policy = CompanyFormPolicy.create(doc.companyKey(), doc.version(), doc.preparationFingerprint(),
             doc.fieldsFingerprint(), doc.actionRules(), doc.fieldRules(), new SupportedProfileFields()::contains);
-        var router = new com.careerform.formanalysis.application.FormAnalysisRouter((host, path) ->
-            new com.careerform.formanalysis.application.port.CompanyFormPolicyProvider.Available(policy));
-        var service = new com.careerform.formanalysis.application.FieldsAnalysisService(java.util.Optional.empty(),
-            router, new com.careerform.formanalysis.application.FieldInteractionPolicy(), new SupportedProfileFields());
+        var router = com.careerform.formanalysis.application.routing.TestRouters.router((host, path) ->
+            new com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.Available(policy));
+        var service = new com.careerform.formanalysis.application.service.FieldsAnalysisService(java.util.Optional.empty(),
+            router, new FieldAnalysisAssembler(new com.careerform.formanalysis.domain.FieldInteractionPolicy(),
+                new SupportedProfileFields()), new SupportedProfileFields(),
+            com.careerform.formanalysis.config.AnalysisProviderSelection.alwaysEnabled(),
+            (siteHost, sitePath) -> null);
         var request = new FieldsAnalysisRequest(2, "snapshot", new Site("a.career.greetinghr.com", "/ko/o/*/apply"),
             List.of(new Section("root", null, null, List.of(
                 field("name", "basicInformation.name", FormControl.TEXT, null),
@@ -247,17 +252,17 @@ class GreetingExpandedMappingTest {
 
     @Test
     void militaryMonthDatesUseGreetingCalendarCommandAndPreserveVisibilityGuard() {
-        var interaction = new com.careerform.formanalysis.application.FieldInteractionPolicy();
+        var interaction = new com.careerform.formanalysis.domain.FieldInteractionPolicy();
         for (String edge : List.of("start", "end")) {
             var candidate = field(edge, "militaryServicePreferentialEmploymentStatus.militaryService.servicePeriod."
                 + edge + "Date", FormControl.BUTTON, null);
             var mapping = resolve(List.of(candidate), null).getFirst();
             assertThat(interaction.evaluateGreeting(candidate, mapping, List.of(WriteCommand.SELECT_DATE)).writePlan().command())
-                .isEqualTo(com.careerform.formanalysis.dto.FieldsAnalysisResponse.WriteCommand.SELECT_DATE);
+                .isEqualTo(com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.WriteCommand.SELECT_DATE);
             var hidden = new FieldCandidate(edge, FormElement.INPUT, FormControl.BUTTON, Visibility.HIDDEN,
                 null, null, candidate.domName(), null, null, null, null, null, null);
             assertThat(interaction.evaluateGreeting(hidden, mapping, List.of(WriteCommand.SELECT_DATE)).interactionStatus())
-                .isEqualTo(com.careerform.formanalysis.dto.FieldsAnalysisResponse.InteractionStatus.MANUAL_REVEAL_REQUIRED);
+                .isEqualTo(com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.InteractionStatus.MANUAL_REVEAL_REQUIRED);
         }
     }
 
@@ -279,9 +284,9 @@ class GreetingExpandedMappingTest {
             new Match("classification", "education.graduateSchool.additionalMajorClassification"),
             new Match("field", "education.graduateSchool.additionalMajorField"),
             new NoMatch("third"), new NoMatch("wrong-row"), new Match("university", new DerivedBinding(DerivedRecipe.UNIVERSITY_ADDITIONAL_MAJOR_1_NAME)));
-        assertThat(new com.careerform.formanalysis.application.FieldInteractionPolicy()
+        assertThat(new com.careerform.formanalysis.domain.FieldInteractionPolicy()
             .evaluateGreeting(major, results.getFirst(), List.of()).writePlan().command())
-            .isEqualTo(com.careerform.formanalysis.dto.FieldsAnalysisResponse.WriteCommand.SEARCH_SELECTION);
+            .isEqualTo(com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.WriteCommand.SEARCH_SELECTION);
     }
 
     private List<Result> resolve(List<FieldCandidate> fields, List<Item> items) {

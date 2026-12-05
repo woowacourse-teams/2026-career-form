@@ -5,11 +5,17 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
-import com.careerform.formanalysis.application.SupportedProfileFields;
-import com.careerform.formanalysis.application.policy.*;
+import com.careerform.formanalysis.domain.SupportedProfileFields;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicy;
+import com.careerform.formanalysis.domain.companypolicy.HplaceFormFingerprint;
+import com.careerform.formanalysis.application.policyresolver.StoredPolicyActionResolver;
+import com.careerform.formanalysis.application.policyresolver.StoredPolicyFieldMappingResolver;
 import com.careerform.formanalysis.application.port.ActionResolver;
 import com.careerform.formanalysis.application.port.FieldMappingResolver;
-import com.careerform.formanalysis.dto.*;
+import com.careerform.formanalysis.infrastructure.persistence.mongo.factory.HplaceCompanyFormPolicyFactory;
+import com.careerform.formanalysis.domain.companypolicy.ExecutionPolicy;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
 
 class HplaceAddressPolicyTest {
     private static final ObjectMapper MAPPER = new ObjectMapper();

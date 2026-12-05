@@ -9,6 +9,14 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.MockHttpServletRequest;
+import com.careerform.quality.client.QualityDiscord;
+import com.careerform.quality.controller.QualityRegistryController;
+import com.careerform.quality.domain.QualityRecord;
+import com.careerform.quality.domain.QualitySite;
+import com.careerform.quality.dto.response.RegistryRow;
+import com.careerform.quality.dto.response.RegistrySiteRow;
+import com.careerform.quality.repository.QualityStore;
+import com.careerform.quality.service.QualityPublicLinks;
 
 class QualityGroupTest {
     private final Instant now = Instant.parse("2030-01-01T00:20:00Z");
@@ -46,7 +54,7 @@ class QualityGroupTest {
         assertThat(second.items()).hasSize(1);
         assertThat(second.items().getFirst().id()).isNotEqualTo(first.items().getFirst().id());
         var shared = controller.groupDetails(a.id(), new MockHttpServletRequest());
-        assertThat(shared.candidates()).extracting(QualityRegistryController.Row::status)
+        assertThat(shared.candidates()).extracting(RegistryRow::status)
             .containsExactlyInAnyOrder(QualityRegistry.Status.COMPLETED, QualityRegistry.Status.CLAIMED, QualityRegistry.Status.DEFERRED);
         assertThat(registry.reference(records.get(b.id()).group(), now)).isEmpty();
         assertThat(registry.reference(records.get(c.id()).group(), now)).isEmpty();
@@ -63,7 +71,7 @@ class QualityGroupTest {
         new QualityRegistry(store, clock, "other").observe(new QualityRecord.Group("other", "shared.test", "shape", "GENERIC", "v1"));
         var grouped = new QualityRegistryController(registry, null).groups("ALL", 0, 10, new MockHttpServletRequest()).items();
         assertThat(grouped).hasSize(3);
-        assertThat(grouped).extracting(QualityRegistryController.SiteRow::company).containsExactlyInAnyOrder("A", "B", null);
+        assertThat(grouped).extracting(RegistrySiteRow::company).containsExactlyInAnyOrder("A", "B", null);
     }
 
     @Test

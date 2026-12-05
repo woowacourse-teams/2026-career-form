@@ -13,6 +13,11 @@ import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.careerform.quality.domain.QualityRecord;
+import com.careerform.quality.domain.QualitySite;
+import com.careerform.quality.repository.QualityStore;
+import com.careerform.quality.service.QualityPublicLinks;
+
 @DisplayName("사람 확인 목록과 기준 필드 수의 이력")
 class QualityRegistryTest {
     private final Instant now = Instant.parse("2030-01-01T00:00:00Z");

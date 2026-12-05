@@ -85,6 +85,7 @@ class DeployComposeContractTest(unittest.TestCase):
             },
             backend["ports"][0],
         )
+        self.assertEqual("unless-stopped", backend.get("restart"))
         self.assertEqual("json-file", backend["logging"]["driver"])
         self.assertEqual("10m", backend["logging"]["options"]["max-size"])
         self.assertEqual("3", backend["logging"]["options"]["max-file"])
@@ -135,6 +136,35 @@ class DeployComposeContractTest(unittest.TestCase):
                 self.assertEqual(
                     expected, backend["environment"]["CAREER_FORM_LLM_ENABLED"]
                 )
+
+    def test_local_compose_does_not_set_restart_policy(self) -> None:
+        completed = subprocess.run(
+            (
+                "docker",
+                "compose",
+                "--env-file",
+                "/dev/null",
+                "--project-directory",
+                str(ROOT),
+                "-f",
+                str(ROOT / "compose.yaml"),
+                "-f",
+                str(ROOT / "compose.local.yaml"),
+                "config",
+                "--no-env-resolution",
+                "--format",
+                "json",
+            ),
+            cwd=ROOT,
+            env=os.environ,
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+
+        self.assertEqual(0, completed.returncode, completed.stderr)
+        backend = json.loads(completed.stdout)["services"]["backend"]
+        self.assertNotIn("restart", backend)
 
     def test_runtime_image_contains_healthcheck_client(self) -> None:
         dockerfile = (ROOT / "backend" / "Dockerfile").read_text(encoding="utf-8")

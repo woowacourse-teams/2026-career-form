@@ -4,6 +4,7 @@ import type {
   AnalysisResponseEnvelope,
 } from "./messages";
 import { isAnalysisRequestMessage } from "./messages";
+import { isFillId } from "./fill-id";
 import {
   BackgroundQualityReporting,
   type QualitySource,
@@ -66,6 +67,7 @@ export function createAnalysisMessageHandler({
       source,
     );
     quality.start(qualityOwner);
+    const fillId = "fillId" in message ? message.fillId : undefined;
     const publicLink =
       qualityOwner && message.type === "AUTOFILL_ANALYZE_FIELDS"
         ? publicApplicationLink(source?.url, message.payload.site?.host ?? "")
@@ -85,6 +87,7 @@ export function createAnalysisMessageHandler({
           method: "POST",
           headers: {
             "Content-Type": "application/json",
+            ...(isFillId(fillId) ? { "X-Career-Form-Fill-Id": fillId } : {}),
             ...quality.headers(qualityOwner),
             ...(publicLink
               ? { "X-Career-Form-Public-Application": publicLink }

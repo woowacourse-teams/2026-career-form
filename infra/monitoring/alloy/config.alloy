@@ -61,6 +61,8 @@ loki.write "central" {
 prometheus.scrape "backend" {
   targets = discovery.relabel.backend.output
   metrics_path = "/actuator/prometheus"
+  // OpenMetrics carries the trace exemplars attached to request duration buckets.
+  scrape_protocols = ["OpenMetricsText1.0.0", "PrometheusText0.0.4"]
   scrape_interval = "30s"
   scrape_timeout = "10s"
   forward_to = [prometheus.remote_write.central.receiver]

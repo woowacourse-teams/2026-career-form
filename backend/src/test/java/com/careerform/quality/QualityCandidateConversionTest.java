@@ -9,6 +9,9 @@ import org.springframework.data.mongodb.core.convert.MappingMongoConverter;
 import org.springframework.data.mongodb.core.convert.NoOpDbRefResolver;
 import org.springframework.data.mongodb.core.mapping.MongoMappingContext;
 
+import com.careerform.quality.domain.QualityRecord;
+import com.careerform.quality.service.QualityPublicLinks;
+
 class QualityCandidateConversionTest {
     @Test
     void readsOldCandidatesAndRoundTripsObservedLinks() throws Exception {

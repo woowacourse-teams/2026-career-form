@@ -10,6 +10,13 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
+import com.careerform.notification.domain.DeliveryProgress;
+import com.careerform.notification.domain.DeliverySummary;
+import com.careerform.notification.domain.JobPosting;
+import com.careerform.notification.domain.PushDelivery;
+import com.careerform.notification.domain.PushSubscription;
+import com.careerform.notification.repository.NotificationStore;
+
 /** 테스트용 메모리 저장소. 조건부 갱신(선점·완료)은 MongoDB findAndModify와 같은 비교 후 교체 의미를 synchronized로 재현한다. */
 public final class MemoryNotificationStore implements NotificationStore {
     private final Map<String, JobPosting> postings = new LinkedHashMap<>();
@@ -38,6 +45,18 @@ public final class MemoryNotificationStore implements NotificationStore {
     }
 
     @Override public synchronized boolean deletePosting(String id) { return postings.remove(id) != null; }
+
+    @Override public synchronized List<JobPosting> findIncompletePostings(Instant now, int limit) {
+        return postings.values().stream().filter(posting -> Boolean.FALSE.equals(posting.deliveriesReady()) && now.isBefore(posting.closesAt()))
+            .sorted(Comparator.comparing(JobPosting::registeredAt).thenComparing(JobPosting::id)).limit(limit).toList();
+    }
+
+    @Override public synchronized boolean markDeliveriesReady(String id) {
+        JobPosting current = postings.get(id);
+        if (current == null || !Boolean.FALSE.equals(current.deliveriesReady())) { return false; }
+        postings.put(id, current.ready());
+        return true;
+    }
 
     @Override public synchronized boolean insertSubscription(PushSubscription subscription) {
         if (subscriptions.containsKey(subscription.id())

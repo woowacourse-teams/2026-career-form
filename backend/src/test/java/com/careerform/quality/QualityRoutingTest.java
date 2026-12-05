@@ -8,12 +8,16 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.io.ClassPathResource;
 
-import com.careerform.formanalysis.application.FormAnalysisRouter;
-import com.careerform.formanalysis.application.policy.CompanyFormPolicyFixture;
-import com.careerform.formanalysis.application.port.AnalysisRouteObserver;
-import com.careerform.formanalysis.application.port.CompanyFormPolicyProvider;
-import com.careerform.formanalysis.application.port.GreetingDomainEvidence;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
+import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
+import com.careerform.formanalysis.application.routing.GenericRouteKind;
+import com.careerform.formanalysis.application.routing.RouteKind;
+import com.careerform.formanalysis.application.routing.TestRouters;
+import com.careerform.formanalysis.domain.companypolicy.CompanyFormPolicyFixture;
+import com.careerform.formanalysis.application.port.routing.AnalysisRouteObserver;
+import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.application.port.routing.GreetingDomainEvidence;
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.quality.service.QualityScope;
 
 import tools.jackson.databind.ObjectMapper;
 
@@ -27,7 +31,7 @@ class QualityRoutingTest {
             var router = router((host, path) -> new CompanyFormPolicyProvider.Available(CompanyFormPolicyFixture.sk()),
                 GreetingDomainEvidence.Decision.NO_POSITIVE_EVIDENCE);
             assertThat(router.route(request("sk-fields-current-v2.json")).kind())
-                .isEqualTo(FormAnalysisRouter.RouteKind.ADAPTER);
+                .isEqualTo(RouteKind.ADAPTER);
             var decision = scope.decision().orElseThrow();
             assertThat(decision.greeting()).isFalse();
             assertThat(decision.companyKey()).isEqualTo("sk");
@@ -37,7 +41,7 @@ class QualityRoutingTest {
             var router = router((host, path) -> new CompanyFormPolicyProvider.NotRegistered(),
                 GreetingDomainEvidence.Decision.POSITIVE);
             assertThat(router.route(request("greeting-fields-current-v2.json")).kind())
-                .isEqualTo(FormAnalysisRouter.RouteKind.ADAPTER);
+                .isEqualTo(RouteKind.ADAPTER);
             assertThat(scope.decision().orElseThrow().greeting()).isTrue();
             assertThat(scope.decision().orElseThrow().companyKey()).isEqualTo("greeting");
         }
@@ -50,14 +54,14 @@ class QualityRoutingTest {
             var generic = router((host, path) -> new CompanyFormPolicyProvider.NotRegistered(),
                 GreetingDomainEvidence.Decision.NO_POSITIVE_EVIDENCE);
             generic.route(request("sk-fields-current-v2.json"));
-            assertThat(scope.decision().orElseThrow().kind()).isEqualTo(FormAnalysisRouter.RouteKind.GENERIC);
+            assertThat(scope.decision().orElseThrow().kind()).isEqualTo(RouteKind.GENERIC);
             assertThat(scope.decision().orElseThrow().policyVersion()).isNull();
         }
         try (var scope = QualityScope.open()) {
             var registered = router((host, path) -> new CompanyFormPolicyProvider.Available(CompanyFormPolicyFixture.sk()),
                 GreetingDomainEvidence.Decision.NO_POSITIVE_EVIDENCE);
             var routed = registered.route(request("sk-fields-structure-mismatch-v2.json"));
-            assertThat(routed.kind()).isEqualTo(FormAnalysisRouter.RouteKind.STRUCTURE_MISMATCH);
+            assertThat(routed.kind()).isEqualTo(RouteKind.STRUCTURE_MISMATCH);
             assertThat(scope.decision().orElseThrow().kind()).isEqualTo(routed.kind());
         }
         assertThat(QualityScope.current()).isEmpty();
@@ -66,13 +70,13 @@ class QualityRoutingTest {
     @Test
     @DisplayName("품질 관측 실패가 기존 route 선택을 변경하지 않는다")
     void ignoresObserverFailureAndRestoresNestedScope() throws Exception {
-        var router = new FormAnalysisRouter((host, path) -> new CompanyFormPolicyProvider.NotRegistered(),
+        var router = TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered(),
             (host, path) -> GreetingDomainEvidence.Decision.NO_POSITIVE_EVIDENCE,
             CompanyFormPolicyProvider.Unavailable::new,
             Optional.of((AnalysisRouteObserver) decision -> { throw new IllegalStateException("synthetic-only"); }));
 
         assertThat(router.route(request("sk-fields-current-v2.json")).kind())
-            .isEqualTo(FormAnalysisRouter.RouteKind.GENERIC);
+            .isEqualTo(RouteKind.GENERIC);
         try (var outer = QualityScope.open()) {
             router((host, path) -> new CompanyFormPolicyProvider.NotRegistered(),
                 GreetingDomainEvidence.Decision.NO_POSITIVE_EVIDENCE).route(request("sk-fields-current-v2.json"));
@@ -86,18 +90,18 @@ class QualityRoutingTest {
 
     @Test
     void preservesGreetingEvidenceWhenInteractionPolicyIsUnavailable() {
-        var router = new FormAnalysisRouter((host, path) -> new CompanyFormPolicyProvider.NotRegistered(),
+        var router = TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered(),
             (host, path) -> GreetingDomainEvidence.Decision.POSITIVE, CompanyFormPolicyProvider.Unavailable::new,
             Optional.of((AnalysisRouteObserver) QualityScope::record));
         try (var scope = QualityScope.open()) {
             assertThat(router.routeGeneric("sample.career.greetinghr.com", "/apply"))
-                .isEqualTo(FormAnalysisRouter.GenericRouteKind.POLICY_UNAVAILABLE);
+                .isEqualTo(GenericRouteKind.POLICY_UNAVAILABLE);
             assertThat(scope.decision().orElseThrow().greeting()).isTrue();
         }
     }
 
     private FormAnalysisRouter router(CompanyFormPolicyProvider policies, GreetingDomainEvidence.Decision evidence) {
-        return new FormAnalysisRouter(policies, (host, path) -> evidence,
+        return TestRouters.router(policies, (host, path) -> evidence,
             () -> new CompanyFormPolicyProvider.Available(CompanyFormPolicyFixture.greeting()),
             Optional.of((AnalysisRouteObserver) QualityScope::record));
     }

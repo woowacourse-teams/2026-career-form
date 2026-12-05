@@ -3,12 +3,13 @@ package com.careerform.formanalysis.application.port;
 import java.util.List;
 import java.util.Map;
 
-import com.fasterxml.jackson.annotation.JsonSubTypes;
-import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonSetter;
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
 import com.fasterxml.jackson.annotation.Nulls;
-import com.careerform.formanalysis.dto.FieldsAnalysisRequest;
+
+import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
 
 public interface FieldMappingResolver {
 
@@ -20,6 +21,8 @@ public interface FieldMappingResolver {
         @JsonSubTypes.Type(value = ButtonOptionBinding.class, name = "BUTTON_OPTION")
     })
     sealed interface ValueBinding permits DirectBinding, DerivedBinding, LookupBinding, ButtonOptionBinding {
+        /** 넣을 프로필 항목. 조합 recipe만 있는 바인딩은 null이다. */
+        String profileFieldKey();
     }
 
     record DirectBinding(String profileFieldKey) implements ValueBinding {
@@ -27,6 +30,10 @@ public interface FieldMappingResolver {
             if (profileFieldKey == null || profileFieldKey.isBlank()) {
                 throw new IllegalArgumentException("프로필 필드 키가 비어 있습니다");
             }
+        }
+
+        public static DirectBinding from(String profileFieldKey) {
+            return new DirectBinding(profileFieldKey);
         }
     }
 
@@ -56,6 +63,10 @@ public interface FieldMappingResolver {
                 || (trueLabel != null && (trueLabel.isBlank() || falseLabel.isBlank()))) {
                 throw new IllegalArgumentException("boolean 변환 라벨이 올바르지 않습니다");
             }
+        }
+
+        public static DerivedBinding from(DerivedRecipe recipe) {
+            return new DerivedBinding(recipe);
         }
     }
 
@@ -114,7 +125,8 @@ public interface FieldMappingResolver {
         UNIVERSITY_ADDITIONAL_MAJOR_2_NAME,
         UNIVERSITY_ADDITIONAL_MAJOR_2_CLASSIFICATION,
         UNIVERSITY_ADDITIONAL_MAJOR_1_FIELD,
-        UNIVERSITY_ADDITIONAL_MAJOR_2_FIELD
+        UNIVERSITY_ADDITIONAL_MAJOR_2_FIELD,
+        UNIVERSITY_CAMPUS_TYPE
     }
 
     Resolution resolve(FieldsAnalysisRequest request);
@@ -147,8 +159,27 @@ public interface FieldMappingResolver {
         public Match(String candidateId, ValueBinding valueBinding) {
             this(candidateId, valueBinding, false);
         }
+
+        public static Match of(String candidateId, String profileFieldKey) {
+            return new Match(candidateId, profileFieldKey);
+        }
+
+        public static Match of(String candidateId, ValueBinding valueBinding) {
+            return new Match(candidateId, valueBinding);
+        }
+
+        public static Match of(String candidateId, ValueBinding valueBinding, boolean allowsReadonlyWrite) {
+            return new Match(candidateId, valueBinding, allowsReadonlyWrite);
+        }
+
+        public static Match of(String candidateId, String profileFieldKey, boolean allowsReadonlyWrite) {
+            return new Match(candidateId, profileFieldKey, allowsReadonlyWrite);
+        }
     }
 
     record NoMatch(String candidateId) implements Result {
+        public static NoMatch from(String candidateId) {
+            return new NoMatch(candidateId);
+        }
     }
 }

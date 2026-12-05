@@ -147,7 +147,7 @@ career-form:
 
 logging:
   pattern:
-    level: "%5p [requestId=%X{requestId:-none}]"
+    level: "%5p [requestId=%X{requestId:-none} fillId=%X{fillId:-none} traceId=%X{trace_id:-none}]"
   level:
     org.springframework.ai.openai.OpenAiChatModel: "OFF"
 

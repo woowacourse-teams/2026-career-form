@@ -2,9 +2,9 @@
 
 > Topic: deployment-runbook
 > Status: Current
-> Current: [CF-350 릴리스 점검표의 운영 알림 토글 결정](../../raw/issues/CF-350/documents/release-checklist-notification-toggle.md)
-> History: [근거 1](../../raw/issues/CF-41/documents/docs/operations/deployment-runbook.md); [CF-327 운영 배포 파이프라인 근거](../../raw/issues/CF-327/documents/deployment-pipeline.md); [CF-323 릴리스 시작 기준 커밋 선택](../../raw/issues/CF-323/documents/start-release-base-commit.md); [CF-333 정책 활성 버전과 배포 뒤 전환](../../raw/issues/CF-333/documents/policy-active-version-and-deploy.md); [CF-337 정책 활성 버전은 배포 커밋의 seed를 따른다](../../raw/issues/CF-337/documents/policy-active-version-follows-seed.md); [CF-350 릴리스 점검표의 운영 알림 토글 결정](../../raw/issues/CF-350/documents/release-checklist-notification-toggle.md)
-> Updated: 2026-10-26
+> Current: [CF-527 백엔드 배포 컨테이너 재시작 정책](../../raw/issues/CF-527/documents/backend-restart-policy.md)
+> History: [근거 1](../../raw/issues/CF-41/documents/docs/operations/deployment-runbook.md); [CF-327 운영 배포 파이프라인 근거](../../raw/issues/CF-327/documents/deployment-pipeline.md); [CF-323 릴리스 시작 기준 커밋 선택](../../raw/issues/CF-323/documents/start-release-base-commit.md); [CF-333 정책 활성 버전과 배포 뒤 전환](../../raw/issues/CF-333/documents/policy-active-version-and-deploy.md); [CF-337 정책 활성 버전은 배포 커밋의 seed를 따른다](../../raw/issues/CF-337/documents/policy-active-version-follows-seed.md); [CF-350 릴리스 점검표의 운영 알림 토글 결정](../../raw/issues/CF-350/documents/release-checklist-notification-toggle.md); [CF-527 백엔드 배포 컨테이너 재시작 정책](../../raw/issues/CF-527/documents/backend-restart-policy.md)
+> Updated: 2026-12-02
 
 ## 현재 상태
 
@@ -24,9 +24,13 @@ Start release는 선택 입력 `ref`를 비우면 `develop` HEAD를, 채우면 `
 
 병합 전 점검의 "운영 설정에 새 필수값이 없는지"와 함께 "이번 릴리스에서 운영 알림 토글(`CAREER_FORM_NOTIFICATION_ENABLED`)을 켤지, 켠다면 production 시크릿 3개(`CAREER_FORM_PUSH_VAPID_PUBLIC_KEY`, `CAREER_FORM_PUSH_VAPID_PRIVATE_KEY`, `CAREER_FORM_PUSH_VAPID_SUBJECT`) 등록과 staging 종단 확인을 마쳤는지"를 확인한다. 스테이징 확인 순서는 시크릿 등록 → staging 배포 → health → `CAREER_FORM_NOTIFICATION_ENABLED=true` 재배포 → `[FE]` #349 스테이징 빌드 종단 확인이다. 알림 항목은 `deploy.sh` 필수값이 아니고 compose 기본값이 있어 등록하지 않아도 배포는 종전과 같다. 운영 토글은 릴리스 승인 시 사람이 결정하며, Environment 값은 배포 시점에 읽히므로 main 병합 배포가 있어야 컨테이너에 전달된다. VAPID 키 회전은 기존 구독 전부를 무효로 만들어 확장이 재구독해야 하므로 유출 의심 시에만 공지 뒤 수행한다. 절차의 Wiki 밖 정본은 [Web Push VAPID 키와 알림 기능 배포 설정](../../../infra/WEB_PUSH_VAPID.md)이고 근거는 [CF-350 릴리스 점검표의 운영 알림 토글 결정](../../raw/issues/CF-350/documents/release-checklist-notification-toggle.md)을 따른다.
 
+## 백엔드 배포 컨테이너 재시작 정책 (2026-12-02)
+
+`deploy.sh`로 만든 백엔드 컨테이너의 재시작 정책은 `unless-stopped`이고 배포 overlay `infra/compose.deploy.yaml`에만 둔다. 루트 `compose.yaml`은 로컬 개발 조합(`scripts/local.py`)도 쓰므로 넣지 않으며, `infra/tests/test_compose_contract.py`가 배포 조합의 값과 로컬 조합의 부재를 함께 고정한다. `on-failure`는 데몬 재시작 때 컨테이너를 되살리지 않고 `always`는 일부러 멈춘 컨테이너도 재부팅 뒤 다시 띄우므로, 다른 상주 서비스(모니터링, 앱 서버 Alloy, MongoDB)와 같은 값을 골랐다. 점검 중 `docker stop`으로 멈춘 백엔드는 재부팅 뒤에도 꺼져 있으니 점검 뒤 `docker start`가 필요하다. 정책은 환경마다 다음 배포에서 컨테이너가 다시 만들어질 때 적용되고(development는 develop 병합 자동 배포, staging은 다음 `release/**`, production은 다음 main 병합), 즉시 적용은 사람이 `docker update --restart unless-stopped <컨테이너>`로 하고 `docker inspect`의 `HostConfig.RestartPolicy.Name`으로 확인한다. 근거는 [CF-527 백엔드 배포 컨테이너 재시작 정책](../../raw/issues/CF-527/documents/backend-restart-policy.md)을 따른다.
+
 ## 변경 이유
 
-CF-41 Runbook은 workflow가 완성되기 전 설계 기준으로 쓰여 hotfix 무태그, revert 무배포, staging digest 조회 실패 조건, tree 일치 검사의 전제(main⊆release)가 빠져 있었고 2026-08-22 이후 갱신되지 않았다. 1.4.0 릴리스 준비에서 workflow 11개와 스크립트를 대조해 구현 기준으로 정정하고 릴리스 점검표를 추가했다. CF-323에서 Start release에 기준 커밋 선택을 추가했고 기본값은 develop HEAD로 유지했다. CF-337에서 seeder가 활성 버전을 배포 커밋의 seed에 맞추게 되어 운영 수동 전환 절차를 폐기했다. CF-350에서 Web Push 알림 토글과 VAPID 시크릿이 배포 설정에 추가되어 운영 활성화 결정을 점검표에 넣었다.
+CF-41 Runbook은 workflow가 완성되기 전 설계 기준으로 쓰여 hotfix 무태그, revert 무배포, staging digest 조회 실패 조건, tree 일치 검사의 전제(main⊆release)가 빠져 있었고 2026-08-22 이후 갱신되지 않았다. 1.4.0 릴리스 준비에서 workflow 11개와 스크립트를 대조해 구현 기준으로 정정하고 릴리스 점검표를 추가했다. CF-323에서 Start release에 기준 커밋 선택을 추가했고 기본값은 develop HEAD로 유지했다. CF-337에서 seeder가 활성 버전을 배포 커밋의 seed에 맞추게 되어 운영 수동 전환 절차를 폐기했다. CF-350에서 Web Push 알림 토글과 VAPID 시크릿이 배포 설정에 추가되어 운영 활성화 결정을 점검표에 넣었다. CF-527에서 2026-12-02 재부팅 때 백엔드 컨테이너가 재시작 정책 `no`로 꺼진 채 남아 수동 기동한 일을 계기로 배포 overlay에 `unless-stopped`를 넣었다.
 
 ## 관련 지식
 
@@ -34,5 +38,6 @@ CF-41 Runbook은 workflow가 완성되기 전 설계 기준으로 쓰여 hotfix 
 - [확장·백엔드 호환 배포](release-compatibility.md)
 - [CI/CD 설정](cicd-setup.md)
 - [릴리스 브랜치 유지와 정리](release-branch-lifecycle.md)
+- [앱 서버 접속과 OS 보안 업데이트](app-host-maintenance.md)
 - [시스템 PR 공유 파일 검사와 릴리스 본문 계약](release-pr-contract.md)
 - Wiki 밖 정본: [브랜치와 환경](../../../harness/policies/environments.md), [GitHub Ruleset](../../../harness/policies/github-ruleset.md), [GitHub 설정 체크리스트](../../../harness/policies/github-setup.md), [릴리스 브랜치 유지와 정리 운영 안내](../../../infra/RELEASE.md), [Web Push VAPID 키와 알림 기능 배포 설정](../../../infra/WEB_PUSH_VAPID.md). 서술이 workflow와 다르면 workflow가 정본이며 파일 수정은 해당 보호 영역의 별도 Issue로 다룬다.

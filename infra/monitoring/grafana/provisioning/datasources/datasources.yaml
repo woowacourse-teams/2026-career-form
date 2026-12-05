@@ -9,6 +9,9 @@ datasources:
     editable: false
     jsonData:
       timeInterval: 30s
+      exemplarTraceIdDestinations:
+        - name: trace_id
+          datasourceUid: tempo
   - name: Loki
     uid: loki
     type: loki
@@ -21,3 +24,13 @@ datasources:
           matcherRegex: 'requestId=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\]|\s|$)'
           url: '/d/career-form-monitoring?var-env=$${env}&from=$${__from}&to=$${__to}&var-requestId=$${__value.raw}&var-status=&viewPanel=20'
           urlDisplayLabel: '관련 요청 로그'
+        - name: traceId
+          matcherRegex: 'traceId=([0-9a-f]{32})(?:\]|\s|$)'
+          datasourceUid: tempo
+          url: '$${__value.raw}'
+          urlDisplayLabel: '이 요청의 트레이스'
+        - name: fillId
+          matcherRegex: 'fillId=([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\]|\s|$)'
+          datasourceUid: tempo
+          url: '{ span.fillId = "$${__value.raw}" }'
+          urlDisplayLabel: '같은 자동기입의 트레이스'
