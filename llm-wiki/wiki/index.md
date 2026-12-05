@@ -58,7 +58,7 @@ Issue raw를 주제별 현재 상태와 이력으로 연결한다.
 | [입력 위치 표시와 설치 안내](topics/autofill-follow-and-install.md) | 기본 필드 추적, 확인 필요 결과와 첫 설치 안내 | 2026-09-22 |
 | [프로젝트 컨벤션](topics/project-conventions.md) | 공통, Git과 스택별 규약 | 2026-08-22 |
 | [백엔드 코드 컨벤션](topics/backend-code-conventions.md) | 백엔드 Java 형식 규칙과 record 판정 메서드 이름의 직렬화 함정 | 2026-12-01 |
-| [백엔드 패키지 구조와 책임 경계](topics/backend-package-structure.md) | formanalysis 계층과 모듈 계층형, CF-40 validator 결정 대체(확인 전 제안) | 2026-12-01 |
+| [백엔드 패키지 구조와 책임 경계](topics/backend-package-structure.md) | formanalysis 기능별 패키지와 기능 안 네 계층, 저장 타입 `_class` 별칭 이동, 그 밖의 모듈 계층형 | 2026-12-05 |
 | [프론트 브라우저 테스트](topics/frontend-browser-testing.md) | jsdom/Chromium 계층, 합성 상호작용 검증과 CI shard 병합 검증 경계, frontend 변경에만 도는 CI 경로 필터와 2026-11 실행 시간 측정, 2026-11 느린 fixture 통합 테스트 38개 삭제와 잃은 회귀 범위, 단위 파일 실행 명령과 확장 옵션 페이지 수동 확인, develop에서도 실패하는 native-form 정책 테스트 두 파일 | 2026-11-18 |
 | [프론트 정적 검사 범위](topics/frontend-static-checks.md) | lint의 TS 소스 제외, 기존 typecheck 실패와 CI·verify.py 미실행 관찰 | 2026-10-29 |
 | [Issue 개발 흐름](topics/issue-development-workflow.md) | Issue, 체크포인트와 사람 승인 경계 | 2026-08-22 |
@@ -92,7 +92,8 @@ Issue raw를 주제별 현재 상태와 이력으로 연결한다.
 | [SK 어댑터](topics/adapter-sk.md) | SK 조건부 입력과 검증 제한, R262309형 고교 행의 추가 버튼 재식별 실패, v38 재학 상태 select 기준 재식별과 장애구분 별칭 | 2026-10-22 |
 | [어댑터 필드 현황](topics/adapter-field-inventory.md) | 회사별 구현과 자동,수동 검증 상태, 현대 v25 경력·종료사유·자격 등급, Greeting v19 직접 입력 지원 범위, Greeting 동명 고교·폴리텍 학교명 확정, Hplace v1 1단계 19칸·현주소 3칸·사진 현황, v1 2단계 학력·경력 카드와 경력기술서·포트폴리오 현황, v1 3단계 자격증·외국어활용능력 현황, v1 두 번째 테넌트 현황 | 2026-11-23 |
 | [LLM Wiki 지식 모델](topics/llm-wiki-knowledge-model.md) | Issue raw, topic Wiki와 승인 digest | 2026-08-22 |
-| [지원서 분석 API](topics/application-form-analysis-api.md) | schema v2와 검색 역할, OpenAI/Jev 단일 공급자 계약 | 2026-09-23 |
+| [지원서 분석 API](topics/application-form-analysis-api.md) | schema v2와 검색 역할, OpenAI/Jev 단일 공급자 계약, 정책 없는 화면의 정적 분석 AI 제거 | 2026-12-05 |
+| [AI 호출 계층과 공급자 요청 본문 비교](topics/ai-provider-call-layer.md) | 형식별 분석기·모델 포트·공급자 묶음, Spring AI 사용 범위, 키 순서를 무시한 요청 본문 비교 | 2026-12-05 |
 | [지원서 분석 데이터 경계](topics/application-form-analysis-data-boundary.md) | 비식별 공급자 투영과 로컬 DOM 실행 경계 | 2026-09-23 |
 | [OpenAI 분석 예산과 안전 진단](topics/openai-analysis-budget-and-diagnostics.md) | 준비,필드/상호작용 시간 예산 분리와 비식별 실패 분류 | 2026-09-24 |
 | [Jev,OpenAI 호출 추적](topics/provider-call-tracing.md) | LangSmith Java SDK, 비식별 투영과 관측 실패 격리 | 2026-10-01 |
