@@ -14,26 +14,26 @@ import tools.jackson.databind.node.ObjectNode;
 
 import lombok.RequiredArgsConstructor;
 
+import com.careerform.evaluation.domain.CallKind;
 import com.careerform.evaluation.domain.CallTarget;
 import com.careerform.evaluation.service.EvaluationProviders.Provider;
-import com.careerform.evaluation.domain.CallKind;
-import com.careerform.formanalysis.application.mapper.SectionClassificationMapper;
-import com.careerform.formanalysis.domain.FieldInteractionPolicy;
-import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
-import com.careerform.formanalysis.application.service.InteractionDecisionService;
-import com.careerform.formanalysis.application.mapper.InteractionAliasMapper;
-import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.application.port.model.ChoiceModel;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
-import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest;
-import com.careerform.formanalysis.api.dto.request.SectionClassificationRequest;
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
-import com.careerform.formanalysis.infrastructure.ai.ChoiceInteractionDecisions;
-import com.careerform.formanalysis.infrastructure.ai.ChoiceSectionClassifier;
-import com.careerform.formanalysis.application.service.GenericFieldsService;
-import com.careerform.formanalysis.domain.SectionCategories;
-import com.careerform.formanalysis.application.service.SectionClassificationService;
-import com.careerform.formanalysis.config.AnalysisProviderSelection;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceInteractionAnalyzer;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceSectionAnalyzer;
+import com.careerform.formanalysis.ai.config.AnalysisProviderSelection;
+import com.careerform.formanalysis.ai.model.ChoiceModel;
+import com.careerform.formanalysis.common.domain.FieldInteractionPolicy;
+import com.careerform.formanalysis.common.domain.ProfileFields;
+import com.careerform.formanalysis.common.domain.SectionCategories;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest;
+import com.careerform.formanalysis.generic.field.application.service.GenericFieldsService;
+import com.careerform.formanalysis.generic.interaction.api.dto.request.InteractionDecisionRequest;
+import com.careerform.formanalysis.generic.interaction.application.mapper.InteractionAliasMapper;
+import com.careerform.formanalysis.generic.interaction.application.service.InteractionDecisionService;
+import com.careerform.formanalysis.generic.section.api.dto.request.SectionClassificationRequest;
+import com.careerform.formanalysis.generic.section.application.mapper.SectionClassificationMapper;
+import com.careerform.formanalysis.generic.section.application.service.SectionClassificationService;
+import com.careerform.formanalysis.policy.application.routing.FormAnalysisRouter;
 
 /**
  * 저장한 요청을 제품 컨트롤러와 같은 방식으로 읽고(엄격 JSON 매퍼, Bean Validation) 제품 서비스에 넣는다.
@@ -43,10 +43,10 @@ import com.careerform.formanalysis.config.AnalysisProviderSelection;
 @RequiredArgsConstructor
 public final class ServiceProductCallGateway implements ProductCallGateway {
 
-    /** 공급자·모델·배치 설정으로 필드 매핑 resolver를 만든다. 제품 resolver가 있으면 서버 동시 호출 상한을 공유한다. */
+    /** 공급자·모델·배치 설정으로 범용 칸 분석기를 만든다. 운영 분석기가 있으면 서버 동시 호출 상한을 공유한다. */
     @FunctionalInterface
-    public interface FieldResolverFactory {
-        ChoiceFieldResolver create(ChoiceModel model, int sectionConcurrency, int fieldBatchSize);
+    public interface FieldAnalyzerFactory {
+        ChoiceFieldAnalyzer create(ChoiceModel model, int sectionConcurrency, int fieldBatchSize);
     }
 
     /** 제품 서비스를 조립하는 데 쓰는 공급자 무관 부품. */
@@ -55,18 +55,18 @@ public final class ServiceProductCallGateway implements ProductCallGateway {
         SectionCategories categories,
         InteractionAliasMapper aliasMapper,
         FieldInteractionPolicy interactionPolicy,
-        SupportedProfileFields fields,
-        FieldResolverFactory resolvers
+        ProfileFields fields,
+        FieldAnalyzerFactory fieldAnalyzers
     ) {
         public static ProductParts of(
             FormAnalysisRouter router,
             SectionCategories categories,
             InteractionAliasMapper aliasMapper,
             FieldInteractionPolicy interactionPolicy,
-            SupportedProfileFields fields,
-            FieldResolverFactory resolvers
+            ProfileFields fields,
+            FieldAnalyzerFactory fieldAnalyzers
         ) {
-            return new ProductParts(router, categories, aliasMapper, interactionPolicy, fields, resolvers);
+            return new ProductParts(router, categories, aliasMapper, interactionPolicy, fields, fieldAnalyzers);
         }
     }
 
@@ -135,11 +135,11 @@ public final class ServiceProductCallGateway implements ProductCallGateway {
                 .orElseThrow(() -> new IllegalStateException("평가 공급자를 찾을 수 없습니다"));
             ChoiceModel model = provider.model().apply(target.model());
             return new Services(
-                new SectionClassificationService(Optional.of(new ChoiceSectionClassifier(model, parts.categories())),
+                new SectionClassificationService(Optional.of(new ChoiceSectionAnalyzer(model, parts.categories())),
                     parts.router(), new SectionClassificationMapper(parts.categories())),
-                new InteractionDecisionService(Optional.of(new ChoiceInteractionDecisions(model)), parts.router(),
+                new InteractionDecisionService(Optional.of(new ChoiceInteractionAnalyzer(model)), parts.router(),
                     parts.aliasMapper(), AnalysisProviderSelection.alwaysEnabled()),
-                new GenericFieldsService(Optional.of(parts.resolvers().create(model, concurrency, batch)),
+                new GenericFieldsService(Optional.of(parts.fieldAnalyzers().create(model, concurrency, batch)),
                     parts.router(), parts.interactionPolicy(), parts.fields()));
         });
     }

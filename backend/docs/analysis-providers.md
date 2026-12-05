@@ -8,20 +8,42 @@ Jev 및 실제 채용 사이트의 최신 빌드 검증은 남아 있으며, Iss
 
 ## 공급자 선택
 
-서버 시작 시 `FieldMappingResolver`와 `ActionResolver`는 기본 분석 공급자로 구성한다.
-`InteractionDecisionProvider`는 검색과 달력 역할에 각각 독립 공급자를 사용할 수 있다.
+`FieldMappingResolver`와 `PreparationResolver`에는 AI 구현을 두지 않는다. 정책이 없는 화면의
+준비·필드 분석은 `LLM_UNAVAILABLE`로 답하고, 그 화면은 범용 분석 API가 맡는다.
+범용 분석 세 가지는 서비스가 인터페이스 하나씩만 안다.
+
+| 분석 | 인터페이스 | 고르는 설정 |
+| --- | --- | --- |
+| 섹션 분류 | `SectionAnalyzer` | `career-form.analysis.section-provider` (기본 `jev`) |
+| 범용 칸 분석 | `FieldAnalyzer` | `career-form.analysis.field-provider` (기본 `jev`) |
+| 버튼·선택지 결정 | `InteractionAnalyzer` | `provider`, 역할별로 나누면 `search-provider`·`calendar-provider` |
+
+모델마다 `AnalysisProvider` 구현 빈 하나(`JevAnalysisProvider`, `OpenAiAnalysisProvider`)가 자기가 제공하는 분석을 내놓고,
+`AnalysisProviderRegistry`가 모델 이름으로 모은다. 설정의 이름으로 등록부에서 구현을 꺼낸다. 버튼·선택지 결정에서
+검색과 달력 공급자가 다르면 `RoleRoutedInteractionAnalyzer`가 역할별로 나눠 맡긴다.
+분석 구현은 묻는 형식으로 나누고, 공급자는 그 형식의 모델 포트 구현으로 갈아 끼운다.
+
+| 층 | 객관식 형식 | 구조화 출력 형식 |
+| --- | --- | --- |
+| 무엇을 물을지 | `Choice*Analyzer` | `StructuredInteractionAnalyzer` |
+| 어떤 형식으로 | `ChoiceModel` | `StructuredOutputModel` |
+| 누구에게 | `JevChoiceModel`, `OpenAiChoiceModel`(평가 전용) | `OpenAiClient` |
+
+분석 구현과 모델 포트는 형식 이름, 포트 구현과 모델 묶음은 공급자 이름을 쓴다.
+새 모델은 `AnalysisProvider` 구현 하나와 설정값으로 추가한다. 버튼·선택지 결정에 쓸 모델이 등록부에 없으면
+시작하지 않고, 섹션 분류·범용 칸 분석에 쓸 모델이 없으면 그 분석만 사용 불가로 답한다.
 정적 회사 정책 라우팅은 기존 계약을 따른다. 호출 실패 시 공급자를 자동 전환하지 않는다.
 
 | 설정 | 기본값 | 의미 |
 | --- | --- | --- |
 | `CAREER_FORM_ANALYSIS_ENABLED` | 미지정 | 새 공통 enable 설정 |
-| `CAREER_FORM_ANALYSIS_PROVIDER` | `jev` | 준비·필드 매핑과 상호작용 fallback 공급자 |
+| `CAREER_FORM_ANALYSIS_PROVIDER` | `jev` | 상호작용 fallback 공급자 |
 | `CAREER_FORM_SEARCH_PROVIDER` | 미지정 | 검색 역할 공급자, 미지정 시 기본 분석 공급자 상속 |
 | `CAREER_FORM_CALENDAR_PROVIDER` | `jev` | 달력 역할 공급자 |
 | `CAREER_FORM_LLM_ENABLED` | 미지정 | 기존 enable 설정 호환 |
 | `OPENAI_API_KEY` | 없음 | OpenAI 선택 시 사람이 준비 |
 | `CAREER_FORM_LLM_MODEL` | 기존 `gpt-5.6-luna` | OpenAI 모델 |
-| `CAREER_FORM_LLM_TIMEOUT` | `30s` | 준비·필드 OpenAI 요청 timeout, `0 < timeout < 60s` |
+| `CAREER_FORM_LLM_TIMEOUT` | `30s` | OpenAI 기본 요청 timeout, `0 < timeout < 60s` |
 | `CAREER_FORM_LLM_MAX_OUTPUT_TOKENS` | runtime `8192`, 예시 `2048` | OpenAI completion token 상한, 예시는 한도 상향이 아님 |
 | `TYPESAFE_API_KEY` | 없음 | Jev 선택 시 사람이 준비 |
 | `CAREER_FORM_JEV_MODEL` | `jev-latest` | Jev 모델 |
@@ -38,7 +60,7 @@ Jev 시작에는 키가 필요하지만 정책 확인 설정이 false이면 외�
 기존 OpenAI 저장 옵션을 Jev의 보관 정책으로 간주하지 않는다.
 실제 키나 요청 원문을 문서·Issue·로그에 기록하지 않는다.
 
-OpenAI 준비·필드 분석은 `CAREER_FORM_LLM_TIMEOUT`으로 제어하며 기본값은 30초다.
+OpenAI 기본 요청 timeout은 `CAREER_FORM_LLM_TIMEOUT`으로 제어하며 기본값은 30초다.
 Spring 표준 `spring.ai.openai.timeout` 명시값이 있으면 그 값이 우선하고, 둘 중 실제
 runtime 값이 `0 < timeout < 60s`를 벗어나면 값을 기록하지 않고 시작을 실패시킨다.
 SDK 재시도는 실행 설정과 무관하게 0회로 유지한다. 검색 상호작용 결정은 별도 8초

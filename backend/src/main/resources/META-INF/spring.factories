@@ -1,2 +1,2 @@
 
-org.springframework.boot.EnvironmentPostProcessor=com.careerform.formanalysis.config.AnalysisProviderEnvironment
+org.springframework.boot.EnvironmentPostProcessor=com.careerform.formanalysis.ai.config.AnalysisProviderEnvironment

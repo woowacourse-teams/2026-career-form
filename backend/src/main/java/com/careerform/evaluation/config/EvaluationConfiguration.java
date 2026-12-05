@@ -25,50 +25,51 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 import tools.jackson.databind.json.JsonMapper;
 
-import com.careerform.evaluation.domain.EvaluationSettings;
-import com.careerform.evaluation.service.DatasetLoader;
-import com.careerform.evaluation.service.DatasetLoader.ResourceSource;
 import com.careerform.evaluation.domain.DatasetNames;
+import com.careerform.evaluation.domain.EvaluationSettings;
 import com.careerform.evaluation.domain.LoadedDataset;
-import com.careerform.evaluation.service.PromptCatalog;
-import com.careerform.evaluation.service.EndpointPolicy;
 import com.careerform.evaluation.repository.MongoProviderRegistrationStore;
-import com.careerform.evaluation.service.ProviderKeys;
-import com.careerform.evaluation.service.ProviderRegistry;
-import com.careerform.evaluation.service.BehaviorFingerprint;
-import com.careerform.evaluation.service.CallExecutor;
-import com.careerform.evaluation.service.EvaluationAutoRun;
-import com.careerform.evaluation.service.EvaluationAutoRun.Settings;
-import com.careerform.evaluation.service.EvaluationProviders;
-import com.careerform.evaluation.service.EvaluationProviders.Provider;
-import com.careerform.evaluation.service.EvaluationSeedRecords;
-import com.careerform.evaluation.service.EvaluationWorker;
 import com.careerform.evaluation.repository.MongoRecordNoteStore;
 import com.careerform.evaluation.repository.MongoResultStore;
 import com.careerform.evaluation.repository.MongoRunStore;
 import com.careerform.evaluation.repository.MongoScoringStore;
 import com.careerform.evaluation.repository.RecordNoteStore;
-import com.careerform.evaluation.service.RescoringService;
 import com.careerform.evaluation.repository.ResultStore;
-import com.careerform.evaluation.service.RunDeletionService;
-import com.careerform.evaluation.service.RunService;
 import com.careerform.evaluation.repository.RunStore;
 import com.careerform.evaluation.repository.ScoringStore;
-import com.careerform.evaluation.service.ServiceProductCallGateway;
+import com.careerform.evaluation.service.BehaviorFingerprint;
+import com.careerform.evaluation.service.CallExecutor;
+import com.careerform.evaluation.service.DatasetLoader.ResourceSource;
+import com.careerform.evaluation.service.DatasetLoader;
+import com.careerform.evaluation.service.EndpointPolicy;
+import com.careerform.evaluation.service.EvaluationAutoRun.Settings;
+import com.careerform.evaluation.service.EvaluationAutoRun;
+import com.careerform.evaluation.service.EvaluationProviders.Provider;
+import com.careerform.evaluation.service.EvaluationProviders;
+import com.careerform.evaluation.service.EvaluationSeedRecords;
+import com.careerform.evaluation.service.EvaluationWorker;
+import com.careerform.evaluation.service.PromptCatalog;
+import com.careerform.evaluation.service.ProviderKeys;
+import com.careerform.evaluation.service.ProviderRegistry;
+import com.careerform.evaluation.service.RescoringService;
+import com.careerform.evaluation.service.RunDeletionService;
+import com.careerform.evaluation.service.RunService;
 import com.careerform.evaluation.service.ServiceProductCallGateway.ProductParts;
-import com.careerform.formanalysis.domain.FieldInteractionPolicy;
-import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
-import com.careerform.formanalysis.application.mapper.InteractionAliasMapper;
-import com.careerform.formanalysis.application.port.model.PromptSource;
-import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.application.port.model.ChoiceModel;
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
-import com.careerform.formanalysis.infrastructure.ai.ChoiceInteractionDecisions;
-import com.careerform.formanalysis.infrastructure.ai.ChoiceSectionClassifier;
-import com.careerform.formanalysis.domain.SectionCategories;
-import com.careerform.formanalysis.infrastructure.ai.SectionAnswerCache;
-import com.careerform.formanalysis.infrastructure.ai.jev.client.JevChoiceModel;
-import com.careerform.formanalysis.infrastructure.ai.openai.client.OpenAiChoiceModel;
+import com.careerform.evaluation.service.ServiceProductCallGateway;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldSettings;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceInteractionAnalyzer;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceSectionAnalyzer;
+import com.careerform.formanalysis.ai.analyzer.choice.SectionAnswerCache;
+import com.careerform.formanalysis.ai.model.ChoiceModel;
+import com.careerform.formanalysis.ai.model.PromptSource;
+import com.careerform.formanalysis.ai.provider.jev.client.JevChoiceModel;
+import com.careerform.formanalysis.ai.provider.openai.client.OpenAiChoiceModel;
+import com.careerform.formanalysis.common.domain.FieldInteractionPolicy;
+import com.careerform.formanalysis.common.domain.ProfileFields;
+import com.careerform.formanalysis.common.domain.SectionCategories;
+import com.careerform.formanalysis.generic.interaction.application.mapper.InteractionAliasMapper;
+import com.careerform.formanalysis.policy.application.routing.FormAnalysisRouter;
 
 /**
  * 모델 평가 조립. career-form.evaluation.enabled=true일 때만 뜬다. 사용자 요청과 동시 호출 상한을 나눠 쓰므로
@@ -144,14 +145,14 @@ public class EvaluationConfiguration {
     /** 공급자와 무관한 공통 질문 문구. 제품 bean과 같은 클래스의 문구다. */
     @Bean
     public EvaluationPromptSources evaluationPromptSources(
-        SupportedProfileFields fields,
+        ProfileFields fields,
         SectionCategories categories,
         @Value("${career-form.analysis.jev.max-concurrent:10}") int maxConcurrent
     ) {
-        return new EvaluationPromptSources(List.of(new ChoiceSectionClassifier(PROMPT_ONLY, categories),
-            new ChoiceFieldResolver(PROMPT_ONLY, fields, categories, 1, 1,
-                ChoiceFieldResolver.permits(maxConcurrent), 0, SectionAnswerCache.disabled()),
-            new ChoiceInteractionDecisions(PROMPT_ONLY)));
+        return new EvaluationPromptSources(List.of(new ChoiceSectionAnalyzer(PROMPT_ONLY, categories),
+            new ChoiceFieldAnalyzer(PROMPT_ONLY, fields, categories, 1, 1,
+                ChoiceFieldAnalyzer.permits(maxConcurrent), 0, SectionAnswerCache.disabled()),
+            new ChoiceInteractionAnalyzer(PROMPT_ONLY)));
     }
 
     public record EvaluationPromptSources(List<PromptSource> sources) {
@@ -318,16 +319,16 @@ public class EvaluationConfiguration {
         SectionCategories categories,
         InteractionAliasMapper aliasMapper,
         FieldInteractionPolicy interactionPolicy,
-        SupportedProfileFields fields,
-        Optional<ChoiceFieldResolver> resolver,
+        ProfileFields fields,
+        Optional<ChoiceFieldSettings> productSettings,
         @Value("${career-form.analysis.jev.max-concurrent:10}") int maxConcurrent,
         @Value("${career-form.analysis.jev.timeout-ms:8000}") long permitTimeoutMs
     ) {
         return ProductParts.of(router, categories, aliasMapper, interactionPolicy, fields,
-            (model, concurrency, batch) -> resolver
-                .map(product -> product.withModel(model, concurrency, batch))
-                .orElseGet(() -> new ChoiceFieldResolver(model, fields, categories, concurrency, batch,
-                    ChoiceFieldResolver.permits(maxConcurrent), permitTimeoutMs, SectionAnswerCache.disabled())));
+            (model, concurrency, batch) -> new ChoiceFieldAnalyzer(model, fields, categories, concurrency, batch,
+                productSettings.map(ChoiceFieldSettings::permits).orElseGet(() -> ChoiceFieldAnalyzer.permits(maxConcurrent)),
+                productSettings.map(ChoiceFieldSettings::permitTimeoutMs).orElse(permitTimeoutMs),
+                SectionAnswerCache.disabled()));
     }
 
     @Bean

@@ -25,27 +25,26 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import com.careerform.formanalysis.application.mapper.SectionClassificationMapper;
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolvers;
-import com.careerform.formanalysis.infrastructure.ai.ChoiceSectionClassifier;
-import com.careerform.formanalysis.domain.masking.RawLabelMask;
-import com.careerform.formanalysis.domain.FieldInteractionPolicy;
-import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse;
-import com.careerform.formanalysis.api.dto.response.SectionClassificationResponse;
-import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
-import com.careerform.formanalysis.application.service.GenericFieldsService;
-import com.careerform.formanalysis.application.service.SectionClassificationService;
-import com.careerform.formanalysis.application.routing.TestRouters;
-import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Option;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Section;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
-import com.careerform.formanalysis.api.dto.request.SectionClassificationRequest;
+import com.careerform.formanalysis.common.domain.decision.WriteCommand;
+import com.careerform.formanalysis.generic.section.application.mapper.SectionClassificationMapper;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzers;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceSectionAnalyzer;
+import com.careerform.formanalysis.common.masking.RawLabelMask;
+import com.careerform.formanalysis.common.domain.FieldInteractionPolicy;
+import com.careerform.formanalysis.generic.field.api.dto.response.GenericFieldsResponse;
+import com.careerform.formanalysis.generic.section.api.dto.response.SectionClassificationResponse;
+import com.careerform.formanalysis.generic.field.application.service.GenericFieldsService;
+import com.careerform.formanalysis.generic.section.application.service.SectionClassificationService;
+import com.careerform.formanalysis.policy.application.routing.TestRouters;
+import com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Option;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Section;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest;
+import com.careerform.formanalysis.generic.section.api.dto.request.SectionClassificationRequest;
 
 /**
  * 전체 날짜 TEXT 칸(생년월일)의 범용 JEV 매칭 경로를 두 무관한 비식별 구조로 추적한다.
@@ -67,8 +66,8 @@ class GenericDateTextMatchingTest {
         Visibility.VISIBLE, "생년월일", null, null, "YYYY-MM-DD", null, true, null, null,
         new GenericFieldsRequest.SemanticContext(null, GenericFieldsRequest.InputType.TEXT, null, null, null, null,
             null, null));
-    private static final List<GenericFieldsRequest.WriteCommand> DATE_WRITES = List.of(
-        GenericFieldsRequest.WriteCommand.SET_TEXT, GenericFieldsRequest.WriteCommand.SELECT_DATE);
+    private static final List<WriteCommand> DATE_WRITES = List.of(
+        WriteCommand.SET_TEXT, WriteCommand.SELECT_DATE);
 
     private final GenericFieldsJevHttp http = new GenericFieldsJevHttp();
 
@@ -95,7 +94,7 @@ class GenericDateTextMatchingTest {
                         List.of(structure.candidate().displayName()),
                         List.of(SectionClassificationRequest.ControlKind.TEXT), false)));
                 var classification = new SectionClassificationService(
-                    Optional.of(new ChoiceSectionClassifier(client(http), CATEGORIES)),
+                    Optional.of(new ChoiceSectionAnalyzer(client(http), CATEGORIES)),
                     TestRouters.router(POLICIES), new SectionClassificationMapper(CATEGORIES)).classify(classificationRequest);
                 var returnedSection = classification.sections().getFirst();
                 assertThat(classification.status()).isEqualTo(SectionClassificationResponse.Status.COMPLETE);
@@ -297,7 +296,7 @@ class GenericDateTextMatchingTest {
     }
 
     private GenericFieldsService service() {
-        return new GenericFieldsService(Optional.of(ChoiceFieldResolvers.of(
+        return new GenericFieldsService(Optional.of(ChoiceFieldAnalyzers.of(
             client(http), FIELDS, CATEGORIES, 3, 5, 10, 8000)), TestRouters.router(POLICIES),
             new FieldInteractionPolicy(), FIELDS);
     }

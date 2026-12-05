@@ -19,18 +19,17 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe;
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticContext;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticLabel;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticSource;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.NameBinding;
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver.Mapping;
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolvers;
+import com.careerform.formanalysis.generic.field.domain.FieldMapping;
+import com.careerform.formanalysis.common.domain.binding.DerivedRecipe;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.SemanticContext;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.SemanticLabel;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.SemanticSource;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.generic.field.domain.binding.NameBinding;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzers;
 
 @DisplayName("범용 영문 이름 선택 경계")
 class GenericEnglishNameBoundaryTest {
@@ -55,7 +54,7 @@ class GenericEnglishNameBoundaryTest {
 
         assertThat(http.calls().getFirst().state().path("fields").path("field_0")
             .path("englishNameOrderEvidence").asString()).isEqualTo(evidence);
-        assertThat(result).isEqualTo(new Mapping(null, 0.87, true, null,
+        assertThat(result).isEqualTo(new FieldMapping(null, 0.87, true, null,
             new NameBinding(DerivedRecipe.valueOf(recipe))));
     }
 
@@ -71,7 +70,7 @@ class GenericEnglishNameBoundaryTest {
 
         assertThat(fromLabel.binding()).isEqualTo(new NameBinding(DerivedRecipe.ENGLISH_FULL_NAME_GIVEN_FIRST));
         assertThat(fromDescription.binding()).isEqualTo(new NameBinding(DerivedRecipe.ENGLISH_FULL_NAME_FAMILY_FIRST));
-        assertThat(headingOnly).isEqualTo(new Mapping(null, 0.87, true, null));
+        assertThat(headingOnly).isEqualTo(new FieldMapping(null, 0.87, true, null));
     }
 
     @ParameterizedTest
@@ -88,7 +87,7 @@ class GenericEnglishNameBoundaryTest {
 
         assertThat(http.calls().getFirst().state().path("fields").path("field_0")
             .has("englishNameOrderEvidence")).isFalse();
-        assertThat(result).isEqualTo(new Mapping(null, 0.87, true, null));
+        assertThat(result).isEqualTo(new FieldMapping(null, 0.87, true, null));
     }
 
     @Test
@@ -101,7 +100,7 @@ class GenericEnglishNameBoundaryTest {
 
         assertThat(http.calls().getFirst().state().path("fields").path("field_0")
             .path("englishNameOrderEvidence").asString()).isEqualTo("CONFLICT");
-        assertThat(result).isEqualTo(new Mapping(null, 0.87, true, null));
+        assertThat(result).isEqualTo(new FieldMapping(null, 0.87, true, null));
     }
 
     @ParameterizedTest
@@ -142,7 +141,7 @@ class GenericEnglishNameBoundaryTest {
 
         var result = resolve(candidate("영문이름", example, null));
 
-        assertThat(result).isEqualTo(new Mapping(null, 0.87, true, null));
+        assertThat(result).isEqualTo(new FieldMapping(null, 0.87, true, null));
     }
 
     @Test
@@ -152,11 +151,11 @@ class GenericEnglishNameBoundaryTest {
 
         var result = resolve(candidate("Full name", "Given name then family name", null));
 
-        assertThat(result).isEqualTo(new Mapping("personal.personal.englishGivenName", 0.31, true, null));
+        assertThat(result).isEqualTo(new FieldMapping("personal.personal.englishGivenName", 0.31, true, null));
     }
 
-    private Mapping resolve(FieldCandidate candidate) {
-        return ChoiceFieldResolvers.of(client(http), FIELDS, CATEGORIES, 1, 5, 10, 8000)
+    private FieldMapping resolve(FieldCandidate candidate) {
+        return ChoiceFieldAnalyzers.of(client(http), FIELDS, CATEGORIES, 1, 5, 10, 8000)
             .resolve(request("example.test", List.of(section("personal", "PERSONAL", List.of(candidate)))))
             .mappings().get("name");
     }

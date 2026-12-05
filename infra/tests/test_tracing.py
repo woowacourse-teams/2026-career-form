@@ -189,14 +189,14 @@ class TracedMethodListTest(unittest.TestCase):
     def test_every_autofill_api_and_the_shared_model_call_are_traced(self):
         traced = self.traced()
         expected = {
-            'application.service.FieldsAnalysisService': {'analyze'},
-            'application.service.PreparationAnalysisService': {'analyze'},
-            'application.service.GenericFieldsService': {'analyze'},
-            'application.service.SectionClassificationService': {'classify'},
-            'application.service.InteractionDecisionService': {'decide'},
-            'application.routing.FormAnalysisRouter': {'route', 'routeGeneric'},
-            'infrastructure.ai.ChoiceFieldResolver': {'resolve', 'resolveSection', 'call'},
-            'infrastructure.ai.jev.client.JevClient': {'choose', 'answer'},
+            'adapter.field.application.service.FieldsAnalysisService': {'analyze'},
+            'adapter.preparation.application.service.PreparationAnalysisService': {'analyze'},
+            'generic.field.application.service.GenericFieldsService': {'analyze'},
+            'generic.section.application.service.SectionClassificationService': {'classify'},
+            'generic.interaction.application.service.InteractionDecisionService': {'decide'},
+            'policy.application.routing.FormAnalysisRouter': {'route', 'routeGeneric'},
+            'ai.analyzer.choice.ChoiceFieldAnalyzer': {'resolve', 'resolveSection', 'call'},
+            'ai.provider.jev.client.JevClient': {'choose', 'answer'},
         }
         for name, methods in expected.items():
             self.assertEqual(methods, set(traced.get(self.ANALYSIS + name, [])), name)

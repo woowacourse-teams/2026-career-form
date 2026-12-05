@@ -119,7 +119,7 @@ class TracingRuntimeTest(MonitoringFixture, unittest.TestCase):
         self.assertIn('analyze', encoded)
 
     def test_every_autofill_api_shows_its_service_and_routing_spans(self):
-        # The model is disabled here, so ChoiceFieldResolver and JevClient spans cannot appear.
+        # The model is disabled here, so ChoiceFieldAnalyzer and JevClient spans cannot appear.
         site = {'host': 'synthetic.example.test', 'pathPattern': '/apply'}
         resources = ROOT / 'backend/src/test/resources'
         requests = {

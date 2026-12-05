@@ -1,13 +1,9 @@
 package com.careerform.quality.service;
 
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
-import java.util.HexFormat;
 import java.util.List;
 
-import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
-import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse;
+import com.careerform.formanalysis.adapter.field.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.adapter.field.api.dto.response.FieldsAnalysisResponse;
 import com.careerform.quality.domain.QualityMetrics.Counts;
 
 public final class QualityProjection {

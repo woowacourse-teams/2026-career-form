@@ -16,21 +16,21 @@ import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe;
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Autocomplete;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Item;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticContext;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticLabel;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticSource;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
-import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.NameBinding;
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver.Mapping;
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolvers;
+import com.careerform.formanalysis.generic.field.domain.FieldMapping;
+import com.careerform.formanalysis.generic.field.domain.FieldMappings;
+import com.careerform.formanalysis.common.domain.binding.DerivedRecipe;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Autocomplete;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Item;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.SemanticContext;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.SemanticLabel;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.SemanticSource;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest;
+import com.careerform.formanalysis.generic.field.domain.binding.NameBinding;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzers;
 
 /** 모의 공급자는 실제 전송된 관측만 읽는다. 실제 JEV 품질이나 원본 사이트에 없는 순서 근거를 입증하지 않는다. */
 @DisplayName("범용 영문 이름 선택의 독립 구조 회귀")
@@ -56,7 +56,7 @@ class GenericEnglishNameStructuresTest {
             section("family-first", "PERSONAL", List.of(
                 named("family-first", "영문이름", "Family name then given name", null, null)))));
 
-        assertThat(original.mappings().get("original-name")).isEqualTo(new Mapping(null, 0.91, true, null));
+        assertThat(original.mappings().get("original-name")).isEqualTo(new FieldMapping(null, 0.91, true, null));
         assertThat(variants.mappings().get("given-first"))
             .isEqualTo(recipe(DerivedRecipe.ENGLISH_FULL_NAME_GIVEN_FIRST));
         assertThat(variants.mappings().get("family-first"))
@@ -82,10 +82,10 @@ class GenericEnglishNameStructuresTest {
 
         assertThat(resolution.mappings().get("given")).isEqualTo(recipe(DerivedRecipe.ENGLISH_FULL_NAME_GIVEN_FIRST));
         assertThat(resolution.mappings().get("family")).isEqualTo(recipe(DerivedRecipe.ENGLISH_FULL_NAME_FAMILY_FIRST));
-        assertThat(resolution.mappings().get("unclear")).isEqualTo(new Mapping(null, 0.91, true, null));
-        assertThat(resolution.mappings().get("conflict")).isEqualTo(new Mapping(null, 0.91, true, null));
-        assertThat(resolution.mappings().get("split-family")).isEqualTo(new Mapping(FAMILY, 0.91, true, null));
-        assertThat(resolution.mappings().get("split-given")).isEqualTo(new Mapping(GIVEN, 0.91, true, null));
+        assertThat(resolution.mappings().get("unclear")).isEqualTo(new FieldMapping(null, 0.91, true, null));
+        assertThat(resolution.mappings().get("conflict")).isEqualTo(new FieldMapping(null, 0.91, true, null));
+        assertThat(resolution.mappings().get("split-family")).isEqualTo(new FieldMapping(FAMILY, 0.91, true, null));
+        assertThat(resolution.mappings().get("split-given")).isEqualTo(new FieldMapping(GIVEN, 0.91, true, null));
         var observed = http.calls().getFirst().state().path("fields");
         assertThat(observed.size()).isEqualTo(6);
         assertThat(observed.path("field_0").path("rowIndex").asInt()).isZero();
@@ -108,15 +108,15 @@ class GenericEnglishNameStructuresTest {
                 named("only-given", "Given name", null, Autocomplete.GIVEN_NAME, null))),
             section("whole", "PERSONAL", List.of(named("whole", "Full name", null, Autocomplete.NAME, null)))));
 
-        assertThat(resolution.mappings().get("family")).isEqualTo(new Mapping(FAMILY, 0.91, true, null));
-        assertThat(resolution.mappings().get("given")).isEqualTo(new Mapping(GIVEN, 0.91, true, null));
-        assertThat(resolution.mappings().get("only-given")).isEqualTo(new Mapping(GIVEN, 0.91, true, null));
-        assertThat(resolution.mappings().get("whole")).isEqualTo(new Mapping(null, 0.91, true, null));
+        assertThat(resolution.mappings().get("family")).isEqualTo(new FieldMapping(FAMILY, 0.91, true, null));
+        assertThat(resolution.mappings().get("given")).isEqualTo(new FieldMapping(GIVEN, 0.91, true, null));
+        assertThat(resolution.mappings().get("only-given")).isEqualTo(new FieldMapping(GIVEN, 0.91, true, null));
+        assertThat(resolution.mappings().get("whole")).isEqualTo(new FieldMapping(null, 0.91, true, null));
         assertPrivateStructureOnly();
     }
 
-    private ChoiceFieldResolver.Resolution resolve(List<GenericFieldsRequest.Section> sections) {
-        return ChoiceFieldResolvers.of(client(http), FIELDS, CATEGORIES, 1, 5, 10, 8000)
+    private FieldMappings resolve(List<GenericFieldsRequest.Section> sections) {
+        return ChoiceFieldAnalyzers.of(client(http), FIELDS, CATEGORIES, 1, 5, 10, 8000)
             .resolve(request("example.test", sections));
     }
 
@@ -149,8 +149,8 @@ class GenericEnglishNameStructuresTest {
             .doesNotContain(MARKER, "profileItemCount", "currentValue", "SYNTHETIC_ACCOUNT", "SYNTHETIC_SESSION"));
     }
 
-    private static Mapping recipe(DerivedRecipe recipe) {
-        return new Mapping(null, 0.91, true, null, new NameBinding(recipe));
+    private static FieldMapping recipe(DerivedRecipe recipe) {
+        return new FieldMapping(null, 0.91, true, null, new NameBinding(recipe));
     }
 
     private static FieldCandidate named(String id, String label, String placeholder,

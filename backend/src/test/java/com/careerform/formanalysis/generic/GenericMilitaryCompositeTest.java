@@ -11,15 +11,18 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
-import com.careerform.formanalysis.domain.GenericProfileSemantics;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Option;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
-import com.careerform.formanalysis.application.service.GenericFieldsService;
+import com.careerform.formanalysis.generic.field.domain.FieldMapping;
+import com.careerform.formanalysis.generic.field.domain.FieldMappings;
+import com.careerform.formanalysis.common.domain.decision.WriteCommand;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
+import com.careerform.formanalysis.generic.field.domain.GenericProfileSemantics;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Option;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest;
+import com.careerform.formanalysis.generic.field.application.service.GenericFieldsService;
 
 class GenericMilitaryCompositeTest {
 
@@ -52,20 +55,20 @@ class GenericMilitaryCompositeTest {
 
     @Test
     void serviceCorrectsAnotherMilitaryKeyOnCompositeOptions() {
-        var resolver = org.mockito.Mockito.mock(ChoiceFieldResolver.class);
+        var resolver = org.mockito.Mockito.mock(ChoiceFieldAnalyzer.class);
         var request = new GenericFieldsRequest(2, "military-correct",
             new GenericFieldsRequest.Site("example.test", "/apply"),
             List.of(new GenericFieldsRequest.Section("mil", null, "병역", List.of(select("병역구분", COMPOSITE)), null,
                 "SENSITIVE")),
-            List.of(GenericFieldsRequest.WriteCommand.SELECT_OPTION));
-        org.mockito.Mockito.when(resolver.resolve(request)).thenReturn(new ChoiceFieldResolver.Resolution(
-            java.util.Map.of("m", new ChoiceFieldResolver.Mapping("military.military.militaryType", 0.32, true,
+            List.of(WriteCommand.SELECT_OPTION));
+        org.mockito.Mockito.when(resolver.resolve(request)).thenReturn(new FieldMappings(
+            java.util.Map.of("m", new FieldMapping("military.military.militaryType", 0.32, true,
                 null)), 1));
         var response = new GenericFieldsService(java.util.Optional.of(resolver),
-            com.careerform.formanalysis.application.routing.TestRouters.router(
-                (host, path) -> new com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider.NotRegistered()),
-            new com.careerform.formanalysis.domain.FieldInteractionPolicy(),
-            new com.careerform.formanalysis.domain.SupportedProfileFields()).analyze(request);
+            com.careerform.formanalysis.policy.application.routing.TestRouters.router(
+                (host, path) -> new com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProvider.NotRegistered()),
+            new com.careerform.formanalysis.common.domain.FieldInteractionPolicy(),
+            new com.careerform.formanalysis.common.domain.ProfileFields()).analyze(request);
 
         assertThat(response.fields().getFirst().profileFieldKey()).isEqualTo("military.military.militaryStatus");
     }
