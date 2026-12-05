@@ -7,3 +7,7 @@ management:
   metrics:
     tags:
       env: prod
+
+careerform:
+  hplace:
+    active-policy-version: 5
