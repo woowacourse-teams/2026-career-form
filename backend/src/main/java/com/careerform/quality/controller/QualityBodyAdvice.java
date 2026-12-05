@@ -21,23 +21,23 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseBodyAdvice;
 
 import lombok.RequiredArgsConstructor;
 
-import com.careerform.formanalysis.application.port.routing.AnalysisRouteObserver.Decision;
-import com.careerform.formanalysis.application.routing.RouteKind;
-import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
-import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse;
-import com.careerform.formanalysis.api.dto.request.InteractionDecisionRequest;
-import com.careerform.formanalysis.api.dto.response.InteractionDecisionResponse;
-import com.careerform.formanalysis.api.dto.request.PreparationAnalysisRequest;
-import com.careerform.formanalysis.api.dto.response.PreparationAnalysisResponse;
+import com.careerform.formanalysis.adapter.field.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.adapter.field.api.dto.response.FieldsAnalysisResponse;
+import com.careerform.formanalysis.adapter.preparation.api.dto.request.PreparationAnalysisRequest;
+import com.careerform.formanalysis.adapter.preparation.api.dto.response.PreparationAnalysisResponse;
+import com.careerform.formanalysis.generic.interaction.api.dto.request.InteractionDecisionRequest;
+import com.careerform.formanalysis.generic.interaction.api.dto.response.InteractionDecisionResponse;
+import com.careerform.formanalysis.policy.application.routing.AnalysisRouteObserver.Decision;
+import com.careerform.formanalysis.policy.application.routing.RouteKind;
 import com.careerform.quality.QualityCollectionService.AiCall;
+import com.careerform.quality.QualityCollectionService.RequestEvent;
+import com.careerform.quality.service.QualityAsyncService.Observation;
+import com.careerform.quality.service.QualityAsyncService;
 import com.careerform.quality.service.QualityCaptureBudget;
 import com.careerform.quality.service.QualityCapturedSnapshot;
 import com.careerform.quality.service.QualityObservationCapture;
-import com.careerform.quality.service.QualityScope;
-import com.careerform.quality.service.QualityAsyncService;
-import com.careerform.quality.service.QualityAsyncService.Observation;
-import com.careerform.quality.QualityCollectionService.RequestEvent;
 import com.careerform.quality.service.QualityPublicLinks;
+import com.careerform.quality.service.QualityScope;
 
 @ControllerAdvice
 @ConditionalOnProperty(prefix = "career-form.quality", name = "enabled", havingValue = "true")

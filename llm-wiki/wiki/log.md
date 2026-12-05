@@ -1322,3 +1322,11 @@
 - [배포 Runbook](topics/deployment-runbook.md)의 Current를 CF-527 payload로 바꾸고 재시작 정책 절을 추가했다.
 - [앱 서버 접속과 OS 보안 업데이트](topics/app-host-maintenance.md)의 Current를 CF-527 payload로 바꾸고, CF-526의 재부팅 뒤 백엔드 수동 기동 서술을 CF-527 정책에 맞게 바꿨다.
 - 호스트 주소, 계정, 시크릿, 대화 전문은 저장하지 않았다.
+
+## [2026-12-05] ingest | CF-530 formanalysis 기능별 구조와 AI 호출 계층
+
+- Approval-Digest: af046c3fe1663fb546e4a3a054cfe9ca4b68c2f3f92178ca7cc5727cb6d8fd32
+- Source-Revision: e33ffaba
+- 사람이 승인한 후보 5개를 [CF-530 bundle](../raw/issues/CF-530/manifest.md)에 기록했다. 저장 타입 `_class` 별칭 이동, 기능별 패키지 구조, 정적 경로 AI 제거, Spring AI 사용 범위, 키 순서를 무시한 요청 본문 비교다.
+- [백엔드 패키지 구조와 책임 경계](topics/backend-package-structure.md)와 [지원서 분석 API](topics/application-form-analysis-api.md)의 Current를 CF-530으로 바꾸고 [AI 호출 계층과 공급자 요청 본문 비교](topics/ai-provider-call-layer.md) topic을 새로 만들었다.
+- 대화 전문, 지원 정보, 계정, 시크릿은 저장하지 않았다.

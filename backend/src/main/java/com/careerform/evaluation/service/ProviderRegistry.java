@@ -15,17 +15,17 @@ import java.util.stream.Collectors;
 
 import lombok.RequiredArgsConstructor;
 
+import com.careerform.evaluation.domain.ProviderChange.Action;
 import com.careerform.evaluation.domain.ProviderChange;
 import com.careerform.evaluation.domain.ProviderRegistration;
 import com.careerform.evaluation.dto.request.ProviderRegistrationRequest;
-import com.careerform.evaluation.domain.ProviderChange.Action;
-import com.careerform.evaluation.exception.ProviderRejected;
 import com.careerform.evaluation.exception.ProviderRejected.Code;
+import com.careerform.evaluation.exception.ProviderRejected;
 import com.careerform.evaluation.repository.ProviderRegistrationStore;
 import com.careerform.evaluation.service.EvaluationProviders.Provider;
-import com.careerform.formanalysis.infrastructure.ai.openai.client.OpenAiChoiceModel;
-import com.careerform.formanalysis.infrastructure.ai.openai.client.OpenAiChoiceModel.Protocol;
-import com.careerform.formanalysis.infrastructure.ai.openai.client.OpenAiChoiceModel.Transport;
+import com.careerform.formanalysis.ai.provider.openai.client.OpenAiChoiceModel.Protocol;
+import com.careerform.formanalysis.ai.provider.openai.client.OpenAiChoiceModel.Transport;
+import com.careerform.formanalysis.ai.provider.openai.client.OpenAiChoiceModel;
 
 /**
  * 화면에서 등록한 OpenAI 호환 공급자를 검증해 저장하고 평가 공급자로 만든다. 주소는 저장할 때와 모델을 만들 때마다

@@ -12,23 +12,23 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.Test;
 
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
-import com.careerform.formanalysis.domain.FieldInteractionPolicy;
-import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse;
-import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
-import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.application.service.GenericFieldsService;
-import com.careerform.formanalysis.application.routing.TestRouters;
-import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.InputType;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticContext;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.WriteCommand;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver.Mapping;
+import com.careerform.formanalysis.generic.field.domain.FieldMapping;
+import com.careerform.formanalysis.generic.field.domain.FieldMappings;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
+import com.careerform.formanalysis.common.domain.FieldInteractionPolicy;
+import com.careerform.formanalysis.generic.field.api.dto.response.GenericFieldsResponse;
+import com.careerform.formanalysis.common.domain.ProfileFields;
+import com.careerform.formanalysis.generic.field.application.service.GenericFieldsService;
+import com.careerform.formanalysis.policy.application.routing.TestRouters;
+import com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.InputType;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.SemanticContext;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.common.domain.decision.WriteCommand;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest;
 
 class GenericCertificateNumberTest {
 
@@ -48,7 +48,7 @@ class GenericCertificateNumberTest {
     @Test
     void mapsAnAbstainedCertificateNumberField() {
         var response = analyze("CERTIFICATE", List.of(text("number", "자격인증번호")),
-            Map.of("number", new Mapping(null, 0.0, true, null)));
+            Map.of("number", new FieldMapping(null, 0.0, true, null)));
 
         assertThat(field(response, "number").profileFieldKey()).isEqualTo(NUMBER);
     }
@@ -57,7 +57,7 @@ class GenericCertificateNumberTest {
     @ValueSource(strings = {"전화번호", "수험번호 확인", "자격증명"})
     void leavesOtherLabelsAlone(String label) {
         var response = analyze("CERTIFICATE", List.of(text("number", label)),
-            Map.of("number", new Mapping(null, 0.0, true, null)));
+            Map.of("number", new FieldMapping(null, 0.0, true, null)));
 
         assertThat(field(response, "number").profileFieldKey()).isNull();
     }
@@ -65,7 +65,7 @@ class GenericCertificateNumberTest {
     @Test
     void doesNotApplyOutsideACertificateSection() {
         var response = analyze("LANGUAGE", List.of(text("number", "등록번호")),
-            Map.of("number", new Mapping(null, 0.0, true, null)));
+            Map.of("number", new FieldMapping(null, 0.0, true, null)));
 
         assertThat(field(response, "number").profileFieldKey()).isNull();
     }
@@ -91,8 +91,8 @@ class GenericCertificateNumberTest {
         return response.fields().stream().filter(field -> field.candidateId().equals(id)).findFirst().orElseThrow();
     }
 
-    private static Mapping mapped(String key) {
-        return new Mapping(key, 0.95, true, null);
+    private static FieldMapping mapped(String key) {
+        return new FieldMapping(key, 0.95, true, null);
     }
 
     private static FieldCandidate text(String id, String label) {
@@ -102,15 +102,15 @@ class GenericCertificateNumberTest {
     }
 
     private static GenericFieldsResponse analyze(String category, List<FieldCandidate> fields,
-        Map<String, Mapping> mappings) {
+        Map<String, FieldMapping> mappings) {
         var request = new GenericFieldsRequest(2, "certificate-number",
             new GenericFieldsRequest.Site("example.test", "/apply"),
             List.of(GenericFieldsJevHttp.section("section", category, fields)),
             List.of(WriteCommand.SET_TEXT));
-        var resolver = mock(ChoiceFieldResolver.class);
-        when(resolver.resolve(request)).thenReturn(new ChoiceFieldResolver.Resolution(mappings, 1));
+        var resolver = mock(ChoiceFieldAnalyzer.class);
+        when(resolver.resolve(request)).thenReturn(new FieldMappings(mappings, 1));
         return new GenericFieldsService(Optional.of(resolver),
             TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
-            new FieldInteractionPolicy(), new SupportedProfileFields()).analyze(request);
+            new FieldInteractionPolicy(), new ProfileFields()).analyze(request);
     }
 }

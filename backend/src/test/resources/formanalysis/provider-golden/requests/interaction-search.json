@@ -1,0 +1,63 @@
+{
+  "schemaVersion" : 2,
+  "snapshotId" : "golden-search",
+  "site" : {
+    "host" : "example.test",
+    "pathPattern" : "/application"
+  },
+  "decisions" : [ {
+    "decisionId" : "opener",
+    "role" : "SEARCH_POPUP_OPENER",
+    "canonicalFieldKey" : "education.university.schoolName",
+    "candidates" : [ {
+      "candidateId" : "open-button",
+      "element" : "button",
+      "control" : "button",
+      "visibility" : "visible",
+      "disabled" : null,
+      "readonly" : null,
+      "inert" : null,
+      "relationToTarget" : "SAME_FIELD_GROUP",
+      "semanticContext" : null,
+      "structure" : null,
+      "calendarStructure" : null
+    } ],
+    "targetKind" : null
+  }, {
+    "decisionId" : "query",
+    "role" : "SEARCH_QUERY_INPUT",
+    "canonicalFieldKey" : "education.university.schoolName",
+    "candidates" : [ {
+      "candidateId" : "query-input",
+      "element" : "input",
+      "control" : "search",
+      "visibility" : "visible",
+      "disabled" : null,
+      "readonly" : null,
+      "inert" : null,
+      "relationToTarget" : "DIALOG_CONTROL",
+      "semanticContext" : null,
+      "structure" : null,
+      "calendarStructure" : null
+    } ],
+    "targetKind" : null
+  }, {
+    "decisionId" : "submit",
+    "role" : "SEARCH_SUBMIT",
+    "canonicalFieldKey" : "education.university.schoolName",
+    "candidates" : [ {
+      "candidateId" : "search-button",
+      "element" : "button",
+      "control" : "submit",
+      "visibility" : "visible",
+      "disabled" : null,
+      "readonly" : null,
+      "inert" : null,
+      "relationToTarget" : "DIALOG_CONTROL",
+      "semanticContext" : null,
+      "structure" : null,
+      "calendarStructure" : null
+    } ],
+    "targetKind" : null
+  } ]
+}

@@ -14,7 +14,7 @@
 | 등록 검사 | `evaluation/dataset/DatasetLoader` | 해시, 사람 검토, 입력 동일성, 형식, 분할을 통과한 데이터셋만 실행에 쓴다 |
 | 실행 | `evaluation/run/` | 등록(`RunService`), 작업자(`EvaluationWorker`), 제품 서비스 호출(`ServiceProductCallGateway`), 결과·재채점 저장 |
 | 채점 | `evaluation/scoring/` | 항목 채점(`CallScorer`), 항목 단위 집계(`RunAggregator`) |
-| 공급자 | `formanalysis/application/port/ChoiceModel`, `evaluation/run/EvaluationProviders` | 범용 매칭이 모델에 묻는 유일한 포트와 평가에서 고를 수 있는 공급자 목록 |
+| 공급자 | `formanalysis/ai/model/ChoiceModel`, `evaluation/run/EvaluationProviders` | 범용 매칭이 모델에 묻는 유일한 포트와 평가에서 고를 수 있는 공급자 목록 |
 | 모델 호출 기록 | `monitoring/ModelCallRecording`, `JevClient`, `OpenAiChoiceModel` | 평가 실행 범위 안의 모델 HTTP 시도별 시간·상태·토큰 |
 | 프롬프트 버전 | `formanalysis/application/PromptSource`, `evaluation/prompt/` | 프롬프트 고정 문구 조각과 sha256 해시, 버전별 전문 |
 | 화면 | `src/main/resources/static/evaluations/` (`/evaluations/`) | 결과 비교, 데이터셋·정답 기준·프롬프트 보기, 실행 등록, 수집 지침 내려받기 |
@@ -134,7 +134,7 @@ API와 화면은 품질 확인 공용 비밀번호(`CAREER_FORM_QUALITY_PASSWORD
 
 ## 공급자
 
-범용 매칭(섹션 분류, 필드 매핑, 버튼·선택지 결정)의 질문과 선택지는 공급자와 무관한 공통 코드(`ChoiceSectionClassifier`, `ChoiceFieldResolver`, `ChoiceInteractionDecisions`)가 만든다. 공급자는 `ChoiceModel` 하나만 구현한다.
+범용 매칭(섹션 분류, 필드 매핑, 버튼·선택지 결정)의 질문과 선택지는 공급자와 무관한 공통 코드(`ChoiceSectionAnalyzer`, `ChoiceFieldAnalyzer`, `ChoiceInteractionAnalyzer`)가 만든다. 공급자는 `ChoiceModel` 하나만 구현한다.
 
 - `answer`: 질문마다 고른 선택지와 확신도를 그대로 돌려준다(섹션 분류, 필드 매핑).
 - `choose`: 확신도 기준을 넘은 답만 돌려주고 나머지는 ABSTAIN이다(버튼·선택지 결정).

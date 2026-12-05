@@ -8,8 +8,12 @@ import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
-import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse;
+import com.careerform.formanalysis.common.domain.decision.AutofillPolicy;
+import com.careerform.formanalysis.common.domain.decision.InteractionStatus;
+import com.careerform.formanalysis.common.domain.decision.WriteCommand;
+import com.careerform.formanalysis.adapter.field.api.dto.response.FieldsAnalysisResponse.WritePlan;
+import com.careerform.formanalysis.adapter.field.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.adapter.field.api.dto.response.FieldsAnalysisResponse;
 import com.careerform.quality.service.QualityCaptureBudget;
 import com.careerform.quality.service.QualityCapturedSnapshot;
 import com.careerform.quality.domain.QualityMetrics;
@@ -125,8 +129,8 @@ class QualityObservationTest {
         var request = request("synthetic-private", "email");
         var blocked = FieldsAnalysisResponse.complete(request.snapshotId(), List.of(
             new FieldsAnalysisResponse.MatchedFieldAnalysis("synthetic-private-field", FieldsAnalysisResponse.MatchType.MATCH,
-                "contact.contact.email", FieldsAnalysisResponse.AutofillPolicy.ALLOWED, FieldsAnalysisResponse.MappingStatus.LLM_SUGGESTED,
-                FieldsAnalysisResponse.InteractionStatus.UNVERIFIED, null)));
+                "contact.contact.email", AutofillPolicy.ALLOWED, FieldsAnalysisResponse.MappingStatus.LLM_SUGGESTED,
+                InteractionStatus.UNVERIFIED, null)));
         var field = QualityProjection.fields(request, blocked).fields().getFirst();
         assertThat(field.mapped()).isTrue();
         assertThat(field.eligible()).isFalse();
@@ -182,10 +186,10 @@ class QualityObservationTest {
         return FieldsAnalysisResponse.complete(snapshot, List.of(
             new FieldsAnalysisResponse.MatchedFieldAnalysis(candidate,
                 FieldsAnalysisResponse.MatchType.MATCH, "contact.contact.email",
-                FieldsAnalysisResponse.AutofillPolicy.ALLOWED,
+                AutofillPolicy.ALLOWED,
                 FieldsAnalysisResponse.MappingStatus.LLM_SUGGESTED,
-                FieldsAnalysisResponse.InteractionStatus.READY,
-                new FieldsAnalysisResponse.WritePlan(FieldsAnalysisResponse.WriteCommand.SET_TEXT))));
+                InteractionStatus.READY,
+                WritePlan.from(WriteCommand.SET_TEXT))));
     }
 
     private FieldsAnalysisRequest request(String privateText, String autocomplete) throws Exception {

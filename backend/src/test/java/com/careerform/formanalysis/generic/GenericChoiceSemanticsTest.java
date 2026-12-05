@@ -16,24 +16,23 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
-import com.careerform.formanalysis.domain.FieldInteractionPolicy;
-import com.careerform.formanalysis.domain.GenericProfileSemantics;
-import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
-import com.careerform.formanalysis.application.service.GenericFieldsService;
-import com.careerform.formanalysis.application.routing.TestRouters;
-import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Option;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Section;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticContext;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticLabel;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticSource;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolvers;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
+import com.careerform.formanalysis.common.domain.FieldInteractionPolicy;
+import com.careerform.formanalysis.generic.field.domain.GenericProfileSemantics;
+import com.careerform.formanalysis.generic.field.application.service.GenericFieldsService;
+import com.careerform.formanalysis.policy.application.routing.TestRouters;
+import com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Option;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Section;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.SemanticContext;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.SemanticLabel;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.SemanticSource;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzers;
 
 class GenericChoiceSemanticsTest {
 
@@ -41,9 +40,9 @@ class GenericChoiceSemanticsTest {
     void serviceOverridesProviderGenderWithNationalityOptions() {
         var http = new GenericFieldsJevHttp();
         http.respond(call -> answerAll(call, "personal.personal.gender", 0.99));
-        var resolver = ChoiceFieldResolvers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES,
+        ChoiceFieldAnalyzer analyzer = ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES,
             3, 5, 10, 8000);
-        var service = new GenericFieldsService(Optional.of(resolver),
+        var service = new GenericFieldsService(Optional.of(analyzer),
             TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
             new FieldInteractionPolicy(), FIELDS);
         var response = service.analyze(new GenericFieldsRequest(2, "synthetic-choice",

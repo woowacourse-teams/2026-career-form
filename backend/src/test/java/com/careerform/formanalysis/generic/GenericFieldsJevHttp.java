@@ -29,25 +29,25 @@ import javax.net.ssl.SSLParameters;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-import com.careerform.formanalysis.domain.SectionCategories;
-import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Item;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Section;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.application.port.model.ChoiceModel;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
-import com.careerform.formanalysis.infrastructure.ai.jev.client.JevChoiceModel;
-import com.careerform.formanalysis.infrastructure.ai.jev.client.JevClient;
-import com.careerform.formanalysis.infrastructure.ai.jev.client.JevClients;
+import com.careerform.formanalysis.common.domain.SectionCategories;
+import com.careerform.formanalysis.common.domain.ProfileFields;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Item;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Section;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.ai.model.ChoiceModel;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest;
+import com.careerform.formanalysis.ai.provider.jev.client.JevChoiceModel;
+import com.careerform.formanalysis.ai.provider.jev.client.JevClient;
+import com.careerform.formanalysis.ai.provider.jev.client.JevClients;
 
 /** 모의 JEV HTTP. 공급자 요청 본문을 캡처하고 호출한 스레드에서 응답을 만든다. */
 public final class GenericFieldsJevHttp extends HttpClient {
 
     public static final JsonMapper JSON = JsonMapper.builder().build();
-    public static final SupportedProfileFields FIELDS = new SupportedProfileFields();
+    public static final ProfileFields FIELDS = new ProfileFields();
     public static final SectionCategories CATEGORIES = new SectionCategories(FIELDS);
 
     public record Call(JsonNode request, Thread thread) {

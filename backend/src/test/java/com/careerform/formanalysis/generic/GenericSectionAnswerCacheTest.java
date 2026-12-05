@@ -23,20 +23,20 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
-import com.careerform.formanalysis.application.port.model.ChoiceModel;
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver.Mapping;
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolvers;
-import com.careerform.formanalysis.infrastructure.ai.SectionAnswerCache;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Item;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Option;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Section;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
-import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.Reason;
+import com.careerform.formanalysis.generic.field.domain.FieldMapping;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
+import com.careerform.formanalysis.ai.model.ChoiceModel;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzers;
+import com.careerform.formanalysis.ai.analyzer.choice.SectionAnswerCache;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Item;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Option;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Section;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest;
+import com.careerform.formanalysis.generic.field.domain.decision.Reason;
 import com.github.benmanes.caffeine.cache.Ticker;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -57,17 +57,17 @@ class GenericSectionAnswerCacheTest {
         http.respond(call -> answers(call, Map.of("field_0", SCHOOL, "field_1", MAJOR), 0.77));
         var request = request("example.test", List.of(
             section("edu", "EDUCATION", List.of(field("school", "학교명"), field("major", "전공")))));
-        var resolver = resolver(cache);
+        var analyzer = analyzer(cache);
 
-        var first = resolver.resolve(request);
-        var second = resolver.resolve(request);
+        var first = analyzer.resolve(request);
+        var second = analyzer.resolve(request);
 
         assertThat(first.modelCalls()).isEqualTo(1);
         assertThat(second.modelCalls()).isZero();
         assertThat(http.calls()).hasSize(1);
         assertThat(second.mappings()).isEqualTo(first.mappings()).containsOnly(
-            Map.entry("school", new Mapping(SCHOOL, 0.77, true, null)),
-            Map.entry("major", new Mapping(MAJOR, 0.77, true, null)));
+            Map.entry("school", new FieldMapping(SCHOOL, 0.77, true, null)),
+            Map.entry("major", new FieldMapping(MAJOR, 0.77, true, null)));
     }
 
     @Test
@@ -76,36 +76,36 @@ class GenericSectionAnswerCacheTest {
         http.respond(call -> "LANGUAGE".equals(call.category())
             ? answerAll(call, null, 0.5)
             : answers(call, Map.of("field_0", SCHOOL, "field_1", MAJOR), 0.9));
-        var resolver = resolver(cache);
-        resolver.resolve(request("example.test", List.of(
+        var analyzer = analyzer(cache);
+        analyzer.resolve(request("example.test", List.of(
             section("lang", "LANGUAGE", List.of(field("candidate-0", "시험명"))),
             section("edu", "EDUCATION", List.of(field("candidate-1", "학교명"), field("candidate-2", "전공"))))));
 
-        var shifted = resolver.resolve(request("example.test", List.of(
+        var shifted = analyzer.resolve(request("example.test", List.of(
             section("lang", "LANGUAGE", List.of(field("candidate-0", "시험명"), field("candidate-1", "등급"))),
             section("edu", "EDUCATION", List.of(field("candidate-2", "학교명"), field("candidate-3", "전공"))))));
 
         assertThat(shifted.modelCalls()).isEqualTo(1);
         assertThat(http.calls()).extracting(GenericFieldsJevHttp.Call::category)
             .containsExactly("LANGUAGE", "EDUCATION", "LANGUAGE");
-        assertThat(shifted.mappings().get("candidate-2")).isEqualTo(new Mapping(SCHOOL, 0.9, true, null));
-        assertThat(shifted.mappings().get("candidate-3")).isEqualTo(new Mapping(MAJOR, 0.9, true, null));
+        assertThat(shifted.mappings().get("candidate-2")).isEqualTo(new FieldMapping(SCHOOL, 0.9, true, null));
+        assertThat(shifted.mappings().get("candidate-3")).isEqualTo(new FieldMapping(MAJOR, 0.9, true, null));
     }
 
     @Test
     @DisplayName("묶음 값이 같은 반복 줄이 하나인 요청과 셋인 요청은 같은 답을 쓴다")
     void oneRowAndThreeRowsShareAnswers() {
         http.respond(call -> answers(call, Map.of("field_0", SCHOOL, "field_1", MAJOR), 0.9));
-        var resolver = resolver(cache);
-        resolver.resolve(request("example.test", List.of(repeatedSection("edu", "EDUCATION", rows(1)))));
+        var analyzer = analyzer(cache);
+        analyzer.resolve(request("example.test", List.of(repeatedSection("edu", "EDUCATION", rows(1)))));
 
-        var three = resolver.resolve(request("example.test", List.of(repeatedSection("edu", "EDUCATION", rows(3)))));
+        var three = analyzer.resolve(request("example.test", List.of(repeatedSection("edu", "EDUCATION", rows(3)))));
 
         assertThat(http.calls()).hasSize(1);
         assertThat(three.modelCalls()).isZero();
         for (int row = 0; row < 3; row++) {
-            assertThat(three.mappings().get("school-" + row)).isEqualTo(new Mapping(SCHOOL, 0.9, true, null));
-            assertThat(three.mappings().get("major-" + row)).isEqualTo(new Mapping(MAJOR, 0.9, true, null));
+            assertThat(three.mappings().get("school-" + row)).isEqualTo(new FieldMapping(SCHOOL, 0.9, true, null));
+            assertThat(three.mappings().get("major-" + row)).isEqualTo(new FieldMapping(MAJOR, 0.9, true, null));
         }
     }
 
@@ -113,7 +113,7 @@ class GenericSectionAnswerCacheTest {
     @DisplayName("섹션 제목, 상위 제목, 범주, 라벨, placeholder, 입력 종류, 선택지 가운데 하나가 다르면 적중하지 않는다")
     void anyDifferenceSentToProviderMisses() {
         http.respond(call -> answerAll(call, SCHOOL, 0.9));
-        var resolver = resolver(cache);
+        var analyzer = analyzer(cache);
         Map<String, GenericFieldsRequest> variants = new LinkedHashMap<>();
         variants.put("기준", variant("학력", "지원서", "EDUCATION", "학교명", "학교명", FormControl.SELECT,
             List.of("재학", "졸업")));
@@ -134,49 +134,49 @@ class GenericSectionAnswerCacheTest {
 
         int expectedCalls = 0;
         for (var variant : variants.entrySet()) {
-            var resolution = resolver.resolve(variant.getValue());
+            var resolution = analyzer.resolve(variant.getValue());
             expectedCalls++;
             assertThat(resolution.modelCalls()).as(variant.getKey()).isEqualTo(1);
             assertThat(http.calls()).as(variant.getKey()).hasSize(expectedCalls);
         }
-        assertThat(resolver.resolve(variants.get("기준")).modelCalls()).isZero();
+        assertThat(analyzer.resolve(variants.get("기준")).modelCalls()).isZero();
     }
 
     @Test
     @DisplayName("host, 경로, snapshotId, 섹션 id, DOM의 id와 name만 다른 같은 섹션은 적중한다")
     void requestOnlyIdentifiersDoNotSplitCache() {
         http.respond(call -> answerAll(call, SCHOOL, 0.9));
-        var resolver = resolver(cache);
-        resolver.resolve(new GenericFieldsRequest(2, "snapshot-a",
+        var analyzer = analyzer(cache);
+        analyzer.resolve(new GenericFieldsRequest(2, "snapshot-a",
             new GenericFieldsRequest.Site("first.example.test", "/apply/alpha"),
             List.of(new Section("section-1", null, "학력", List.of(domField("candidate-0", "dom-a", "name-a")), null,
                 "EDUCATION"))));
 
-        var other = resolver.resolve(new GenericFieldsRequest(2, "snapshot-b",
+        var other = analyzer.resolve(new GenericFieldsRequest(2, "snapshot-b",
             new GenericFieldsRequest.Site("second.example.test", "/recruit/beta/form"),
             List.of(new Section("section-9", null, "학력", List.of(domField("candidate-7", "dom-b", "name-b")), null,
                 "EDUCATION"))));
 
         assertThat(http.calls()).hasSize(1);
         assertThat(other.modelCalls()).isZero();
-        assertThat(other.mappings().get("candidate-7")).isEqualTo(new Mapping(SCHOOL, 0.9, true, null));
+        assertThat(other.mappings().get("candidate-7")).isEqualTo(new FieldMapping(SCHOOL, 0.9, true, null));
     }
 
     @Test
     @DisplayName("공급자가 실패한 섹션은 저장하지 않고 다음 요청이 공급자를 다시 부른다")
     void failedSectionIsNotStored() {
         var request = request("example.test", List.of(section("edu", "EDUCATION", List.of(field("school", "학교명")))));
-        var resolver = resolver(cache);
+        var analyzer = analyzer(cache);
         http.respond(call -> new GenericFieldsJevHttp.Reply(503, "{}"));
 
-        var failed = resolver.resolve(request);
+        var failed = analyzer.resolve(request);
         http.respond(call -> answerAll(call, SCHOOL, 0.9));
-        var retried = resolver.resolve(request);
-        var cached = resolver.resolve(request);
+        var retried = analyzer.resolve(request);
+        var cached = analyzer.resolve(request);
 
-        assertThat(failed.mappings().get("school")).isEqualTo(new Mapping(null, 0.0, true, Reason.LLM_UNAVAILABLE));
+        assertThat(failed.mappings().get("school")).isEqualTo(new FieldMapping(null, 0.0, true, Reason.LLM_UNAVAILABLE));
         assertThat(retried.modelCalls()).isEqualTo(1);
-        assertThat(retried.mappings().get("school")).isEqualTo(new Mapping(SCHOOL, 0.9, true, null));
+        assertThat(retried.mappings().get("school")).isEqualTo(new FieldMapping(SCHOOL, 0.9, true, null));
         assertThat(cached.modelCalls()).isZero();
         assertThat(cached.mappings()).isEqualTo(retried.mappings());
     }
@@ -185,19 +185,19 @@ class GenericSectionAnswerCacheTest {
     @DisplayName("허가 대기 초과로 답하지 못한 섹션은 저장하지 않는다")
     void permitTimeoutIsNotStored() throws Exception {
         var permits = new Semaphore(1);
-        var resolver = ChoiceFieldResolvers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 1, 5, permits, 1,
+        ChoiceFieldAnalyzer analyzer = ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 1, 5, permits, 1,
             cache);
         var request = request("example.test", List.of(section("edu", "EDUCATION", List.of(field("school", "학교명")))));
         http.respond(call -> answerAll(call, SCHOOL, 0.9));
 
         permits.acquire();
-        var waited = resolver.resolve(request);
+        var waited = analyzer.resolve(request);
         permits.release();
-        var resumed = resolver.resolve(request);
+        var resumed = analyzer.resolve(request);
 
         assertThat(waited.mappings().get("school").reason()).isEqualTo(Reason.LLM_UNAVAILABLE);
         assertThat(resumed.modelCalls()).isEqualTo(1);
-        assertThat(resumed.mappings().get("school")).isEqualTo(new Mapping(SCHOOL, 0.9, true, null));
+        assertThat(resumed.mappings().get("school")).isEqualTo(new FieldMapping(SCHOOL, 0.9, true, null));
     }
 
     @Test
@@ -205,20 +205,20 @@ class GenericSectionAnswerCacheTest {
     void tokenLimitGapIsNotStored() {
         var request = request("example.test", List.of(
             section("edu", "EDUCATION", List.of(field("school", "학교명"), field("major", "전공")))));
-        var resolver = resolver(cache);
+        var analyzer = analyzer(cache);
         http.respond(call -> call.questionIds().contains("field_1") ? tokenLimit() : answerAll(call, SCHOOL, 0.9));
 
-        var gapped = resolver.resolve(request);
+        var gapped = analyzer.resolve(request);
         int callsWithGap = http.calls().size();
         http.respond(call -> answers(call, Map.of("field_0", SCHOOL, "field_1", MAJOR), 0.9));
-        var complete = resolver.resolve(request);
-        var cached = resolver.resolve(request);
+        var complete = analyzer.resolve(request);
+        var cached = analyzer.resolve(request);
 
-        assertThat(gapped.mappings().get("school")).isEqualTo(new Mapping(SCHOOL, 0.9, true, null));
-        assertThat(gapped.mappings().get("major")).isEqualTo(new Mapping(null, 0.0, true, null));
+        assertThat(gapped.mappings().get("school")).isEqualTo(new FieldMapping(SCHOOL, 0.9, true, null));
+        assertThat(gapped.mappings().get("major")).isEqualTo(new FieldMapping(null, 0.0, true, null));
         assertThat(callsWithGap).isEqualTo(4);
         assertThat(complete.modelCalls()).isEqualTo(1);
-        assertThat(complete.mappings().get("major")).isEqualTo(new Mapping(MAJOR, 0.9, true, null));
+        assertThat(complete.mappings().get("major")).isEqualTo(new FieldMapping(MAJOR, 0.9, true, null));
         assertThat(cached.modelCalls()).isZero();
     }
 
@@ -226,22 +226,22 @@ class GenericSectionAnswerCacheTest {
     @DisplayName("판단 보류는 답이므로 저장하고 확신도까지 그대로 돌려준다")
     void abstainIsStored() {
         var request = request("example.test", List.of(section("edu", "EDUCATION", List.of(field("other", "설명")))));
-        var resolver = resolver(cache);
+        var analyzer = analyzer(cache);
         http.respond(call -> answerAll(call, null, 0.31));
 
-        var first = resolver.resolve(request);
-        var second = resolver.resolve(request);
+        var first = analyzer.resolve(request);
+        var second = analyzer.resolve(request);
 
         assertThat(http.calls()).hasSize(1);
         assertThat(second.mappings()).isEqualTo(first.mappings())
-            .containsOnly(Map.entry("other", new Mapping(null, 0.31, true, null)));
+            .containsOnly(Map.entry("other", new FieldMapping(null, 0.31, true, null)));
     }
 
     @Test
     @DisplayName("평가용 사본(withModel, withBatching)은 원본이 채운 캐시를 읽지 않고 캐시에 쓰지도 않는다")
     void evaluationCopiesNeitherReadNorWrite() {
         http.respond(call -> answerAll(call, SCHOOL, 0.9));
-        var original = resolver(cache);
+        var original = analyzer(cache);
         var first = request("example.test", List.of(section("edu", "EDUCATION", List.of(field("school", "학교명")))));
         var second = request("example.test", List.of(section("edu", "EDUCATION", List.of(field("major", "전공")))));
         original.resolve(first);
@@ -267,7 +267,7 @@ class GenericSectionAnswerCacheTest {
     void resolverBuiltWithoutCacheAlwaysAsks() {
         http.respond(call -> answerAll(call, SCHOOL, 0.9));
         var request = request("example.test", List.of(section("edu", "EDUCATION", List.of(field("school", "학교명")))));
-        var plain = ChoiceFieldResolvers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 1, 5, 10, 8000);
+        var plain = ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 1, 5, 10, 8000);
 
         assertThat(plain.resolve(request).modelCalls()).isEqualTo(1);
         assertThat(plain.resolve(request).modelCalls()).isEqualTo(1);
@@ -279,8 +279,8 @@ class GenericSectionAnswerCacheTest {
         http.respond(call -> answers(call, Map.of("field_0", SCHOOL), 0.9));
         var request = request("example.test", List.of(
             section("edu", "EDUCATION", List.of(field("school", "학교명"), field("other", "설명")))));
-        var disabled = resolver(new SectionAnswerCache(false, 5000, Duration.ofDays(7), registry, Ticker.systemTicker()));
-        var plain = ChoiceFieldResolvers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 1, 5, 10, 8000);
+        var disabled = analyzer(new SectionAnswerCache(false, 5000, Duration.ofDays(7), registry, Ticker.systemTicker()));
+        var plain = ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 1, 5, 10, 8000);
 
         var first = disabled.resolve(request);
         var second = disabled.resolve(request);
@@ -298,15 +298,15 @@ class GenericSectionAnswerCacheTest {
     @DisplayName("적중과 실패 횟수를 outcome 태그가 붙은 카운터로 센다")
     void countsHitsAndMisses() {
         http.respond(call -> answerAll(call, SCHOOL, 0.9));
-        var resolver = resolver(cache);
+        var analyzer = analyzer(cache);
         var request = request("example.test", List.of(
             section("edu", "EDUCATION", List.of(field("school", "학교명"))),
             section("lang", "LANGUAGE", List.of(field("test", "시험명")))));
 
         assertThat(registry.find(SectionAnswerCache.METRIC).counters()).hasSize(2);
-        resolver.resolve(request);
-        resolver.resolve(request);
-        resolver.resolve(request);
+        analyzer.resolve(request);
+        analyzer.resolve(request);
+        analyzer.resolve(request);
 
         assertThat(registry.counter(SectionAnswerCache.METRIC, "outcome", "miss").count()).isEqualTo(2.0);
         assertThat(registry.counter(SectionAnswerCache.METRIC, "outcome", "hit").count()).isEqualTo(4.0);
@@ -317,15 +317,15 @@ class GenericSectionAnswerCacheTest {
     void expiredEntryIsAskedAgain() {
         var nanos = new AtomicLong();
         var expiring = new SectionAnswerCache(true, 5000, Duration.ofDays(7), registry, nanos::get);
-        var resolver = resolver(expiring);
+        var analyzer = analyzer(expiring);
         var request = request("example.test", List.of(section("edu", "EDUCATION", List.of(field("school", "학교명")))));
         http.respond(call -> answerAll(call, SCHOOL, 0.9));
-        resolver.resolve(request);
+        analyzer.resolve(request);
 
         nanos.set(Duration.ofDays(7).minusSeconds(1).toNanos());
-        int beforeExpiry = resolver.resolve(request).modelCalls();
+        int beforeExpiry = analyzer.resolve(request).modelCalls();
         nanos.set(Duration.ofDays(7).plusSeconds(1).toNanos());
-        int afterExpiry = resolver.resolve(request).modelCalls();
+        int afterExpiry = analyzer.resolve(request).modelCalls();
 
         assertThat(beforeExpiry).isZero();
         assertThat(afterExpiry).isEqualTo(1);
@@ -383,8 +383,8 @@ class GenericSectionAnswerCacheTest {
             .isInstanceOf(IllegalStateException.class);
     }
 
-    private ChoiceFieldResolver resolver(SectionAnswerCache answerCache) {
-        return ChoiceFieldResolvers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 1, 5, new Semaphore(10),
+    private ChoiceFieldAnalyzer analyzer(SectionAnswerCache answerCache) {
+        return ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 1, 5, new Semaphore(10),
             8000, answerCache);
     }
 

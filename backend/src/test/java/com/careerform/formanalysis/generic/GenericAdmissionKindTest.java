@@ -12,28 +12,28 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
-import com.careerform.formanalysis.domain.FieldInteractionPolicy;
-import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse;
-import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
-import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.application.service.GenericFieldsService;
-import com.careerform.formanalysis.application.routing.TestRouters;
-import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Option;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticContext;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.WriteCommand;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver.Mapping;
+import com.careerform.formanalysis.generic.field.domain.FieldMapping;
+import com.careerform.formanalysis.generic.field.domain.FieldMappings;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
+import com.careerform.formanalysis.common.domain.FieldInteractionPolicy;
+import com.careerform.formanalysis.generic.field.api.dto.response.GenericFieldsResponse;
+import com.careerform.formanalysis.common.domain.ProfileFields;
+import com.careerform.formanalysis.generic.field.application.service.GenericFieldsService;
+import com.careerform.formanalysis.policy.application.routing.TestRouters;
+import com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Option;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.SemanticContext;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.common.domain.decision.WriteCommand;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest;
 
 /** 입학·편입 두 선택지만 가진 입학구분 선택칸은 같은 섹션의 학력 기록(대학교·대학원)으로 편입유무·입학유형을 정한다. */
 class GenericAdmissionKindTest {
 
-    private static final Mapping ABSTAIN = new Mapping(null, 0.0, true, null);
+    private static final FieldMapping ABSTAIN = new FieldMapping(null, 0.0, true, null);
     private static final String UNIVERSITY = "education.university.transferStatus";
     private static final String GRADUATE = "education.graduateSchool.admissionType";
 
@@ -47,7 +47,7 @@ class GenericAdmissionKindTest {
     @Test
     void keepsTheTransferStatusKeyOnAnAdmissionKindSelect() {
         var mappings = universityMappings();
-        mappings.put("k", new Mapping(UNIVERSITY, 0.9, true, null));
+        mappings.put("k", new FieldMapping(UNIVERSITY, 0.9, true, null));
         var response = analyze("EDUCATION", kind("k", "입학", "편입"), universitySiblings(), mappings);
 
         assertThat(field(response, "k").profileFieldKey()).isEqualTo(UNIVERSITY);
@@ -55,9 +55,9 @@ class GenericAdmissionKindTest {
 
     @Test
     void mapsAnAdmissionKindSelectNextToGraduateSchoolFields() {
-        var mappings = new HashMap<String, Mapping>();
-        mappings.put("n", new Mapping("education.graduateSchool.schoolName", 0.9, true, null));
-        mappings.put("d", new Mapping("education.graduateSchool.startDate", 0.9, true, null));
+        var mappings = new HashMap<String, FieldMapping>();
+        mappings.put("n", new FieldMapping("education.graduateSchool.schoolName", 0.9, true, null));
+        mappings.put("d", new FieldMapping("education.graduateSchool.startDate", 0.9, true, null));
         var response = analyze("EDUCATION", kind("k", "입학", "편입"), universitySiblings(), mappings);
 
         assertThat(field(response, "k").profileFieldKey()).isEqualTo(GRADUATE);
@@ -72,9 +72,9 @@ class GenericAdmissionKindTest {
 
     @Test
     void abstainsWhenSiblingsBelongToBothRecords() {
-        var mappings = new HashMap<String, Mapping>();
-        mappings.put("n", new Mapping("education.university.schoolName", 0.9, true, null));
-        mappings.put("d", new Mapping("education.graduateSchool.startDate", 0.9, true, null));
+        var mappings = new HashMap<String, FieldMapping>();
+        mappings.put("n", new FieldMapping("education.university.schoolName", 0.9, true, null));
+        mappings.put("d", new FieldMapping("education.graduateSchool.startDate", 0.9, true, null));
         var response = analyze("EDUCATION", kind("k", "입학", "편입"), universitySiblings(), mappings);
 
         assertThat(field(response, "k").profileFieldKey()).isNull();
@@ -105,10 +105,10 @@ class GenericAdmissionKindTest {
         return List.of(text("n", "학교명"), text("d", "입학일"));
     }
 
-    private static Map<String, Mapping> universityMappings() {
-        var mappings = new HashMap<String, Mapping>();
-        mappings.put("n", new Mapping("education.university.schoolName", 0.9, true, null));
-        mappings.put("d", new Mapping("education.university.startDate", 0.9, true, null));
+    private static Map<String, FieldMapping> universityMappings() {
+        var mappings = new HashMap<String, FieldMapping>();
+        mappings.put("n", new FieldMapping("education.university.schoolName", 0.9, true, null));
+        mappings.put("d", new FieldMapping("education.university.startDate", 0.9, true, null));
         return mappings;
     }
 
@@ -150,7 +150,7 @@ class GenericAdmissionKindTest {
     }
 
     private static GenericFieldsResponse analyze(String category, FieldCandidate kind,
-        List<FieldCandidate> siblings, Map<String, Mapping> siblingMappings) {
+        List<FieldCandidate> siblings, Map<String, FieldMapping> siblingMappings) {
         var fields = new ArrayList<FieldCandidate>(siblings);
         fields.add(kind);
         var mappings = new HashMap<>(siblingMappings);
@@ -160,10 +160,10 @@ class GenericAdmissionKindTest {
             new GenericFieldsRequest.Site("example.test", "/apply"),
             List.of(GenericFieldsJevHttp.section("edu", category, fields)),
             List.of(WriteCommand.SET_TEXT, WriteCommand.SELECT_OPTION));
-        var resolver = mock(ChoiceFieldResolver.class);
-        when(resolver.resolve(request)).thenReturn(new ChoiceFieldResolver.Resolution(mappings, 1));
+        var resolver = mock(ChoiceFieldAnalyzer.class);
+        when(resolver.resolve(request)).thenReturn(new FieldMappings(mappings, 1));
         return new GenericFieldsService(Optional.of(resolver),
             TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
-            new FieldInteractionPolicy(), new SupportedProfileFields()).analyze(request);
+            new FieldInteractionPolicy(), new ProfileFields()).analyze(request);
     }
 }

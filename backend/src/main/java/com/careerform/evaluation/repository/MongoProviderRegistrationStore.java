@@ -16,11 +16,10 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 
 import lombok.RequiredArgsConstructor;
 
-import com.careerform.evaluation.domain.ProviderChange;
 import com.careerform.evaluation.domain.ProviderChange.Action;
+import com.careerform.evaluation.domain.ProviderChange;
 import com.careerform.evaluation.domain.ProviderRegistration;
-import com.careerform.formanalysis.infrastructure.ai.openai.client.OpenAiChoiceModel;
-import com.careerform.formanalysis.infrastructure.ai.openai.client.OpenAiChoiceModel.ResponseFormat;
+import com.careerform.formanalysis.ai.provider.openai.client.OpenAiChoiceModel.ResponseFormat;
 
 /** Mongo 평가 공급자 등록 저장소. 등록은 이름을 _id로, 변경 기록은 덧붙이기만 한다. 키 원문은 저장하지 않는다. */
 @RequiredArgsConstructor

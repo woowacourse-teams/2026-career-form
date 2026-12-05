@@ -13,28 +13,27 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
-import com.careerform.formanalysis.domain.FieldInteractionPolicy;
-import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse;
-import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
-import com.careerform.formanalysis.application.service.GenericFieldsService;
-import com.careerform.formanalysis.application.routing.TestRouters;
-import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.InputType;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Item;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Section;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticContext;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.WriteCommand;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
-import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.AutofillPolicy;
-import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.Field;
-import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.InteractionStatus;
-import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.WritePlan;
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolvers;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
+import com.careerform.formanalysis.common.domain.FieldInteractionPolicy;
+import com.careerform.formanalysis.generic.field.api.dto.response.GenericFieldsResponse;
+import com.careerform.formanalysis.generic.field.application.service.GenericFieldsService;
+import com.careerform.formanalysis.policy.application.routing.TestRouters;
+import com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.InputType;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Item;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Section;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.SemanticContext;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.common.domain.decision.WriteCommand;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest;
+import com.careerform.formanalysis.common.domain.decision.AutofillPolicy;
+import com.careerform.formanalysis.generic.field.api.dto.response.GenericFieldsResponse.Field;
+import com.careerform.formanalysis.common.domain.decision.InteractionStatus;
+import com.careerform.formanalysis.generic.field.api.dto.response.GenericFieldsResponse.WritePlan;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzers;
 
 @DisplayName("취득 자격증의 범용 날짜 결정 계약")
 class GenericCertificateDateContractTest {
@@ -49,7 +48,7 @@ class GenericCertificateDateContractTest {
             var response = analyze("CERTIFICATE", label, FormControl.TEXT, choice, true);
             assertThat(response.fields()).containsExactlyElementsOf(IntStream.range(0, 3)
                 .mapToObj(index -> new Field("date-" + index, DATE, 1.0, true, null,
-                    AutofillPolicy.ALLOWED, InteractionStatus.READY, new WritePlan(WriteCommand.SELECT_DATE)))
+                    AutofillPolicy.ALLOWED, InteractionStatus.READY, WritePlan.from(WriteCommand.SELECT_DATE)))
                 .toList());
         }
     }
@@ -86,7 +85,7 @@ class GenericCertificateDateContractTest {
             .allSatisfy(field -> {
                 assertThat(field.profileFieldKey()).isEqualTo(DATE);
                 assertThat(field.interactionStatus()).isEqualTo(InteractionStatus.READY);
-                assertThat(field.writePlan()).isEqualTo(new WritePlan(WriteCommand.SEARCH_SELECTION));
+                assertThat(field.writePlan()).isEqualTo(WritePlan.from(WriteCommand.SEARCH_SELECTION));
             });
     }
 
@@ -94,9 +93,9 @@ class GenericCertificateDateContractTest {
         String choice, boolean supportsDate) {
         var http = new GenericFieldsJevHttp();
         http.respond(call -> answerAll(call, choice, "ABSTAIN".equals(choice) ? 0.46 : 0.48));
-        var resolver = ChoiceFieldResolvers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES,
+        ChoiceFieldAnalyzer analyzer = ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES,
             3, 5, 10, 8000);
-        var service = new GenericFieldsService(Optional.of(resolver),
+        var service = new GenericFieldsService(Optional.of(analyzer),
             TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
             new FieldInteractionPolicy(), FIELDS);
         var items = IntStream.range(0, 3).mapToObj(index -> new Item("row-" + index,

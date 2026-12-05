@@ -1,0 +1,73 @@
+[ {
+  "messages" : [ {
+    "content" : "Choose roles from a bounded, de-identified application-form observation.\nReturn every decision exactly once, either in selections or abstentions.\nA selection contains only decisionId, the requested role, and one candidateId\nfrom that decision's observed candidates. Abstain whenever the role is\nambiguous, unsupported, hidden, disabled, inert, readonly, or structurally\nunrelated. SEARCH_POPUP_OPENER selects only a visible enabled button-like\ncontrol in the target field group or repeat row. SEARCH_QUERY_INPUT selects\nonly a visible writable text/search input in the dialog. SEARCH_SUBMIT selects\nonly a visible enabled search submit control in the dialog. CALENDAR_OPENER\nselects only a visible enabled control in the target field group or repeat row.\nCalendar roles use only calendarStructure: YEAR_TRIGGER requires none, YEAR_CONTROL\nrequires year-options, MONTH_CONTROL requires month-options, DAY_CONTROL requires day-grid,\nNAVIGATION requires previous or next, and APPLY requires apply. Calendar controls\nmust be mechanically activatable and owned by the bounded target surface. Do not\ninvent selectors, identifiers, values, actions, code, results, or execution claims.\nThe browser performs all DOM actions and verifies every effect locally.\nSEARCH_RESULT_CONTAINER, SEARCH_RESULT_ITEM and SEARCH_RESULT_ACTION classify\nstructural shapes shared across the complete result set, never an answer row.\nUse only finite structure evidence. A result action requires mechanical activation\nevidence. Result data is absent; the browser compares it locally after classification.\n",
+    "role" : "system"
+  }, {
+    "content" : "{\"schemaVersion\":2,\"decisions\":[{\"decisionId\":\"d1\",\"role\":\"CALENDAR_OPENER\",\"canonicalFieldKey\":\"education.university.startDate\",\"candidates\":[{\"candidateId\":\"c1_1\",\"element\":\"button\",\"control\":\"button\",\"visibility\":\"visible\",\"disabled\":false,\"readonly\":false,\"inert\":false,\"relationToTarget\":\"SAME_FIELD_GROUP\",\"labels\":[],\"required\":false,\"structure\":null,\"calendarStructure\":{\"tag\":\"button\",\"activation\":\"click\",\"ownership\":\"linked-popup\",\"unit\":\"month\",\"unitEvidence\":\"target-format\",\"valueShape\":\"none\"}}]},{\"decisionId\":\"d2\",\"role\":\"CALENDAR_YEAR_TRIGGER\",\"canonicalFieldKey\":\"education.university.startDate\",\"candidates\":[{\"candidateId\":\"c2_1\",\"element\":\"button\",\"control\":\"button\",\"visibility\":\"visible\",\"disabled\":false,\"readonly\":false,\"inert\":false,\"relationToTarget\":\"DIALOG_CONTROL\",\"labels\":[],\"required\":false,\"structure\":null,\"calendarStructure\":{\"tag\":\"button\",\"activation\":\"click\",\"ownership\":\"linked-popup\",\"unit\":\"month\",\"unitEvidence\":\"target-format\",\"valueShape\":\"none\"}}]},{\"decisionId\":\"d3\",\"role\":\"CALENDAR_APPLY\",\"canonicalFieldKey\":\"education.university.startDate\",\"candidates\":[{\"candidateId\":\"c3_1\",\"element\":\"button\",\"control\":\"button\",\"visibility\":\"visible\",\"disabled\":false,\"readonly\":false,\"inert\":false,\"relationToTarget\":\"DIALOG_CONTROL\",\"labels\":[],\"required\":false,\"structure\":null,\"calendarStructure\":{\"tag\":\"button\",\"activation\":\"click\",\"ownership\":\"linked-popup\",\"unit\":\"month\",\"unitEvidence\":\"target-format\",\"valueShape\":\"apply\"}}]}]}",
+    "role" : "user"
+  } ],
+  "model" : "gpt-5.6-luna",
+  "max_completion_tokens" : 8192,
+  "reasoning_effort" : "none",
+  "response_format" : {
+    "json_schema" : {
+      "name" : "json_schema",
+      "schema" : {
+        "$schema" : "https://json-schema.org/draft/2020-12/schema",
+        "$defs" : {
+          "Role" : {
+            "type" : "string",
+            "enum" : [ "SEARCH_POPUP_OPENER", "SEARCH_QUERY_INPUT", "SEARCH_SUBMIT", "SEARCH_RESULT_CONTAINER", "SEARCH_RESULT_ITEM", "SEARCH_RESULT_ACTION", "CALENDAR_OPENER", "CALENDAR_YEAR_TRIGGER", "CALENDAR_YEAR_CONTROL", "CALENDAR_MONTH_CONTROL", "CALENDAR_DAY_CONTROL", "CALENDAR_NAVIGATION", "CALENDAR_APPLY", "REPEAT_ADD", "SECTION_REVEAL", "ROW_KIND_OPTION" ]
+          }
+        },
+        "type" : "object",
+        "properties" : {
+          "abstentions" : {
+            "type" : "array",
+            "items" : {
+              "type" : "object",
+              "properties" : {
+                "decisionId" : {
+                  "type" : "string"
+                },
+                "role" : {
+                  "$ref" : "#/$defs/Role"
+                }
+              },
+              "required" : [ "decisionId", "role" ],
+              "additionalProperties" : false
+            }
+          },
+          "schemaVersion" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "selections" : {
+            "type" : "array",
+            "items" : {
+              "type" : "object",
+              "properties" : {
+                "candidateId" : {
+                  "type" : "string"
+                },
+                "decisionId" : {
+                  "type" : "string"
+                },
+                "role" : {
+                  "$ref" : "#/$defs/Role"
+                }
+              },
+              "required" : [ "candidateId", "decisionId", "role" ],
+              "additionalProperties" : false
+            }
+          }
+        },
+        "required" : [ "abstentions", "schemaVersion", "selections" ],
+        "additionalProperties" : false
+      },
+      "strict" : true
+    },
+    "type" : "json_schema"
+  },
+  "store" : true
+} ]

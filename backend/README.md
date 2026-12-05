@@ -38,47 +38,32 @@ schema v2 지원서 분석은 항상 노출되는 두 전용 endpoint로 나뉜�
   프로필 필드 키의 `MATCH | NO_MATCH`로 분석한다. 상호작용 상태와 제한된 write command는
   Backend의 결정론적 정책이 만들고 실제 값 연결과 입력은 browser가 담당한다.
 
-두 API와 Resolver 확장 경계는 다음 18개 production class가 소유한다. 현재 구현은 범용
-LLM Resolver 두 개뿐이며 회사별 정적 Resolver, DB mapping과 Resolver router는 후속
-범위다. 요청·응답의 하위 record와 enum은 해당 DTO 안에 함께 둔다.
+`formanalysis`는 기능별로 패키지를 나누고, 기능 안은 `api`(controller, dto), `application`(service, 검증, 변환, 포트), `domain`, 필요하면 `infrastructure`로 나눈다.
 
 ```text
 com.careerform.formanalysis
-├── api/
-│   ├── PreparationAnalysisController
-│   └── FieldsAnalysisController
-├── dto/
-│   ├── PreparationAnalysisRequest
-│   ├── PreparationAnalysisResponse
-│   ├── FieldsAnalysisRequest
-│   └── FieldsAnalysisResponse
-├── application/
-│   ├── PreparationAnalysisService
-│   ├── FieldsAnalysisService
-│   ├── FieldInteractionPolicy
-│   ├── SupportedProfileFields
-│   └── port/
-│       ├── ActionResolver
-│       └── FieldMappingResolver
-├── exception/
-│   ├── FormAnalysisExceptionHandler
-│   ├── InvalidSnapshotException
-│   └── ResolverException
-└── infrastructure/adapter/openai/
-    ├── OpenAiClient
-    ├── OpenAiActionResolver
-    └── OpenAiFieldMappingResolver
+├── adapter/             회사 정책으로 답하는 분석 (응답 mode ADAPTER)
+│   ├── preparation/     준비 분석
+│   └── field/           필드 분석
+├── generic/
+│   ├── section/         섹션 분류
+│   ├── field/           범용 칸 분석 (domain/rule = 답 교정 규칙)
+│   └── interaction/     버튼·선택지 결정
+├── policy/              회사 정책 (application/routing = 정책 찾기·경로, infrastructure = Mongo·DNS)
+├── ai/
+│   ├── analyzer/        무엇을 물을지 (choice · structured · 역할 분할)
+│   ├── model/           어떤 형식으로 (ChoiceModel · StructuredOutputModel)
+│   ├── provider/        누구에게 (등록부 · jev · openai)
+│   └── config/          설정으로 고르기
+├── common/              예외, 공용 도메인, 마스킹
+├── application/port/FieldMappingResolver           Mongo에 클래스 이름이 저장되어 옮기지 않음
+└── infrastructure/persistence/mongo/*Document      Mongo에 클래스 이름이 저장되어 옮기지 않음
 ```
 
-LLM은 외부 snapshot 전체를 그대로 받지 않는다. field 분석에는 section/item 관계,
-candidate ID, 표시명, element/control과 option 표시명만 전달한다. action 분석에는 같은
-구조와 candidate 표시명, element/control/visibility, domId/domName 및 true 상태 flag를
-전달한다. 두 경로 모두 실제 프로필/control 값, HTML, 전체 URL·query·fragment,
-cookie/session/account/authorization, selector·실행 코드와 DOM handle을 보내지 않는다.
-Spring AI prompt/completion/error logging과 provider-side 저장도 비활성화한다.
+준비·필드 분석은 AI 모델을 호출하지 않는다. 회사 정책이 있는 화면만 정책으로 답하고,
+정책이 없는 화면은 범용 분석 API(`/api/v1/generic/...`)가 맡는다.
 
-LLM Resolver는 기본 비활성화되지만 두 HTTP endpoint는 숨지 않는다. 비활성 상태,
-공급자 실행 장애 또는 출력 전체 계약 위반이면 `200 + GENERIC + PARTIAL +
+두 HTTP endpoint는 정책이 없는 화면(`GENERIC` 경로)이면 `200 + GENERIC + PARTIAL +
 [LLM_UNAVAILABLE]`와 빈 결과를 반환한다. 유효한 all-`NO_ACTION`과 all-`NO_MATCH`는
 `COMPLETE`다. 잘못된 필수 요청은 400, 예상하지 않은 로컬 오류는 500이며 413과 502를
 애플리케이션 계약으로 사용하지 않는다.
@@ -96,10 +81,10 @@ LLM Resolver를 활성화할 때는 다음 값을 프로세스 실행 환경에 
 
 | 환경 변수 | 기본값 | 설명 |
 |---|---:|---|
-| `CAREER_FORM_LLM_ENABLED` | `false` | `true`일 때 범용 LLM Resolver 두 개를 활성화한다. |
+| `CAREER_FORM_LLM_ENABLED` | `false` | `true`일 때 범용 분석 공급자를 활성화한다. |
 | `CAREER_FORM_LLM_MODEL` | `gpt-5.6-luna` | Spring AI OpenAI chat model 이름이다. |
 | `OPENAI_API_KEY` | 빈 값 | 활성화 시 공백이 아닌 실행 환경 시크릿이어야 한다. |
-| `CAREER_FORM_LLM_TIMEOUT` | `30s` | 준비·필드 OpenAI 요청 timeout이다. `0`보다 크고 `60s`보다 작아야 하며, 잘못된 값이면 시작이 실패한다. |
+| `CAREER_FORM_LLM_TIMEOUT` | `30s` | OpenAI 기본 요청 timeout이다. 상호작용 결정은 8초로 고정한다. `0`보다 크고 `60s`보다 작아야 하며, 잘못된 값이면 시작이 실패한다. |
 | `CAREER_FORM_LLM_MAX_RETRIES` | `0` | OpenAI client 최대 retry 횟수다. 분석 공급자는 실행 설정과 무관하게 0으로 강제한다. |
 | `CAREER_FORM_LLM_MAX_OUTPUT_TOKENS` | runtime `8192`, 예시 `2048` | completion token 상한이다. 예시는 출력 한도 상향이 아니다. |
 

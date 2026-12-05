@@ -23,9 +23,9 @@ import com.careerform.evaluation.repository.ResultStore;
 import com.careerform.evaluation.repository.RunStore;
 import com.careerform.evaluation.repository.ScoringStore;
 import com.careerform.evaluation.service.ServiceProductCallGateway;
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolvers;
-import com.careerform.formanalysis.infrastructure.persistence.mongo.FormAnalysisCompanyMongoRepository;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzers;
+import com.careerform.formanalysis.policy.infrastructure.mongo.FormAnalysisCompanyMongoRepository;
 import io.micrometer.core.instrument.MeterRegistry;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -61,7 +61,7 @@ class SectionAnswerCacheFingerprintTest {
     @Autowired private Validator validator;
     @Autowired private ServiceProductCallGateway.ProductParts parts;
     @Autowired private DatasetLoader datasets;
-    @Autowired private Optional<ChoiceFieldResolver> product;
+    @Autowired private Optional<ChoiceFieldAnalyzer> product;
     @Autowired private MeterRegistry registry;
     @MockitoBean private FormAnalysisCompanyMongoRepository companies;
 
@@ -71,7 +71,7 @@ class SectionAnswerCacheFingerprintTest {
         var dataset = datasets.load("generic-matching", 5);
         var withoutCache = new ServiceProductCallGateway.ProductParts(parts.router(), parts.categories(),
             parts.aliasMapper(), parts.interactionPolicy(), parts.fields(),
-            (model, concurrency, batch) -> ChoiceFieldResolvers.of(model, parts.fields(), parts.categories(),
+            (model, concurrency, batch) -> ChoiceFieldAnalyzers.of(model, parts.fields(), parts.categories(),
                 concurrency, batch, 10, 8000));
 
         String fromProductCopies = new BehaviorFingerprint(mapper, validator, parts).digest(dataset, 3, 5);

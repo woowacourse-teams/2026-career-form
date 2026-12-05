@@ -9,22 +9,22 @@ import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
 
-import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest;
-import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.FieldCandidate;
-import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.Item;
-import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.RepeatContext;
-import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.SemanticContext;
-import com.careerform.formanalysis.api.dto.request.FieldsAnalysisRequest.SemanticLabel;
-import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse;
-import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.FieldAnalysis;
-import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.InteractionStatus;
-import com.careerform.formanalysis.api.dto.response.FieldsAnalysisResponse.MatchedFieldAnalysis;
-import com.careerform.formanalysis.domain.masking.ProviderSemanticSanitizer;
-import com.careerform.formanalysis.domain.masking.ProviderSemanticSanitizer.SafeLabel;
+import com.careerform.formanalysis.adapter.field.api.dto.request.FieldsAnalysisRequest.FieldCandidate;
+import com.careerform.formanalysis.adapter.field.api.dto.request.FieldsAnalysisRequest.Item;
+import com.careerform.formanalysis.adapter.field.api.dto.request.FieldsAnalysisRequest.RepeatContext;
+import com.careerform.formanalysis.adapter.field.api.dto.request.FieldsAnalysisRequest.SemanticContext;
+import com.careerform.formanalysis.adapter.field.api.dto.request.FieldsAnalysisRequest.SemanticLabel;
+import com.careerform.formanalysis.adapter.field.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.adapter.field.api.dto.response.FieldsAnalysisResponse.FieldAnalysis;
+import com.careerform.formanalysis.adapter.field.api.dto.response.FieldsAnalysisResponse.MatchedFieldAnalysis;
+import com.careerform.formanalysis.adapter.field.api.dto.response.FieldsAnalysisResponse;
+import com.careerform.formanalysis.common.domain.decision.InteractionStatus;
+import com.careerform.formanalysis.common.masking.ProviderSemanticSanitizer.SafeLabel;
+import com.careerform.formanalysis.common.masking.ProviderSemanticSanitizer;
 import com.careerform.quality.domain.QualityDigest;
+import com.careerform.quality.exception.QualityAdmissionException;
 import com.careerform.quality.service.QualityProjection.Baseline;
 import com.careerform.quality.service.QualityProjection.Snapshot;
-import com.careerform.quality.exception.QualityAdmissionException;
 
 public record QualityCapturedSnapshot(
     String snapshot,

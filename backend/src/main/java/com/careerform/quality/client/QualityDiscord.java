@@ -1,7 +1,6 @@
 package com.careerform.quality.client;
 
 import java.io.InputStream;
-
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
