@@ -31,6 +31,9 @@ public final class AnalysisProviderEnvironment implements EnvironmentPostProcess
         properties.put("spring.ai.model.audio.speech", "none");
         properties.put("spring.ai.model.moderation", "none");
         properties.put("spring.ai.openai.max-retries", 0);
+        // careerform-ai 스타터는 앱의 공급자 선택 규칙을 모르고 이 스위치만 본다.
+        properties.put("career-form.ai.jev.enabled", selected.uses("jev"));
+        properties.put("career-form.ai.openai.enabled", openai);
         environment.getPropertySources().addFirst(new MapPropertySource("analysisProvider", properties));
     }
 

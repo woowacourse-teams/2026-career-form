@@ -1,3 +1,4 @@
 rootProject.name = "career-form-backend"
 
-include("ai-client")
+include("careerform-ai")
+include("careerform-ai-spring-boot-starter")

@@ -59,18 +59,28 @@ com.careerform.formanalysis
 └── infrastructure/persistence/mongo/*Document      Mongo에 클래스 이름이 저장되어 옮기지 않음
 ```
 
-모델 포트, JEV·OpenAI 클라이언트, 호출 정책은 별도 Gradle 모듈 `ai-client`에 있다.
+모델 포트, JEV·OpenAI 클라이언트, 호출 정책은 별도 Gradle 모듈 `careerform-ai`에 있다.
+이 모듈의 범위는 "AI 모델을 부르는 일"(포트, 공급자 클라이언트, 호출 정책, 호출 기록 포트, Spring AI 버전)이다.
+무엇을 물을지(질문 구성, 프롬프트)와 답을 어떻게 쓸지(답 해석, 마스킹 규칙)는 넣지 않고 쓰는 서비스에 둔다.
 이 모듈은 앱 패키지(`formanalysis`, `evaluation`, `profileimport`, `monitoring`)에 의존할 수 없고,
 무엇을 추적에 남길지와 지표를 어디에 쓸지는 앱이 `ModelCallObserver`·`JevCallTracing`·`OpenAiCallTracing`을 구현해 넘긴다.
 
 ```text
-com.careerform.ai                (backend/ai-client)
+com.careerform.ai                (backend/careerform-ai)
 ├── model/           어떤 형식으로 (ChoiceModel · StructuredOutputModel · 실패 예외)
 ├── jev/             JEV 클라이언트와 선택 모델 포트 구현
 ├── openai/          OpenAI 구조화 출력 클라이언트와 선택 모델 포트 구현
 ├── policy/          호출 정책 (동시 호출 상한 · 토큰 초과 반분 · 답 캐시)
 └── observation/     호출 기록 포트와 평가 실행 범위 기록
+
+com.careerform.ai.autoconfigure  (backend/careerform-ai-spring-boot-starter)
+├── JevAutoConfiguration     career-form.ai.jev.enabled=true일 때 JEV 클라이언트 조립
+└── OpenAiAutoConfiguration  career-form.ai.openai.enabled=true일 때 OpenAI 클라이언트 조립
 ```
+
+앱은 스타터 하나(`implementation(project(":careerform-ai-spring-boot-starter"))`)로 Spring AI와 클라이언트를 받는다.
+Spring AI 버전은 `careerform-ai/build.gradle.kts`에서만 정하고, Spring Boot 버전은 쓰는 쪽이 정한다.
+스타터를 켜는 스위치는 앱의 `AnalysisProviderEnvironment`가 공급자 선택으로 채운다.
 
 준비·필드 분석은 AI 모델을 호출하지 않는다. 회사 정책이 있는 화면만 정책으로 답하고,
 정책이 없는 화면은 범용 분석 API(`/api/v1/generic/...`)가 맡는다.

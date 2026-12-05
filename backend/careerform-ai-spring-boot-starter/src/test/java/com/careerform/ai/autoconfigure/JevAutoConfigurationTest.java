@@ -1,0 +1,92 @@
+package com.careerform.ai.autoconfigure;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.Map;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.autoconfigure.AutoConfigurations;
+import org.springframework.boot.test.context.runner.ApplicationContextRunner;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import com.careerform.ai.jev.JevCallTracing;
+import com.careerform.ai.jev.JevChoiceModel;
+import com.careerform.ai.jev.JevClient;
+import com.careerform.ai.jev.JevClient.Choice;
+import com.careerform.ai.jev.JevSettings;
+import com.careerform.ai.observation.ModelCallObserver;
+
+class JevAutoConfigurationTest {
+
+    private final ApplicationContextRunner runner = new ApplicationContextRunner()
+        .withConfiguration(AutoConfigurations.of(JevAutoConfiguration.class))
+        .withPropertyValues("career-form.analysis.jev.api-key=synthetic-test-key");
+
+    @Test
+    @DisplayName("스위치를 켠 경우에만 JEV 클라이언트와 선택 모델 포트를 만든다")
+    void registersOnlyWhenSwitchedOn() {
+        runner.run(context -> assertThat(context).doesNotHaveBean(JevClient.class));
+        runner.withPropertyValues("career-form.ai.jev.enabled=false")
+            .run(context -> assertThat(context).doesNotHaveBean(JevClient.class));
+        runner.withPropertyValues("career-form.ai.jev.enabled=true", "career-form.analysis.jev.model=jev-synthetic")
+            .run(context -> {
+                assertThat(context).hasSingleBean(JevClient.class).hasSingleBean(JevChoiceModel.class);
+                assertThat(context.getBean(JevChoiceModel.class).model()).isEqualTo("jev-synthetic");
+                assertThat(context.getBean(JevChoiceModel.class).provider()).isEqualTo("jev");
+            });
+    }
+
+    @Test
+    @DisplayName("서비스가 훅을 내지 않으면 기록·추적 없이 만든다")
+    void usesNoOpHooksByDefault() {
+        runner.withPropertyValues("career-form.ai.jev.enabled=true")
+            .run(context -> {
+                JevClient client = context.getBean(JevClient.class);
+                assertThat(ReflectionTestUtils.getField(client, "tracing")).isSameAs(JevCallTracing.NONE);
+                Object recorder = ReflectionTestUtils.getField(client, "recorder");
+                assertThat(ReflectionTestUtils.getField(recorder, "observer")).isSameAs(ModelCallObserver.NONE);
+            });
+    }
+
+    @Test
+    @DisplayName("서비스가 낸 호출 기록·추적 훅을 클라이언트에 붙인다")
+    void usesHooksProvidedByTheService() {
+        ModelCallObserver observer = new ModelCallObserver() {
+        };
+        JevCallTracing tracing = new JevCallTracing() {
+            @Override
+            public Trace beginChoose(Object state, Map<String, Choice> questions) {
+                return Trace.NONE;
+            }
+
+            @Override
+            public Trace beginAnswer(Object state, Map<String, Choice> questions) {
+                return Trace.NONE;
+            }
+        };
+
+        runner.withPropertyValues("career-form.ai.jev.enabled=true")
+            .withBean(ModelCallObserver.class, () -> observer)
+            .withBean(JevCallTracing.class, () -> tracing)
+            .run(context -> {
+                JevClient client = context.getBean(JevClient.class);
+                assertThat(ReflectionTestUtils.getField(client, "tracing")).isSameAs(tracing);
+                Object recorder = ReflectionTestUtils.getField(client, "recorder");
+                assertThat(ReflectionTestUtils.getField(recorder, "observer")).isSameAs(observer);
+            });
+    }
+
+    @Test
+    @DisplayName("서비스가 같은 타입의 빈을 직접 내면 자동 구성은 물러난다")
+    void backsOffWhenTheServiceDefinesTheClient() {
+        JevClient custom = new JevClient(new JevSettings("k", "jev-custom", 1000, 0.8, true, 0), null, null);
+
+        runner.withPropertyValues("career-form.ai.jev.enabled=true")
+            .withBean("customJevClient", JevClient.class, () -> custom)
+            .run(context -> {
+                assertThat(context).hasSingleBean(JevClient.class).hasBean("customJevClient");
+                assertThat(context.getBean(JevChoiceModel.class).model()).isEqualTo("jev-custom");
+            });
+    }
+}

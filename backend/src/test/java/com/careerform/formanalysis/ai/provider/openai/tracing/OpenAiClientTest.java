@@ -23,18 +23,12 @@ import org.springframework.ai.chat.metadata.Usage;
 import org.springframework.ai.chat.prompt.ChatOptions;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.ai.openai.OpenAiChatOptions;
-import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Configuration;
 
 import com.openai.errors.OpenAIIoException;
 import com.openai.errors.OpenAIInvalidDataException;
 import com.careerform.ai.model.AnalysisFailedException;
-import com.careerform.ai.observation.ModelCallObserver;
-import com.careerform.formanalysis.ai.provider.openai.OpenAiClientConfiguration;
-import com.careerform.formanalysis.ai.provider.openai.OpenAiInteractionChatClientConfiguration;
 
 import tools.jackson.databind.ObjectMapper;
 import com.careerform.ai.openai.OpenAiClient;
@@ -124,19 +118,6 @@ class OpenAiClientTest {
         assertThat(output).contains("[LLM:OpenAI] 호출 시작")
             .contains("[LLM:OpenAI] 호출 실패")
             .doesNotContain(privateMarker);
-    }
-
-    @Test
-    @DisplayName("LLM 기능을 켠 경우에만 OpenAI 클라이언트 빈을 등록한다")
-    void activatesClientOnlyWhenEnabled() {
-        ApplicationContextRunner runner = new ApplicationContextRunner()
-            .withPropertyValues("career-form.analysis.provider=openai")
-            .withUserConfiguration(OpenAiClientConfiguration.class, TestDependencies.class);
-
-        runner.withPropertyValues("career-form.llm.enabled=false")
-            .run(context -> assertThat(context).doesNotHaveBean(OpenAiClient.class));
-        runner.withPropertyValues("career-form.llm.enabled=true")
-            .run(context -> assertThat(context).hasSingleBean(OpenAiClient.class));
     }
 
     @Test
@@ -427,40 +408,5 @@ class OpenAiClientTest {
     }
 
     record Result(String candidateId) {
-    }
-
-    @Configuration(proxyBeanMethods = false)
-    static class TestDependencies {
-
-        @Bean
-        ObjectMapper objectMapper() {
-            return new ObjectMapper();
-        }
-
-        @Bean
-        ChatClient.Builder chatClientBuilder() {
-            ChatModel model = new ChatModel() {
-                @Override
-                public ChatResponse call(Prompt prompt) {
-                    throw new AssertionError("빈 등록 중 모델을 호출하면 안 됩니다");
-                }
-
-                @Override
-                public ChatOptions getOptions() {
-                    return OpenAiChatOptions.builder().build();
-                }
-            };
-            return ChatClient.builder(model);
-        }
-
-        @Bean(OpenAiInteractionChatClientConfiguration.INTERACTION_CHAT_CLIENT)
-        ChatClient interactionChatClient(ChatClient.Builder chatClientBuilder) {
-            return chatClientBuilder.build();
-        }
-
-        @Bean
-        ModelCallObserver modelCallObserver() {
-            return ModelCallObserver.NONE;
-        }
     }
 }

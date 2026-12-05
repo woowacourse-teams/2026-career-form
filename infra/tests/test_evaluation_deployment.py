@@ -68,7 +68,7 @@ class EvaluationDeploymentTest(unittest.TestCase):
         self.assertEqual(["CAREER_FORM_COMMIT=${{ github.sha }}", "CAREER_FORM_ADAPTER_DIGEST=${{ steps.adapter.outputs.digest }}"],
             image["with"]["build-args"].strip().splitlines())
         adapter = next(step for step in steps if step.get("id") == "adapter")
-        self.assertIn("git rev-parse HEAD:backend/ai-client", adapter["run"])
+        self.assertIn("git rev-parse HEAD:backend/careerform-ai", adapter["run"])
         # echo 안의 명령 치환은 git이 실패해도 단계를 성공시켜 지문이 빈 값으로 나간다.
         self.assertNotRegex(adapter["run"], r"echo [^\n]*\$\(git rev-parse")
         self.assertLess(steps.index(adapter), steps.index(image))

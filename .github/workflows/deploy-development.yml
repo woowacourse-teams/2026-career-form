@@ -39,7 +39,7 @@ jobs:
       - name: 공급자 연결 코드 지문
         id: adapter
         run: |
-          digest="$(git rev-parse HEAD:backend/ai-client)"
+          digest="$(git rev-parse HEAD:backend/careerform-ai)"
           echo "digest=${digest}" >> "$GITHUB_OUTPUT"
       - name: ARM64 이미지 빌드와 push
         id: image

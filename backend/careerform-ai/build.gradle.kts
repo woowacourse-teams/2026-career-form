@@ -17,11 +17,13 @@ repositories {
 }
 
 dependencies {
+    // Spring AI 버전은 이 모듈이 정하고 쓰는 쪽에 내보낸다. 버전을 올릴 때는 여기만 고친다.
+    api(platform("org.springframework.ai:spring-ai-bom:2.0.0"))
+    // Spring Boot 버전은 이 모듈을 쓰는 서비스가 정한다. 여기서는 빌드와 테스트에만 쓰고 내보내지 않는다.
     val springBootBom = platform("org.springframework.boot:spring-boot-dependencies:4.1.0")
-    val springAiBom = platform("org.springframework.ai:spring-ai-bom:2.0.0")
-    api(springBootBom)
-    api(springAiBom)
+    compileOnly(springBootBom)
     annotationProcessor(springBootBom)
+    testImplementation(springBootBom)
     compileOnly("org.projectlombok:lombok")
     annotationProcessor("org.projectlombok:lombok")
 

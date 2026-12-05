@@ -31,8 +31,12 @@ Jev 및 실제 채용 사이트의 최신 빌드 검증은 남아 있으며, Iss
 
 분석 구현과 모델 포트는 형식 이름, 포트 구현과 모델 묶음은 공급자 이름을 쓴다.
 모델 포트, 포트 구현(클라이언트), 호출 정책(동시 호출 상한, 토큰 초과 반분, 답 캐시)은 별도 Gradle 모듈
-`backend/ai-client`에 있다. 앱은 `JevClientConfiguration`·`OpenAiClientConfiguration`에서 설정값, 호출 기록
-(`ModelCallMetricsObserver`), 폼 분석 추적(`JevCallTracer`·`OpenAiCallTracer`)을 넣어 클라이언트를 조립한다.
+`backend/careerform-ai`에 있고, 클라이언트 빈은 `backend/careerform-ai-spring-boot-starter`의 자동 구성
+(`JevAutoConfiguration`, `OpenAiAutoConfiguration`)이 만든다. 자동 구성은 `career-form.ai.jev.enabled`·
+`career-form.ai.openai.enabled` 스위치로만 켜지고, 앱의 `AnalysisProviderEnvironment`가 공급자 선택으로 이 스위치를
+채운다. 앱은 호출 기록(`ModelCallMetricsObserver`)과 폼 분석 추적(`JevCallTracer`·`OpenAiCallTracer`,
+`ModelCallTracingConfiguration`)을 빈으로 내고, 자동 구성은 빈이 있으면 붙이고 없으면 기록·추적 없이 만든다.
+Spring AI 버전은 `careerform-ai`만 정하고, 앱의 빌드 파일에는 Spring AI 선언이 없다.
 새 모델은 `AnalysisProvider` 구현 하나와 설정값으로 추가한다. 버튼·선택지 결정에 쓸 모델이 등록부에 없으면
 시작하지 않고, 섹션 분류·범용 칸 분석에 쓸 모델이 없으면 그 분석만 사용 불가로 답한다.
 정적 회사 정책 라우팅은 기존 계약을 따른다. 호출 실패 시 공급자를 자동 전환하지 않는다.

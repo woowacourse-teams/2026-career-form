@@ -1,4 +1,4 @@
-package com.careerform.formanalysis.ai.provider.openai;
+package com.careerform.ai.autoconfigure;
 
 import java.time.Duration;
 
@@ -6,6 +6,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.observation.ObservationRegistry;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.observation.ChatModelObservationConvention;
+import org.springframework.ai.model.chat.client.autoconfigure.ChatClientAutoConfiguration;
 import org.springframework.ai.model.openai.autoconfigure.OpenAiChatAutoConfiguration;
 import org.springframework.ai.model.openai.autoconfigure.OpenAiChatProperties;
 import org.springframework.ai.model.openai.autoconfigure.OpenAiCommonProperties;
@@ -13,19 +14,43 @@ import org.springframework.ai.model.tool.ToolCallingManager;
 import org.springframework.ai.openai.OpenAiChatModel;
 import org.springframework.ai.openai.http.okhttp.OpenAiHttpClientBuilderCustomizer;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.autoconfigure.AutoConfiguration;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Conditional;
-import org.springframework.context.annotation.Configuration;
+import tools.jackson.databind.ObjectMapper;
 
-import com.careerform.formanalysis.ai.config.AnalysisProviderConditions;
+import com.careerform.ai.observation.ModelCallObserver;
+import com.careerform.ai.openai.OpenAiCallTracing;
+import com.careerform.ai.openai.OpenAiClient;
 
-@Configuration(proxyBeanMethods = false)
-@Conditional(AnalysisProviderConditions.UsesOpenAi.class)
-public final class OpenAiInteractionChatClientConfiguration {
+/**
+ * OpenAI 구조화 출력 클라이언트를 Spring AI 자동 구성 위에 조립한다. {@code career-form.ai.openai.enabled=true}일 때만 켠다.
+ * 호출 기록({@link ModelCallObserver})과 추적({@link OpenAiCallTracing})은 서비스가 빈으로 내면 쓰고, 없으면 쓰지 않는다.
+ */
+@AutoConfiguration(after = {OpenAiChatAutoConfiguration.class, ChatClientAutoConfiguration.class})
+@ConditionalOnProperty(prefix = "career-form.ai.openai", name = "enabled", havingValue = "true")
+public class OpenAiAutoConfiguration {
 
+    /** 상호작용 예산(8초, 재시도 없음)으로 만든 클라이언트의 빈 이름. */
     public static final String INTERACTION_CHAT_CLIENT = "interactionChatClient";
 
+    @Bean
+    @ConditionalOnMissingBean
+    public OpenAiClient openAiClient(
+        ChatClient.Builder chatClientBuilder,
+        ObjectMapper objectMapper,
+        @Qualifier(INTERACTION_CHAT_CLIENT) ChatClient interactionChatClient,
+        ObjectProvider<ModelCallObserver> observer,
+        ObjectProvider<OpenAiCallTracing> tracing
+    ) {
+        return new OpenAiClient(chatClientBuilder, objectMapper, interactionChatClient,
+            observer.getIfAvailable(() -> ModelCallObserver.NONE), tracing.getIfAvailable(() -> OpenAiCallTracing.NONE));
+    }
+
     @Bean(INTERACTION_CHAT_CLIENT)
+    @ConditionalOnMissingBean(name = INTERACTION_CHAT_CLIENT)
     public ChatClient interactionChatClient(
         OpenAiCommonProperties commonProperties,
         OpenAiChatProperties chatProperties,

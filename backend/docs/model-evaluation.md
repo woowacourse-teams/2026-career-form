@@ -14,9 +14,9 @@
 | 등록 검사 | `evaluation/dataset/DatasetLoader` | 해시, 사람 검토, 입력 동일성, 형식, 분할을 통과한 데이터셋만 실행에 쓴다 |
 | 실행 | `evaluation/run/` | 등록(`RunService`), 작업자(`EvaluationWorker`), 제품 서비스 호출(`ServiceProductCallGateway`), 결과·재채점 저장 |
 | 채점 | `evaluation/scoring/` | 항목 채점(`CallScorer`), 항목 단위 집계(`RunAggregator`) |
-| 공급자 | `ai-client`의 `com.careerform.ai.model.ChoiceModel`, `evaluation/run/EvaluationProviders` | 범용 매칭이 모델에 묻는 유일한 포트와 평가에서 고를 수 있는 공급자 목록 |
-| 모델 호출 기록 | `ai-client`의 `com.careerform.ai.observation.ModelCallRecording`, `JevClient`, `OpenAiChoiceModel` | 평가 실행 범위 안의 모델 HTTP 시도별 시간·상태·토큰 |
-| 프롬프트 버전 | `ai-client`의 `com.careerform.ai.model.PromptSource`, `evaluation/prompt/` | 프롬프트 고정 문구 조각과 sha256 해시, 버전별 전문 |
+| 공급자 | `careerform-ai`의 `com.careerform.ai.model.ChoiceModel`, `evaluation/run/EvaluationProviders` | 범용 매칭이 모델에 묻는 유일한 포트와 평가에서 고를 수 있는 공급자 목록 |
+| 모델 호출 기록 | `careerform-ai`의 `com.careerform.ai.observation.ModelCallRecording`, `JevClient`, `OpenAiChoiceModel` | 평가 실행 범위 안의 모델 HTTP 시도별 시간·상태·토큰 |
+| 프롬프트 버전 | `careerform-ai`의 `com.careerform.ai.model.PromptSource`, `evaluation/prompt/` | 프롬프트 고정 문구 조각과 sha256 해시, 버전별 전문 |
 | 화면 | `src/main/resources/static/evaluations/` (`/evaluations/`) | 결과 비교, 데이터셋·정답 기준·프롬프트 보기, 실행 등록, 수집 지침 내려받기 |
 
 ## 쓰는 방법
