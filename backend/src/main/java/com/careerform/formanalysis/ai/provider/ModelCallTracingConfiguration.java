@@ -8,6 +8,7 @@ import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
 
 import com.careerform.ai.jev.JevCallTracing;
+import com.careerform.ai.jev.JevSettings;
 import com.careerform.ai.openai.OpenAiCallTracing;
 import com.careerform.formanalysis.ai.config.AnalysisProviderConditions.UsesJev;
 import com.careerform.formanalysis.ai.config.AnalysisProviderConditions.UsesOpenAi;
@@ -25,12 +26,11 @@ public class ModelCallTracingConfiguration {
     @Bean
     @Conditional(UsesJev.class)
     public JevCallTracing jevCallTracing(
-        @Value("${career-form.analysis.jev.model:jev-latest}") String model,
-        @Value("${career-form.analysis.jev.min-confidence:0.8}") double minConfidence,
+        JevSettings settings,
         @Value("${career-form.tracing.langsmith.enabled:false}") boolean tracingEnabled,
         Optional<LangSmithTraceRecorder> traces
     ) {
-        return new JevCallTracer(traces.orElse(null), tracingEnabled, model, minConfidence);
+        return new JevCallTracer(traces.orElse(null), tracingEnabled, settings.model(), settings.minConfidence());
     }
 
     @Bean

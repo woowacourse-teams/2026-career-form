@@ -21,20 +21,27 @@ import com.careerform.ai.observation.ModelCallObserver;
 @ConditionalOnProperty(prefix = "career-form.ai.jev", name = "enabled", havingValue = "true")
 public class JevAutoConfiguration {
 
+    /** 클라이언트가 쓰는 설정. 추적 훅처럼 같은 값이 필요한 서비스 빈은 설정 키를 다시 읽지 않고 이 빈을 받는다. */
     @Bean
     @ConditionalOnMissingBean
-    public JevClient jevClient(
+    public JevSettings jevSettings(
         @Value("${career-form.analysis.jev.api-key:}") String apiKey,
         @Value("${career-form.analysis.jev.model:jev-latest}") String model,
         @Value("${career-form.analysis.jev.timeout-ms:8000}") int timeoutMs,
         @Value("${career-form.analysis.jev.min-confidence:0.8}") double minConfidence,
         @Value("${career-form.analysis.jev.data-policy-reviewed:false}") boolean dataPolicyReviewed,
-        @Value("${career-form.analysis.jev.rate-limit-retries:2}") int rateLimitRetries,
+        @Value("${career-form.analysis.jev.rate-limit-retries:2}") int rateLimitRetries
+    ) {
+        return new JevSettings(apiKey, model, timeoutMs, minConfidence, dataPolicyReviewed, rateLimitRetries);
+    }
+
+    @Bean
+    @ConditionalOnMissingBean
+    public JevClient jevClient(
+        JevSettings settings,
         ObjectProvider<ModelCallObserver> observer,
         ObjectProvider<JevCallTracing> tracing
     ) {
-        JevSettings settings = new JevSettings(apiKey, model, timeoutMs, minConfidence, dataPolicyReviewed,
-            rateLimitRetries);
         return new JevClient(settings, observer.getIfAvailable(() -> ModelCallObserver.NONE),
             tracing.getIfAvailable(() -> JevCallTracing.NONE));
     }

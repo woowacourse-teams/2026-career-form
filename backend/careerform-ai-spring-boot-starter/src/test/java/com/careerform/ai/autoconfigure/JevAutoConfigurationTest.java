@@ -38,6 +38,21 @@ class JevAutoConfigurationTest {
     }
 
     @Test
+    @DisplayName("클라이언트가 쓰는 설정을 빈으로 내서 서비스가 같은 값을 다시 읽지 않게 한다")
+    void exposesSettingsUsedByTheClient() {
+        runner.withPropertyValues("career-form.ai.jev.enabled=true", "career-form.analysis.jev.model=jev-synthetic",
+                "career-form.analysis.jev.min-confidence=0.65")
+            .run(context -> {
+                JevSettings settings = context.getBean(JevSettings.class);
+                assertThat(settings.model()).isEqualTo("jev-synthetic");
+                assertThat(settings.minConfidence()).isEqualTo(0.65);
+                assertThat(context.getBean(JevChoiceModel.class).model()).isEqualTo(settings.model());
+            });
+        runner.withPropertyValues("career-form.ai.jev.enabled=true")
+            .run(context -> assertThat(context.getBean(JevSettings.class).minConfidence()).isEqualTo(0.8));
+    }
+
+    @Test
     @DisplayName("서비스가 훅을 내지 않으면 기록·추적 없이 만든다")
     void usesNoOpHooksByDefault() {
         runner.withPropertyValues("career-form.ai.jev.enabled=true")
