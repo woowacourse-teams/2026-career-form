@@ -28,6 +28,7 @@ import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
 import com.careerform.ai.model.ChoiceModel;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzers;
 import com.careerform.ai.policy.ChoiceAnswerCache;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceAnalysisConfiguration;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FieldCandidate;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormControl;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormElement;
@@ -49,7 +50,7 @@ class GenericSectionAnswerCacheTest {
 
     private final GenericFieldsJevHttp http = new GenericFieldsJevHttp();
     private final SimpleMeterRegistry registry = new SimpleMeterRegistry();
-    private final ChoiceAnswerCache cache = new ChoiceAnswerCache(true, 5000, Duration.ofDays(7), registry, Ticker.systemTicker());
+    private final ChoiceAnswerCache cache = new ChoiceAnswerCache(true, 5000, Duration.ofDays(7), registry, ChoiceAnalysisConfiguration.SECTION_CACHE_METRIC, Ticker.systemTicker());
 
     @Test
     @DisplayName("공급자에 보낼 내용이 같은 섹션을 두 번 분석하면 두 번째에는 공급자를 부르지 않고 매핑이 같다")
@@ -258,8 +259,8 @@ class GenericSectionAnswerCacheTest {
 
         assertThat(original.resolve(second).modelCalls()).isEqualTo(1);
         assertThat(original.resolve(first).modelCalls()).isZero();
-        assertThat(registry.counter(ChoiceAnswerCache.METRIC, "outcome", "hit").count()).isEqualTo(1.0);
-        assertThat(registry.counter(ChoiceAnswerCache.METRIC, "outcome", "miss").count()).isEqualTo(2.0);
+        assertThat(registry.counter(ChoiceAnalysisConfiguration.SECTION_CACHE_METRIC, "outcome", "hit").count()).isEqualTo(1.0);
+        assertThat(registry.counter(ChoiceAnalysisConfiguration.SECTION_CACHE_METRIC, "outcome", "miss").count()).isEqualTo(2.0);
     }
 
     @Test
@@ -279,7 +280,7 @@ class GenericSectionAnswerCacheTest {
         http.respond(call -> answers(call, Map.of("field_0", SCHOOL), 0.9));
         var request = request("example.test", List.of(
             section("edu", "EDUCATION", List.of(field("school", "학교명"), field("other", "설명")))));
-        var disabled = analyzer(new ChoiceAnswerCache(false, 5000, Duration.ofDays(7), registry, Ticker.systemTicker()));
+        var disabled = analyzer(new ChoiceAnswerCache(false, 5000, Duration.ofDays(7), registry, ChoiceAnalysisConfiguration.SECTION_CACHE_METRIC, Ticker.systemTicker()));
         var plain = ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 1, 5, 10, 8000);
 
         var first = disabled.resolve(request);
@@ -290,8 +291,8 @@ class GenericSectionAnswerCacheTest {
         assertThat(second.modelCalls()).isEqualTo(1);
         assertThat(first.mappings()).isEqualTo(expected.mappings());
         assertThat(second.mappings()).isEqualTo(expected.mappings());
-        assertThat(registry.counter(ChoiceAnswerCache.METRIC, "outcome", "hit").count()).isZero();
-        assertThat(registry.counter(ChoiceAnswerCache.METRIC, "outcome", "miss").count()).isZero();
+        assertThat(registry.counter(ChoiceAnalysisConfiguration.SECTION_CACHE_METRIC, "outcome", "hit").count()).isZero();
+        assertThat(registry.counter(ChoiceAnalysisConfiguration.SECTION_CACHE_METRIC, "outcome", "miss").count()).isZero();
     }
 
     @Test
@@ -303,20 +304,20 @@ class GenericSectionAnswerCacheTest {
             section("edu", "EDUCATION", List.of(field("school", "학교명"))),
             section("lang", "LANGUAGE", List.of(field("test", "시험명")))));
 
-        assertThat(registry.find(ChoiceAnswerCache.METRIC).counters()).hasSize(2);
+        assertThat(registry.find(ChoiceAnalysisConfiguration.SECTION_CACHE_METRIC).counters()).hasSize(2);
         analyzer.resolve(request);
         analyzer.resolve(request);
         analyzer.resolve(request);
 
-        assertThat(registry.counter(ChoiceAnswerCache.METRIC, "outcome", "miss").count()).isEqualTo(2.0);
-        assertThat(registry.counter(ChoiceAnswerCache.METRIC, "outcome", "hit").count()).isEqualTo(4.0);
+        assertThat(registry.counter(ChoiceAnalysisConfiguration.SECTION_CACHE_METRIC, "outcome", "miss").count()).isEqualTo(2.0);
+        assertThat(registry.counter(ChoiceAnalysisConfiguration.SECTION_CACHE_METRIC, "outcome", "hit").count()).isEqualTo(4.0);
     }
 
     @Test
     @DisplayName("기한이 지난 답은 버리고 공급자를 다시 부른다")
     void expiredEntryIsAskedAgain() {
         var nanos = new AtomicLong();
-        var expiring = new ChoiceAnswerCache(true, 5000, Duration.ofDays(7), registry, nanos::get);
+        var expiring = new ChoiceAnswerCache(true, 5000, Duration.ofDays(7), registry, ChoiceAnalysisConfiguration.SECTION_CACHE_METRIC, nanos::get);
         var analyzer = analyzer(expiring);
         var request = request("example.test", List.of(section("edu", "EDUCATION", List.of(field("school", "학교명")))));
         http.respond(call -> answerAll(call, SCHOOL, 0.9));
@@ -334,7 +335,7 @@ class GenericSectionAnswerCacheTest {
     @Test
     @DisplayName("크기 상한을 넘게 넣어도 저장된 섹션 수는 상한 안에 머문다")
     void keepsAtMostConfiguredSections() {
-        var small = new ChoiceAnswerCache(true, 2, Duration.ofDays(7), registry, Ticker.systemTicker());
+        var small = new ChoiceAnswerCache(true, 2, Duration.ofDays(7), registry, ChoiceAnalysisConfiguration.SECTION_CACHE_METRIC, Ticker.systemTicker());
         var judgement = Map.of("field_0", new ChoiceModel.Judgement(SCHOOL, 0.9, Map.of()));
 
         IntStream.range(0, 20).forEach(index -> small.store(
@@ -377,9 +378,9 @@ class GenericSectionAnswerCacheTest {
     @Test
     @DisplayName("켠 캐시의 크기 상한이나 기한이 0 이하이면 시작하지 않는다")
     void rejectsInvalidConfiguration() {
-        assertThatThrownBy(() -> new ChoiceAnswerCache(true, 0, Duration.ofDays(7), registry, Ticker.systemTicker()))
+        assertThatThrownBy(() -> new ChoiceAnswerCache(true, 0, Duration.ofDays(7), registry, ChoiceAnalysisConfiguration.SECTION_CACHE_METRIC, Ticker.systemTicker()))
             .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> new ChoiceAnswerCache(true, 5000, Duration.ZERO, registry, Ticker.systemTicker()))
+        assertThatThrownBy(() -> new ChoiceAnswerCache(true, 5000, Duration.ZERO, registry, ChoiceAnalysisConfiguration.SECTION_CACHE_METRIC, Ticker.systemTicker()))
             .isInstanceOf(IllegalStateException.class);
     }
 

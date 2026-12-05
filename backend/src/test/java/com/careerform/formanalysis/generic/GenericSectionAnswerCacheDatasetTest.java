@@ -20,6 +20,7 @@ import com.careerform.evaluation.domain.CallKind;
 import com.careerform.ai.model.ChoiceModel;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzers;
 import com.careerform.ai.policy.ChoiceAnswerCache;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceAnalysisConfiguration;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest;
 import com.github.benmanes.caffeine.cache.Ticker;
 
@@ -48,10 +49,10 @@ class GenericSectionAnswerCacheDatasetTest {
         var countedWith = new CountingModel();
         var without = ChoiceFieldAnalyzers.of(countedWithout, FIELDS, CATEGORIES, 1, FIELD_BATCH_SIZE, 10, 8000);
         var with = ChoiceFieldAnalyzers.of(countedWith, FIELDS, CATEGORIES, 1, FIELD_BATCH_SIZE, new Semaphore(10), 8000,
-            new ChoiceAnswerCache(true, 5000, Duration.ofDays(7), registry, Ticker.systemTicker()));
+            new ChoiceAnswerCache(true, 5000, Duration.ofDays(7), registry, ChoiceAnalysisConfiguration.SECTION_CACHE_METRIC, Ticker.systemTicker()));
 
-        var hit = registry.counter(ChoiceAnswerCache.METRIC, "outcome", "hit");
-        var miss = registry.counter(ChoiceAnswerCache.METRIC, "outcome", "miss");
+        var hit = registry.counter(ChoiceAnalysisConfiguration.SECTION_CACHE_METRIC, "outcome", "hit");
+        var miss = registry.counter(ChoiceAnalysisConfiguration.SECTION_CACHE_METRIC, "outcome", "miss");
         List<String> hitsPerSections = new ArrayList<>();
         for (GenericFieldsRequest request : requests) {
             int hitsBefore = (int) hit.count();

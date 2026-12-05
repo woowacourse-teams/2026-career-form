@@ -21,6 +21,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import com.careerform.ai.policy.ChoiceAnswerCache;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceAnalysisConfiguration;
 import com.careerform.ai.jev.JevClient;
 import com.careerform.formanalysis.generic.GenericFieldsJevHttp;
 
@@ -105,7 +106,7 @@ class GenericSectionAnswerCacheApiTest {
     }
 
     private double count(String outcome) {
-        return registry.get(ChoiceAnswerCache.METRIC).tag("outcome", outcome).counter().count();
+        return registry.get(ChoiceAnalysisConfiguration.SECTION_CACHE_METRIC).tag("outcome", outcome).counter().count();
     }
 
     private JsonNode analyze(String snapshotId, String host, String path, String candidateId) throws Exception {

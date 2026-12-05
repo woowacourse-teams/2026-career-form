@@ -22,6 +22,8 @@ import tools.jackson.databind.json.JsonMapper;
 @DisplayName("OpenAI 선택 모델: 질문마다 선택지 하나와 확신도를 엄격 JSON으로 받는다")
 class OpenAiChoiceModelTest {
 
+    private static final String SYSTEM_PROMPT = "You answer multiple-choice questions about synthetic test data.";
+
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final Map<String, ChoiceModel.Question> QUESTIONS = questions();
 
@@ -62,7 +64,7 @@ class OpenAiChoiceModelTest {
     }
 
     private static OpenAiChoiceModel model(FakeTransport transport) {
-        return new OpenAiChoiceModel(transport, "gpt-6-luna", "none", 0.8, 1, delay -> { });
+        return new OpenAiChoiceModel(transport, SYSTEM_PROMPT, "gpt-6-luna", "none", 0.8, 1, delay -> { });
     }
 
     @Test
@@ -82,7 +84,7 @@ class OpenAiChoiceModelTest {
         assertThat(sent.path("reasoning_effort").asString()).isEqualTo("none");
         assertThat(sent.path("store").asBoolean(true)).isFalse();
         assertThat(sent.path("messages").get(0).path("role").asString()).isEqualTo("system");
-        assertThat(sent.path("messages").get(0).path("content").asString()).isEqualTo(OpenAiChoiceModel.SYSTEM_PROMPT);
+        assertThat(sent.path("messages").get(0).path("content").asString()).isEqualTo(SYSTEM_PROMPT);
         JsonNode user = JSON.readTree(sent.path("messages").get(1).path("content").asString());
         assertThat(user.path("state").path("fields").path("field_0").path("label").asString()).isEqualTo("생년월일");
         assertThat(user.path("questions").path("field_0").path("criteria").path("ABSTAIN").asString())
@@ -227,7 +229,7 @@ class OpenAiChoiceModelTest {
     void compatibleProtocolUsesJsonObjectAndProviderName() {
         var transport = new FakeTransport(ok("{\"field_0\":{\"choice\":\"ABSTAIN\",\"confidence\":0.4}}"));
         var protocol = new OpenAiChoiceModel.Protocol("deepseek", OpenAiChoiceModel.ResponseFormat.JSON_OBJECT, null);
-        var model = new OpenAiChoiceModel(transport, protocol, "deepseek-chat", 0.8, 1, delay -> { });
+        var model = new OpenAiChoiceModel(transport, SYSTEM_PROMPT, protocol, "deepseek-chat", 0.8, 1, delay -> { });
         List<ModelCallRecording.Attempt> attempts = new ArrayList<>();
 
         var answers = ModelCallRecording.within(attempts::add, () -> model.answer(Map.of(), QUESTIONS));
@@ -238,7 +240,7 @@ class OpenAiChoiceModelTest {
         assertThat(sent.path("response_format").path("type").asString()).isEqualTo("json_object");
         assertThat(sent.path("response_format").has("json_schema")).isFalse();
         String system = sent.path("messages").get(0).path("content").asString();
-        assertThat(system).startsWith(OpenAiChoiceModel.SYSTEM_PROMPT).contains("Return only a JSON object");
+        assertThat(system).startsWith(SYSTEM_PROMPT).contains("Return only a JSON object");
         assertThat(model.provider()).isEqualTo("deepseek");
         assertThat(model.promptParts()).containsEntry("system", system);
         assertThat(attempts).singleElement().extracting(ModelCallRecording.Attempt::provider).isEqualTo("deepseek");
@@ -265,6 +267,6 @@ class OpenAiChoiceModelTest {
         assertThat(model.provider()).isEqualTo("openai");
         assertThat(model.model()).isEqualTo("gpt-6-luna");
         assertThat(model.promptSourceId()).isEqualTo("openai-choice-protocol");
-        assertThat(model.promptParts()).containsEntry("system", OpenAiChoiceModel.SYSTEM_PROMPT);
+        assertThat(model.promptParts()).containsEntry("system", SYSTEM_PROMPT);
     }
 }

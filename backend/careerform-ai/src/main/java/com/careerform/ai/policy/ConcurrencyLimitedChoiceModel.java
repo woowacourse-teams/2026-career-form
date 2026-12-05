@@ -23,7 +23,7 @@ public final class ConcurrencyLimitedChoiceModel implements ChoiceModel {
     /** 먼저 기다린 호출이 먼저 허가를 받는 상한을 만든다. */
     public static Semaphore permits(int maxConcurrent) {
         if (maxConcurrent < 1) {
-            throw new IllegalStateException("Invalid generic field analysis configuration");
+            throw new IllegalStateException("Concurrency limit must be at least 1");
         }
         return new Semaphore(maxConcurrent, true);
     }

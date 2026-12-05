@@ -66,6 +66,7 @@ import com.careerform.ai.model.ChoiceModel;
 import com.careerform.ai.model.PromptSource;
 import com.careerform.ai.jev.JevChoiceModel;
 import com.careerform.ai.openai.OpenAiChoiceModel;
+import com.careerform.formanalysis.ai.provider.openai.OpenAiChoicePrompt;
 import com.careerform.formanalysis.common.domain.FieldInteractionPolicy;
 import com.careerform.formanalysis.common.domain.ProfileFields;
 import com.careerform.formanalysis.common.domain.SectionCategories;
@@ -132,7 +133,7 @@ public class EvaluationConfiguration {
             List.of(), ignored -> model)));
         if (openAiEnabled && !openAiKey.isBlank()) {
             OpenAiChoiceModel base = new OpenAiChoiceModel(OpenAiChoiceModel.http(openAiKey, openAiTimeoutMs),
-                openAiModels.getFirst(), reasoningEffort, openAiMinConfidence, openAiRetries,
+                OpenAiChoicePrompt.SYSTEM_PROMPT, openAiModels.getFirst(), reasoningEffort, openAiMinConfidence, openAiRetries,
                 delay -> Thread.sleep(delay));
             providers.add(Provider.of("openai", openAiModels,
                 Map.of("reasoning-effort", reasoningEffort, "timeout-ms", String.valueOf(openAiTimeoutMs),

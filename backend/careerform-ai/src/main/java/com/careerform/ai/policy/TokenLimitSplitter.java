@@ -20,7 +20,7 @@ public final class TokenLimitSplitter {
 
     private final String logPrefix;
 
-    /** @param logPrefix 나눌 때 남기는 로그 이름 앞부분. 예: {@code GENERIC_FIELDS}면 {@code GENERIC_FIELDS_TOKEN_LIMIT_SPLIT} */
+    /** @param logPrefix 나눌 때 남기는 로그 이름 앞부분. 예: {@code ORDER}면 {@code ORDER_TOKEN_LIMIT_SPLIT} */
     public TokenLimitSplitter(String logPrefix) {
         this.logPrefix = logPrefix;
     }

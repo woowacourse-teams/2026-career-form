@@ -13,6 +13,7 @@ import com.careerform.evaluation.dto.request.ProviderRegistrationRequest;
 import com.careerform.evaluation.repository.InMemoryProviderRegistrationStore;
 import com.careerform.ai.jev.JevChoiceModel;
 import com.careerform.ai.openai.OpenAiChoiceModel;
+import com.careerform.formanalysis.ai.provider.openai.OpenAiChoicePrompt;
 import com.careerform.formanalysis.ai.provider.jev.tracing.JevClients;
 
 @DisplayName("평가 공급자 목록 조립")
@@ -58,7 +59,7 @@ class EvaluationProvidersConfigurationTest {
         assertThat(openAi.settings()).containsEntry("reasoning-effort", "none").containsEntry("timeout-ms", "30000")
             .containsEntry("min-confidence", "0.8");
         assertThat(openAi.promptSources()).singleElement()
-            .satisfies(source -> assertThat(source.promptParts()).containsEntry("system", OpenAiChoiceModel.SYSTEM_PROMPT));
+            .satisfies(source -> assertThat(source.promptParts()).containsEntry("system", OpenAiChoicePrompt.SYSTEM_PROMPT));
         assertThat(openAi.model().apply("gpt-5.6-luna").model()).isEqualTo("gpt-5.6-luna");
         assertThat(openAi.model().apply("gpt-6-luna").provider()).isEqualTo("openai");
     }

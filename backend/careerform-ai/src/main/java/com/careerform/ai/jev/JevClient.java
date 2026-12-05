@@ -121,7 +121,7 @@ public final class JevClient {
     }
 
     /**
-     * 범용 분석 전용 호출. 공급자의 choice·confidence·probabilities를 min-confidence 컷 없이 그대로 반환한다.
+     * 객관식 답을 그대로 받는다. 공급자의 choice·confidence·probabilities를 min-confidence 컷 없이 그대로 반환한다.
      * 확률 합 허용 오차 0.05, 429 지수 백오프 재시도, 토큰 한도 예외는 이 경로에만 적용한다.
      */
     public Map<String, Judgement> answer(Object state, Map<String, Choice> questions) {

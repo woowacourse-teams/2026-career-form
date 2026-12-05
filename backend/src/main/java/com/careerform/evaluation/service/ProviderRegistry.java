@@ -26,6 +26,7 @@ import com.careerform.evaluation.service.EvaluationProviders.Provider;
 import com.careerform.ai.openai.OpenAiChoiceModel.Protocol;
 import com.careerform.ai.openai.OpenAiChoiceModel.Transport;
 import com.careerform.ai.openai.OpenAiChoiceModel;
+import com.careerform.formanalysis.ai.provider.openai.OpenAiChoicePrompt;
 
 /**
  * 화면에서 등록한 OpenAI 호환 공급자를 검증해 저장하고 평가 공급자로 만든다. 주소는 저장할 때와 모델을 만들 때마다
@@ -114,7 +115,7 @@ public final class ProviderRegistry {
         String model,
         Transport transport
     ) {
-        return new OpenAiChoiceModel(transport, Protocol.of(registration.name(),
+        return new OpenAiChoiceModel(transport, OpenAiChoicePrompt.SYSTEM_PROMPT, Protocol.of(registration.name(),
             registration.format(), registration.reasoningEffort()), model, registration.minConfidence(),
             ProviderRegistration.RATE_LIMIT_RETRIES, delay -> Thread.sleep(delay));
     }

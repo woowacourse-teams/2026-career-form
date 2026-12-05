@@ -19,12 +19,14 @@ import com.careerform.ai.model.ChoiceModel.Judgement;
 
 class ChoiceAnswerCacheTest {
 
+    private static final String METRIC = "test.answer.cache";
+
     private final SimpleMeterRegistry registry = new SimpleMeterRegistry();
 
     @Test
     @DisplayName("같은 내용이면 Map 순서가 달라도 같은 키다")
     void keyIgnoresMapOrder() {
-        ChoiceAnswerCache cache = new ChoiceAnswerCache(true, 10, Duration.ofMinutes(1), registry, Ticker.systemTicker());
+        ChoiceAnswerCache cache = new ChoiceAnswerCache(true, 10, Duration.ofMinutes(1), registry, METRIC, Ticker.systemTicker());
         Map<String, Object> first = new LinkedHashMap<>();
         first.put("a", 1);
         first.put("b", 2);
@@ -39,7 +41,7 @@ class ChoiceAnswerCacheTest {
     @Test
     @DisplayName("넣은 답을 확률 없이 돌려주고 적중과 실패를 센다")
     void storesAndCountsHitsAndMisses() {
-        ChoiceAnswerCache cache = new ChoiceAnswerCache(true, 10, Duration.ofMinutes(1), registry, Ticker.systemTicker());
+        ChoiceAnswerCache cache = new ChoiceAnswerCache(true, 10, Duration.ofMinutes(1), registry, METRIC, Ticker.systemTicker());
         String key = cache.key("m", Map.of("s", 1), Map.of("A", "a"));
 
         assertThat(cache.find(key)).isNull();
@@ -47,15 +49,15 @@ class ChoiceAnswerCacheTest {
 
         assertThat(cache.find(key)).containsExactly(Map.entry("q", Judgement.of("A", 0.9, Map.of())));
         assertThat(cache.size()).isEqualTo(1);
-        assertThat(registry.counter(ChoiceAnswerCache.METRIC, "outcome", "hit").count()).isEqualTo(1);
-        assertThat(registry.counter(ChoiceAnswerCache.METRIC, "outcome", "miss").count()).isEqualTo(1);
+        assertThat(registry.counter(METRIC, "outcome", "hit").count()).isEqualTo(1);
+        assertThat(registry.counter(METRIC, "outcome", "miss").count()).isEqualTo(1);
     }
 
     @Test
     @DisplayName("보관 기한이 지나면 다시 묻는다")
     void expiresAfterTtl() {
         AtomicLong now = new AtomicLong();
-        ChoiceAnswerCache cache = new ChoiceAnswerCache(true, 10, Duration.ofMinutes(1), registry, now::get);
+        ChoiceAnswerCache cache = new ChoiceAnswerCache(true, 10, Duration.ofMinutes(1), registry, METRIC, now::get);
         String key = cache.key("m", Map.of(), Map.of());
         cache.store(key, Map.of("q", Judgement.of("A", 0.9, Map.of())));
 
@@ -79,11 +81,11 @@ class ChoiceAnswerCacheTest {
     @Test
     @DisplayName("켜진 캐시에 크기·기한·지표 저장소가 맞지 않으면 만들지 않는다")
     void rejectsInvalidConfiguration() {
-        assertThatThrownBy(() -> new ChoiceAnswerCache(true, 0, Duration.ofMinutes(1), registry, Ticker.systemTicker()))
+        assertThatThrownBy(() -> new ChoiceAnswerCache(true, 0, Duration.ofMinutes(1), registry, METRIC, Ticker.systemTicker()))
             .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> new ChoiceAnswerCache(true, 10, Duration.ZERO, registry, Ticker.systemTicker()))
+        assertThatThrownBy(() -> new ChoiceAnswerCache(true, 10, Duration.ZERO, registry, METRIC, Ticker.systemTicker()))
             .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> new ChoiceAnswerCache(true, 10, Duration.ofMinutes(1), null, Ticker.systemTicker()))
+        assertThatThrownBy(() -> new ChoiceAnswerCache(true, 10, Duration.ofMinutes(1), null, METRIC, Ticker.systemTicker()))
             .isInstanceOf(IllegalStateException.class);
     }
 }

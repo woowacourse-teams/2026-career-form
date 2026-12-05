@@ -7,8 +7,8 @@ import org.slf4j.LoggerFactory;
 
 /**
  * 모델 HTTP 시도마다 시간, 상태, 관측 토큰을 실행 범위의 기록기로 넘긴다.
- * 범위는 평가 실행이 연 스레드와 그 안에서 만든 스레드(가상 스레드 포함)에만 적용된다.
- * 범위 밖의 제품 요청은 아무것도 기록하지 않으며, 범위가 끝나면 상속받은 스레드도 기록을 멈춘다.
+ * 범위는 {@link #within}을 연 스레드와 그 안에서 만든 스레드(가상 스레드 포함)에만 적용된다.
+ * 범위 밖의 호출은 아무것도 기록하지 않으며, 범위가 끝나면 상속받은 스레드도 기록을 멈춘다.
  * 요청과 응답 본문은 다루지 않는다.
  */
 public final class ModelCallRecording {
@@ -22,7 +22,7 @@ public final class ModelCallRecording {
     public enum Outcome {
         SUCCESS,
         HTTP_ERROR,
-        /** 입력 토큰 한도를 넘어 공급자가 거절했다. 범용 로직이 질문을 나눠 다시 묻는다. */
+        /** 입력 토큰 한도를 넘어 공급자가 거절했다. 호출한 쪽이 질문을 나눠 다시 물을 수 있다. */
         TOKEN_LIMIT,
         TIMEOUT,
         NETWORK_ERROR,

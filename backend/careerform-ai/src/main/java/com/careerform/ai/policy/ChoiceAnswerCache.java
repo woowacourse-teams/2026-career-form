@@ -21,14 +21,13 @@ import com.careerform.ai.model.ChoiceModel.Judgement;
 /**
  * 공급자에 보낼 내용이 같은 질문 묶음의 답을 프로세스 안에 둔다. 사용자별 값이 없는 요청에만 써야 한다.
  * 키는 공급자에 보내는 내용(모델 이름, state, 선택 기준)의 해시이고 값은 질문 번호별 선택과 확신도다.
- * 무엇을 한 묶음으로 볼지, 언제 넣을지는 호출한 쪽이 정한다. 범용 칸 분석은 섹션 하나를 한 묶음으로 쓴다.
+ * 무엇을 한 묶음으로 볼지, 언제 넣을지, 지표 이름은 호출한 쪽이 정한다.
  * 찾기와 넣기를 따로 한다. 값을 만드는 함수를 캐시에 넘기면({@code Cache.get(key, 함수)}) 그 함수가 도는 동안 이 캐시의
- * 다른 쓰기 일부가 막힐 수 있는데, 그 함수 안에서 공급자를 부르게 되기 때문이다. 같은 섹션이 처음에 동시에 오면 각자
+ * 다른 쓰기 일부가 막힐 수 있는데, 그 함수 안에서 공급자를 부르게 되기 때문이다. 같은 묶음이 처음에 동시에 오면 각자
  * 공급자를 부른다.
  */
 public final class ChoiceAnswerCache {
 
-    public static final String METRIC = "career.form.analysis.section.cache";
     /** Map의 키를 정렬해 쓴다. 불변 Map의 순서는 실행마다 달라 그대로 쓰면 같은 내용도 키가 달라진다. */
     private static final JsonMapper CANONICAL = JsonMapper.builder()
         .enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS).build();
@@ -38,27 +37,36 @@ public final class ChoiceAnswerCache {
     private final Counter hits;
     private final Counter misses;
 
-    public ChoiceAnswerCache(boolean enabled, long maxSections, Duration ttl, MeterRegistry registry, Ticker ticker) {
-        if (enabled && (maxSections < 1 || ttl == null || ttl.isZero() || ttl.isNegative() || registry == null)) {
-            throw new IllegalStateException("Invalid generic section answer cache configuration");
+    /** @param metricName 적중·실패 카운터 이름. 태그 {@code outcome}은 {@code hit}·{@code miss}다 */
+    public ChoiceAnswerCache(
+        boolean enabled,
+        long maxEntries,
+        Duration ttl,
+        MeterRegistry registry,
+        String metricName,
+        Ticker ticker
+    ) {
+        if (enabled && (maxEntries < 1 || ttl == null || ttl.isZero() || ttl.isNegative() || registry == null
+            || metricName == null || metricName.isBlank())) {
+            throw new IllegalStateException("Invalid answer cache configuration");
         }
         this.answers = enabled
-            ? Caffeine.newBuilder().maximumSize(maxSections).expireAfterWrite(ttl).ticker(ticker).build()
+            ? Caffeine.newBuilder().maximumSize(maxEntries).expireAfterWrite(ttl).ticker(ticker).build()
             : null;
-        this.hits = registry == null ? null : registry.counter(METRIC, "outcome", "hit");
-        this.misses = registry == null ? null : registry.counter(METRIC, "outcome", "miss");
+        this.hits = registry == null ? null : registry.counter(metricName, "outcome", "hit");
+        this.misses = registry == null ? null : registry.counter(metricName, "outcome", "miss");
     }
 
-    /** 평가용 사본과 Spring 밖에서 만든 분석기가 쓰는 꺼진 캐시. 읽지도 쓰지도 세지도 않는다. */
+    /** 꺼진 캐시. 읽지도 쓰지도 세지도 않는다. 답을 다시 쓰면 안 되는 호출에 쓴다. */
     public static ChoiceAnswerCache disabled() {
-        return new ChoiceAnswerCache(false, 0, Duration.ZERO, null, Ticker.systemTicker());
+        return new ChoiceAnswerCache(false, 0, Duration.ZERO, null, null, Ticker.systemTicker());
     }
 
     public boolean enabled() {
         return answers != null;
     }
 
-    /** 공급자에 보내는 내용의 SHA-256. 요청마다 달라지는 식별자(snapshotId, candidateId, DOM id, host, 경로)는 여기에 없다. */
+    /** 공급자에 보내는 내용의 SHA-256. 요청마다 달라지는 식별자는 호출한 쪽이 state에서 빼고 넘긴다. */
     public String key(String model, Map<String, Object> state, Map<String, String> criteria) {
         Map<String, Object> sent = new LinkedHashMap<>();
         sent.put("model", model);
@@ -83,7 +91,7 @@ public final class ChoiceAnswerCache {
         return found;
     }
 
-    /** 모든 질문에 답을 받은 섹션만 호출한다. 분석이 쓰는 선택과 확신도만 남기고 선택지별 확률은 버린다. */
+    /** 모든 질문에 답을 받은 묶음만 넣는다. 선택과 확신도만 남기고 선택지별 확률은 버린다. */
     public void store(String key, Map<String, Judgement> judgements) {
         if (answers == null) {
             return;
@@ -94,7 +102,7 @@ public final class ChoiceAnswerCache {
         answers.put(key, Map.copyOf(kept));
     }
 
-    /** 밀린 정리를 끝낸 뒤의 저장 섹션 수. */
+    /** 밀린 정리를 끝낸 뒤의 저장 묶음 수. */
     public long size() {
         if (answers == null) {
             return 0;
