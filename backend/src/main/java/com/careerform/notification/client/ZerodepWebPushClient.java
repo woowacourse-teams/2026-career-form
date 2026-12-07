@@ -98,7 +98,7 @@ public final class ZerodepWebPushClient implements WebPushClient {
 
     private static Transport defaultTransport() {
         HttpClient client =
-            HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).followRedirects(HttpClient.Redirect.NEVER).build();
+            HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
         return request -> {
             HttpResponse<Void> response = client.send(request, HttpResponse.BodyHandlers.discarding());
             return new Reply(response.statusCode(), response.headers());

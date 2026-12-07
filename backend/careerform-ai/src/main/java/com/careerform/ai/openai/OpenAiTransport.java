@@ -39,8 +39,7 @@ public interface OpenAiTransport {
         if (endpoint == null || timeoutMs < 1) {
             throw new IllegalStateException("Invalid OpenAI choice model configuration");
         }
-        HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofMillis(timeoutMs))
-            .followRedirects(HttpClient.Redirect.NEVER).build();
+        HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofMillis(timeoutMs)).build();
         return body -> {
             HttpRequest request = request(endpoint, apiKey, timeoutMs, body);
             CompletableFuture<HttpResponse<String>> pending =
