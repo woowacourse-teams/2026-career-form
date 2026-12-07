@@ -16,7 +16,6 @@ import com.careerform.ai.model.ChoiceModel.Question;
  */
 final class OpenAiChoiceResponseReader {
 
-    static final int MAX_BODY_CHARS = 2_000_000;
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
     private OpenAiChoiceResponseReader() {
@@ -27,12 +26,13 @@ final class OpenAiChoiceResponseReader {
         String rejection) {
     }
 
-    static Read read(String body, Map<String, Question> questions) {
+    /** {@code maxChars}가 null이면 본문 길이를 검사하지 않는다. */
+    static Read read(String body, Map<String, Question> questions, Integer maxChars) {
         Long input = null;
         Long output = null;
         String observedModel = null;
         try {
-            if (body == null || body.length() > MAX_BODY_CHARS) {
+            if (body == null || (maxChars != null && body.length() > maxChars)) {
                 throw new IllegalArgumentException("BODY");
             }
             JsonNode root = JSON.readTree(body);

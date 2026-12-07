@@ -19,6 +19,7 @@ import com.careerform.ai.model.ChoiceModel.Question;
  */
 final class OpenAiChoiceSchema {
 
+    /** 공식 한도: 스키마 하나의 모든 enum 속성을 합친 값 수. */
     static final int MAX_ENUM_VALUES = 1000;
     private static final JsonMapper JSON = JsonMapper.builder().build();
 

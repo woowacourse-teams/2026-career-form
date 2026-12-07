@@ -28,6 +28,7 @@ import tools.jackson.databind.json.JsonMapper;
 import com.careerform.evaluation.domain.DatasetNames;
 import com.careerform.evaluation.domain.EvaluationSettings;
 import com.careerform.evaluation.domain.LoadedDataset;
+import com.careerform.evaluation.domain.ProviderRegistration;
 import com.careerform.evaluation.repository.MongoProviderRegistrationStore;
 import com.careerform.evaluation.repository.MongoRecordNoteStore;
 import com.careerform.evaluation.repository.MongoResultStore;
@@ -62,6 +63,7 @@ import com.careerform.formanalysis.ai.analyzer.choice.ChoiceInteractionAnalyzer;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceSectionAnalyzer;
 import com.careerform.ai.policy.ChoiceAnswerCache;
 import com.careerform.ai.policy.ConcurrencyLimitedChoiceModel;
+import com.careerform.ai.policy.RetryPolicy;
 import com.careerform.ai.model.ChoiceModel;
 import com.careerform.ai.model.PromptSource;
 import com.careerform.ai.jev.JevChoiceModel;
@@ -136,7 +138,8 @@ public class EvaluationConfiguration {
             List.of(), ignored -> model)));
         if (openAiEnabled && !openAiKey.isBlank()) {
             OpenAiChoiceSettings settings = OpenAiChoiceSettings.openAi(OpenAiChoicePrompt.SYSTEM_PROMPT,
-                openAiModels.getFirst(), reasoningEffort, openAiMinConfidence, openAiRetries);
+                openAiModels.getFirst(), reasoningEffort, openAiMinConfidence,
+                RetryPolicy.exponential(openAiRetries, ProviderRegistration.RATE_LIMIT_BACKOFF));
             OpenAiChoiceModel base = new OpenAiChoiceModel(new OpenAiChoiceClient(
                 OpenAiTransport.http(openAiKey, openAiTimeoutMs), settings, delay -> Thread.sleep(delay)));
             providers.add(Provider.of("openai", openAiModels,

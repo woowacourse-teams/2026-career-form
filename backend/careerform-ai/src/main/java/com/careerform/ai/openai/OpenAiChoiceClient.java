@@ -3,6 +3,7 @@ package com.careerform.ai.openai;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.TreeMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -27,7 +28,7 @@ import com.careerform.ai.openai.OpenAiChoiceSettings.ResponseFormat;
 import com.careerform.ai.openai.OpenAiTransport.Reply;
 
 /**
- * OpenAI Chat Completions(또는 같은 형식의 호환 서버) 객관식 클라이언트. 요청 조립, 429 지수 백오프 재시도, 입력 토큰 한도
+ * OpenAI Chat Completions(또는 같은 형식의 호환 서버) 객관식 클라이언트. 요청 조립, 429 재시도(설정의 {@code RetryPolicy}), 입력 토큰 한도
  * 판별을 맡고, HTTP 시도마다 응답시간·상태·토큰을 공급자 이름으로 {@link ModelCallRecording}에 남긴다.
  * 스키마는 {@link OpenAiChoiceSchema}가, 응답 검증은 {@link OpenAiChoiceResponseReader}가 맡는다.
  */
@@ -36,8 +37,6 @@ public final class OpenAiChoiceClient {
     /** 엄격 스키마가 없는 json_object 형식에서 답 모양을 알리는 문구. 시스템 프롬프트 뒤에 붙는다. */
     static final String JSON_OBJECT_SUFFIX = " Return only a JSON object whose keys are exactly the question ids, "
         + "each mapped to an object {\"choice\": <one criteria key>, \"confidence\": <number between 0 and 1>}.";
-    private static final int MAX_RATE_LIMIT_RETRIES = 5;
-    private static final Duration RATE_LIMIT_BACKOFF = Duration.ofMillis(500);
     private static final Pattern ERROR_CODE = Pattern.compile("\"code\"\\s*:\\s*\"([a-z_]{1,64})\"");
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final Logger log = LoggerFactory.getLogger(OpenAiChoiceClient.class);
@@ -90,9 +89,6 @@ public final class OpenAiChoiceClient {
             throw unavailable();
         }
         String body = requestBody(state, questions);
-        if (body.length() > OpenAiChoiceResponseReader.MAX_BODY_CHARS) {
-            throw unavailable();
-        }
         for (int attempt = 0; ; attempt++) {
             long started = System.nanoTime();
             Reply reply;
@@ -114,10 +110,13 @@ public final class OpenAiChoiceClient {
                 if (tokenLimit) {
                     throw new TokenLimitExceededException();
                 }
-                if (reply.status() != 429 || attempt >= settings.rateLimitRetries()) {
+                Optional<Duration> delay = reply.status() == 429
+                    ? settings.rateLimitRetry().delayBefore(attempt)
+                    : Optional.empty();
+                if (delay.isEmpty()) {
                     throw unavailable();
                 }
-                backoff(attempt);
+                backoff(delay.get());
                 continue;
             }
             return read(operation, reply.body(), duration, questions);
@@ -125,7 +124,7 @@ public final class OpenAiChoiceClient {
     }
 
     private Map<String, Judgement> read(String operation, String body, long duration, Map<String, Question> questions) {
-        Read read = OpenAiChoiceResponseReader.read(body, questions);
+        Read read = OpenAiChoiceResponseReader.read(body, questions, settings.maxResponseChars());
         if (read.rejection() != null) {
             log.warn("OPENAI_CHOICE_INVALID_RESPONSE reason={}", read.rejection());
             record(operation, duration, 200, Outcome.INVALID_RESPONSE, read.inputTokens(), read.outputTokens(),
@@ -181,9 +180,9 @@ public final class OpenAiChoiceClient {
             inputTokens, outputTokens, observedModel));
     }
 
-    private void backoff(int attempt) {
+    private void backoff(Duration delay) {
         try {
-            sleeper.sleep(RATE_LIMIT_BACKOFF.multipliedBy(1L << attempt));
+            sleeper.sleep(delay);
         }
         catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
@@ -206,7 +205,8 @@ public final class OpenAiChoiceClient {
             && settings.protocol() != null
             && settings.model() != null && !settings.model().isBlank()
             && settings.minConfidence() >= 0 && settings.minConfidence() <= 1
-            && settings.rateLimitRetries() >= 0 && settings.rateLimitRetries() <= MAX_RATE_LIMIT_RETRIES;
+            && settings.rateLimitRetry() != null
+            && (settings.maxResponseChars() == null || settings.maxResponseChars() >= 1);
         if (!valid) {
             throw new IllegalStateException("Invalid OpenAI choice model configuration");
         }

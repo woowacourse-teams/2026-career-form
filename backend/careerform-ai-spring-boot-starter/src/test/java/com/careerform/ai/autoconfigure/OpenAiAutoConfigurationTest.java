@@ -2,6 +2,8 @@ package com.careerform.ai.autoconfigure;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Duration;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
@@ -16,6 +18,7 @@ import tools.jackson.databind.json.JsonMapper;
 import com.careerform.ai.observation.ModelCallObserver;
 import com.careerform.ai.openai.OpenAiCallTracing;
 import com.careerform.ai.openai.OpenAiClient;
+import com.careerform.ai.openai.OpenAiInteractionBudget;
 
 class OpenAiAutoConfigurationTest {
 
@@ -63,6 +66,22 @@ class OpenAiAutoConfigurationTest {
                 OpenAiClient client = context.getBean(OpenAiClient.class);
                 assertThat(ReflectionTestUtils.getField(client, "observer")).isSameAs(observer);
                 assertThat(ReflectionTestUtils.getField(client, "tracing")).isSameAs(tracing);
+            });
+    }
+
+    @Test
+    @DisplayName("상호작용 예산은 기본 8초·재시도 없음이고 설정으로 바꾼다")
+    void interactionBudgetComesFromSettings() {
+        runner.withPropertyValues("career-form.ai.openai.enabled=true")
+            .run(context -> assertThat(context.getBean(OpenAiInteractionBudget.class))
+                .isEqualTo(new OpenAiInteractionBudget(Duration.ofSeconds(8), 0)));
+        runner.withPropertyValues("career-form.ai.openai.enabled=true",
+                "career-form.ai.openai.interaction.timeout=12s", "career-form.ai.openai.interaction.max-retries=1")
+            .run(context -> {
+                OpenAiInteractionBudget budget = context.getBean(OpenAiInteractionBudget.class);
+                assertThat(budget).isEqualTo(new OpenAiInteractionBudget(Duration.ofSeconds(12), 1));
+                assertThat(ReflectionTestUtils.getField(context.getBean(OpenAiClient.class), "interactionBudget"))
+                    .isSameAs(budget);
             });
     }
 }

@@ -28,6 +28,7 @@ import com.careerform.ai.openai.OpenAiTransport;
 import com.careerform.ai.openai.OpenAiChoiceClient;
 import com.careerform.ai.openai.OpenAiChoiceModel;
 import com.careerform.ai.openai.OpenAiChoiceSettings;
+import com.careerform.ai.policy.RetryPolicy;
 import com.careerform.formanalysis.ai.provider.openai.OpenAiChoicePrompt;
 
 /**
@@ -119,7 +120,8 @@ public final class ProviderRegistry {
     ) {
         OpenAiChoiceSettings settings = new OpenAiChoiceSettings(OpenAiChoicePrompt.SYSTEM_PROMPT,
             Protocol.of(registration.name(), registration.format(), registration.reasoningEffort()), model,
-            registration.minConfidence(), ProviderRegistration.RATE_LIMIT_RETRIES);
+            registration.minConfidence(), RetryPolicy.exponential(ProviderRegistration.RATE_LIMIT_RETRIES,
+                ProviderRegistration.RATE_LIMIT_BACKOFF), null);
         return new OpenAiChoiceModel(new OpenAiChoiceClient(transport, settings, delay -> Thread.sleep(delay)));
     }
 

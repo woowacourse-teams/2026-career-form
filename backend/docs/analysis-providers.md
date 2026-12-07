@@ -74,13 +74,15 @@ Jev 시작에는 키가 필요하지만 정책 확인 설정이 false이면 외�
 OpenAI 기본 요청 timeout은 `CAREER_FORM_LLM_TIMEOUT`으로 제어하며 기본값은 30초다.
 Spring 표준 `spring.ai.openai.timeout` 명시값이 있으면 그 값이 우선하고, 둘 중 실제
 runtime 값이 `0 < timeout < 60s`를 벗어나면 값을 기록하지 않고 시작을 실패시킨다.
-SDK 재시도는 실행 설정과 무관하게 0회로 유지한다. 검색 상호작용 결정은 별도 8초
-요청 예산과 재시도 0회를 사용한다. Jev도 자동 재시도와 redirect를 사용하지 않는다.
+SDK 재시도는 실행 설정과 무관하게 0회로 유지한다. 검색 상호작용 결정은 별도 요청 예산
+(`career-form.ai.openai.interaction.timeout` 기본 8s, `career-form.ai.openai.interaction.max-retries` 기본 0)을 사용한다. Jev도 자동 재시도와 redirect를 사용하지 않는다.
 Jev [공식 API](https://docs.typesafe.ai/api)의 Choice 요청/응답에 맞춰
 후보별 질문을 만들고, 응답 집합·선택지·확률 분포·confidence를 확인한 뒤 공통 결과로 변환한다.
 Jev 클라이언트가 상수로 거는 한도는 공식 문서에 있는 질문당 선택지 255개와 요청 본문 32 MiB뿐이다.
 질문 수 상한은 없고, 429 재시도는 설정값의 지수 백오프를 기본으로 쓰며 서비스가
-`jevRateLimitRetry` 이름의 `RetryPolicy` 빈을 내면 그 정책(고정·지수 등)을 쓴다. 동적 상호작용 API의 달력
+`jevRateLimitRetry` 이름의 `RetryPolicy` 빈을 내면 그 정책(고정·지수 등)을 쓴다.
+OpenAI 선택 클라이언트도 상수는 공식 구조화 출력 한도인 스키마 전체 enum 값 1,000개만 둔다. 요청 본문 상한은
+없고, 응답 본문 상한과 429 재시도 정책은 `OpenAiChoiceSettings`로 받는다. 동적 상호작용 API의 달력
 요청은 별도로 wire body 16 KiB, decision당 후보 8개, 요청당 달력 후보 32개로 제한한다.
 실행당 호출 4회 상한은 서버 요청 사이의 실행 identity를 전달하지 않으므로 프론트엔드가
 소유한다. 자유 문장을 실행 명령으로 사용하지 않는다.

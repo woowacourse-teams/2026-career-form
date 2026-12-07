@@ -66,7 +66,8 @@ class OpenAiClientTransportTest {
             );
         AtomicReference<OpenAiClient> client = new AtomicReference<>();
         runner.run(context -> client.set(new OpenAiClient(
-            ChatClient.builder(context.getBean(OpenAiChatModel.class)), JsonMapper.builder().build(), null, null, null
+            ChatClient.builder(context.getBean(OpenAiChatModel.class)), JsonMapper.builder().build(), null,
+            new OpenAiInteractionBudget(java.time.Duration.ofSeconds(8), 0), null, null
         )));
         return client.get();
     }

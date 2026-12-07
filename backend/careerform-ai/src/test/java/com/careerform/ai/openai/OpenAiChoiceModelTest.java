@@ -15,6 +15,7 @@ import com.careerform.ai.model.ChoiceModel;
 import com.careerform.ai.model.AnalysisFailedException;
 import com.careerform.ai.model.TokenLimitExceededException;
 import com.careerform.ai.observation.ModelCallRecording;
+import com.careerform.ai.policy.RetryPolicy;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -65,7 +66,8 @@ class OpenAiChoiceModelTest {
 
     private static OpenAiChoiceModel model(FakeTransport transport) {
         return new OpenAiChoiceModel(new OpenAiChoiceClient(transport,
-            OpenAiChoiceSettings.openAi(SYSTEM_PROMPT, "gpt-6-luna", "none", 0.8, 1), delay -> { }));
+            OpenAiChoiceSettings.openAi(SYSTEM_PROMPT, "gpt-6-luna", "none", 0.8,
+                RetryPolicy.exponential(1, java.time.Duration.ofMillis(500))), delay -> { }));
     }
 
     @Test
@@ -231,7 +233,7 @@ class OpenAiChoiceModelTest {
         var transport = new FakeTransport(ok("{\"field_0\":{\"choice\":\"ABSTAIN\",\"confidence\":0.4}}"));
         var protocol = new OpenAiChoiceSettings.Protocol("deepseek", OpenAiChoiceSettings.ResponseFormat.JSON_OBJECT, null);
         var model = new OpenAiChoiceModel(new OpenAiChoiceClient(transport,
-            new OpenAiChoiceSettings(SYSTEM_PROMPT, protocol, "deepseek-chat", 0.8, 1), delay -> { }));
+            new OpenAiChoiceSettings(SYSTEM_PROMPT, protocol, "deepseek-chat", 0.8, RetryPolicy.none(), null), delay -> { }));
         List<ModelCallRecording.Attempt> attempts = new ArrayList<>();
 
         var answers = ModelCallRecording.within(attempts::add, () -> model.answer(Map.of(), QUESTIONS));

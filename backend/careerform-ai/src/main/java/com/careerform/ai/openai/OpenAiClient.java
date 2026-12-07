@@ -11,6 +11,7 @@ import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
@@ -61,17 +62,20 @@ public final class OpenAiClient implements StructuredOutputModel {
 
     private final ChatClient chatClient;
     private final ChatClient interactionChatClient;
+    private final OpenAiInteractionBudget interactionBudget;
     private final ObjectMapper objectMapper;
     private final ModelCallObserver observer;
     private final OpenAiCallTracing tracing;
 
     /**
-     * @param interactionChatClient 상호작용 예산(8초, 재시도 없음)으로 만든 클라이언트. null이면 기본 클라이언트를 쓴다
+     * @param interactionChatClient 상호작용 예산으로 만든 클라이언트. null이면 기본 클라이언트를 쓴다
+     * @param interactionBudget 상호작용 호출마다 옵션으로도 거는 시간 예산
      */
     public OpenAiClient(
         ChatClient.Builder chatClientBuilder,
         ObjectMapper objectMapper,
         ChatClient interactionChatClient,
+        OpenAiInteractionBudget interactionBudget,
         ModelCallObserver observer,
         OpenAiCallTracing tracing
     ) {
@@ -79,12 +83,13 @@ public final class OpenAiClient implements StructuredOutputModel {
         this.interactionChatClient = interactionChatClient == null
             ? this.chatClient
             : interactionChatClient;
+        this.interactionBudget = Objects.requireNonNull(interactionBudget, "interactionBudget");
         this.objectMapper = objectMapper;
         this.observer = observer == null ? ModelCallObserver.NONE : observer;
         this.tracing = tracing == null ? OpenAiCallTracing.NONE : tracing;
     }
 
-    /** 상호작용 예산(8초, 재시도 없음)으로 구조화 출력 답을 받는다. */
+    /** 상호작용 예산으로 구조화 출력 답을 받는다. */
     @Override
     public <O> O generate(
         String systemPrompt,
@@ -127,8 +132,8 @@ public final class OpenAiClient implements StructuredOutputModel {
                     ? OpenAiChatOptions.builder()
                         .store(true)
                         .responseFormat(responseFormat(converter))
-                        .timeout(Duration.ofSeconds(8))
-                        .maxRetries(0)
+                        .timeout(interactionBudget.timeout())
+                        .maxRetries(interactionBudget.maxRetries())
                     : OpenAiChatOptions.builder()
                         .store(true)
                         .responseFormat(responseFormat(converter)));

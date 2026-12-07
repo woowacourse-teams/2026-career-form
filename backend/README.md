@@ -106,7 +106,7 @@ LLM Resolver를 활성화할 때는 다음 값을 프로세스 실행 환경에 
 | `CAREER_FORM_LLM_ENABLED` | `false` | `true`일 때 범용 분석 공급자를 활성화한다. |
 | `CAREER_FORM_LLM_MODEL` | `gpt-5.6-luna` | Spring AI OpenAI chat model 이름이다. |
 | `OPENAI_API_KEY` | 빈 값 | 활성화 시 공백이 아닌 실행 환경 시크릿이어야 한다. |
-| `CAREER_FORM_LLM_TIMEOUT` | `30s` | OpenAI 기본 요청 timeout이다. 상호작용 결정은 8초로 고정한다. `0`보다 크고 `60s`보다 작아야 하며, 잘못된 값이면 시작이 실패한다. |
+| `CAREER_FORM_LLM_TIMEOUT` | `30s` | OpenAI 기본 요청 timeout이다. 상호작용 결정은 `career-form.ai.openai.interaction.timeout`(기본 8s)을 쓴다. `0`보다 크고 `60s`보다 작아야 하며, 잘못된 값이면 시작이 실패한다. |
 | `CAREER_FORM_LLM_MAX_RETRIES` | `0` | OpenAI client 최대 retry 횟수다. 분석 공급자는 실행 설정과 무관하게 0으로 강제한다. |
 | `CAREER_FORM_LLM_MAX_OUTPUT_TOKENS` | runtime `8192`, 예시 `2048` | completion token 상한이다. 예시는 출력 한도 상향이 아니다. |
 

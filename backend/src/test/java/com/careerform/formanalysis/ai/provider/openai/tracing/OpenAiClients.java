@@ -1,11 +1,13 @@
 package com.careerform.formanalysis.ai.provider.openai.tracing;
 
+import java.time.Duration;
 import java.util.Optional;
 
 import org.springframework.ai.chat.client.ChatClient;
 import tools.jackson.databind.ObjectMapper;
 
 import com.careerform.ai.openai.OpenAiClient;
+import com.careerform.ai.openai.OpenAiInteractionBudget;
 import com.careerform.formanalysis.ai.provider.ModelCallMetricsObserver;
 import com.careerform.monitoring.ExternalCallMetrics;
 import com.careerform.monitoring.tracing.LangSmithTraceRecorder;
@@ -28,7 +30,8 @@ public final class OpenAiClients {
         String requestedModel
     ) {
         ModelCallMetricsObserver observer = new ModelCallMetricsObserver(Optional.ofNullable(metrics), Optional.empty());
-        return new OpenAiClient(chatClientBuilder, objectMapper, interactionChatClient, observer,
+        return new OpenAiClient(chatClientBuilder, objectMapper, interactionChatClient,
+            new OpenAiInteractionBudget(Duration.ofSeconds(8), 0), observer,
             new OpenAiCallTracer(traces, requestedModel));
     }
 }
