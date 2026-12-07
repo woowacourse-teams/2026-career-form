@@ -13,7 +13,7 @@ import java.util.stream.Stream;
 
 import org.springframework.util.StringUtils;
 
-import com.careerform.formanalysis.common.exception.AnalysisFailedException;
+import com.careerform.ai.model.AnalysisFailedException;
 import com.careerform.formanalysis.generic.interaction.api.dto.request.InteractionDecisionRequest.Decision;
 import com.careerform.formanalysis.generic.interaction.api.dto.request.InteractionDecisionRequest.Role;
 import com.careerform.formanalysis.generic.interaction.api.dto.request.InteractionDecisionRequest;

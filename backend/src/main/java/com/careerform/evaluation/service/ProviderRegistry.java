@@ -23,9 +23,14 @@ import com.careerform.evaluation.exception.ProviderRejected.Code;
 import com.careerform.evaluation.exception.ProviderRejected;
 import com.careerform.evaluation.repository.ProviderRegistrationStore;
 import com.careerform.evaluation.service.EvaluationProviders.Provider;
-import com.careerform.formanalysis.ai.provider.openai.client.OpenAiChoiceModel.Protocol;
-import com.careerform.formanalysis.ai.provider.openai.client.OpenAiChoiceModel.Transport;
-import com.careerform.formanalysis.ai.provider.openai.client.OpenAiChoiceModel;
+import com.careerform.ai.openai.OpenAiChoiceSettings.Protocol;
+import com.careerform.ai.openai.OpenAiTransport;
+import com.careerform.ai.openai.OpenAiChoiceClient;
+import com.careerform.ai.openai.OpenAiChoiceModel;
+import com.careerform.ai.observation.ModelCallObserver;
+import com.careerform.ai.openai.OpenAiChoiceSettings;
+import com.careerform.ai.policy.RetryPolicy;
+import com.careerform.formanalysis.ai.provider.openai.OpenAiChoicePrompt;
 
 /**
  * 화면에서 등록한 OpenAI 호환 공급자를 검증해 저장하고 평가 공급자로 만든다. 주소는 저장할 때와 모델을 만들 때마다
@@ -40,7 +45,7 @@ public final class ProviderRegistry {
     /** 주소·키·시간 제한으로 HTTP 전송을 만든다. 실제 서버는 {@link OpenAiChoiceModel#http(URI, String, int)}. */
     @FunctionalInterface
     public interface TransportFactory {
-        Transport create(URI endpoint, String key, int timeoutMs);
+        OpenAiTransport create(URI endpoint, String key, int timeoutMs);
     }
 
     private final ProviderRegistrationStore store;
@@ -48,6 +53,7 @@ public final class ProviderRegistry {
     private final ProviderKeys keys;
     private final Clock clock;
     private final TransportFactory transports;
+    private final ModelCallObserver observer;
 
     /** 키 묶음의 이름과 그 키를 보낼 수 있는 호스트. 화면에서 고를 수 있는 키다. 키 원문은 없다. */
     public Map<String, Set<String>> keyHosts() {
@@ -95,7 +101,7 @@ public final class ProviderRegistry {
             }
             OpenAiChoiceModel promptOnly = model(registration, registration.models().getFirst(), body -> {
                 throw new IllegalStateException("프롬프트 기록 전용");
-            });
+            }, ModelCallObserver.NONE);
             providers.add(Provider.of(registration.name(), registration.models(),
                 registration.settings(), List.of(promptOnly), name -> connect(registration, name)));
         }
@@ -106,17 +112,20 @@ public final class ProviderRegistry {
         URI endpoint = policy.endpoint(registration.baseUrl(), registration.keyName());
         String key = registration.keyName() == null ? null : keys.secret(registration.keyName())
             .orElseThrow(() -> new ProviderRejected(Code.UNKNOWN_KEY));
-        return model(registration, model, transports.create(endpoint, key, registration.timeoutMs()));
+        return model(registration, model, transports.create(endpoint, key, registration.timeoutMs()), observer);
     }
 
     private static OpenAiChoiceModel model(
         ProviderRegistration registration,
         String model,
-        Transport transport
+        OpenAiTransport transport,
+        ModelCallObserver observer
     ) {
-        return new OpenAiChoiceModel(transport, Protocol.of(registration.name(),
-            registration.format(), registration.reasoningEffort()), model, registration.minConfidence(),
-            ProviderRegistration.RATE_LIMIT_RETRIES, delay -> Thread.sleep(delay));
+        OpenAiChoiceSettings settings = new OpenAiChoiceSettings(OpenAiChoicePrompt.SYSTEM_PROMPT,
+            Protocol.of(registration.name(), registration.format(), registration.reasoningEffort()), model,
+            registration.minConfidence(), RetryPolicy.exponential(ProviderRegistration.RATE_LIMIT_RETRIES,
+                ProviderRegistration.RATE_LIMIT_BACKOFF), null);
+        return new OpenAiChoiceModel(new OpenAiChoiceClient(transport, settings, delay -> Thread.sleep(delay), observer));
     }
 
     private ProviderRegistration validate(ProviderRegistrationRequest input, String by) {

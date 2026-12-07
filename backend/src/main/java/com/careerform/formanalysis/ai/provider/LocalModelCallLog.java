@@ -15,10 +15,10 @@ public final class LocalModelCallLog {
         log.info("LOCAL_LLM event=call_start provider={} stage={}", provider, stage);
     }
 
-    public void end(String provider, boolean called, long startedAt, RuntimeException failure) {
+    public void end(String provider, boolean called, long durationNanos, RuntimeException failure) {
         log.info("LOCAL_LLM event=call_end provider={} called={} outcome={} durationMs={} failure={}",
             provider, called, failure == null ? "success" : "failure",
-            (System.nanoTime() - startedAt) / 1_000_000,
+            durationNanos / 1_000_000,
             failure == null ? "none" : failure.getClass().getSimpleName());
     }
 }

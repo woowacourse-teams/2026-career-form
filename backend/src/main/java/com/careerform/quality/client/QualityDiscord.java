@@ -48,7 +48,7 @@ public final class QualityDiscord {
         }
         URI endpoint = URI.create(uri.toASCIIString() + "?wait=true");
         HttpClient client =
-            HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).followRedirects(HttpClient.Redirect.NEVER).build();
+            HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
         this.transport = body -> {
             HttpRequest request =
                 HttpRequest.newBuilder(endpoint).timeout(Duration.ofSeconds(10)).header("Content-Type", "application/json")

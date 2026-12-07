@@ -18,8 +18,8 @@ import com.careerform.evaluation.domain.ObservedItem;
 import com.careerform.evaluation.domain.RunReport;
 import com.careerform.evaluation.domain.RunStatus;
 import com.careerform.evaluation.repository.RunStoreContract;
-import com.careerform.monitoring.ModelCallRecording.Attempt;
-import com.careerform.monitoring.ModelCallRecording.Outcome;
+import com.careerform.ai.observation.ModelCallRecording.Attempt;
+import com.careerform.ai.observation.ModelCallRecording.Outcome;
 
 @DisplayName("평가 실행 결과 보고")
 class RunReporterTest {

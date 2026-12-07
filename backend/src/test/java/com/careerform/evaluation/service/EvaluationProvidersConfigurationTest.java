@@ -11,9 +11,12 @@ import org.junit.jupiter.api.Test;
 import com.careerform.evaluation.config.EvaluationConfiguration;
 import com.careerform.evaluation.dto.request.ProviderRegistrationRequest;
 import com.careerform.evaluation.repository.InMemoryProviderRegistrationStore;
-import com.careerform.formanalysis.ai.provider.jev.client.JevChoiceModel;
-import com.careerform.formanalysis.ai.provider.jev.client.JevClients;
-import com.careerform.formanalysis.ai.provider.openai.client.OpenAiChoiceModel;
+import com.careerform.ai.jev.JevChoiceModel;
+import com.careerform.ai.openai.OpenAiChoiceModel;
+import com.careerform.ai.openai.OpenAiTransport;
+import com.careerform.ai.openai.OpenAiChoiceSettings;
+import com.careerform.formanalysis.ai.provider.openai.OpenAiChoicePrompt;
+import com.careerform.formanalysis.ai.provider.jev.tracing.JevClients;
 
 @DisplayName("평가 공급자 목록 조립")
 class EvaluationProvidersConfigurationTest {
@@ -24,11 +27,12 @@ class EvaluationProvidersConfigurationTest {
     private final InMemoryProviderRegistrationStore registered = new InMemoryProviderRegistrationStore();
     private final ProviderRegistry registry = new ProviderRegistry(registered,
         new EndpointPolicy(ProviderKeys.empty(), true, host -> List.of(java.net.InetAddress.getByName("127.0.0.1"))),
-        ProviderKeys.empty(), java.time.Clock.systemUTC(), OpenAiChoiceModel::http);
+        ProviderKeys.empty(), java.time.Clock.systemUTC(), OpenAiTransport::http,
+        com.careerform.ai.observation.ModelCallObserver.NONE);
 
     private EvaluationProviders providers(Optional<JevChoiceModel> jev, boolean openAiEnabled, String key) {
         return configuration.evaluationProviders(jev, registry, 8000, 2, openAiEnabled, key,
-            List.of("gpt-6-luna", "gpt-5.6-luna"), "none", 30000, 0.8, 2);
+            List.of("gpt-6-luna", "gpt-5.6-luna"), "none", 30000, 0.8, 2, com.careerform.ai.observation.ModelCallObserver.NONE);
     }
 
     @Test
@@ -37,7 +41,7 @@ class EvaluationProvidersConfigurationTest {
         EvaluationProviders providers = providers(Optional.of(jev), true, "synthetic-openai-key");
 
         registry.save(new ProviderRegistrationRequest("gemma", "http://host.docker.internal:11434/v1", null,
-            List.of("gemma-4-26b"), OpenAiChoiceModel.ResponseFormat.JSON_OBJECT, null, 30000, 0.8), "tester");
+            List.of("gemma-4-26b"), OpenAiChoiceSettings.ResponseFormat.JSON_OBJECT, null, 30000, 0.8), "tester");
 
         assertThat(providers.all()).extracting(EvaluationProviders.Provider::name).containsExactly("jev", "openai", "gemma");
     }
@@ -58,7 +62,7 @@ class EvaluationProvidersConfigurationTest {
         assertThat(openAi.settings()).containsEntry("reasoning-effort", "none").containsEntry("timeout-ms", "30000")
             .containsEntry("min-confidence", "0.8");
         assertThat(openAi.promptSources()).singleElement()
-            .satisfies(source -> assertThat(source.promptParts()).containsEntry("system", OpenAiChoiceModel.SYSTEM_PROMPT));
+            .satisfies(source -> assertThat(source.promptParts()).containsEntry("system", OpenAiChoicePrompt.SYSTEM_PROMPT));
         assertThat(openAi.model().apply("gpt-5.6-luna").model()).isEqualTo("gpt-5.6-luna");
         assertThat(openAi.model().apply("gpt-6-luna").provider()).isEqualTo("openai");
     }

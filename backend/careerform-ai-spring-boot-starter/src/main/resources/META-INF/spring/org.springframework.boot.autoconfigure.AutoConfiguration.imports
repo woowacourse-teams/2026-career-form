@@ -1,0 +1,2 @@
+com.careerform.ai.autoconfigure.JevAutoConfiguration
+com.careerform.ai.autoconfigure.OpenAiAutoConfiguration

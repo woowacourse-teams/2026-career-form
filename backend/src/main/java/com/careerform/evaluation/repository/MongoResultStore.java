@@ -27,8 +27,8 @@ import com.careerform.evaluation.domain.CallResultRecord;
 import com.careerform.evaluation.domain.CallScore;
 import com.careerform.evaluation.domain.FailureKind;
 import com.careerform.evaluation.domain.ObservedItem;
-import com.careerform.monitoring.ModelCallRecording.Attempt;
-import com.careerform.monitoring.ModelCallRecording.Outcome;
+import com.careerform.ai.observation.ModelCallRecording.Attempt;
+import com.careerform.ai.observation.ModelCallRecording.Outcome;
 
 /** Mongo 결과 저장소. (실행, 반복, 사례, 순서) 고유 색인으로 같은 호출을 두 번 저장하지 않는다. */
 @RequiredArgsConstructor

@@ -20,9 +20,9 @@ import com.careerform.evaluation.domain.CallResult;
 import com.careerform.evaluation.domain.ExecutedCall;
 import com.careerform.evaluation.domain.FailureKind;
 import com.careerform.evaluation.domain.ObservedItem;
-import com.careerform.monitoring.ModelCallRecording;
-import com.careerform.monitoring.ModelCallRecording.Attempt;
-import com.careerform.monitoring.ModelCallRecording.Outcome;
+import com.careerform.ai.observation.ModelCallRecording;
+import com.careerform.ai.observation.ModelCallRecording.Attempt;
+import com.careerform.ai.observation.ModelCallRecording.Outcome;
 
 /**
  * 저장한 호출 하나를 제품 서비스로 실행하고 모델 시도를 기록한 뒤 정답과 비교한다.

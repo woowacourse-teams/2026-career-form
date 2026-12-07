@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzers;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceSectionAnalyzer;
-import com.careerform.formanalysis.ai.model.PromptSource;
+import com.careerform.ai.model.PromptSource;
 import com.careerform.formanalysis.generic.GenericFieldsJevHttp.Call;
 import com.careerform.formanalysis.generic.section.application.port.SectionAnalyzer.SectionShape;
 import com.careerform.formanalysis.generic.section.api.dto.request.SectionClassificationRequest.ControlKind;

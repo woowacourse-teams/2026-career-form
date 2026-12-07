@@ -23,9 +23,9 @@ import com.careerform.formanalysis.generic.interaction.application.port.Interact
 import com.careerform.formanalysis.ai.provider.AnalysisProvider;
 import com.careerform.formanalysis.ai.config.AnalysisProviderSelection;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceInteractionAnalyzer;
-import com.careerform.formanalysis.ai.provider.jev.client.JevChoiceModel;
-import com.careerform.formanalysis.ai.provider.jev.client.JevClient;
-import com.careerform.formanalysis.ai.provider.openai.client.OpenAiClient;
+import com.careerform.ai.jev.JevChoiceModel;
+import com.careerform.ai.jev.JevClient;
+import com.careerform.ai.openai.OpenAiClient;
 import com.careerform.formanalysis.ai.analyzer.structured.StructuredInteractionAnalyzer;
 
 class RoleRoutedInteractionAnalyzerTest {

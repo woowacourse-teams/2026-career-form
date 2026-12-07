@@ -10,7 +10,8 @@ import org.junit.jupiter.api.Test;
 
 import com.careerform.evaluation.domain.ProviderChange;
 import com.careerform.evaluation.domain.ProviderRegistration;
-import com.careerform.formanalysis.ai.provider.openai.client.OpenAiChoiceModel;
+import com.careerform.ai.openai.OpenAiChoiceModel;
+import com.careerform.ai.openai.OpenAiChoiceSettings;
 
 public abstract class ProviderRegistrationStoreContract {
 
@@ -20,7 +21,7 @@ public abstract class ProviderRegistrationStoreContract {
 
     private static ProviderRegistration registration(String name, String baseUrl, boolean enabled) {
         return new ProviderRegistration(name, baseUrl, name.equals("gemma") ? null : name, List.of(name + "-model"),
-            OpenAiChoiceModel.ResponseFormat.JSON_OBJECT, name.equals("gemma") ? null : "low", 30000, 0.8, enabled,
+            OpenAiChoiceSettings.ResponseFormat.JSON_OBJECT, name.equals("gemma") ? null : "low", 30000, 0.8, enabled,
             "quality-admin", AT);
     }
 

@@ -17,11 +17,11 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
 import com.careerform.formanalysis.ai.analyzer.structured.StructuredInteractionAnalyzer;
-import com.careerform.formanalysis.ai.model.StructuredOutputModel;
+import com.careerform.ai.model.StructuredOutputModel;
 import com.careerform.formanalysis.generic.interaction.application.port.InteractionAnalyzer;
 import com.careerform.formanalysis.generic.interaction.api.dto.request.InteractionDecisionRequest.Role;
-import com.careerform.formanalysis.common.exception.AnalysisFailedException;
-import com.careerform.formanalysis.ai.provider.openai.client.OpenAiClient;
+import com.careerform.ai.model.AnalysisFailedException;
+import com.careerform.ai.openai.OpenAiClient;
 
 class StructuredInteractionAnalyzerTest {
     @ParameterizedTest

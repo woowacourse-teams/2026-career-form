@@ -17,7 +17,7 @@ import com.careerform.formanalysis.ai.provider.AnalysisProviderRegistry;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceInteractionAnalyzer;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceSectionAnalyzer;
-import com.careerform.formanalysis.ai.provider.openai.client.OpenAiClient;
+import com.careerform.ai.openai.OpenAiClient;
 
 @SpringBootTest(properties = {
     "spring.mongodb.uri=mongodb://localhost/career-form-test",

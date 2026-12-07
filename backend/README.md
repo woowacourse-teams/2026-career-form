@@ -52,13 +52,35 @@ com.careerform.formanalysis
 ├── policy/              회사 정책 (application/routing = 정책 찾기·경로, infrastructure = Mongo·DNS)
 ├── ai/
 │   ├── analyzer/        무엇을 물을지 (choice · structured · 역할 분할)
-│   ├── model/           어떤 형식으로 (ChoiceModel · StructuredOutputModel)
-│   ├── provider/        누구에게 (등록부 · jev · openai)
+│   ├── provider/        공급자 묶음과 조립 (등록부 · jev · openai, 호출 기록 · 추적 구현)
 │   └── config/          설정으로 고르기
 ├── common/              예외, 공용 도메인, 마스킹
 ├── application/port/FieldMappingResolver           Mongo에 클래스 이름이 저장되어 옮기지 않음
 └── infrastructure/persistence/mongo/*Document      Mongo에 클래스 이름이 저장되어 옮기지 않음
 ```
+
+모델 포트, JEV·OpenAI 클라이언트, 호출 정책은 별도 Gradle 모듈 `careerform-ai`에 있다.
+이 모듈의 범위는 "AI 모델을 부르는 일"(포트, 공급자 클라이언트, 호출 정책, 호출 기록 포트, Spring AI 버전)이다.
+무엇을 물을지(질문 구성, 프롬프트)와 답을 어떻게 쓸지(답 해석, 마스킹 규칙)는 넣지 않고 쓰는 서비스에 둔다.
+이 모듈은 앱 패키지(`formanalysis`, `evaluation`, `profileimport`, `monitoring`)에 의존할 수 없고,
+무엇을 추적에 남길지와 지표를 어디에 쓸지는 앱이 `ModelCallObserver`·`JevCallTracing`·`OpenAiCallTracing`을 구현해 넘긴다.
+
+```text
+com.careerform.ai                (backend/careerform-ai)
+├── model/           어떤 형식으로 (ChoiceModel · StructuredOutputModel · 실패 예외)
+├── jev/             JEV 클라이언트와 선택 모델 포트 구현
+├── openai/          OpenAI 구조화 출력 클라이언트와 선택 모델 포트 구현
+├── policy/          호출 정책 (동시 호출 상한 · 토큰 초과 반분 · 답 캐시)
+└── observation/     호출 기록 포트와 평가 실행 범위 기록
+
+com.careerform.ai.autoconfigure  (backend/careerform-ai-spring-boot-starter)
+├── JevAutoConfiguration     career-form.ai.jev.enabled=true일 때 JEV 클라이언트 조립
+└── OpenAiAutoConfiguration  career-form.ai.openai.enabled=true일 때 OpenAI 클라이언트 조립
+```
+
+앱은 스타터 하나(`implementation(project(":careerform-ai-spring-boot-starter"))`)로 Spring AI와 클라이언트를 받는다.
+Spring AI 버전은 `careerform-ai/build.gradle`에서만 정하고, Spring Boot 버전은 쓰는 쪽이 정한다.
+스타터를 켜는 스위치는 앱의 `AnalysisProviderEnvironment`가 공급자 선택으로 채운다.
 
 준비·필드 분석은 AI 모델을 호출하지 않는다. 회사 정책이 있는 화면만 정책으로 답하고,
 정책이 없는 화면은 범용 분석 API(`/api/v1/generic/...`)가 맡는다.
@@ -84,7 +106,7 @@ LLM Resolver를 활성화할 때는 다음 값을 프로세스 실행 환경에 
 | `CAREER_FORM_LLM_ENABLED` | `false` | `true`일 때 범용 분석 공급자를 활성화한다. |
 | `CAREER_FORM_LLM_MODEL` | `gpt-5.6-luna` | Spring AI OpenAI chat model 이름이다. |
 | `OPENAI_API_KEY` | 빈 값 | 활성화 시 공백이 아닌 실행 환경 시크릿이어야 한다. |
-| `CAREER_FORM_LLM_TIMEOUT` | `30s` | OpenAI 기본 요청 timeout이다. 상호작용 결정은 8초로 고정한다. `0`보다 크고 `60s`보다 작아야 하며, 잘못된 값이면 시작이 실패한다. |
+| `CAREER_FORM_LLM_TIMEOUT` | `30s` | OpenAI 기본 요청 timeout이다. 상호작용 결정은 `career-form.ai.openai.interaction.timeout`(기본 8s)을 쓴다. `0`보다 크고 `60s`보다 작아야 하며, 잘못된 값이면 시작이 실패한다. |
 | `CAREER_FORM_LLM_MAX_RETRIES` | `0` | OpenAI client 최대 retry 횟수다. 분석 공급자는 실행 설정과 무관하게 0으로 강제한다. |
 | `CAREER_FORM_LLM_MAX_OUTPUT_TOKENS` | runtime `8192`, 예시 `2048` | completion token 상한이다. 예시는 출력 한도 상향이 아니다. |
 

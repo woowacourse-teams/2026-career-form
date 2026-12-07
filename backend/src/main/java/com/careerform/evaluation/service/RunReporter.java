@@ -27,8 +27,8 @@ import com.careerform.evaluation.domain.AutofillOutcome;
 import com.careerform.evaluation.domain.CallKind;
 import com.careerform.evaluation.domain.CallKind.Stage;
 import com.careerform.evaluation.domain.ItemCounts;
-import com.careerform.monitoring.ModelCallRecording.Attempt;
-import com.careerform.monitoring.ModelCallRecording.Outcome;
+import com.careerform.ai.observation.ModelCallRecording.Attempt;
+import com.careerform.ai.observation.ModelCallRecording.Outcome;
 
 /** 호출 결과 원자료로 {@link RunReport}를 만든다. 저장한 집계값은 쓰지 않는다. */
 public final class RunReporter {

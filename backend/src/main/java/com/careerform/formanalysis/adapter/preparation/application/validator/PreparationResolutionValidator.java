@@ -19,7 +19,7 @@ import com.careerform.formanalysis.adapter.preparation.application.resolver.Prep
 import com.careerform.formanalysis.adapter.preparation.application.resolver.PreparationResolver.Result;
 import com.careerform.formanalysis.adapter.preparation.application.resolver.PreparationResolver.RevealAction;
 import com.careerform.formanalysis.adapter.preparation.application.resolver.PreparationResolver.SelectOptionAction;
-import com.careerform.formanalysis.common.exception.AnalysisFailedException;
+import com.careerform.ai.model.AnalysisFailedException;
 
 /** 준비 분석 답이 후보마다 하나씩이고, 그 동작을 실제로 할 수 있는지 검사한다. */
 public final class PreparationResolutionValidator {

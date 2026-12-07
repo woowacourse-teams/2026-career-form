@@ -2,9 +2,9 @@
 
 > Topic: backend-package-structure
 > Status: Current
-> Current: [CF-530 formanalysis 기능별 구조와 AI 호출 계층](../../raw/issues/CF-530/documents/form-analysis-structure.md)
-> History: [근거 1](../../raw/issues/CF-452/documents/adr/452-backend-package-structure.md), [근거 2](../../raw/issues/CF-530/documents/form-analysis-structure.md)
-> Updated: 2026-12-05
+> Current: [CF-537 AI 호출 모듈과 자동 구성 스타터](../../raw/issues/CF-537/documents/ai-module-split.md)
+> History: [근거 1](../../raw/issues/CF-452/documents/adr/452-backend-package-structure.md), [근거 2](../../raw/issues/CF-530/documents/form-analysis-structure.md), [CF-537 AI 호출 모듈과 자동 구성 스타터](../../raw/issues/CF-537/documents/ai-module-split.md)
+> Updated: 2026-12-07
 
 ## 현재 상태
 
@@ -14,6 +14,11 @@
 `profileimport`도 같은 네 계층으로 나눴다. 그 밖의 모듈은 CF-452의 계층형 패키지를 유지한다. 요청·답 검증은
 각 기능의 `application/validator`에 둔다.
 
+AI 호출 코드(모델 포트, 공급자 클라이언트, 호출 정책)는 앱 밖 Gradle 모듈 `backend/careerform-ai`
+(`com.careerform.ai`)로, 자동 구성은 `backend/careerform-ai-spring-boot-starter`로 나뉘었다. 모듈은 `formanalysis`,
+`evaluation`, `profileimport`, `monitoring`을 import하지 않는다. 분석기, `AnalysisProvider` 묶음, 추적 투영은 앱의
+`formanalysis/ai`에 남는다. 백엔드 Gradle 스크립트는 Groovy DSL이다([CF-537 근거](../../raw/issues/CF-537/documents/ai-module-split.md)).
+
 Mongo에 `_class`가 저장되는 정책 저장 타입은 `MongoPolicyMappingConfiguration`의 옛 이름 별칭으로 읽고 써서,
 데이터 마이그레이션 없이 옮겼다. `quality`의 `QualityRecord.payload` 타입은 별칭이 없어 옮기지 않는다.
 
@@ -21,4 +26,4 @@ Mongo에 `_class`가 저장되는 정책 저장 타입은 `MongoPolicyMappingCon
 
 CF-452의 계층별 한 벌 구조는 정적·범용·정책 코드를 한 패키지에 섞었고, `domain`이 DTO와 `application` 포트를
 import했다. CF-530은 기능별로 나눠 경계를 드러내고 저장 데이터 호환은 별칭으로 지켰다. CF-40 validator 결정을
-대체한 CF-452의 판단은 유지된다.
+대체한 CF-452의 판단은 유지된다. CF-537은 다른 서비스도 쓸 수 있게 AI 호출 코드를 모듈로 꺼냈다.

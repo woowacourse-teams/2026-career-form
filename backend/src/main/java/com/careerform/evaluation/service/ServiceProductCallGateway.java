@@ -21,7 +21,7 @@ import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceInteractionAnalyzer;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceSectionAnalyzer;
 import com.careerform.formanalysis.ai.config.AnalysisProviderSelection;
-import com.careerform.formanalysis.ai.model.ChoiceModel;
+import com.careerform.ai.model.ChoiceModel;
 import com.careerform.formanalysis.common.domain.FieldInteractionPolicy;
 import com.careerform.formanalysis.common.domain.ProfileFields;
 import com.careerform.formanalysis.common.domain.SectionCategories;

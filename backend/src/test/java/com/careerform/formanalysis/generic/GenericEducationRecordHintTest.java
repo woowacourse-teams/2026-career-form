@@ -21,7 +21,7 @@ import com.careerform.formanalysis.generic.field.domain.GenericProfileSemantics;
 import com.careerform.formanalysis.common.domain.SectionCategories;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Section;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzers;
-import com.careerform.formanalysis.ai.provider.jev.client.JevClient;
+import com.careerform.ai.jev.JevClient;
 
 @DisplayName("범용 학력 섹션의 기록 종류 힌트와 학력·병역 키 의미")
 class GenericEducationRecordHintTest {

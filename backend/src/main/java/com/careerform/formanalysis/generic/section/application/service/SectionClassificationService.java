@@ -10,8 +10,8 @@ import org.springframework.stereotype.Service;
 
 import lombok.RequiredArgsConstructor;
 
-import com.careerform.formanalysis.common.exception.AnalysisFailedException;
-import com.careerform.formanalysis.common.exception.TokenLimitExceededException;
+import com.careerform.ai.model.AnalysisFailedException;
+import com.careerform.ai.model.TokenLimitExceededException;
 import com.careerform.formanalysis.generic.section.api.dto.request.SectionClassificationRequest;
 import com.careerform.formanalysis.generic.section.api.dto.response.SectionClassificationResponse;
 import com.careerform.formanalysis.generic.section.application.mapper.SectionClassificationMapper;

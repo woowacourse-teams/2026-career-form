@@ -33,7 +33,7 @@ import com.careerform.evaluation.repository.ScoringStore;
 import com.careerform.evaluation.service.ServiceProductCallGateway;
 import com.careerform.evaluation.domain.CallTarget;
 import com.careerform.evaluation.service.EvaluationProviders;
-import com.careerform.formanalysis.ai.model.ChoiceModel;
+import com.careerform.ai.model.ChoiceModel;
 import com.careerform.evaluation.domain.CallKind;
 import com.careerform.formanalysis.policy.infrastructure.mongo.FormAnalysisCompanyMongoRepository;
 import tools.jackson.databind.JsonNode;

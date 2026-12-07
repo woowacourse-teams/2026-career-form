@@ -1,11 +1,12 @@
 package com.careerform.evaluation.domain;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.SortedMap;
 import java.util.TreeMap;
 
-import com.careerform.formanalysis.ai.provider.openai.client.OpenAiChoiceModel.ResponseFormat;
+import com.careerform.ai.openai.OpenAiChoiceSettings.ResponseFormat;
 
 /**
  * 화면에서 등록한 OpenAI 호환 평가 공급자. 키 원문은 없고 키 묶음의 이름만 가진다. {@code reasoningEffort}가 null이면
@@ -26,6 +27,8 @@ public record ProviderRegistration(
 ) {
 
     public static final int RATE_LIMIT_RETRIES = 2;
+    /** 429 지수 백오프의 첫 대기 시간. 공급자가 정한 값이 아니라 평가 실행이 정한 값이다. */
+    public static final Duration RATE_LIMIT_BACKOFF = Duration.ofMillis(500);
 
     public ProviderRegistration {
         models = List.copyOf(models);

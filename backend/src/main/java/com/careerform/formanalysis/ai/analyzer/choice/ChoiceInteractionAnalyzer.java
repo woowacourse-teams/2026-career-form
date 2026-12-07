@@ -8,9 +8,9 @@ import java.util.TreeMap;
 
 import lombok.RequiredArgsConstructor;
 
-import com.careerform.formanalysis.ai.model.ChoiceModel.Question;
-import com.careerform.formanalysis.ai.model.ChoiceModel;
-import com.careerform.formanalysis.ai.model.PromptSource;
+import com.careerform.ai.model.ChoiceModel.Question;
+import com.careerform.ai.model.ChoiceModel;
+import com.careerform.ai.model.PromptSource;
 import com.careerform.formanalysis.common.domain.match.Result;
 import com.careerform.formanalysis.generic.interaction.api.dto.request.InteractionDecisionRequest.Role;
 import com.careerform.formanalysis.generic.interaction.api.dto.request.InteractionDecisionRequest.TargetKind;

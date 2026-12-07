@@ -30,7 +30,7 @@ import com.careerform.evaluation.repository.RunStore;
 import com.careerform.evaluation.service.DatasetCatalog.DatasetSummary;
 import com.careerform.evaluation.service.DatasetCatalog.SplitSummary;
 import com.careerform.evaluation.service.EvaluationProviders.Provider;
-import com.careerform.formanalysis.ai.model.PromptSource;
+import com.careerform.ai.model.PromptSource;
 
 /**
  * 실행을 검증해 QUEUED로 등록하고 취소를 처리한다. 등록 때 그 시점 프롬프트 전문을 해시로 저장한다.

@@ -140,6 +140,32 @@ class AnalysisProviderConfigurationTest {
     }
 
     @Test
+    void turnsOnOnlyTheClientStarterSwitchesOfSelectedProviders() {
+        MockEnvironment disabled = environment("career-form.analysis.enabled", "false");
+        MockEnvironment jev = environment(
+            "career-form.analysis.enabled", "true",
+            "career-form.analysis.provider", "jev"
+        );
+        MockEnvironment split = environment(
+            "career-form.analysis.enabled", "true",
+            "career-form.analysis.provider", "jev",
+            "career-form.analysis.calendar-provider", "openai",
+            "spring.ai.openai.timeout", "30s"
+        );
+
+        for (MockEnvironment environment : new MockEnvironment[] {disabled, jev, split}) {
+            new AnalysisProviderEnvironment().postProcessEnvironment(environment, new SpringApplication());
+        }
+
+        assertThat(disabled.getProperty("career-form.ai.jev.enabled")).isEqualTo("false");
+        assertThat(disabled.getProperty("career-form.ai.openai.enabled")).isEqualTo("false");
+        assertThat(jev.getProperty("career-form.ai.jev.enabled")).isEqualTo("true");
+        assertThat(jev.getProperty("career-form.ai.openai.enabled")).isEqualTo("false");
+        assertThat(split.getProperty("career-form.ai.jev.enabled")).isEqualTo("true");
+        assertThat(split.getProperty("career-form.ai.openai.enabled")).isEqualTo("true");
+    }
+
+    @Test
     void keepsOpenAiAutoConfigurationDisabledForDisabledAndJevAnalysis() {
         for (MockEnvironment environment : new MockEnvironment[] {
             environment("career-form.analysis.enabled", "false"),

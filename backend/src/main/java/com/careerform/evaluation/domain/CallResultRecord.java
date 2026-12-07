@@ -7,7 +7,7 @@ import java.util.List;
 import java.util.Map;
 
 import com.careerform.evaluation.domain.CallKind.Stage;
-import com.careerform.monitoring.ModelCallRecording.Attempt;
+import com.careerform.ai.observation.ModelCallRecording.Attempt;
 
 /**
  * 저장하는 호출 결과 한 건. 실행·반복·사례·순서가 키이며 같은 키는 한 번만 저장한다.

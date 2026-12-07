@@ -28,6 +28,7 @@ import tools.jackson.databind.json.JsonMapper;
 import com.careerform.evaluation.domain.DatasetNames;
 import com.careerform.evaluation.domain.EvaluationSettings;
 import com.careerform.evaluation.domain.LoadedDataset;
+import com.careerform.evaluation.domain.ProviderRegistration;
 import com.careerform.evaluation.repository.MongoProviderRegistrationStore;
 import com.careerform.evaluation.repository.MongoRecordNoteStore;
 import com.careerform.evaluation.repository.MongoResultStore;
@@ -60,11 +61,18 @@ import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldSettings;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceInteractionAnalyzer;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceSectionAnalyzer;
-import com.careerform.formanalysis.ai.analyzer.choice.SectionAnswerCache;
-import com.careerform.formanalysis.ai.model.ChoiceModel;
-import com.careerform.formanalysis.ai.model.PromptSource;
-import com.careerform.formanalysis.ai.provider.jev.client.JevChoiceModel;
-import com.careerform.formanalysis.ai.provider.openai.client.OpenAiChoiceModel;
+import com.careerform.ai.policy.ChoiceAnswerCache;
+import com.careerform.ai.policy.ConcurrencyLimitedChoiceModel;
+import com.careerform.ai.policy.RetryPolicy;
+import com.careerform.ai.observation.ModelCallObserver;
+import com.careerform.ai.model.ChoiceModel;
+import com.careerform.ai.model.PromptSource;
+import com.careerform.ai.jev.JevChoiceModel;
+import com.careerform.ai.openai.OpenAiChoiceClient;
+import com.careerform.ai.openai.OpenAiChoiceModel;
+import com.careerform.ai.openai.OpenAiChoiceSettings;
+import com.careerform.ai.openai.OpenAiTransport;
+import com.careerform.formanalysis.ai.provider.openai.OpenAiChoicePrompt;
 import com.careerform.formanalysis.common.domain.FieldInteractionPolicy;
 import com.careerform.formanalysis.common.domain.ProfileFields;
 import com.careerform.formanalysis.common.domain.SectionCategories;
@@ -123,16 +131,19 @@ public class EvaluationConfiguration {
         @Value("${career-form.evaluation.openai.reasoning-effort:none}") String reasoningEffort,
         @Value("${career-form.evaluation.openai.timeout-ms:30000}") int openAiTimeoutMs,
         @Value("${career-form.evaluation.openai.min-confidence:${career-form.analysis.jev.min-confidence:0.8}}") double openAiMinConfidence,
-        @Value("${career-form.evaluation.openai.rate-limit-retries:2}") int openAiRetries
+        @Value("${career-form.evaluation.openai.rate-limit-retries:2}") int openAiRetries,
+        ModelCallObserver observer
     ) {
         List<Provider> providers = new ArrayList<>();
         jev.ifPresent(model -> providers.add(Provider.of("jev", List.of(model.model()),
             Map.of("timeout-ms", String.valueOf(jevTimeoutMs), "rate-limit-retries", String.valueOf(jevRetries)),
             List.of(), ignored -> model)));
         if (openAiEnabled && !openAiKey.isBlank()) {
-            OpenAiChoiceModel base = new OpenAiChoiceModel(OpenAiChoiceModel.http(openAiKey, openAiTimeoutMs),
-                openAiModels.getFirst(), reasoningEffort, openAiMinConfidence, openAiRetries,
-                delay -> Thread.sleep(delay));
+            OpenAiChoiceSettings settings = OpenAiChoiceSettings.openAi(OpenAiChoicePrompt.SYSTEM_PROMPT,
+                openAiModels.getFirst(), reasoningEffort, openAiMinConfidence,
+                RetryPolicy.exponential(openAiRetries, ProviderRegistration.RATE_LIMIT_BACKOFF));
+            OpenAiChoiceModel base = new OpenAiChoiceModel(new OpenAiChoiceClient(
+                OpenAiTransport.http(openAiKey, openAiTimeoutMs), settings, delay -> Thread.sleep(delay), observer));
             providers.add(Provider.of("openai", openAiModels,
                 Map.of("reasoning-effort", reasoningEffort, "timeout-ms", String.valueOf(openAiTimeoutMs),
                     "min-confidence", String.valueOf(openAiMinConfidence),
@@ -146,12 +157,10 @@ public class EvaluationConfiguration {
     @Bean
     public EvaluationPromptSources evaluationPromptSources(
         ProfileFields fields,
-        SectionCategories categories,
-        @Value("${career-form.analysis.jev.max-concurrent:10}") int maxConcurrent
+        SectionCategories categories
     ) {
         return new EvaluationPromptSources(List.of(new ChoiceSectionAnalyzer(PROMPT_ONLY, categories),
-            new ChoiceFieldAnalyzer(PROMPT_ONLY, fields, categories, 1, 1,
-                ChoiceFieldAnalyzer.permits(maxConcurrent), 0, SectionAnswerCache.disabled()),
+            new ChoiceFieldAnalyzer(PROMPT_ONLY, categories, fields, 1, 1, ChoiceAnswerCache.disabled()),
             new ChoiceInteractionAnalyzer(PROMPT_ONLY)));
     }
 
@@ -182,12 +191,13 @@ public class EvaluationConfiguration {
     public ProviderRegistry evaluationProviderRegistry(
         MongoTemplate mongo,
         @Value("${career-form.evaluation.provider-keys:}") String providerKeys,
-        @Value("${career-form.evaluation.providers.allow-local:false}") boolean allowLocal
+        @Value("${career-form.evaluation.providers.allow-local:false}") boolean allowLocal,
+        ModelCallObserver observer
     ) {
         ProviderKeys keys = ProviderKeys.parse(providerKeys);
         return new ProviderRegistry(new MongoProviderRegistrationStore(mongo),
             new EndpointPolicy(keys, allowLocal, EndpointPolicy.systemResolver()), keys, Clock.systemUTC(),
-            OpenAiChoiceModel::http);
+            OpenAiTransport::http, observer);
     }
 
     @Bean
@@ -325,10 +335,12 @@ public class EvaluationConfiguration {
         @Value("${career-form.analysis.jev.timeout-ms:8000}") long permitTimeoutMs
     ) {
         return ProductParts.of(router, categories, aliasMapper, interactionPolicy, fields,
-            (model, concurrency, batch) -> new ChoiceFieldAnalyzer(model, fields, categories, concurrency, batch,
-                productSettings.map(ChoiceFieldSettings::permits).orElseGet(() -> ChoiceFieldAnalyzer.permits(maxConcurrent)),
-                productSettings.map(ChoiceFieldSettings::permitTimeoutMs).orElse(permitTimeoutMs),
-                SectionAnswerCache.disabled()));
+            (model, concurrency, batch) -> new ChoiceFieldAnalyzer(
+                new ConcurrencyLimitedChoiceModel(model,
+                    productSettings.map(ChoiceFieldSettings::permits)
+                        .orElseGet(() -> ConcurrencyLimitedChoiceModel.permits(maxConcurrent)),
+                    productSettings.map(ChoiceFieldSettings::permitTimeoutMs).orElse(permitTimeoutMs)),
+                categories, fields, concurrency, batch, ChoiceAnswerCache.disabled()));
     }
 
     @Bean

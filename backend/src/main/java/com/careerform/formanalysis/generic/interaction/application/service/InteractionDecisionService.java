@@ -10,7 +10,7 @@ import org.springframework.stereotype.Service;
 import lombok.RequiredArgsConstructor;
 
 import com.careerform.formanalysis.ai.config.AnalysisProviderSelection;
-import com.careerform.formanalysis.common.exception.AnalysisFailedException;
+import com.careerform.ai.model.AnalysisFailedException;
 import com.careerform.formanalysis.common.exception.InvalidSnapshotException;
 import com.careerform.formanalysis.generic.interaction.api.dto.request.InteractionDecisionRequest;
 import com.careerform.formanalysis.generic.interaction.api.dto.response.InteractionDecisionResponse;

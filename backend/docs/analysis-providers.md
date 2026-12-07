@@ -30,6 +30,13 @@ Jev 및 실제 채용 사이트의 최신 빌드 검증은 남아 있으며, Iss
 | 누구에게 | `JevChoiceModel`, `OpenAiChoiceModel`(평가 전용) | `OpenAiClient` |
 
 분석 구현과 모델 포트는 형식 이름, 포트 구현과 모델 묶음은 공급자 이름을 쓴다.
+모델 포트, 포트 구현(클라이언트), 호출 정책(동시 호출 상한, 토큰 초과 반분, 답 캐시)은 별도 Gradle 모듈
+`backend/careerform-ai`에 있고, 클라이언트 빈은 `backend/careerform-ai-spring-boot-starter`의 자동 구성
+(`JevAutoConfiguration`, `OpenAiAutoConfiguration`)이 만든다. 자동 구성은 `career-form.ai.jev.enabled`·
+`career-form.ai.openai.enabled` 스위치로만 켜지고, 앱의 `AnalysisProviderEnvironment`가 공급자 선택으로 이 스위치를
+채운다. 앱은 호출 기록(`ModelCallMetricsObserver`)과 폼 분석 추적(`JevCallTracer`·`OpenAiCallTracer`,
+`ModelCallTracingConfiguration`)을 빈으로 내고, 자동 구성은 빈이 있으면 붙이고 없으면 기록·추적 없이 만든다.
+Spring AI 버전은 `careerform-ai`만 정하고, 앱의 빌드 파일에는 Spring AI 선언이 없다.
 새 모델은 `AnalysisProvider` 구현 하나와 설정값으로 추가한다. 버튼·선택지 결정에 쓸 모델이 등록부에 없으면
 시작하지 않고, 섹션 분류·범용 칸 분석에 쓸 모델이 없으면 그 분석만 사용 불가로 답한다.
 정적 회사 정책 라우팅은 기존 계약을 따른다. 호출 실패 시 공급자를 자동 전환하지 않는다.
@@ -47,7 +54,14 @@ Jev 및 실제 채용 사이트의 최신 빌드 검증은 남아 있으며, Iss
 | `CAREER_FORM_LLM_MAX_OUTPUT_TOKENS` | runtime `8192`, 예시 `2048` | OpenAI completion token 상한, 예시는 한도 상향이 아님 |
 | `TYPESAFE_API_KEY` | 없음 | Jev 선택 시 사람이 준비 |
 | `CAREER_FORM_JEV_MODEL` | `jev-latest` | Jev 모델 |
-| `CAREER_FORM_JEV_TIMEOUT_MS` | `8000` | 1–8000ms |
+| `CAREER_FORM_JEV_TIMEOUT_MS` | `8000` | 응답 대기 시간(ms), 1 이상. 상한 없음 |
+| `career-form.analysis.jev.connect-timeout-ms` (속성) | 미지정 | 연결 대기 시간(ms). 미지정이면 따로 두지 않음 |
+| `CAREER_FORM_JEV_RATE_LIMIT_RETRIES` | `2` | 429 응답 재시도 횟수 |
+| `CAREER_FORM_JEV_RATE_LIMIT_STRATEGY` | `exponential` | 429 재시도 방식: `fixed`, `linear`, `exponential`, `exponential-jitter` |
+| `CAREER_FORM_JEV_RATE_LIMIT_BACKOFF` | `500ms` | 첫 대기 시간(선형이면 증가량) |
+| `career-form.analysis.jev.rate-limit-max-backoff` (속성) | 미지정 | `exponential-jitter`의 대기 상한. 미지정이면 두지 않음 |
+| `CAREER_FORM_JEV_HONOR_RETRY_AFTER` | `false` | `true`면 429의 `Retry-After`를 먼저 따르고, 횟수는 위 설정을 따름 |
+| `career-form.analysis.jev.max-response-chars` (속성) | 미지정 | 응답 본문 문자 수 상한. 미지정이면 두지 않음 |
 | `CAREER_FORM_JEV_MIN_CONFIDENCE` | `0.8` | 보류 기준, 정확도 보장 수치 아님 |
 | `CAREER_FORM_JEV_DATA_POLICY_REVIEWED` | `false` | 실제 전송 자료·보관 정책을 사람이 확인한 뒤 설정 |
 
@@ -63,12 +77,15 @@ Jev 시작에는 키가 필요하지만 정책 확인 설정이 false이면 외�
 OpenAI 기본 요청 timeout은 `CAREER_FORM_LLM_TIMEOUT`으로 제어하며 기본값은 30초다.
 Spring 표준 `spring.ai.openai.timeout` 명시값이 있으면 그 값이 우선하고, 둘 중 실제
 runtime 값이 `0 < timeout < 60s`를 벗어나면 값을 기록하지 않고 시작을 실패시킨다.
-SDK 재시도는 실행 설정과 무관하게 0회로 유지한다. 검색 상호작용 결정은 별도 8초
-요청 예산과 재시도 0회를 사용한다. Jev도 자동 재시도와 redirect를 사용하지 않는다.
+SDK 재시도는 실행 설정과 무관하게 0회로 유지한다. 검색 상호작용 결정은 별도 요청 예산
+(`career-form.ai.openai.interaction.timeout` 기본 8s, `career-form.ai.openai.interaction.max-retries` 기본 0)을 사용한다. Jev도 자동 재시도와 redirect를 사용하지 않는다.
 Jev [공식 API](https://docs.typesafe.ai/api)의 Choice 요청/응답에 맞춰
 후보별 질문을 만들고, 응답 집합·선택지·확률 분포·confidence를 확인한 뒤 공통 결과로 변환한다.
-Jev 요청·응답의 2,000,000 byte 제한과 요청당 128개 질문 제한은 정확한 tokenizer 기반
-공급자 한도가 아니라 애플리케이션의 보수적인 로컬 상한이다. 동적 상호작용 API의 달력
+Jev 클라이언트가 상수로 거는 한도는 공식 문서에 있는 질문당 선택지 255개와 요청 본문 32 MiB뿐이다.
+질문 수 상한은 없고, 429 재시도 방식은 위 설정으로 고르며 서비스가
+`jevRateLimitRetry` 이름의 `RetryPolicy` 빈을 내면 설정 대신 그 정책을 쓴다.
+OpenAI 선택 클라이언트도 상수는 공식 구조화 출력 한도인 스키마 전체 enum 값 1,000개만 둔다. 요청 본문 상한은
+없고, 응답 본문 상한과 429 재시도 정책은 `OpenAiChoiceSettings`로 받는다. 동적 상호작용 API의 달력
 요청은 별도로 wire body 16 KiB, decision당 후보 8개, 요청당 달력 후보 32개로 제한한다.
 실행당 호출 4회 상한은 서버 요청 사이의 실행 identity를 전달하지 않으므로 프론트엔드가
 소유한다. 자유 문장을 실행 명령으로 사용하지 않는다.

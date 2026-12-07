@@ -31,10 +31,10 @@ import com.careerform.evaluation.domain.CallKind;
 import com.careerform.evaluation.domain.FailureKind;
 import com.careerform.evaluation.repository.InMemoryResultStore;
 import com.careerform.evaluation.repository.InMemoryRunStore;
-import com.careerform.formanalysis.ai.model.PromptSource;
-import com.careerform.monitoring.ModelCallRecording;
-import com.careerform.monitoring.ModelCallRecording.Attempt;
-import com.careerform.monitoring.ModelCallRecording.Outcome;
+import com.careerform.ai.model.PromptSource;
+import com.careerform.ai.observation.ModelCallRecording;
+import com.careerform.ai.observation.ModelCallRecording.Attempt;
+import com.careerform.ai.observation.ModelCallRecording.Outcome;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 

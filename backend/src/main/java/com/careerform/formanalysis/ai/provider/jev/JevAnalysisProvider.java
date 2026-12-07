@@ -9,10 +9,12 @@ import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldSettings;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceInteractionAnalyzer;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceSectionAnalyzer;
-import com.careerform.formanalysis.ai.analyzer.choice.SectionAnswerCache;
+import com.careerform.ai.model.ChoiceModel;
+import com.careerform.ai.policy.ChoiceAnswerCache;
+import com.careerform.ai.policy.ConcurrencyLimitedChoiceModel;
 import com.careerform.formanalysis.ai.config.AnalysisProviderConditions.UsesJev;
 import com.careerform.formanalysis.ai.provider.AnalysisProvider;
-import com.careerform.formanalysis.ai.provider.jev.client.JevChoiceModel;
+import com.careerform.ai.jev.JevChoiceModel;
 import com.careerform.formanalysis.common.domain.ProfileFields;
 import com.careerform.formanalysis.common.domain.SectionCategories;
 import com.careerform.formanalysis.generic.field.application.port.FieldAnalyzer;
@@ -34,12 +36,13 @@ public final class JevAnalysisProvider implements AnalysisProvider {
         ProfileFields fields,
         SectionCategories categories,
         ChoiceFieldSettings settings,
-        SectionAnswerCache answerCache
+        ChoiceAnswerCache answerCache
     ) {
         this.provider = model.provider();
         this.section = new ChoiceSectionAnalyzer(model, categories);
-        this.field = new ChoiceFieldAnalyzer(model, fields, categories, settings.sectionConcurrency(),
-            settings.fieldBatchSize(), settings.permits(), settings.permitTimeoutMs(), answerCache);
+        ChoiceModel limited = new ConcurrencyLimitedChoiceModel(model, settings.permits(), settings.permitTimeoutMs());
+        this.field = new ChoiceFieldAnalyzer(limited, categories, fields, settings.sectionConcurrency(),
+            settings.fieldBatchSize(), answerCache);
         this.interaction = new ChoiceInteractionAnalyzer(model);
     }
 
