@@ -27,11 +27,12 @@ class EvaluationProvidersConfigurationTest {
     private final InMemoryProviderRegistrationStore registered = new InMemoryProviderRegistrationStore();
     private final ProviderRegistry registry = new ProviderRegistry(registered,
         new EndpointPolicy(ProviderKeys.empty(), true, host -> List.of(java.net.InetAddress.getByName("127.0.0.1"))),
-        ProviderKeys.empty(), java.time.Clock.systemUTC(), OpenAiTransport::http);
+        ProviderKeys.empty(), java.time.Clock.systemUTC(), OpenAiTransport::http,
+        com.careerform.ai.observation.ModelCallObserver.NONE);
 
     private EvaluationProviders providers(Optional<JevChoiceModel> jev, boolean openAiEnabled, String key) {
         return configuration.evaluationProviders(jev, registry, 8000, 2, openAiEnabled, key,
-            List.of("gpt-6-luna", "gpt-5.6-luna"), "none", 30000, 0.8, 2);
+            List.of("gpt-6-luna", "gpt-5.6-luna"), "none", 30000, 0.8, 2, com.careerform.ai.observation.ModelCallObserver.NONE);
     }
 
     @Test

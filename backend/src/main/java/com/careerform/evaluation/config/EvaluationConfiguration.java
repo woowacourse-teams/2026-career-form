@@ -64,6 +64,7 @@ import com.careerform.formanalysis.ai.analyzer.choice.ChoiceSectionAnalyzer;
 import com.careerform.ai.policy.ChoiceAnswerCache;
 import com.careerform.ai.policy.ConcurrencyLimitedChoiceModel;
 import com.careerform.ai.policy.RetryPolicy;
+import com.careerform.ai.observation.ModelCallObserver;
 import com.careerform.ai.model.ChoiceModel;
 import com.careerform.ai.model.PromptSource;
 import com.careerform.ai.jev.JevChoiceModel;
@@ -130,7 +131,8 @@ public class EvaluationConfiguration {
         @Value("${career-form.evaluation.openai.reasoning-effort:none}") String reasoningEffort,
         @Value("${career-form.evaluation.openai.timeout-ms:30000}") int openAiTimeoutMs,
         @Value("${career-form.evaluation.openai.min-confidence:${career-form.analysis.jev.min-confidence:0.8}}") double openAiMinConfidence,
-        @Value("${career-form.evaluation.openai.rate-limit-retries:2}") int openAiRetries
+        @Value("${career-form.evaluation.openai.rate-limit-retries:2}") int openAiRetries,
+        ModelCallObserver observer
     ) {
         List<Provider> providers = new ArrayList<>();
         jev.ifPresent(model -> providers.add(Provider.of("jev", List.of(model.model()),
@@ -141,7 +143,7 @@ public class EvaluationConfiguration {
                 openAiModels.getFirst(), reasoningEffort, openAiMinConfidence,
                 RetryPolicy.exponential(openAiRetries, ProviderRegistration.RATE_LIMIT_BACKOFF));
             OpenAiChoiceModel base = new OpenAiChoiceModel(new OpenAiChoiceClient(
-                OpenAiTransport.http(openAiKey, openAiTimeoutMs), settings, delay -> Thread.sleep(delay)));
+                OpenAiTransport.http(openAiKey, openAiTimeoutMs), settings, delay -> Thread.sleep(delay), observer));
             providers.add(Provider.of("openai", openAiModels,
                 Map.of("reasoning-effort", reasoningEffort, "timeout-ms", String.valueOf(openAiTimeoutMs),
                     "min-confidence", String.valueOf(openAiMinConfidence),
@@ -189,12 +191,13 @@ public class EvaluationConfiguration {
     public ProviderRegistry evaluationProviderRegistry(
         MongoTemplate mongo,
         @Value("${career-form.evaluation.provider-keys:}") String providerKeys,
-        @Value("${career-form.evaluation.providers.allow-local:false}") boolean allowLocal
+        @Value("${career-form.evaluation.providers.allow-local:false}") boolean allowLocal,
+        ModelCallObserver observer
     ) {
         ProviderKeys keys = ProviderKeys.parse(providerKeys);
         return new ProviderRegistry(new MongoProviderRegistrationStore(mongo),
             new EndpointPolicy(keys, allowLocal, EndpointPolicy.systemResolver()), keys, Clock.systemUTC(),
-            OpenAiTransport::http);
+            OpenAiTransport::http, observer);
     }
 
     @Bean

@@ -60,7 +60,8 @@ class ProviderRegistrationApiTest {
     private final ProviderRegistry registry = new ProviderRegistry(new InMemoryProviderRegistrationStore(),
         new EndpointPolicy(KEYS, false, host -> List.of(InetAddress.getByName(
             Map.of("api.deepseek.com", "8.8.8.8", "evil.example.com", "9.9.9.9").get(host)))),
-        KEYS, Clock.fixed(NOW, ZoneOffset.UTC), (endpoint, key, timeout) -> body -> new OpenAiTransport.Reply(500, "{}"));
+        KEYS, Clock.fixed(NOW, ZoneOffset.UTC), (endpoint, key, timeout) -> body -> new OpenAiTransport.Reply(500, "{}"),
+        com.careerform.ai.observation.ModelCallObserver.NONE);
     private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new ProviderRegistrationController(registry))
         .addFilters(QualityApiFilters.of(access)).build();
 

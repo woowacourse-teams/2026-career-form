@@ -44,7 +44,7 @@ class ProviderRegistryTest {
         return new ProviderRegistry(store, policy, KEYS, Clock.fixed(NOW, ZoneOffset.UTC), (endpoint, key, timeoutMs) -> {
             sent.add(new Sent(endpoint, key, timeoutMs));
             return body -> new OpenAiTransport.Reply(500, "{}");
-        });
+        }, com.careerform.ai.observation.ModelCallObserver.NONE);
     }
 
     private static ProviderRegistrationRequest deepseek() {

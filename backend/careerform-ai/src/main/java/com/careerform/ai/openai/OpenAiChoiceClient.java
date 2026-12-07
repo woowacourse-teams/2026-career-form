@@ -43,17 +43,30 @@ public final class OpenAiChoiceClient {
     private final OpenAiTransport transport;
     private final OpenAiChoiceSettings settings;
     private final Sleeper sleeper;
+    private final ModelCallObserver observer;
 
+    /** 호출 시작·끝을 지표로 넘기지 않는다. */
     public OpenAiChoiceClient(OpenAiTransport transport, OpenAiChoiceSettings settings, Sleeper sleeper) {
+        this(transport, settings, sleeper, ModelCallObserver.NONE);
+    }
+
+    /** 호출마다 시작·끝을 {@code observer}에 공급자 이름과 {@code analysis}로 알린다. */
+    public OpenAiChoiceClient(
+        OpenAiTransport transport,
+        OpenAiChoiceSettings settings,
+        Sleeper sleeper,
+        ModelCallObserver observer
+    ) {
         validateConfiguration(settings);
         this.transport = transport;
         this.settings = settings;
         this.sleeper = sleeper;
+        this.observer = observer == null ? ModelCallObserver.NONE : observer;
     }
 
-    /** 같은 전송과 설정으로 모델 이름만 바꾼 사본. */
+    /** 같은 전송·설정·관찰자로 모델 이름만 바꾼 사본. */
     public OpenAiChoiceClient withModel(String nextModel) {
-        return new OpenAiChoiceClient(transport, settings.withModel(nextModel), sleeper);
+        return new OpenAiChoiceClient(transport, settings.withModel(nextModel), sleeper, observer);
     }
 
     public OpenAiChoiceSettings settings() {
@@ -89,7 +102,7 @@ public final class OpenAiChoiceClient {
         }
         String body = requestBody(state, questions);
         ModelCall<Map<String, Judgement>> call =
-            ModelCall.start(ModelCallObserver.NONE, settings.protocol().provider(), operation, "analysis");
+            ModelCall.start(observer, settings.protocol().provider(), operation, "analysis");
         try {
             call.sending(operation);
             Map<String, Judgement> judgements = exchange(call, body, questions);

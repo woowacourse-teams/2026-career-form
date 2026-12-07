@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test;
 
 import com.careerform.ai.model.AnalysisFailedException;
 import com.careerform.ai.model.ChoiceModel;
+import com.careerform.ai.observation.ModelCallObserver;
 import com.careerform.ai.openai.OpenAiChoiceModelTest.FakeTransport;
 import com.careerform.ai.openai.OpenAiChoiceSettings.Protocol;
 import com.careerform.ai.openai.OpenAiChoiceSettings.ResponseFormat;
@@ -91,6 +92,36 @@ class OpenAiChoiceClientLimitsTest {
         OpenAiChoiceClient none = new OpenAiChoiceClient(once, settings(RetryPolicy.none(), null), delay -> { });
         assertThatThrownBy(() -> none.answer(Map.of(), questions())).isInstanceOf(AnalysisFailedException.class);
         assertThat(once.bodies).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("관찰자를 넘기면 호출 시작·끝을 공급자 이름으로 알리고, 실패도 한 번 알린다")
+    void reportsCallsToObserver() {
+        List<String> started = new ArrayList<>();
+        List<ModelCallObserver.Finished> finished = new ArrayList<>();
+        ModelCallObserver observer = new ModelCallObserver() {
+            @Override
+            public void started(String provider, String stage) {
+                started.add(provider + ":" + stage);
+            }
+
+            @Override
+            public void finished(ModelCallObserver.Finished call) {
+                finished.add(call);
+            }
+        };
+        OpenAiChoiceClient client = new OpenAiChoiceClient(new FakeTransport(ok(""), RATE_LIMITED),
+            settings(RetryPolicy.none(), null), delay -> { }, observer);
+
+        client.answer(Map.of(), questions());
+        assertThatThrownBy(() -> client.withModel("gpt-other").choose(Map.of(), questions()))
+            .isInstanceOf(AnalysisFailedException.class);
+
+        assertThat(started).containsExactly("openai:answer", "openai:choose");
+        assertThat(finished).extracting(ModelCallObserver.Finished::operation).containsOnly("analysis");
+        assertThat(finished.get(0).failure()).isNull();
+        assertThat(finished.get(0).observedModel()).isEqualTo("gpt-synthetic");
+        assertThat(finished.get(1).failure()).isInstanceOf(AnalysisFailedException.class);
     }
 
     @Test
