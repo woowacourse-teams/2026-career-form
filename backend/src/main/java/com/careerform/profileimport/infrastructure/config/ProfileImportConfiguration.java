@@ -10,6 +10,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.core.env.Profiles;
 
 import com.careerform.ai.openai.OpenAiChoiceModel;
+import com.careerform.ai.openai.OpenAiTransport;
 import com.careerform.monitoring.ExternalCallMetrics;
 import com.careerform.monitoring.tracing.LangSmithTraceRecorder;
 import com.careerform.profileimport.application.service.ProfileImportService;
@@ -42,7 +43,7 @@ public class ProfileImportConfiguration {
     ) {
         ProfileDraftSchema schema = new ProfileDraftSchema();
         ResumeExtractionModel extraction = apiKey == null || apiKey.isBlank() ? null : new ResumeExtractionModel(
-            OpenAiChoiceModel.http(endpoint, apiKey, timeoutMs), model, reasoningEffort, maxOutputTokens, schema);
+            OpenAiTransport.http(endpoint, apiKey, timeoutMs), model, reasoningEffort, maxOutputTokens, schema);
         return new ProfileImportService(extraction, schema, maxChars, model, metrics.getIfAvailable(),
             traces.getIfAvailable(), traceValues && !environment.acceptsProfiles(Profiles.of(PRODUCTION_PROFILE)));
     }

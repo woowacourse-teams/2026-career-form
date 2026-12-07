@@ -9,8 +9,8 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
-import com.careerform.ai.openai.OpenAiChoiceModel.Reply;
-import com.careerform.ai.openai.OpenAiChoiceModel.Transport;
+import com.careerform.ai.openai.OpenAiTransport.Reply;
+import com.careerform.ai.openai.OpenAiTransport;
 import com.careerform.ai.openai.OpenAiChoiceModel;
 import com.careerform.monitoring.ExternalCallMetrics;
 import com.careerform.profileimport.domain.ProfileDraftSchema;
@@ -68,14 +68,14 @@ public final class ResumeExtractionModel {
         @Override public String toString() { return "Completion[redacted]"; }
     }
 
-    private final Transport transport;
+    private final OpenAiTransport transport;
     private final String model;
     private final String reasoningEffort;
     private final int maxOutputTokens;
     private final String systemPrompt;
 
     public ResumeExtractionModel(
-        Transport transport,
+        OpenAiTransport transport,
         String model,
         String reasoningEffort,
         int maxOutputTokens,

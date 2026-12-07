@@ -12,17 +12,17 @@ public interface ChoiceModel {
 
     String ABSTAIN = "ABSTAIN";
 
-    /** 공급자 이름(예: jev, openai). 호출한 쪽이 기록과 비교에 쓴다. */
-    String provider();
-
-    /** 요청에 쓰는 모델 이름. */
-    String model();
-
     /** 공급자가 고른 답과 확신도를 그대로 돌려준다(확신도 컷 없음). 판단은 호출한 쪽이 한다. */
     Map<String, Judgement> answer(Object state, Map<String, Question> questions);
 
     /** 공급자의 확신도 기준을 통과한 답만 돌려주고 나머지는 ABSTAIN이다. */
     Map<String, String> choose(Object state, Map<String, Question> questions);
+
+    /** 공급자 이름(예: jev, openai). 호출한 쪽이 기록과 비교에 쓴다. */
+    String provider();
+
+    /** 요청에 쓰는 모델 이름. */
+    String model();
 
     record Question(String instructions, Map<String, String> criteria) {
         public Question {

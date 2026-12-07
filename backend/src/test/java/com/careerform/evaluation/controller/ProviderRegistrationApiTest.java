@@ -30,6 +30,7 @@ import com.careerform.evaluation.repository.InMemoryProviderRegistrationStore;
 import com.careerform.evaluation.service.ProviderKeys;
 import com.careerform.evaluation.service.ProviderRegistry;
 import com.careerform.ai.openai.OpenAiChoiceModel;
+import com.careerform.ai.openai.OpenAiTransport;
 import com.careerform.quality.filter.QualityApiFilters;
 import com.careerform.quality.service.QualityAccess;
 import com.careerform.quality.domain.QualitySession;
@@ -59,7 +60,7 @@ class ProviderRegistrationApiTest {
     private final ProviderRegistry registry = new ProviderRegistry(new InMemoryProviderRegistrationStore(),
         new EndpointPolicy(KEYS, false, host -> List.of(InetAddress.getByName(
             Map.of("api.deepseek.com", "8.8.8.8", "evil.example.com", "9.9.9.9").get(host)))),
-        KEYS, Clock.fixed(NOW, ZoneOffset.UTC), (endpoint, key, timeout) -> body -> new OpenAiChoiceModel.Reply(500, "{}"));
+        KEYS, Clock.fixed(NOW, ZoneOffset.UTC), (endpoint, key, timeout) -> body -> new OpenAiTransport.Reply(500, "{}"));
     private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new ProviderRegistrationController(registry))
         .addFilters(QualityApiFilters.of(access)).build();
 

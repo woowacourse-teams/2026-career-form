@@ -65,7 +65,10 @@ import com.careerform.ai.policy.ConcurrencyLimitedChoiceModel;
 import com.careerform.ai.model.ChoiceModel;
 import com.careerform.ai.model.PromptSource;
 import com.careerform.ai.jev.JevChoiceModel;
+import com.careerform.ai.openai.OpenAiChoiceClient;
 import com.careerform.ai.openai.OpenAiChoiceModel;
+import com.careerform.ai.openai.OpenAiChoiceSettings;
+import com.careerform.ai.openai.OpenAiTransport;
 import com.careerform.formanalysis.ai.provider.openai.OpenAiChoicePrompt;
 import com.careerform.formanalysis.common.domain.FieldInteractionPolicy;
 import com.careerform.formanalysis.common.domain.ProfileFields;
@@ -132,9 +135,10 @@ public class EvaluationConfiguration {
             Map.of("timeout-ms", String.valueOf(jevTimeoutMs), "rate-limit-retries", String.valueOf(jevRetries)),
             List.of(), ignored -> model)));
         if (openAiEnabled && !openAiKey.isBlank()) {
-            OpenAiChoiceModel base = new OpenAiChoiceModel(OpenAiChoiceModel.http(openAiKey, openAiTimeoutMs),
-                OpenAiChoicePrompt.SYSTEM_PROMPT, openAiModels.getFirst(), reasoningEffort, openAiMinConfidence, openAiRetries,
-                delay -> Thread.sleep(delay));
+            OpenAiChoiceSettings settings = OpenAiChoiceSettings.openAi(OpenAiChoicePrompt.SYSTEM_PROMPT,
+                openAiModels.getFirst(), reasoningEffort, openAiMinConfidence, openAiRetries);
+            OpenAiChoiceModel base = new OpenAiChoiceModel(new OpenAiChoiceClient(
+                OpenAiTransport.http(openAiKey, openAiTimeoutMs), settings, delay -> Thread.sleep(delay)));
             providers.add(Provider.of("openai", openAiModels,
                 Map.of("reasoning-effort", reasoningEffort, "timeout-ms", String.valueOf(openAiTimeoutMs),
                     "min-confidence", String.valueOf(openAiMinConfidence),
@@ -187,7 +191,7 @@ public class EvaluationConfiguration {
         ProviderKeys keys = ProviderKeys.parse(providerKeys);
         return new ProviderRegistry(new MongoProviderRegistrationStore(mongo),
             new EndpointPolicy(keys, allowLocal, EndpointPolicy.systemResolver()), keys, Clock.systemUTC(),
-            OpenAiChoiceModel::http);
+            OpenAiTransport::http);
     }
 
     @Bean

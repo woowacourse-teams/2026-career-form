@@ -20,6 +20,7 @@ import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.core.io.ClassPathResource;
 
 import com.careerform.ai.openai.OpenAiChoiceModel;
+import com.careerform.ai.openai.OpenAiTransport;
 import com.careerform.monitoring.tracing.LangSmithTraceRecorder;
 import com.careerform.profileimport.infrastructure.client.ResumeExtractionModel;
 import com.careerform.profileimport.infrastructure.config.ProfileImportConfiguration;
@@ -71,7 +72,7 @@ class ProfileImportTraceValuesTest {
         var choice = reply.putArray("choices").addObject();
         choice.put("finish_reason", "stop");
         choice.putObject("message").put("content", DRAFT);
-        OpenAiChoiceModel.Transport transport = body -> new OpenAiChoiceModel.Reply(200, reply.toString());
+        OpenAiTransport transport = body -> new OpenAiTransport.Reply(200, reply.toString());
         return new ProfileImportService(new ResumeExtractionModel(transport, "gpt-synthetic-469", "none", 1024, schema),
             schema, 20_000, "gpt-synthetic-469", null, recorder(), traceValues);
     }

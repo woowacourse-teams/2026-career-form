@@ -23,9 +23,11 @@ import com.careerform.evaluation.exception.ProviderRejected.Code;
 import com.careerform.evaluation.exception.ProviderRejected;
 import com.careerform.evaluation.repository.ProviderRegistrationStore;
 import com.careerform.evaluation.service.EvaluationProviders.Provider;
-import com.careerform.ai.openai.OpenAiChoiceModel.Protocol;
-import com.careerform.ai.openai.OpenAiChoiceModel.Transport;
+import com.careerform.ai.openai.OpenAiChoiceSettings.Protocol;
+import com.careerform.ai.openai.OpenAiTransport;
+import com.careerform.ai.openai.OpenAiChoiceClient;
 import com.careerform.ai.openai.OpenAiChoiceModel;
+import com.careerform.ai.openai.OpenAiChoiceSettings;
 import com.careerform.formanalysis.ai.provider.openai.OpenAiChoicePrompt;
 
 /**
@@ -41,7 +43,7 @@ public final class ProviderRegistry {
     /** 주소·키·시간 제한으로 HTTP 전송을 만든다. 실제 서버는 {@link OpenAiChoiceModel#http(URI, String, int)}. */
     @FunctionalInterface
     public interface TransportFactory {
-        Transport create(URI endpoint, String key, int timeoutMs);
+        OpenAiTransport create(URI endpoint, String key, int timeoutMs);
     }
 
     private final ProviderRegistrationStore store;
@@ -113,11 +115,12 @@ public final class ProviderRegistry {
     private static OpenAiChoiceModel model(
         ProviderRegistration registration,
         String model,
-        Transport transport
+        OpenAiTransport transport
     ) {
-        return new OpenAiChoiceModel(transport, OpenAiChoicePrompt.SYSTEM_PROMPT, Protocol.of(registration.name(),
-            registration.format(), registration.reasoningEffort()), model, registration.minConfidence(),
-            ProviderRegistration.RATE_LIMIT_RETRIES, delay -> Thread.sleep(delay));
+        OpenAiChoiceSettings settings = new OpenAiChoiceSettings(OpenAiChoicePrompt.SYSTEM_PROMPT,
+            Protocol.of(registration.name(), registration.format(), registration.reasoningEffort()), model,
+            registration.minConfidence(), ProviderRegistration.RATE_LIMIT_RETRIES);
+        return new OpenAiChoiceModel(new OpenAiChoiceClient(transport, settings, delay -> Thread.sleep(delay)));
     }
 
     private ProviderRegistration validate(ProviderRegistrationRequest input, String by) {

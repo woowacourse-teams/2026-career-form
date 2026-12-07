@@ -28,16 +28,16 @@ class OpenAiChoiceModelTest {
     private static final Map<String, ChoiceModel.Question> QUESTIONS = questions();
 
     /** 보낸 본문을 기록하고 정해진 응답을 순서대로 돌려준다. */
-    static final class FakeTransport implements OpenAiChoiceModel.Transport {
+    static final class FakeTransport implements OpenAiTransport {
         final List<String> bodies = new ArrayList<>();
-        private final List<OpenAiChoiceModel.Reply> replies;
+        private final List<OpenAiTransport.Reply> replies;
 
-        FakeTransport(OpenAiChoiceModel.Reply... replies) {
+        FakeTransport(OpenAiTransport.Reply... replies) {
             this.replies = new ArrayList<>(List.of(replies));
         }
 
         @Override
-        public OpenAiChoiceModel.Reply send(String body) {
+        public OpenAiTransport.Reply send(String body) {
             bodies.add(body);
             return replies.removeFirst();
         }
@@ -50,7 +50,7 @@ class OpenAiChoiceModelTest {
         return Map.of("field_0", new ChoiceModel.Question("Map fields.field_0 to one profile field.", criteria));
     }
 
-    private static OpenAiChoiceModel.Reply ok(String content) {
+    private static OpenAiTransport.Reply ok(String content) {
         String body = JSON.createObjectNode()
             .put("model", "gpt-6-luna-2026-09-22")
             .set("choices", JSON.createArrayNode().add(JSON.createObjectNode()
@@ -60,11 +60,12 @@ class OpenAiChoiceModelTest {
         JsonNode node = JSON.readTree(body);
         ((tools.jackson.databind.node.ObjectNode) node).set("usage", JSON.createObjectNode()
             .put("prompt_tokens", 1200).put("completion_tokens", 40));
-        return new OpenAiChoiceModel.Reply(200, node.toString());
+        return new OpenAiTransport.Reply(200, node.toString());
     }
 
     private static OpenAiChoiceModel model(FakeTransport transport) {
-        return new OpenAiChoiceModel(transport, SYSTEM_PROMPT, "gpt-6-luna", "none", 0.8, 1, delay -> { });
+        return new OpenAiChoiceModel(new OpenAiChoiceClient(transport,
+            OpenAiChoiceSettings.openAi(SYSTEM_PROMPT, "gpt-6-luna", "none", 0.8, 1), delay -> { }));
     }
 
     @Test
@@ -188,7 +189,7 @@ class OpenAiChoiceModelTest {
     @Test
     @DisplayName("429는 정해진 횟수만큼 다시 보내고 시도마다 기록한다")
     void retriesRateLimit() {
-        var transport = new FakeTransport(new OpenAiChoiceModel.Reply(429, "{\"error\":{\"code\":\"rate_limit_exceeded\"}}"),
+        var transport = new FakeTransport(new OpenAiTransport.Reply(429, "{\"error\":{\"code\":\"rate_limit_exceeded\"}}"),
             ok("{\"field_0\":{\"choice\":\"ABSTAIN\",\"confidence\":0.6}}"));
         List<ModelCallRecording.Attempt> attempts = new ArrayList<>();
 
@@ -203,7 +204,7 @@ class OpenAiChoiceModelTest {
     @Test
     @DisplayName("입력 길이 초과는 토큰 한도 예외로 알려 범용 로직이 배치를 나누게 한다")
     void contextLengthIsTokenLimit() {
-        var transport = new FakeTransport(new OpenAiChoiceModel.Reply(400,
+        var transport = new FakeTransport(new OpenAiTransport.Reply(400,
             "{\"error\":{\"code\":\"context_length_exceeded\",\"message\":\"too long\"}}"));
 
         var seen = new java.util.ArrayList<com.careerform.ai.observation.ModelCallRecording.Attempt>();
@@ -218,9 +219,9 @@ class OpenAiChoiceModelTest {
     @DisplayName("다른 오류와 잘림(finish_reason=length)은 사용할 수 없는 응답이다")
     void otherFailuresAreUnavailable() {
         String truncated = ok("{\"field_0\":").body().replace("\"stop\"", "\"length\"");
-        assertThatThrownBy(() -> model(new FakeTransport(new OpenAiChoiceModel.Reply(500, "{}"))).answer(Map.of(), QUESTIONS))
+        assertThatThrownBy(() -> model(new FakeTransport(new OpenAiTransport.Reply(500, "{}"))).answer(Map.of(), QUESTIONS))
             .isInstanceOf(AnalysisFailedException.class);
-        assertThatThrownBy(() -> model(new FakeTransport(new OpenAiChoiceModel.Reply(200, truncated))).answer(Map.of(), QUESTIONS))
+        assertThatThrownBy(() -> model(new FakeTransport(new OpenAiTransport.Reply(200, truncated))).answer(Map.of(), QUESTIONS))
             .isInstanceOf(AnalysisFailedException.class);
     }
 
@@ -228,8 +229,9 @@ class OpenAiChoiceModelTest {
     @DisplayName("OpenAI 호환 공급자: json_object 형식이면 스키마 대신 답 모양을 시스템 문구로 알리고 추론 옵션을 빼며 공급자 이름으로 기록한다")
     void compatibleProtocolUsesJsonObjectAndProviderName() {
         var transport = new FakeTransport(ok("{\"field_0\":{\"choice\":\"ABSTAIN\",\"confidence\":0.4}}"));
-        var protocol = new OpenAiChoiceModel.Protocol("deepseek", OpenAiChoiceModel.ResponseFormat.JSON_OBJECT, null);
-        var model = new OpenAiChoiceModel(transport, SYSTEM_PROMPT, protocol, "deepseek-chat", 0.8, 1, delay -> { });
+        var protocol = new OpenAiChoiceSettings.Protocol("deepseek", OpenAiChoiceSettings.ResponseFormat.JSON_OBJECT, null);
+        var model = new OpenAiChoiceModel(new OpenAiChoiceClient(transport,
+            new OpenAiChoiceSettings(SYSTEM_PROMPT, protocol, "deepseek-chat", 0.8, 1), delay -> { }));
         List<ModelCallRecording.Attempt> attempts = new ArrayList<>();
 
         var answers = ModelCallRecording.within(attempts::add, () -> model.answer(Map.of(), QUESTIONS));
@@ -251,8 +253,8 @@ class OpenAiChoiceModelTest {
     void httpRequestUsesEndpointAndOptionalKey() {
         var endpoint = java.net.URI.create("https://api.deepseek.com/v1/chat/completions");
 
-        var withKey = OpenAiChoiceModel.request(endpoint, "secret-key", 1000, "{}");
-        var withoutKey = OpenAiChoiceModel.request(endpoint, null, 1000, "{}");
+        var withKey = OpenAiTransport.request(endpoint, "secret-key", 1000, "{}");
+        var withoutKey = OpenAiTransport.request(endpoint, null, 1000, "{}");
 
         assertThat(withKey.uri()).isEqualTo(endpoint);
         assertThat(withKey.headers().firstValue("Authorization")).contains("Bearer secret-key");

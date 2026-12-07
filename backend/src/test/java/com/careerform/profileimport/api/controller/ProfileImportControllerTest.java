@@ -16,6 +16,7 @@ import org.springframework.mock.web.MockHttpServletRequest;
 
 import com.careerform.address.service.AddressRateLimiter;
 import com.careerform.ai.openai.OpenAiChoiceModel;
+import com.careerform.ai.openai.OpenAiTransport;
 import com.careerform.profileimport.infrastructure.client.ResumeExtractionModel;
 import com.careerform.profileimport.infrastructure.config.ProfileImportRateLimit;
 import com.careerform.profileimport.domain.ProfileDraftSchema;
@@ -31,7 +32,7 @@ class ProfileImportControllerTest {
         {"model":"gpt-synthetic-469","choices":[{"finish_reason":"stop","message":{"content":"{}"}}]}
         """;
 
-    private static ProfileImportService service(OpenAiChoiceModel.Transport transport) {
+    private static ProfileImportService service(OpenAiTransport transport) {
         var schema = new ProfileDraftSchema();
         var model = transport == null ? null
             : new ResumeExtractionModel(transport, "gpt-synthetic-469", "none", 1024, schema);
@@ -50,7 +51,7 @@ class ProfileImportControllerTest {
         var calls = new AtomicInteger();
         var controller = new ProfileImportController(service(body -> {
             calls.incrementAndGet();
-            return new OpenAiChoiceModel.Reply(200, REPLY);
+            return new OpenAiTransport.Reply(200, REPLY);
         }), new ProfileImportRateLimit(new AddressRateLimiter(1, Duration.ofHours(1), 100, Clock.systemUTC())));
 
         var first = controller.importResume(new ProfileImportRequest(TEXT), client("192.0.2.1"));

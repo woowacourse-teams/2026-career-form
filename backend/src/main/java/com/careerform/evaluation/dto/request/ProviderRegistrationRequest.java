@@ -2,7 +2,7 @@ package com.careerform.evaluation.dto.request;
 
 import java.util.List;
 
-import com.careerform.ai.openai.OpenAiChoiceModel.ResponseFormat;
+import com.careerform.ai.openai.OpenAiChoiceSettings.ResponseFormat;
 
 public record ProviderRegistrationRequest(
     String name,
