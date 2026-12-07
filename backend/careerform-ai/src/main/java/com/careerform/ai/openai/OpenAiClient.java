@@ -47,8 +47,8 @@ import tools.jackson.databind.type.LogicalType;
 
 import com.careerform.ai.model.AnalysisFailedException;
 import com.careerform.ai.model.StructuredOutputModel;
+import com.careerform.ai.observation.ModelCall;
 import com.careerform.ai.observation.ModelCallObserver;
-import com.careerform.ai.observation.ModelCallObserver.Finished;
 import com.careerform.ai.openai.OpenAiCallTracing.Trace;
 
 /**
@@ -109,8 +109,8 @@ public final class OpenAiClient implements StructuredOutputModel {
         String sanitizedJson = objectMapper.writeValueAsString(input);
         String stage = stage(outputType, interaction);
         long startedAt = System.nanoTime();
-        ChatResponse response = null;
-        boolean called = false;
+        String operation = interaction ? "interaction" : "analysis";
+        ModelCall<ChatResponse> call = ModelCall.start(observer, "openai", operation, operation);
         Trace trace = tracing.begin(stage, systemPrompt, input, outputType, sanitizedJson);
         log.info("[LLM:OpenAI] 호출 시작 stage={} outputType={}", stage, outputType.getSimpleName());
         try {
@@ -137,9 +137,9 @@ public final class OpenAiClient implements StructuredOutputModel {
                     : OpenAiChatOptions.builder()
                         .store(true)
                         .responseFormat(responseFormat(converter)));
-            observer.started("openai", stage);
-            called = true;
-            response = request.call().chatResponse();
+            call.sending(stage);
+            ChatResponse response = request.call().chatResponse();
+            call.received(response, null, null, observedModel(response));
             logResponseMetadata(stage, outputType, response);
             if (response != null && response.hasFinishReasons(Set.of("length"))) {
                 throw outputLengthLimit();
@@ -154,19 +154,16 @@ public final class OpenAiClient implements StructuredOutputModel {
                 outputType.getSimpleName(),
                 elapsedMillis(startedAt)
             );
-            recordMetrics(interaction, startedAt, null, called, response);
-            completeTrace(trace, response, null);
+            call.succeed(() -> completeTrace(trace, response, null));
             return output;
         }
         catch (AnalysisFailedException exception) {
-            completeTrace(trace, response, exception);
-            recordMetrics(interaction, startedAt, exception, called, response);
+            call.fail(exception, () -> completeTrace(trace, call.output(), exception));
             logFailure(stage, outputType, startedAt, exception);
             throw exception;
         }
         catch (RuntimeException exception) {
-            completeTrace(trace, response, exception);
-            recordMetrics(interaction, startedAt, exception, called, response);
+            call.fail(exception, () -> completeTrace(trace, call.output(), exception));
             logFailure(stage, outputType, startedAt, exception);
             throw unavailable();
         }
@@ -178,11 +175,8 @@ public final class OpenAiClient implements StructuredOutputModel {
         trace.complete(response, failure, failure == null ? null : classifyFailure(failure).name(), status);
     }
 
-    private void recordMetrics(boolean interaction, long startedAt, RuntimeException failure, boolean called, ChatResponse response) {
-        String model =
-            response == null || response.getMetadata() == null ? null : response.getMetadata().getModel();
-        observer.finished(new Finished("openai", interaction ? "interaction" : "analysis",
-            System.nanoTime() - startedAt, called, failure, model));
+    private static String observedModel(ChatResponse response) {
+        return response == null || response.getMetadata() == null ? null : response.getMetadata().getModel();
     }
 
     private static void logFailure(

@@ -19,17 +19,16 @@ import com.careerform.ai.model.ChoiceModel;
 import com.careerform.ai.model.ChoiceModel.Judgement;
 import com.careerform.ai.model.ChoiceModel.Question;
 import com.careerform.ai.model.TokenLimitExceededException;
-import com.careerform.ai.observation.ModelCallRecording;
-import com.careerform.ai.observation.ModelCallRecording.Attempt;
+import com.careerform.ai.observation.ModelCall;
+import com.careerform.ai.observation.ModelCallObserver;
 import com.careerform.ai.observation.ModelCallRecording.Outcome;
-import com.careerform.ai.observation.Timeouts;
 import com.careerform.ai.openai.OpenAiChoiceResponseReader.Read;
 import com.careerform.ai.openai.OpenAiChoiceSettings.ResponseFormat;
 import com.careerform.ai.openai.OpenAiTransport.Reply;
 
 /**
  * OpenAI Chat Completions(또는 같은 형식의 호환 서버) 객관식 클라이언트. 요청 조립, 429 재시도(설정의 {@code RetryPolicy}), 입력 토큰 한도
- * 판별을 맡고, HTTP 시도마다 응답시간·상태·토큰을 공급자 이름으로 {@link ModelCallRecording}에 남긴다.
+ * 판별을 맡고, HTTP 시도마다 응답시간·상태·토큰을 공급자 이름으로 {@link ModelCall}에 알린다.
  * 스키마는 {@link OpenAiChoiceSchema}가, 응답 검증은 {@link OpenAiChoiceResponseReader}가 맡는다.
  */
 public final class OpenAiChoiceClient {
@@ -89,6 +88,26 @@ public final class OpenAiChoiceClient {
             throw unavailable();
         }
         String body = requestBody(state, questions);
+        ModelCall<Map<String, Judgement>> call =
+            ModelCall.start(ModelCallObserver.NONE, settings.protocol().provider(), operation, "analysis");
+        try {
+            call.sending(operation);
+            Map<String, Judgement> judgements = exchange(call, body, questions);
+            call.succeed(() -> { });
+            return judgements;
+        }
+        catch (RuntimeException exception) {
+            call.fail(exception, () -> { });
+            throw exception;
+        }
+    }
+
+    /** 429에만 재시도 정책대로 다시 보내고, 200 응답을 검증해 답을 꺼낸다. 시도마다 {@link ModelCall}에 알린다. */
+    private Map<String, Judgement> exchange(
+        ModelCall<Map<String, Judgement>> call,
+        String body,
+        Map<String, Question> questions
+    ) {
         for (int attempt = 0; ; attempt++) {
             long started = System.nanoTime();
             Reply reply;
@@ -96,43 +115,35 @@ public final class OpenAiChoiceClient {
                 reply = transport.send(body);
             }
             catch (RuntimeException exception) {
-                record(operation, System.nanoTime() - started, null,
-                    Timeouts.isTimeout(exception) ? Outcome.TIMEOUT : Outcome.NETWORK_ERROR, null, null, null);
+                call.failedToSend(System.nanoTime() - started, exception);
                 throw unavailable();
             }
             long duration = System.nanoTime() - started;
-            if (reply.status() != 200) {
-                String code = errorCode(reply.body());
-                boolean tokenLimit = reply.status() == 400 && "context_length_exceeded".equals(code);
-                record(operation, duration, reply.status(), tokenLimit ? Outcome.TOKEN_LIMIT : Outcome.HTTP_ERROR,
-                    null, null, null);
-                log.warn("OPENAI_CHOICE_UNAVAILABLE status={} code={} attempt={}", reply.status(), code, attempt + 1);
-                if (tokenLimit) {
-                    throw new TokenLimitExceededException();
-                }
-                Optional<Duration> delay = reply.status() == 429
-                    ? settings.rateLimitRetry().delayBefore(attempt)
-                    : Optional.empty();
-                if (delay.isEmpty()) {
+            if (reply.status() == 200) {
+                call.responded(duration);
+                Read read = OpenAiChoiceResponseReader.read(reply.body(), questions, settings.maxResponseChars());
+                call.received(read.judgements(), read.inputTokens(), read.outputTokens(), read.observedModel());
+                if (read.rejection() != null) {
+                    log.warn("OPENAI_CHOICE_INVALID_RESPONSE reason={}", read.rejection());
                     throw unavailable();
                 }
-                backoff(delay.get());
-                continue;
+                return read.judgements();
             }
-            return read(operation, reply.body(), duration, questions);
+            String code = errorCode(reply.body());
+            boolean tokenLimit = reply.status() == 400 && "context_length_exceeded".equals(code);
+            call.rejected(duration, reply.status(), tokenLimit ? Outcome.TOKEN_LIMIT : Outcome.HTTP_ERROR);
+            log.warn("OPENAI_CHOICE_UNAVAILABLE status={} code={} attempt={}", reply.status(), code, attempt + 1);
+            if (tokenLimit) {
+                throw new TokenLimitExceededException();
+            }
+            Optional<Duration> delay = reply.status() == 429
+                ? settings.rateLimitRetry().delayBefore(attempt)
+                : Optional.empty();
+            if (delay.isEmpty()) {
+                throw unavailable();
+            }
+            backoff(delay.get());
         }
-    }
-
-    private Map<String, Judgement> read(String operation, String body, long duration, Map<String, Question> questions) {
-        Read read = OpenAiChoiceResponseReader.read(body, questions, settings.maxResponseChars());
-        if (read.rejection() != null) {
-            log.warn("OPENAI_CHOICE_INVALID_RESPONSE reason={}", read.rejection());
-            record(operation, duration, 200, Outcome.INVALID_RESPONSE, read.inputTokens(), read.outputTokens(),
-                read.observedModel());
-            throw unavailable();
-        }
-        record(operation, duration, 200, Outcome.SUCCESS, read.inputTokens(), read.outputTokens(), read.observedModel());
-        return read.judgements();
     }
 
     private String requestBody(Object state, Map<String, Question> questions) {
@@ -165,19 +176,6 @@ public final class OpenAiChoiceClient {
         jsonSchema.put("strict", true);
         jsonSchema.set("schema", OpenAiChoiceSchema.of(questions));
         return root.toString();
-    }
-
-    private void record(
-        String operation,
-        long duration,
-        Integer status,
-        Outcome outcome,
-        Long inputTokens,
-        Long outputTokens,
-        String observedModel
-    ) {
-        ModelCallRecording.record(Attempt.of(settings.protocol().provider(), operation, duration, status, outcome,
-            inputTokens, outputTokens, observedModel));
     }
 
     private void backoff(Duration delay) {
