@@ -57,7 +57,10 @@ Spring AI 버전은 `careerform-ai`만 정하고, 앱의 빌드 파일에는 Spr
 | `CAREER_FORM_JEV_TIMEOUT_MS` | `8000` | 응답 대기 시간(ms), 1 이상. 상한 없음 |
 | `career-form.analysis.jev.connect-timeout-ms` (속성) | 미지정 | 연결 대기 시간(ms). 미지정이면 따로 두지 않음 |
 | `CAREER_FORM_JEV_RATE_LIMIT_RETRIES` | `2` | 429 응답 재시도 횟수 |
-| `CAREER_FORM_JEV_RATE_LIMIT_BACKOFF` | `500ms` | 429 지수 백오프 첫 대기 시간 |
+| `CAREER_FORM_JEV_RATE_LIMIT_STRATEGY` | `exponential` | 429 재시도 방식: `fixed`, `linear`, `exponential`, `exponential-jitter` |
+| `CAREER_FORM_JEV_RATE_LIMIT_BACKOFF` | `500ms` | 첫 대기 시간(선형이면 증가량) |
+| `career-form.analysis.jev.rate-limit-max-backoff` (속성) | 미지정 | `exponential-jitter`의 대기 상한. 미지정이면 두지 않음 |
+| `CAREER_FORM_JEV_HONOR_RETRY_AFTER` | `false` | `true`면 429의 `Retry-After`를 먼저 따르고, 횟수는 위 설정을 따름 |
 | `career-form.analysis.jev.max-response-chars` (속성) | 미지정 | 응답 본문 문자 수 상한. 미지정이면 두지 않음 |
 | `CAREER_FORM_JEV_MIN_CONFIDENCE` | `0.8` | 보류 기준, 정확도 보장 수치 아님 |
 | `CAREER_FORM_JEV_DATA_POLICY_REVIEWED` | `false` | 실제 전송 자료·보관 정책을 사람이 확인한 뒤 설정 |
@@ -79,8 +82,8 @@ SDK 재시도는 실행 설정과 무관하게 0회로 유지한다. 검색 상�
 Jev [공식 API](https://docs.typesafe.ai/api)의 Choice 요청/응답에 맞춰
 후보별 질문을 만들고, 응답 집합·선택지·확률 분포·confidence를 확인한 뒤 공통 결과로 변환한다.
 Jev 클라이언트가 상수로 거는 한도는 공식 문서에 있는 질문당 선택지 255개와 요청 본문 32 MiB뿐이다.
-질문 수 상한은 없고, 429 재시도는 설정값의 지수 백오프를 기본으로 쓰며 서비스가
-`jevRateLimitRetry` 이름의 `RetryPolicy` 빈을 내면 그 정책(고정·지수 등)을 쓴다.
+질문 수 상한은 없고, 429 재시도 방식은 위 설정으로 고르며 서비스가
+`jevRateLimitRetry` 이름의 `RetryPolicy` 빈을 내면 설정 대신 그 정책을 쓴다.
 OpenAI 선택 클라이언트도 상수는 공식 구조화 출력 한도인 스키마 전체 enum 값 1,000개만 둔다. 요청 본문 상한은
 없고, 응답 본문 상한과 429 재시도 정책은 `OpenAiChoiceSettings`로 받는다. 동적 상호작용 API의 달력
 요청은 별도로 wire body 16 KiB, decision당 후보 8개, 요청당 달력 후보 32개로 제한한다.

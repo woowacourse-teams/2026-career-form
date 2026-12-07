@@ -5,6 +5,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.Duration;
 import java.util.Map;
 import java.util.Optional;
@@ -209,13 +210,21 @@ public final class JevClient {
                 throw new TokenLimitExceededException();
             }
             Optional<Duration> delay = response.statusCode() == 429
-                ? rateLimitRetry.delayBefore(attempt)
+                ? rateLimitRetry.delayBefore(attempt, retryAfter(response))
                 : Optional.empty();
             if (delay.isEmpty()) {
                 throw unavailable();
             }
             backOff(delay.get());
         }
+    }
+
+    private static Optional<Duration> retryAfter(HttpResponse<String> response) {
+        if (response.headers() == null) {
+            return Optional.empty();
+        }
+        return response.headers().firstValue("Retry-After")
+            .flatMap(value -> RetryPolicy.retryAfter(value, Clock.systemUTC()));
     }
 
     private void backOff(Duration delay) {

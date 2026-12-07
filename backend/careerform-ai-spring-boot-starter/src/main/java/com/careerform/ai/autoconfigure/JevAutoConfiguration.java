@@ -1,5 +1,7 @@
 package com.careerform.ai.autoconfigure;
 
+import java.time.Duration;
+
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
@@ -28,9 +30,35 @@ public class JevAutoConfiguration {
     public static final String RATE_LIMIT_RETRY = "jevRateLimitRetry";
 
     /**
+     * 429 재시도 정책. 서비스가 같은 이름의 빈을 내면 물러난다.
+     * {@code rate-limit-strategy}로 방식을 고른다: {@code fixed}, {@code linear}, {@code exponential}(기본),
+     * {@code exponential-jitter}. 횟수는 {@code rate-limit-retries}, 첫 대기(또는 증가량)는 {@code rate-limit-backoff},
+     * 지터의 상한은 {@code rate-limit-max-backoff}(적었을 때만)다. {@code honor-retry-after=true}면 서버의
+     * {@code Retry-After}를 먼저 따른다.
+     */
+    @Bean(RATE_LIMIT_RETRY)
+    @ConditionalOnMissingBean(name = RATE_LIMIT_RETRY)
+    public RetryPolicy jevRateLimitRetry(
+        @Value("${career-form.analysis.jev.rate-limit-strategy:exponential}") String strategy,
+        @Value("${career-form.analysis.jev.rate-limit-retries:2}") int retries,
+        @Value("${career-form.analysis.jev.rate-limit-backoff:500ms}") String backoff,
+        @Value("${career-form.analysis.jev.rate-limit-max-backoff:}") String maxBackoff,
+        @Value("${career-form.analysis.jev.honor-retry-after:false}") boolean honorRetryAfter
+    ) {
+        Duration delay = DurationStyle.detectAndParse(backoff);
+        RetryPolicy policy = switch (strategy) {
+            case "fixed" -> RetryPolicy.fixed(retries, delay);
+            case "linear" -> RetryPolicy.linear(retries, delay);
+            case "exponential" -> RetryPolicy.exponential(retries, delay);
+            case "exponential-jitter" -> RetryPolicy.exponentialJitter(retries, delay,
+                maxBackoff.isBlank() ? null : DurationStyle.detectAndParse(maxBackoff));
+            default -> throw new IllegalStateException("Unknown JEV rate limit strategy: " + strategy);
+        };
+        return honorRetryAfter ? RetryPolicy.honorRetryAfter(policy) : policy;
+    }
+
+    /**
      * 클라이언트가 쓰는 설정. 추적 훅처럼 같은 값이 필요한 서비스 빈은 설정 키를 다시 읽지 않고 이 빈을 받는다.
-     * 429 재시도는 서비스가 낸 {@value #RATE_LIMIT_RETRY} 빈이 있으면 그것을, 없으면
-     * {@code rate-limit-retries}회·{@code rate-limit-backoff}에서 시작하는 지수 백오프를 쓴다.
      * {@code connect-timeout-ms}, {@code max-response-chars}는 적었을 때만 적용한다.
      */
     @Bean
@@ -41,16 +69,12 @@ public class JevAutoConfiguration {
         @Value("${career-form.analysis.jev.timeout-ms:8000}") int timeoutMs,
         @Value("${career-form.analysis.jev.min-confidence:0.8}") double minConfidence,
         @Value("${career-form.analysis.jev.data-policy-reviewed:false}") boolean dataPolicyReviewed,
-        @Value("${career-form.analysis.jev.rate-limit-retries:2}") int rateLimitRetries,
-        @Value("${career-form.analysis.jev.rate-limit-backoff:500ms}") String rateLimitBackoff,
         @Value("${career-form.analysis.jev.connect-timeout-ms:#{null}}") Integer connectTimeoutMs,
         @Value("${career-form.analysis.jev.max-response-chars:#{null}}") Integer maxResponseChars,
-        @Qualifier(RATE_LIMIT_RETRY) ObjectProvider<RetryPolicy> rateLimitRetry
+        @Qualifier(RATE_LIMIT_RETRY) RetryPolicy rateLimitRetry
     ) {
-        RetryPolicy retry = rateLimitRetry.getIfAvailable(
-            () -> RetryPolicy.exponential(rateLimitRetries, DurationStyle.detectAndParse(rateLimitBackoff)));
-        return new JevSettings(apiKey, model, timeoutMs, minConfidence, dataPolicyReviewed, retry, connectTimeoutMs,
-            maxResponseChars);
+        return new JevSettings(apiKey, model, timeoutMs, minConfidence, dataPolicyReviewed, rateLimitRetry,
+            connectTimeoutMs, maxResponseChars);
     }
 
     @Bean

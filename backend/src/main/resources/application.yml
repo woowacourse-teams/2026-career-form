@@ -104,7 +104,9 @@ career-form:
       min-confidence: ${CAREER_FORM_JEV_MIN_CONFIDENCE:0.8}
       data-policy-reviewed: ${CAREER_FORM_JEV_DATA_POLICY_REVIEWED:false}
       rate-limit-retries: ${CAREER_FORM_JEV_RATE_LIMIT_RETRIES:2}
+      rate-limit-strategy: ${CAREER_FORM_JEV_RATE_LIMIT_STRATEGY:exponential}
       rate-limit-backoff: ${CAREER_FORM_JEV_RATE_LIMIT_BACKOFF:500ms}
+      honor-retry-after: ${CAREER_FORM_JEV_HONOR_RETRY_AFTER:false}
       section-concurrency: ${CAREER_FORM_JEV_SECTION_CONCURRENCY:3}
       field-batch-size: ${CAREER_FORM_JEV_FIELD_BATCH_SIZE:5}
       max-concurrent: ${CAREER_FORM_JEV_MAX_CONCURRENT:10}

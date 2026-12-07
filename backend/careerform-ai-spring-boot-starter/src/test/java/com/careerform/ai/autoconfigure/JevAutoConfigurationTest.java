@@ -115,6 +115,34 @@ class JevAutoConfigurationTest {
     }
 
     @Test
+    @DisplayName("429 재시도 방식을 설정으로 고르고, Retry-After를 따를지도 정한다")
+    void rateLimitStrategyIsSelectable() {
+        runner.withPropertyValues("career-form.ai.jev.enabled=true", "career-form.analysis.jev.rate-limit-strategy=fixed",
+                "career-form.analysis.jev.rate-limit-backoff=200ms")
+            .run(context -> {
+                RetryPolicy retry = context.getBean(JevSettings.class).rateLimitRetry();
+                assertThat(retry.delayBefore(1)).contains(java.time.Duration.ofMillis(200));
+                assertThat(retry.delayBefore(0, java.util.Optional.of(java.time.Duration.ofSeconds(9))))
+                    .contains(java.time.Duration.ofMillis(200));
+            });
+        runner.withPropertyValues("career-form.ai.jev.enabled=true", "career-form.analysis.jev.rate-limit-strategy=linear",
+                "career-form.analysis.jev.rate-limit-backoff=200ms", "career-form.analysis.jev.honor-retry-after=true")
+            .run(context -> {
+                RetryPolicy retry = context.getBean(JevSettings.class).rateLimitRetry();
+                assertThat(retry.delayBefore(1)).contains(java.time.Duration.ofMillis(400));
+                assertThat(retry.delayBefore(0, java.util.Optional.of(java.time.Duration.ofSeconds(9))))
+                    .contains(java.time.Duration.ofSeconds(9));
+            });
+        runner.withPropertyValues("career-form.ai.jev.enabled=true",
+                "career-form.analysis.jev.rate-limit-strategy=exponential-jitter",
+                "career-form.analysis.jev.rate-limit-max-backoff=300ms")
+            .run(context -> assertThat(context.getBean(JevSettings.class).rateLimitRetry().delayBefore(1).orElseThrow())
+                .isBetween(java.time.Duration.ZERO, java.time.Duration.ofMillis(300)));
+        runner.withPropertyValues("career-form.ai.jev.enabled=true", "career-form.analysis.jev.rate-limit-strategy=random")
+            .run(context -> assertThat(context).hasFailed());
+    }
+
+    @Test
     @DisplayName("서비스가 같은 타입의 빈을 직접 내면 자동 구성은 물러난다")
     void backsOffWhenTheServiceDefinesTheClient() {
         JevClient custom = new JevClient(new JevSettings("k", "jev-custom", 1000, 0.8, true, RetryPolicy.none(), null, null), null, null);

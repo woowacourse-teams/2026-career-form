@@ -88,6 +88,22 @@ class JevClientLimitsTest {
     }
 
     @Test
+    @DisplayName("429 응답의 Retry-After 헤더를 재시도 정책에 넘긴다")
+    void passesRetryAfterHeaderToPolicy() throws Exception {
+        Map<String, Choice> questions = questions(1);
+        HttpResponse<String> limited = reply(429, "{}");
+        when(limited.headers()).thenReturn(java.net.http.HttpHeaders.of(Map.of("Retry-After", List.of("2")),
+            (name, value) -> true));
+        HttpClient http = http(limited, reply(200, answers(questions.keySet())));
+        List<Duration> sleeps = new ArrayList<>();
+        JevClient client = client(settings(RetryPolicy.honorRetryAfter(RetryPolicy.fixed(1, Duration.ofMillis(100))),
+            null, null), http, sleeps);
+
+        assertThat(client.answer(Map.of(), questions)).hasSize(1);
+        assertThat(sleeps).containsExactly(Duration.ofSeconds(2));
+    }
+
+    @Test
     @DisplayName("응답 대기 시간과 재시도에 앱이 정하던 상한을 두지 않고, 연결 대기는 설정했을 때만 쓴다")
     void timeoutsHaveNoLocalUpperBound() {
         assertThatCode(() -> new JevClient(new JevSettings("key", "jev-test", 30_000, 0.8, true,
