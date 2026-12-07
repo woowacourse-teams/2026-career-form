@@ -10,7 +10,6 @@ import java.util.function.Supplier;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.careerform.ai.jev.JevCallRecorder;
 import com.careerform.ai.jev.JevCallTracing;
 import com.careerform.ai.jev.JevClient.Choice;
 import com.careerform.ai.jev.JevClient.Judgement;
@@ -142,8 +141,8 @@ public final class JevCallTracer implements JevCallTracing {
         if (output == null || output.usage() == null) {
             return usage;
         }
-        Long inputTokens = JevCallRecorder.nonNegative(output.usage().inputTokens());
-        Long outputTokens = JevCallRecorder.nonNegative(output.usage().outputTokens());
+        Long inputTokens = output.usage().knownInputTokens();
+        Long outputTokens = output.usage().knownOutputTokens();
         if (inputTokens != null) {
             usage.put("input_tokens", inputTokens);
         }

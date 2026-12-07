@@ -10,7 +10,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
-import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -23,12 +22,12 @@ import tools.jackson.databind.MapperFeature;
 import tools.jackson.databind.json.JsonMapper;
 
 import com.careerform.ai.jev.JevCallTracing.Trace;
-import com.careerform.ai.jev.JevExchange.Call;
 import com.careerform.ai.jev.JevExchange.Request;
 import com.careerform.ai.jev.JevExchange.Response;
-import com.careerform.ai.jev.JevExchange.Sent;
+import com.careerform.ai.jev.JevExchange.Usage;
 import com.careerform.ai.model.AnalysisFailedException;
 import com.careerform.ai.model.TokenLimitExceededException;
+import com.careerform.ai.observation.ModelCall;
 import com.careerform.ai.observation.ModelCallObserver;
 import com.careerform.ai.observation.ModelCallRecording.Outcome;
 import com.careerform.ai.observation.Timeouts;
@@ -42,6 +41,7 @@ public final class JevClient {
     public static final String ABSTAIN = "ABSTAIN";
 
     private static final Logger log = LoggerFactory.getLogger(JevClient.class);
+    private static final String PROVIDER = "jev";
     private static final URI ENDPOINT = URI.create("https://api.typesafe.ai/v1/systemone");
 
     // 공급자가 공식으로 정한 규칙만 상수로 둔다. 나머지 한도와 재시도 방식은 JevSettings로 받는다.
@@ -61,7 +61,7 @@ public final class JevClient {
     private final RetryPolicy rateLimitRetry;
     private final Integer maxResponseChars;
     private final JevResponseReader reader;
-    private final JevCallRecorder recorder;
+    private final ModelCallObserver observer;
     private final JevCallTracing tracing;
     private final JsonMapper mapper = strictMapper();
     private final HttpClient http;
@@ -76,9 +76,9 @@ public final class JevClient {
         this.rateLimitRetry = settings.rateLimitRetry();
         this.maxResponseChars = settings.maxResponseChars();
         this.reader = new JevResponseReader(settings.minConfidence());
-        this.recorder = new JevCallRecorder(observer == null ? ModelCallObserver.NONE : observer);
+        this.observer = observer == null ? ModelCallObserver.NONE : observer;
         this.tracing = tracing == null ? JevCallTracing.NONE : tracing;
-        HttpClient.Builder builder = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER);
+        HttpClient.Builder builder = HttpClient.newBuilder();
         if (settings.connectTimeoutMs() != null) {
             builder.connectTimeout(Duration.ofMillis(settings.connectTimeoutMs()));
         }
@@ -91,30 +91,16 @@ public final class JevClient {
             return Map.of();
         }
         requireAnswerable(questions);
-        Call call = new Call();
         Trace trace = tracing.beginChoose(state, questions);
+        ModelCall<Response> call = ModelCall.start(observer, PROVIDER, "choose", "analysis");
         try {
-            HttpRequest request = request(state, questions);
-            recorder.markCalled(call, state);
-            call.sent = send(request, "choose");
-            call.httpStatus = call.sent.response().statusCode();
-            if (call.httpStatus != 200 || tooLarge(call.sent)) {
-                throw unavailable();
-            }
-            call.output = parse(call.sent);
-            if (!reader.validEnvelope(call.output, questions)) {
-                throw unavailable();
-            }
-            Map<String, String> selected = reader.select(call.output, questions);
-            trace.completeChoose(call.output, selected, null, null, call.httpStatus);
-            recorder.recordMetrics(call, null);
-            JevCallRecorder.finishAttempt("choose", call, true);
+            Response output = exchange(call, state, questions, false);
+            Map<String, String> selected = reader.select(output, questions);
+            call.succeed(() -> trace.completeChoose(output, selected, null, null, call.httpStatus()));
             return Map.copyOf(selected);
         } catch (RuntimeException exception) {
-            JevCallRecorder.finishAttempt("choose", call, false);
-            trace.completeChoose(null, Map.of(), exception, failureDiagnostic(exception, call.httpStatus),
-                call.httpStatus);
-            recorder.recordMetrics(call, exception);
+            call.fail(exception, () -> trace.completeChoose(null, Map.of(), exception,
+                failureDiagnostic(exception, call.httpStatus()), call.httpStatus()));
             throw unavailable();
         }
     }
@@ -128,29 +114,19 @@ public final class JevClient {
             return Map.of();
         }
         requireAnswerable(questions);
-        Call call = new Call();
         Trace trace = tracing.beginAnswer(state, questions);
+        ModelCall<Response> call = ModelCall.start(observer, PROVIDER, "answer", "analysis");
         try {
-            HttpRequest request = request(state, questions);
-            recorder.markCalled(call, state);
-            call.sent = sendWithRateLimitRetries(request, status -> call.httpStatus = status);
-            if (tooLarge(call.sent)) {
-                throw unavailable();
-            }
-            call.output = parse(call.sent);
-            if (!reader.validEnvelope(call.output, questions)) {
+            Response output = exchange(call, state, questions, true);
+            if (!reader.validEnvelope(output, questions)) {
                 throw JevResponseReader.invalid("ENVELOPE");
             }
-            Map<String, Judgement> judgements = reader.judgements(call.output, questions);
-            recorder.recordMetrics(call, null);
-            JevCallRecorder.finishAttempt("answer", call, true);
-            trace.completeAnswer(call.output, judgements, null, null, call.httpStatus);
+            Map<String, Judgement> judgements = reader.judgements(output, questions);
+            call.succeed(() -> trace.completeAnswer(output, judgements, null, null, call.httpStatus()));
             return Map.copyOf(judgements);
         } catch (RuntimeException exception) {
-            JevCallRecorder.finishAttempt("answer", call, false);
-            recorder.recordMetrics(call, exception);
-            trace.completeAnswer(call.output, Map.of(), exception, failureDiagnostic(exception, call.httpStatus),
-                call.httpStatus);
+            call.fail(exception, () -> trace.completeAnswer(call.output(), Map.of(), exception,
+                failureDiagnostic(exception, call.httpStatus()), call.httpStatus()));
             if (exception instanceof TokenLimitExceededException tokenLimit) {
                 throw tokenLimit;
             }
@@ -192,15 +168,40 @@ public final class JevClient {
 
     // ---- 전송 -------------------------------------------------------------------------------------------------
 
+    /**
+     * 요청을 보내고 200 응답을 해석한다. {@code retryRateLimit}이면 429에 재시도 정책대로 다시 보낸다.
+     * {@code choose}는 응답 모양이 맞지 않으면 여기서 실패한다. {@code answer}는 모양 검사를 호출한 쪽이 한다.
+     */
+    private Response exchange(
+        ModelCall<Response> call,
+        Object state,
+        Map<String, Choice> questions,
+        boolean retryRateLimit
+    ) {
+        HttpRequest request = request(state, questions);
+        call.sending(state.getClass().getSimpleName());
+        HttpResponse<String> response = retryRateLimit
+            ? sendWithRateLimitRetries(request, call)
+            : send(request, call);
+        if (response.statusCode() != 200 || tooLarge(response)) {
+            throw unavailable();
+        }
+        Response output = mapper.readValue(response.body(), Response.class);
+        Usage usage = output.usage();
+        call.received(output, usage == null ? null : usage.knownInputTokens(),
+            usage == null ? null : usage.knownOutputTokens(), output.model());
+        if (!retryRateLimit && !reader.validEnvelope(output, questions)) {
+            throw unavailable();
+        }
+        return output;
+    }
+
     /** 429에만 재시도 정책대로 다시 보낸다. 입력 토큰 초과(400)는 {@link TokenLimitExceededException}로 알린다. */
-    private Sent sendWithRateLimitRetries(HttpRequest request, Consumer<Integer> observeStatus) {
+    private HttpResponse<String> sendWithRateLimitRetries(HttpRequest request, ModelCall<Response> call) {
         for (int attempt = 0; ; attempt++) {
-            observeStatus.accept(null);
-            Sent sent = send(request, "answer");
-            HttpResponse<String> response = sent.response();
-            observeStatus.accept(response.statusCode());
+            HttpResponse<String> response = send(request, call);
             if (response.statusCode() == 200) {
-                return sent;
+                return response;
             }
             String errorType = errorType(response.body());
             log.warn("JEV_UNAVAILABLE status={} errorType={} attempt={}", response.statusCode(), errorType, attempt + 1);
@@ -226,11 +227,8 @@ public final class JevClient {
         }
     }
 
-    /**
-     * HTTP 시도 하나를 보내고 전송 직전부터 전체 응답 수신까지의 시간을 잰다.
-     * 200이 아닌 응답과 전송 실패는 여기서 기록하고, 200 응답은 해석 뒤 {@link #finishAttempt}가 기록한다.
-     */
-    private Sent send(HttpRequest request, String operation) {
+    /** HTTP 시도 하나를 보내고 전송 직전부터 전체 응답 수신까지의 시간을 {@link ModelCall}에 알린다. */
+    private HttpResponse<String> send(HttpRequest request, ModelCall<Response> call) {
         long started = System.nanoTime();
         CompletableFuture<HttpResponse<String>> pending =
             http.sendAsync(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
@@ -238,24 +236,20 @@ public final class JevClient {
         try {
             response = pending.copy().orTimeout(timeoutMs, TimeUnit.MILLISECONDS).join();
         } catch (RuntimeException exception) {
-            Outcome outcome = Timeouts.isTimeout(exception)
-                ? Outcome.TIMEOUT
-                : Outcome.NETWORK_ERROR;
-            JevCallRecorder.recordAttempt(operation, System.nanoTime() - started, null, outcome, null, null, null);
+            call.failedToSend(System.nanoTime() - started, exception);
             throw exception;
         } finally {
             if (!pending.isDone()) {
                 pending.cancel(true);
             }
         }
-        Sent sent = new Sent(response, System.nanoTime() - started);
-        if (response.statusCode() != 200) {
-            Outcome outcome = isTokenLimit(response)
-                ? Outcome.TOKEN_LIMIT
-                : Outcome.HTTP_ERROR;
-            JevCallRecorder.recordAttempt(operation, sent.durationNanos(), response.statusCode(), outcome, null, null, null);
+        long duration = System.nanoTime() - started;
+        if (response.statusCode() == 200) {
+            call.responded(duration);
+        } else {
+            call.rejected(duration, response.statusCode(), isTokenLimit(response) ? Outcome.TOKEN_LIMIT : Outcome.HTTP_ERROR);
         }
-        return sent;
+        return response;
     }
 
     private static boolean isTokenLimit(HttpResponse<String> response) {
@@ -272,12 +266,8 @@ public final class JevClient {
     }
 
     /** 응답 크기 상한을 설정했을 때만 본다. 공급자는 응답 크기를 정하지 않는다. */
-    private boolean tooLarge(Sent sent) {
-        return maxResponseChars != null && sent.response().body().length() > maxResponseChars;
-    }
-
-    private Response parse(Sent sent) {
-        return mapper.readValue(sent.response().body(), Response.class);
+    private boolean tooLarge(HttpResponse<String> response) {
+        return maxResponseChars != null && response.body().length() > maxResponseChars;
     }
 
     // ---- 구성 -------------------------------------------------------------------------------------------------

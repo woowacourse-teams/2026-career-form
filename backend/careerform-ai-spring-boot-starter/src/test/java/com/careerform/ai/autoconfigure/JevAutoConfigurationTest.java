@@ -60,8 +60,7 @@ class JevAutoConfigurationTest {
             .run(context -> {
                 JevClient client = context.getBean(JevClient.class);
                 assertThat(ReflectionTestUtils.getField(client, "tracing")).isSameAs(JevCallTracing.NONE);
-                Object recorder = ReflectionTestUtils.getField(client, "recorder");
-                assertThat(ReflectionTestUtils.getField(recorder, "observer")).isSameAs(ModelCallObserver.NONE);
+                assertThat(ReflectionTestUtils.getField(client, "observer")).isSameAs(ModelCallObserver.NONE);
             });
     }
 
@@ -88,8 +87,7 @@ class JevAutoConfigurationTest {
             .run(context -> {
                 JevClient client = context.getBean(JevClient.class);
                 assertThat(ReflectionTestUtils.getField(client, "tracing")).isSameAs(tracing);
-                Object recorder = ReflectionTestUtils.getField(client, "recorder");
-                assertThat(ReflectionTestUtils.getField(recorder, "observer")).isSameAs(observer);
+                assertThat(ReflectionTestUtils.getField(client, "observer")).isSameAs(observer);
             });
     }
 
