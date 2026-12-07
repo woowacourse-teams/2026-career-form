@@ -2,9 +2,9 @@
 
 > Topic: deployment-runbook
 > Status: Current
-> Current: [CF-527 백엔드 배포 컨테이너 재시작 정책](../../raw/issues/CF-527/documents/backend-restart-policy.md)
-> History: [근거 1](../../raw/issues/CF-41/documents/docs/operations/deployment-runbook.md); [CF-327 운영 배포 파이프라인 근거](../../raw/issues/CF-327/documents/deployment-pipeline.md); [CF-323 릴리스 시작 기준 커밋 선택](../../raw/issues/CF-323/documents/start-release-base-commit.md); [CF-333 정책 활성 버전과 배포 뒤 전환](../../raw/issues/CF-333/documents/policy-active-version-and-deploy.md); [CF-337 정책 활성 버전은 배포 커밋의 seed를 따른다](../../raw/issues/CF-337/documents/policy-active-version-follows-seed.md); [CF-350 릴리스 점검표의 운영 알림 토글 결정](../../raw/issues/CF-350/documents/release-checklist-notification-toggle.md); [CF-527 백엔드 배포 컨테이너 재시작 정책](../../raw/issues/CF-527/documents/backend-restart-policy.md)
-> Updated: 2026-12-02
+> Current: [CF-537 AI 호출 모듈과 자동 구성 스타터](../../raw/issues/CF-537/documents/ai-module-split.md)
+> History: [근거 1](../../raw/issues/CF-41/documents/docs/operations/deployment-runbook.md); [CF-327 운영 배포 파이프라인 근거](../../raw/issues/CF-327/documents/deployment-pipeline.md); [CF-323 릴리스 시작 기준 커밋 선택](../../raw/issues/CF-323/documents/start-release-base-commit.md); [CF-333 정책 활성 버전과 배포 뒤 전환](../../raw/issues/CF-333/documents/policy-active-version-and-deploy.md); [CF-337 정책 활성 버전은 배포 커밋의 seed를 따른다](../../raw/issues/CF-337/documents/policy-active-version-follows-seed.md); [CF-350 릴리스 점검표의 운영 알림 토글 결정](../../raw/issues/CF-350/documents/release-checklist-notification-toggle.md); [CF-527 백엔드 배포 컨테이너 재시작 정책](../../raw/issues/CF-527/documents/backend-restart-policy.md); [CF-537 AI 호출 모듈과 자동 구성 스타터](../../raw/issues/CF-537/documents/ai-module-split.md)
+> Updated: 2026-12-07
 
 ## 현재 상태
 
@@ -27,6 +27,10 @@ Start release는 선택 입력 `ref`를 비우면 `develop` HEAD를, 채우면 `
 ## 백엔드 배포 컨테이너 재시작 정책 (2026-12-02)
 
 `deploy.sh`로 만든 백엔드 컨테이너의 재시작 정책은 `unless-stopped`이고 배포 overlay `infra/compose.deploy.yaml`에만 둔다. 루트 `compose.yaml`은 로컬 개발 조합(`scripts/local.py`)도 쓰므로 넣지 않으며, `infra/tests/test_compose_contract.py`가 배포 조합의 값과 로컬 조합의 부재를 함께 고정한다. `on-failure`는 데몬 재시작 때 컨테이너를 되살리지 않고 `always`는 일부러 멈춘 컨테이너도 재부팅 뒤 다시 띄우므로, 다른 상주 서비스(모니터링, 앱 서버 Alloy, MongoDB)와 같은 값을 골랐다. 점검 중 `docker stop`으로 멈춘 백엔드는 재부팅 뒤에도 꺼져 있으니 점검 뒤 `docker start`가 필요하다. 정책은 환경마다 다음 배포에서 컨테이너가 다시 만들어질 때 적용되고(development는 develop 병합 자동 배포, staging은 다음 `release/**`, production은 다음 main 병합), 즉시 적용은 사람이 `docker update --restart unless-stopped <컨테이너>`로 하고 `docker inspect`의 `HostConfig.RestartPolicy.Name`으로 확인한다. 근거는 [CF-527 백엔드 배포 컨테이너 재시작 정책](../../raw/issues/CF-527/documents/backend-restart-policy.md)을 따른다.
+
+## 개발 배포의 공급자 코드 지문 (2026-12-07)
+
+개발 배포 workflow는 `CAREER_FORM_ADAPTER_DIGEST`를 `git rev-parse HEAD:backend/careerform-ai`(AI 호출 모듈 트리 해시)로 채우고, 값이 비면 배포를 실패시킨다. 자동 평가 기록의 공급자 지문이 이 값이다. #530 이후 지문 경로가 사라져 빈 값으로 배포되던 것을 CF-537에서 고쳤다([CF-537 근거](../../raw/issues/CF-537/documents/ai-module-split.md)).
 
 ## 변경 이유
 

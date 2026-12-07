@@ -58,7 +58,7 @@ Issue raw를 주제별 현재 상태와 이력으로 연결한다.
 | [입력 위치 표시와 설치 안내](topics/autofill-follow-and-install.md) | 기본 필드 추적, 확인 필요 결과와 첫 설치 안내 | 2026-09-22 |
 | [프로젝트 컨벤션](topics/project-conventions.md) | 공통, Git과 스택별 규약 | 2026-08-22 |
 | [백엔드 코드 컨벤션](topics/backend-code-conventions.md) | 백엔드 Java 형식 규칙과 record 판정 메서드 이름의 직렬화 함정 | 2026-12-01 |
-| [백엔드 패키지 구조와 책임 경계](topics/backend-package-structure.md) | formanalysis 기능별 패키지와 기능 안 네 계층, 저장 타입 `_class` 별칭 이동, 그 밖의 모듈 계층형 | 2026-12-05 |
+| [백엔드 패키지 구조와 책임 경계](topics/backend-package-structure.md) | formanalysis 기능별 패키지와 기능 안 네 계층, 저장 타입 `_class` 별칭 이동, 그 밖의 모듈 계층형, AI 호출 코드의 careerform-ai 모듈 분리와 Groovy DSL | 2026-12-07 |
 | [프론트 브라우저 테스트](topics/frontend-browser-testing.md) | jsdom/Chromium 계층, 합성 상호작용 검증과 CI shard 병합 검증 경계, frontend 변경에만 도는 CI 경로 필터와 2026-11 실행 시간 측정, 2026-11 느린 fixture 통합 테스트 38개 삭제와 잃은 회귀 범위, 단위 파일 실행 명령과 확장 옵션 페이지 수동 확인, develop에서도 실패하는 native-form 정책 테스트 두 파일 | 2026-11-18 |
 | [프론트 정적 검사 범위](topics/frontend-static-checks.md) | lint의 TS 소스 제외, 기존 typecheck 실패와 CI·verify.py 미실행 관찰 | 2026-10-29 |
 | [Issue 개발 흐름](topics/issue-development-workflow.md) | Issue, 체크포인트와 사람 승인 경계 | 2026-08-22 |
@@ -66,7 +66,7 @@ Issue raw를 주제별 현재 상태와 이력으로 연결한다.
 | [기존 아키텍처 결정](topics/architecture-decisions.md) | CF-41 이전 ADR 현재본 | 2026-08-22 |
 | [확장 프로그램 설계](topics/extension-design.md) | UI 흐름과 검토 자산 | 2026-08-22 |
 | [CI/CD 설정](topics/cicd-setup.md) | 배포 변수 14개·시크릿 12개 전체와 development 평가 설정, deploy.sh 계약, 알림 토글과 VAPID 시크릿 전달·compose 기본값, 직무 필터 전환 변수 제거와 재유입 방지 검사, 운영 LLM 비활성 이력, HTTP 공개 상태 | 2026-11-07 |
-| [배포 Runbook](topics/deployment-runbook.md) | 릴리스 기준 커밋 선택, main 병합 분류, digest 재사용, tag·동기화 PR, 자동 rollback, 릴리스 점검표, 정책 활성 버전은 배포 커밋의 seed를 따름, 4값 대조와 policy-versions API, 운영 알림 토글 결정 점검 항목, 백엔드 배포 컨테이너 재시작 정책 | 2026-12-02 |
+| [배포 Runbook](topics/deployment-runbook.md) | 릴리스 기준 커밋 선택, main 병합 분류, digest 재사용, tag·동기화 PR, 자동 rollback, 릴리스 점검표, 정책 활성 버전은 배포 커밋의 seed를 따름, 4값 대조와 policy-versions API, 운영 알림 토글 결정 점검 항목, 백엔드 배포 컨테이너 재시작 정책, 개발 배포의 공급자 코드 지문 | 2026-12-07 |
 | [확장 프로그램 릴리스](topics/extension-release.md) | 수동 ZIP 빌드, origin 주입, 버전 상향, Web Store 게시와 보급 확인 | 2026-10-23 |
 | [서버 HTTPS 도메인과 인증서](topics/https-domains.md) | 운영·개발·스테이징 HTTPS 도메인, 인증서 만료일과 자동 갱신, HTTPS 전환 배포 때 할 일 | 2026-11-09 |
 | [앱 서버 접속과 OS 보안 업데이트](topics/app-host-maintenance.md) | Session Manager 접속, 메모리 2GB 서버의 dnf 업데이트 순서, 재부팅 뒤 백엔드 기동(unless-stopped, 직접 멈춘 경우만 수동 기동) | 2026-12-02 |
@@ -93,7 +93,7 @@ Issue raw를 주제별 현재 상태와 이력으로 연결한다.
 | [어댑터 필드 현황](topics/adapter-field-inventory.md) | 회사별 구현과 자동,수동 검증 상태, 현대 v25 경력·종료사유·자격 등급, Greeting v19 직접 입력 지원 범위, Greeting 동명 고교·폴리텍 학교명 확정, Hplace v1 1단계 19칸·현주소 3칸·사진 현황, v1 2단계 학력·경력 카드와 경력기술서·포트폴리오 현황, v1 3단계 자격증·외국어활용능력 현황, v1 두 번째 테넌트 현황 | 2026-11-23 |
 | [LLM Wiki 지식 모델](topics/llm-wiki-knowledge-model.md) | Issue raw, topic Wiki와 승인 digest | 2026-08-22 |
 | [지원서 분석 API](topics/application-form-analysis-api.md) | schema v2와 검색 역할, OpenAI/Jev 단일 공급자 계약, 정책 없는 화면의 정적 분석 AI 제거 | 2026-12-05 |
-| [AI 호출 계층과 공급자 요청 본문 비교](topics/ai-provider-call-layer.md) | 형식별 분석기·모델 포트·공급자 묶음, Spring AI 사용 범위, 키 순서를 무시한 요청 본문 비교 | 2026-12-05 |
+| [AI 호출 계층과 공급자 요청 본문 비교](topics/ai-provider-call-layer.md) | 형식별 분석기·모델 포트·공급자 묶음, Spring AI 사용 범위, 키 순서를 무시한 요청 본문 비교, careerform-ai 모듈과 자동 구성 스타터, 공식 한도만 상수로 두기, ModelCall 기록 순서, 429 재시도 방식 선택 | 2026-12-07 |
 | [지원서 분석 데이터 경계](topics/application-form-analysis-data-boundary.md) | 비식별 공급자 투영과 로컬 DOM 실행 경계 | 2026-09-23 |
 | [OpenAI 분석 예산과 안전 진단](topics/openai-analysis-budget-and-diagnostics.md) | 준비,필드/상호작용 시간 예산 분리와 비식별 실패 분류 | 2026-09-24 |
 | [Jev,OpenAI 호출 추적](topics/provider-call-tracing.md) | LangSmith Java SDK, 비식별 투영과 관측 실패 격리 | 2026-10-01 |
@@ -113,7 +113,7 @@ Issue raw를 주제별 현재 상태와 이력으로 연결한다.
 | [발표 디자인 시스템](topics/presentation-design-system.md) | 독립 레이아웃, 교체 슬롯과 정적 HTML/CSS 재현 규칙 | 2026-08-26 |
 | [최종 발표 자료와 전시 패널](topics/final-presentation.md) | 최종 발표 PDF(20쪽)와 전시 패널 PDF(A3 4장) 원본, 쪽별 구성과 발표 수치의 측정 조건 | 2026-11-24 |
 | [랜딩,온보딩 웹 페이지](topics/landing-onboarding.md) | 의사결정 AI(JEV)·마감 알림 장면의 단계별 끝까지 재생, 모바일 뷰와 공유하기 동선, 직접 체험 중심의 하늘색 랜딩, 확장 첫 설치 온보딩 여섯 단계와 웹 경계, CF-479부터 다섯 단계와 제거된 단계의 저장 위치 처리 | 2026-11-18 |
-| [로컬 검증 환경 주의점](topics/verification-environment.md) | 한글 worktree 경로의 compose 계약 테스트 실패와 COMPOSE_PROJECT_NAME 우회, infra 알림 규칙 테스트의 Docker 의존 | 2026-11-16 |
+| [로컬 검증 환경 주의점](topics/verification-environment.md) | 한글 worktree 경로의 compose 계약 테스트 실패와 COMPOSE_PROJECT_NAME 우회, infra 알림 규칙 테스트의 Docker 의존, compose 계약 테스트의 Docker Compose 버전 조건 | 2026-12-07 |
 | [릴리스 브랜치 유지와 정리](topics/release-branch-lifecycle.md) | 배포,동기화 완료 후 정리와 SHA 보호, 관리자 설정 | 2026-10-03 |
 | [작업 브랜치 정리](topics/branch-cleanup.md) | 병합된 CF·hotfix·revert 브랜치 자동 삭제 대상, 건너뜀·실패 조건과 사람 정리 범위 | 2026-10-23 |
 | [확장 품질 보고의 fetch 호출 문맥](topics/extension-fetch-context.md) | 브라우저 전역 수신자, 보고 요청 계약과 검증 경계 | 2026-10-12 |

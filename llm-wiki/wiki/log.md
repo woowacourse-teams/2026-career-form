@@ -1330,3 +1330,11 @@
 - 사람이 승인한 후보 5개를 [CF-530 bundle](../raw/issues/CF-530/manifest.md)에 기록했다. 저장 타입 `_class` 별칭 이동, 기능별 패키지 구조, 정적 경로 AI 제거, Spring AI 사용 범위, 키 순서를 무시한 요청 본문 비교다.
 - [백엔드 패키지 구조와 책임 경계](topics/backend-package-structure.md)와 [지원서 분석 API](topics/application-form-analysis-api.md)의 Current를 CF-530으로 바꾸고 [AI 호출 계층과 공급자 요청 본문 비교](topics/ai-provider-call-layer.md) topic을 새로 만들었다.
 - 대화 전문, 지원 정보, 계정, 시크릿은 저장하지 않았다.
+
+## [2026-12-07] ingest | CF-537 AI 호출 모듈과 자동 구성 스타터
+
+- Approval-Digest: fc178691040e0de1b59801008aa0c0be6cc650b76984b56e06c80a5cc8d9aa2a
+- Source-Revision: e129bcbc
+- 사람이 승인한 후보 8개를 [CF-537 bundle](../raw/issues/CF-537/manifest.md)에 기록했다. 모듈 경계와 스위치, Gradle 구성, 공식 한도만 상수로 두기, `ModelCall` 기록 순서, 429 재시도 방식, 개발 배포 지문, 로컬 compose 버전 조건이다.
+- [AI 호출 계층과 공급자 요청 본문 비교](topics/ai-provider-call-layer.md), [백엔드 패키지 구조와 책임 경계](topics/backend-package-structure.md), [배포 Runbook](topics/deployment-runbook.md), [로컬 검증 환경 주의점](topics/verification-environment.md)의 Current를 CF-537로 바꾸고 해당 서술을 더했다.
+- 대화 전문, 지원 정보, 계정, 시크릿은 저장하지 않았다.
