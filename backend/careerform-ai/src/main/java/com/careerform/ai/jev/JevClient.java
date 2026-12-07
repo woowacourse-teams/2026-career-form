@@ -41,17 +41,27 @@ public final class JevClient {
 
     private static final Logger log = LoggerFactory.getLogger(JevClient.class);
     private static final URI ENDPOINT = URI.create("https://api.typesafe.ai/v1/systemone");
-    private static final int MAX_TIMEOUT_MS = 8000;
-    private static final int MAX_CONNECT_TIMEOUT_MS = 4000;
-    private static final int MAX_QUESTIONS = 128;
+
+    // 공급자 규칙 (https://docs.typesafe.ai/primitives/choice)
+    /** Choice 질문 하나의 보기 수 상한. 공식 스키마의 {@code criteria maxProperties}다. */
     private static final int MAX_OPTIONS_PER_QUESTION = 255;
-    /** 요청은 UTF-8 바이트 수, 응답은 문자 수로 잰다. */
-    private static final int MAX_PAYLOAD = 2_000_000;
-    private static final int DEFAULT_RATE_LIMIT_RETRIES = 2;
-    private static final int MAX_RATE_LIMIT_RETRIES = 5;
-    private static final Duration RATE_LIMIT_BACKOFF = Duration.ofMillis(500);
+    /** 입력이 모델 문맥 길이를 넘었다는 400 응답의 오류 이름. 공식 문서에는 400 설명에 괄호로만 나온다. */
     private static final String TOKEN_LIMIT_ERROR = "max_tokens_exceeded";
+    /** 오류 응답에서 오류 이름만 읽는다. {@code error_type} 필드는 공식 문서에 없고 실제 응답 모양을 따른다. */
     private static final Pattern ERROR_TYPE = Pattern.compile("\"error_type\"\\s*:\\s*\"([a-z_]{1,64})\"");
+
+    // 설정값의 상한. 설정이 이 값을 넘으면 시작할 때 실패한다.
+    private static final int MAX_TIMEOUT_MS = 8000;
+    private static final int MAX_RATE_LIMIT_RETRIES = 5;
+
+    // 앱이 정한 값. 공급자 한도가 아니다(공급자: 질문 수 제한 없음, 요청 본문 32 MiB, 백오프 수치 없음).
+    /** 한 요청의 질문 수 상한. */
+    private static final int LOCAL_MAX_QUESTIONS = 128;
+    /** 요청·응답 크기 상한. 요청은 UTF-8 바이트 수, 응답은 문자 수로 잰다. */
+    private static final int LOCAL_MAX_PAYLOAD = 2_000_000;
+    private static final int MAX_CONNECT_TIMEOUT_MS = 4000;
+    /** 429 재시도 대기 시작값. 시도마다 두 배로 늘린다. */
+    private static final Duration RATE_LIMIT_BACKOFF = Duration.ofMillis(500);
 
     private final String apiKey;
     private final String model;
@@ -82,11 +92,6 @@ public final class JevClient {
             .build();
     }
 
-    /** 요청에 쓰는 모델 이름. */
-    public String model() {
-        return model;
-    }
-
     /** 질문마다 확신할 수 있는 선택지 하나를 고른다. 확신하지 못한 질문은 {@link #ABSTAIN}이다. */
     public Map<String, String> choose(Object state, Map<String, Choice> questions) {
         if (questions.isEmpty()) {
@@ -108,13 +113,14 @@ public final class JevClient {
                 throw unavailable();
             }
             Map<String, String> selected = reader.select(call.output, questions);
-            trace.completeChoose(call.output, selected, call.httpStatus, null);
+            trace.completeChoose(call.output, selected, null, null, call.httpStatus);
             recorder.recordMetrics(call, null);
             JevCallRecorder.finishAttempt("choose", call, true);
             return Map.copyOf(selected);
         } catch (RuntimeException exception) {
             JevCallRecorder.finishAttempt("choose", call, false);
-            trace.completeChoose(null, Map.of(), call.httpStatus, exception);
+            trace.completeChoose(null, Map.of(), exception, failureDiagnostic(exception, call.httpStatus),
+                call.httpStatus);
             recorder.recordMetrics(call, exception);
             throw unavailable();
         }
@@ -145,12 +151,13 @@ public final class JevClient {
             Map<String, Judgement> judgements = reader.judgements(call.output, questions);
             recorder.recordMetrics(call, null);
             JevCallRecorder.finishAttempt("answer", call, true);
-            trace.completeAnswer(call.output, judgements, call.httpStatus, null);
+            trace.completeAnswer(call.output, judgements, null, null, call.httpStatus);
             return Map.copyOf(judgements);
         } catch (RuntimeException exception) {
             JevCallRecorder.finishAttempt("answer", call, false);
             recorder.recordMetrics(call, exception);
-            trace.completeAnswer(call.output, Map.of(), call.httpStatus, exception);
+            trace.completeAnswer(call.output, Map.of(), exception, failureDiagnostic(exception, call.httpStatus),
+                call.httpStatus);
             if (exception instanceof TokenLimitExceededException tokenLimit) {
                 throw tokenLimit;
             }
@@ -158,12 +165,17 @@ public final class JevClient {
         }
     }
 
+    /** 요청에 쓰는 모델 이름. */
+    public String model() {
+        return model;
+    }
+
     // ---- 요청 -------------------------------------------------------------------------------------------------
 
     /** 데이터 정책 검토 전이거나, 질문·선택지가 너무 많거나, 기권 선택지가 없는 질문이 있으면 보내지 않는다. */
     private void requireAnswerable(Map<String, Choice> questions) {
         if (!dataPolicyReviewed
-            || questions.size() > MAX_QUESTIONS
+            || questions.size() > LOCAL_MAX_QUESTIONS
             || questions.values().stream().anyMatch(JevClient::unanswerable)) {
             throw unavailable();
         }
@@ -175,7 +187,7 @@ public final class JevClient {
 
     private HttpRequest request(Object state, Map<String, Choice> questions) {
         String json = mapper.writeValueAsString(new Request(state, model, questions));
-        if (json.getBytes(StandardCharsets.UTF_8).length > MAX_PAYLOAD) {
+        if (json.getBytes(StandardCharsets.UTF_8).length > LOCAL_MAX_PAYLOAD) {
             throw unavailable();
         }
         return HttpRequest.newBuilder(ENDPOINT)
@@ -265,7 +277,7 @@ public final class JevClient {
     }
 
     private static boolean tooLarge(Sent sent) {
-        return sent.response().body().length() > MAX_PAYLOAD;
+        return sent.response().body().length() > LOCAL_MAX_PAYLOAD;
     }
 
     private Response parse(Sent sent) {
@@ -297,6 +309,20 @@ public final class JevClient {
             .disable(MapperFeature.ALLOW_COERCION_OF_SCALARS)
             .enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
             .build();
+    }
+
+    /** 실패 원인을 추적에 남길 닫힌 어휘로 분류한다. 예외 메시지와 응답 본문은 쓰지 않는다. */
+    static String failureDiagnostic(RuntimeException failure, Integer httpStatus) {
+        if (failure instanceof TokenLimitExceededException) {
+            return "TOKEN_LIMIT";
+        }
+        if (Timeouts.isTimeout(failure)) {
+            return "TIMEOUT";
+        }
+        if (httpStatus == null) {
+            return "CONNECTION_NETWORK";
+        }
+        return httpStatus != 200 ? "HTTP_ERROR" : "INVALID_RESPONSE_DATA";
     }
 
     public static AnalysisFailedException unavailable() {

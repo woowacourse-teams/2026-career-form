@@ -31,7 +31,12 @@ public interface JevCallTracing {
     /** {@link JevClient#answer} 호출을 시작한다. */
     Trace beginAnswer(Object state, Map<String, Choice> questions);
 
-    /** 시작한 추적 하나. 응답이 없으면 output은 null이다. */
+    /**
+     * 시작한 추적 하나. 응답이 없으면 output은 null이다.
+     * {@code failureDiagnostic}은 클라이언트가 실패 원인을 닫힌 어휘로 분류한 이름이고, 성공이면 null이다.
+     * 값은 {@code TOKEN_LIMIT}, {@code TIMEOUT}, {@code CONNECTION_NETWORK}, {@code HTTP_ERROR},
+     * {@code INVALID_RESPONSE_DATA} 중 하나다.
+     */
     interface Trace {
 
         Trace NONE = new Trace() {
@@ -40,16 +45,18 @@ public interface JevCallTracing {
         default void completeChoose(
             Response output,
             Map<String, String> selected,
-            Integer httpStatus,
-            RuntimeException failure
+            RuntimeException failure,
+            String failureDiagnostic,
+            Integer httpStatus
         ) {
         }
 
         default void completeAnswer(
             Response output,
             Map<String, Judgement> judgements,
-            Integer httpStatus,
-            RuntimeException failure
+            RuntimeException failure,
+            String failureDiagnostic,
+            Integer httpStatus
         ) {
         }
     }
