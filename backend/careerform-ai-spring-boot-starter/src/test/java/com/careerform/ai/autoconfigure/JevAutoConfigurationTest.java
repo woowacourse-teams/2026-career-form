@@ -16,6 +16,7 @@ import com.careerform.ai.jev.JevClient;
 import com.careerform.ai.jev.JevClient.Choice;
 import com.careerform.ai.jev.JevSettings;
 import com.careerform.ai.observation.ModelCallObserver;
+import com.careerform.ai.policy.RetryPolicy;
 
 class JevAutoConfigurationTest {
 
@@ -93,9 +94,32 @@ class JevAutoConfigurationTest {
     }
 
     @Test
+    @DisplayName("429 재시도는 설정값의 지수 백오프를 기본으로 쓰고, 서비스가 낸 정책이 있으면 그것을 쓴다")
+    void rateLimitRetryDefaultsToExponentialAndCanBeReplaced() {
+        runner.withPropertyValues("career-form.ai.jev.enabled=true", "career-form.analysis.jev.rate-limit-retries=2",
+                "career-form.analysis.jev.rate-limit-backoff=300ms")
+            .run(context -> {
+                JevSettings settings = context.getBean(JevSettings.class);
+                assertThat(settings.rateLimitRetry().delayBefore(0)).contains(java.time.Duration.ofMillis(300));
+                assertThat(settings.rateLimitRetry().delayBefore(1)).contains(java.time.Duration.ofMillis(600));
+                assertThat(settings.rateLimitRetry().delayBefore(2)).isEmpty();
+                assertThat(settings.connectTimeoutMs()).isNull();
+                assertThat(settings.maxResponseChars()).isNull();
+            });
+        RetryPolicy fixed = RetryPolicy.fixed(1, java.time.Duration.ofSeconds(3));
+        runner.withPropertyValues("career-form.ai.jev.enabled=true", "career-form.analysis.jev.connect-timeout-ms=1500")
+            .withBean(JevAutoConfiguration.RATE_LIMIT_RETRY, RetryPolicy.class, () -> fixed)
+            .run(context -> {
+                JevSettings settings = context.getBean(JevSettings.class);
+                assertThat(settings.rateLimitRetry()).isSameAs(fixed);
+                assertThat(settings.connectTimeoutMs()).isEqualTo(1500);
+            });
+    }
+
+    @Test
     @DisplayName("서비스가 같은 타입의 빈을 직접 내면 자동 구성은 물러난다")
     void backsOffWhenTheServiceDefinesTheClient() {
-        JevClient custom = new JevClient(new JevSettings("k", "jev-custom", 1000, 0.8, true, 0), null, null);
+        JevClient custom = new JevClient(new JevSettings("k", "jev-custom", 1000, 0.8, true, RetryPolicy.none(), null, null), null, null);
 
         runner.withPropertyValues("career-form.ai.jev.enabled=true")
             .withBean("customJevClient", JevClient.class, () -> custom)

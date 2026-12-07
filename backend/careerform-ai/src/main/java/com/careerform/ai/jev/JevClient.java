@@ -7,6 +7,7 @@ import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
@@ -31,6 +32,7 @@ import com.careerform.ai.model.TokenLimitExceededException;
 import com.careerform.ai.observation.ModelCallObserver;
 import com.careerform.ai.observation.ModelCallRecording.Outcome;
 import com.careerform.ai.observation.Timeouts;
+import com.careerform.ai.policy.RetryPolicy;
 
 /**
  * JEV typed-question API 클라이언트. 전송, 응답 검증, 429 재시도, 토큰 한도 판별을 맡는다.
@@ -42,32 +44,22 @@ public final class JevClient {
     private static final Logger log = LoggerFactory.getLogger(JevClient.class);
     private static final URI ENDPOINT = URI.create("https://api.typesafe.ai/v1/systemone");
 
-    // 공급자 규칙 (https://docs.typesafe.ai/primitives/choice)
+    // 공급자가 공식으로 정한 규칙만 상수로 둔다. 나머지 한도와 재시도 방식은 JevSettings로 받는다.
     /** Choice 질문 하나의 보기 수 상한. 공식 스키마의 {@code criteria maxProperties}다. */
     private static final int MAX_OPTIONS_PER_QUESTION = 255;
+    /** 요청 본문 상한 32 MiB. 넘으면 공급자가 413으로 거절한다. */
+    private static final int MAX_REQUEST_BYTES = 32 * 1024 * 1024;
     /** 입력이 모델 문맥 길이를 넘었다는 400 응답의 오류 이름. 공식 문서에는 400 설명에 괄호로만 나온다. */
     private static final String TOKEN_LIMIT_ERROR = "max_tokens_exceeded";
     /** 오류 응답에서 오류 이름만 읽는다. {@code error_type} 필드는 공식 문서에 없고 실제 응답 모양을 따른다. */
     private static final Pattern ERROR_TYPE = Pattern.compile("\"error_type\"\\s*:\\s*\"([a-z_]{1,64})\"");
 
-    // 설정값의 상한. 설정이 이 값을 넘으면 시작할 때 실패한다.
-    private static final int MAX_TIMEOUT_MS = 8000;
-    private static final int MAX_RATE_LIMIT_RETRIES = 5;
-
-    // 앱이 정한 값. 공급자 한도가 아니다(공급자: 질문 수 제한 없음, 요청 본문 32 MiB, 백오프 수치 없음).
-    /** 한 요청의 질문 수 상한. */
-    private static final int LOCAL_MAX_QUESTIONS = 128;
-    /** 요청·응답 크기 상한. 요청은 UTF-8 바이트 수, 응답은 문자 수로 잰다. */
-    private static final int LOCAL_MAX_PAYLOAD = 2_000_000;
-    private static final int MAX_CONNECT_TIMEOUT_MS = 4000;
-    /** 429 재시도 대기 시작값. 시도마다 두 배로 늘린다. */
-    private static final Duration RATE_LIMIT_BACKOFF = Duration.ofMillis(500);
-
     private final String apiKey;
     private final String model;
     private final int timeoutMs;
     private final boolean dataPolicyReviewed;
-    private final int rateLimitRetries;
+    private final RetryPolicy rateLimitRetry;
+    private final Integer maxResponseChars;
     private final JevResponseReader reader;
     private final JevCallRecorder recorder;
     private final JevCallTracing tracing;
@@ -76,20 +68,21 @@ public final class JevClient {
     private final Sleeper sleeper = Thread::sleep;
 
     public JevClient(JevSettings settings, ModelCallObserver observer, JevCallTracing tracing) {
-        validateConfiguration(settings.apiKey(), settings.model(), settings.timeoutMs(), settings.minConfidence(),
-            settings.rateLimitRetries());
+        validateConfiguration(settings);
         this.apiKey = settings.apiKey();
         this.model = settings.model();
         this.timeoutMs = settings.timeoutMs();
         this.dataPolicyReviewed = settings.dataPolicyReviewed();
-        this.rateLimitRetries = settings.rateLimitRetries();
+        this.rateLimitRetry = settings.rateLimitRetry();
+        this.maxResponseChars = settings.maxResponseChars();
         this.reader = new JevResponseReader(settings.minConfidence());
         this.recorder = new JevCallRecorder(observer == null ? ModelCallObserver.NONE : observer);
         this.tracing = tracing == null ? JevCallTracing.NONE : tracing;
-        this.http = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofMillis(Math.min(timeoutMs, MAX_CONNECT_TIMEOUT_MS)))
-            .followRedirects(HttpClient.Redirect.NEVER)
-            .build();
+        HttpClient.Builder builder = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER);
+        if (settings.connectTimeoutMs() != null) {
+            builder.connectTimeout(Duration.ofMillis(settings.connectTimeoutMs()));
+        }
+        this.http = builder.build();
     }
 
     /** 질문마다 확신할 수 있는 선택지 하나를 고른다. 확신하지 못한 질문은 {@link #ABSTAIN}이다. */
@@ -172,10 +165,9 @@ public final class JevClient {
 
     // ---- 요청 -------------------------------------------------------------------------------------------------
 
-    /** 데이터 정책 검토 전이거나, 질문·선택지가 너무 많거나, 기권 선택지가 없는 질문이 있으면 보내지 않는다. */
+    /** 데이터 정책 검토 전이거나, 보기가 공급자 상한을 넘거나, 기권 선택지가 없는 질문이 있으면 보내지 않는다. */
     private void requireAnswerable(Map<String, Choice> questions) {
         if (!dataPolicyReviewed
-            || questions.size() > LOCAL_MAX_QUESTIONS
             || questions.values().stream().anyMatch(JevClient::unanswerable)) {
             throw unavailable();
         }
@@ -187,7 +179,7 @@ public final class JevClient {
 
     private HttpRequest request(Object state, Map<String, Choice> questions) {
         String json = mapper.writeValueAsString(new Request(state, model, questions));
-        if (json.getBytes(StandardCharsets.UTF_8).length > LOCAL_MAX_PAYLOAD) {
+        if (json.getBytes(StandardCharsets.UTF_8).length > MAX_REQUEST_BYTES) {
             throw unavailable();
         }
         return HttpRequest.newBuilder(ENDPOINT)
@@ -200,7 +192,7 @@ public final class JevClient {
 
     // ---- 전송 -------------------------------------------------------------------------------------------------
 
-    /** 429에만 지수 백오프로 다시 보낸다. 입력 토큰 초과(400)는 {@link TokenLimitExceededException}로 알린다. */
+    /** 429에만 재시도 정책대로 다시 보낸다. 입력 토큰 초과(400)는 {@link TokenLimitExceededException}로 알린다. */
     private Sent sendWithRateLimitRetries(HttpRequest request, Consumer<Integer> observeStatus) {
         for (int attempt = 0; ; attempt++) {
             observeStatus.accept(null);
@@ -215,16 +207,19 @@ public final class JevClient {
             if (response.statusCode() == 400 && TOKEN_LIMIT_ERROR.equals(errorType)) {
                 throw new TokenLimitExceededException();
             }
-            if (response.statusCode() != 429 || attempt >= rateLimitRetries) {
+            Optional<Duration> delay = response.statusCode() == 429
+                ? rateLimitRetry.delayBefore(attempt)
+                : Optional.empty();
+            if (delay.isEmpty()) {
                 throw unavailable();
             }
-            backOff(attempt);
+            backOff(delay.get());
         }
     }
 
-    private void backOff(int attempt) {
+    private void backOff(Duration delay) {
         try {
-            sleeper.sleep(RATE_LIMIT_BACKOFF.multipliedBy(1L << attempt));
+            sleeper.sleep(delay);
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
             throw unavailable();
@@ -276,8 +271,9 @@ public final class JevClient {
         return matcher.find() ? matcher.group(1) : "UNRECOGNIZED";
     }
 
-    private static boolean tooLarge(Sent sent) {
-        return sent.response().body().length() > LOCAL_MAX_PAYLOAD;
+    /** 응답 크기 상한을 설정했을 때만 본다. 공급자는 응답 크기를 정하지 않는다. */
+    private boolean tooLarge(Sent sent) {
+        return maxResponseChars != null && sent.response().body().length() > maxResponseChars;
     }
 
     private Response parse(Sent sent) {
@@ -286,18 +282,17 @@ public final class JevClient {
 
     // ---- 구성 -------------------------------------------------------------------------------------------------
 
-    private static void validateConfiguration(
-        String apiKey,
-        String model,
-        int timeoutMs,
-        double minConfidence,
-        int rateLimitRetries
-    ) {
-        boolean valid = !apiKey.isBlank()
-            && !model.isBlank()
-            && timeoutMs >= 1 && timeoutMs <= MAX_TIMEOUT_MS
-            && Double.isFinite(minConfidence) && minConfidence >= 0 && minConfidence <= 1
-            && rateLimitRetries >= 0 && rateLimitRetries <= MAX_RATE_LIMIT_RETRIES;
+    /** 값이 말이 되는지만 본다. 앱이 정할 상한은 두지 않는다. */
+    private static void validateConfiguration(JevSettings settings) {
+        boolean valid = settings != null
+            && settings.apiKey() != null && !settings.apiKey().isBlank()
+            && settings.model() != null && !settings.model().isBlank()
+            && settings.timeoutMs() >= 1
+            && Double.isFinite(settings.minConfidence())
+            && settings.minConfidence() >= 0 && settings.minConfidence() <= 1
+            && settings.rateLimitRetry() != null
+            && (settings.connectTimeoutMs() == null || settings.connectTimeoutMs() >= 1)
+            && (settings.maxResponseChars() == null || settings.maxResponseChars() >= 1);
         if (!valid) {
             throw new IllegalStateException("Invalid Jev configuration");
         }

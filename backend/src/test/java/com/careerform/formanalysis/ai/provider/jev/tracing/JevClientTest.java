@@ -352,7 +352,7 @@ class JevClientTest {
             assertThat(scope.calls().getFirst().modelVersion()).matches("[0-9a-f]{64}");
         }
         try (var scope = com.careerform.quality.service.QualityScope.open()) {
-            assertThatThrownBy(() -> client.choose("x".repeat(2_000_001), questions)).isInstanceOf(AnalysisFailedException.class);
+            assertThatThrownBy(() -> client.choose("x".repeat(32 * 1024 * 1024 + 1), questions)).isInstanceOf(AnalysisFailedException.class);
             assertThat(scope.calls()).isEmpty();
         }
     }

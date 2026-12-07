@@ -1,9 +1,11 @@
 package com.careerform.formanalysis.ai.provider.jev.tracing;
 
+import java.time.Duration;
 import java.util.Optional;
 
 import com.careerform.ai.jev.JevClient;
 import com.careerform.ai.jev.JevSettings;
+import com.careerform.ai.policy.RetryPolicy;
 import com.careerform.formanalysis.ai.provider.LocalModelCallLog;
 import com.careerform.formanalysis.ai.provider.ModelCallMetricsObserver;
 import com.careerform.monitoring.ExternalCallMetrics;
@@ -33,7 +35,7 @@ public final class JevClients {
         LocalModelCallLog localDiagnostics
     ) {
         JevSettings settings = new JevSettings(apiKey, model, timeoutMs, minConfidence, dataPolicyReviewed,
-            rateLimitRetries);
+            RetryPolicy.exponential(rateLimitRetries, Duration.ofMillis(500)), null, null);
         ModelCallMetricsObserver observer =
             new ModelCallMetricsObserver(Optional.ofNullable(metrics), Optional.ofNullable(localDiagnostics));
         return new JevClient(settings, observer, new JevCallTracer(traces, tracingEnabled, model, minConfidence));
