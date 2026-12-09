@@ -15,6 +15,7 @@ from harness.lib.pr_contract import (
     REQUIRED_SECTIONS as PR_SECTIONS,
     REQUIRED_VERIFICATION_SECTIONS as PR_VERIFICATION_SECTIONS,
 )
+from harness.lib.skill_mirror import SKILL_SOURCE
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -185,7 +186,26 @@ class RepositoryContractTest(unittest.TestCase):
         self.assertIn('"compileall"', verify)
         self.assertIn('"validate-shell-syntax.py"', verify)
         self.assertIn('"validate-skills.py"', verify)
+        self.assertIn('"validate-skill-mirror.py"', verify)
         self.assertIn('"validate-execpolicy.py"', verify)
+
+    def test_doctor_requires_workflow_skill_in_source_and_mirror(self) -> None:
+        doctor = (ROOT / "harness" / "scripts" / "doctor.py").read_text(
+            encoding="utf-8"
+        )
+
+        self.assertIn('".claude/skills/cf-issue-workflow/SKILL.md"', doctor)
+        self.assertIn('".agents/skills/cf-issue-workflow/SKILL.md"', doctor)
+
+    def test_skill_validators_read_the_source_folder(self) -> None:
+        for name in ("validate-skills.py", "validate-skill-routing-evals.py"):
+            with self.subTest(script=name):
+                script = (ROOT / "harness" / "scripts" / name).read_text(
+                    encoding="utf-8"
+                )
+
+                self.assertIn("ROOT / SKILL_SOURCE", script)
+                self.assertNotIn('".agents"', script)
 
     def test_verify_runs_infrastructure_contract_tests(self) -> None:
         verify = (ROOT / "harness" / "scripts" / "verify.py").read_text(
@@ -227,7 +247,7 @@ class RepositoryContractTest(unittest.TestCase):
         self.assertIn(".worktrees/", patterns)
 
     def test_llm_wiki_skill_tracks_pinned_mit_upstream(self) -> None:
-        skill = ROOT / ".agents" / "skills" / "cf-karpathy-llm-wiki"
+        skill = ROOT / SKILL_SOURCE / "cf-karpathy-llm-wiki"
         metadata = json.loads((skill / "UPSTREAM.json").read_text(encoding="utf-8"))
 
         self.assertEqual("cf-karpathy-llm-wiki", skill.name)

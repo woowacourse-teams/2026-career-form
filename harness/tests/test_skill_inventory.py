@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 
 from harness.lib.skill_inventory import validate_skill_inventory
+from harness.lib.skill_mirror import SKILL_SOURCE
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -10,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class SkillInventoryTest(unittest.TestCase):
     def test_accepts_vendored_project_skills(self) -> None:
-        result = validate_skill_inventory(ROOT / ".agents" / "skills")
+        result = validate_skill_inventory(ROOT / SKILL_SOURCE)
 
         self.assertTrue(result.is_valid, result.errors)
 

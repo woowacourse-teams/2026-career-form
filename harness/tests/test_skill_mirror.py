@@ -202,5 +202,14 @@ class SkillMirrorSyncTest(unittest.TestCase):
         )
 
 
+class RepositorySkillMirrorTest(unittest.TestCase):
+    def test_agents_mirror_matches_claude_source(self) -> None:
+        root = Path(__file__).resolve().parents[2]
+
+        result = validate_skill_mirror(root / SKILL_SOURCE, root / SKILL_MIRROR)
+
+        self.assertTrue(result.is_valid, result.errors)
+
+
 if __name__ == "__main__":
     unittest.main()

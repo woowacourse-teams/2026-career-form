@@ -3,9 +3,11 @@ from pathlib import Path
 
 import yaml
 
+from harness.lib.skill_mirror import SKILL_SOURCE
+
 
 ROOT = Path(__file__).resolve().parents[2]
-SKILLS = ROOT / ".agents" / "skills"
+SKILLS = ROOT / SKILL_SOURCE
 
 
 class SkillGraphTest(unittest.TestCase):

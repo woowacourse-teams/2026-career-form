@@ -2,6 +2,7 @@ import json
 import unittest
 from pathlib import Path
 
+from harness.lib.skill_mirror import SKILL_SOURCE
 from harness.lib.skill_routing_eval import validate_routing_evals
 
 
@@ -13,7 +14,7 @@ class SkillRoutingEvalTest(unittest.TestCase):
         path = ROOT / "harness" / "evals" / "skill-routing.json"
         payload = json.loads(path.read_text(encoding="utf-8"))
 
-        result = validate_routing_evals(payload, ROOT / ".agents" / "skills")
+        result = validate_routing_evals(payload, ROOT / SKILL_SOURCE)
 
         self.assertTrue(result.is_valid, result.errors)
 
@@ -37,7 +38,7 @@ class SkillRoutingEvalTest(unittest.TestCase):
             ]
         }
 
-        result = validate_routing_evals(payload, ROOT / ".agents" / "skills")
+        result = validate_routing_evals(payload, ROOT / SKILL_SOURCE)
 
         self.assertIn("expected_skill은 cf-로 시작해야 합니다", result.errors)
 
@@ -54,7 +55,7 @@ class SkillRoutingEvalTest(unittest.TestCase):
             ]
         }
 
-        result = validate_routing_evals(payload, ROOT / ".agents" / "skills")
+        result = validate_routing_evals(payload, ROOT / SKILL_SOURCE)
 
         self.assertIn(
             "should-trigger와 should-not-trigger가 모두 필요합니다: cf-post-merge-cleanup",

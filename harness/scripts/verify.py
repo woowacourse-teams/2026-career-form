@@ -60,6 +60,7 @@ def main() -> int:
         ),
         (PYTHON, str(ROOT / "harness" / "scripts" / "validate-shell-syntax.py")),
         (PYTHON, str(ROOT / "harness" / "scripts" / "validate-skills.py")),
+        (PYTHON, str(ROOT / "harness" / "scripts" / "validate-skill-mirror.py")),
         (
             PYTHON,
             str(ROOT / "harness" / "scripts" / "validate-llm-wiki.py"),
