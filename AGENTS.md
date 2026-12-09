@@ -57,6 +57,13 @@
   `cf-karpathy-llm-wiki`를 사용하고, 구조 검증은
   `harness/scripts/validate-llm-wiki.py`로 실행한다.
 
+## 스킬
+
+- 저장소 스킬의 정본은 `.claude/skills/`다. 스킬은 이곳에서만 추가하고 수정한다.
+- `.agents/skills/`는 정본과 내용이 같은 사본이다. 정본을 바꾼 뒤 가상환경 Python으로
+  `harness/scripts/sync-skills.py`를 실행해 사본에 반영하고 두 폴더를 같은 커밋에 담는다.
+- 동기화는 사본에만 남은 파일을 지우지 않는다. 해당 파일은 사람이 정리한다.
+
 ## 회사 어댑터
 
 회사 어댑터를 만들거나 수정하기 전에 아래 문서를 순서대로 읽는다.
