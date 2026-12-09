@@ -1,0 +1,120 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+from harness.lib.skill_mirror import (
+    SKILL_MIRROR,
+    SKILL_SOURCE,
+    compare_skill_trees,
+    validate_skill_mirror,
+)
+
+
+def write(root: Path, relative: str, content: str) -> None:
+    path = root / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+
+
+class SkillMirrorCompareTest(unittest.TestCase):
+    def setUp(self) -> None:
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        root = Path(directory.name)
+        self.source = root / "source"
+        self.mirror = root / "mirror"
+        for tree in (self.source, self.mirror):
+            write(tree, "cf-sample/SKILL.md", "본문\n")
+            write(tree, "cf-sample/agents/openai.yaml", "name: sample\n")
+
+    def test_paths_point_to_claude_source_and_agents_mirror(self) -> None:
+        self.assertEqual(".claude/skills", SKILL_SOURCE.as_posix())
+        self.assertEqual(".agents/skills", SKILL_MIRROR.as_posix())
+
+    def test_accepts_identical_trees(self) -> None:
+        difference = compare_skill_trees(self.source, self.mirror)
+
+        self.assertTrue(difference.is_synced)
+        self.assertTrue(validate_skill_mirror(self.source, self.mirror).is_valid)
+
+    def test_reports_file_missing_from_mirror(self) -> None:
+        write(self.source, "cf-new/SKILL.md", "새 스킬\n")
+
+        difference = compare_skill_trees(self.source, self.mirror)
+        result = validate_skill_mirror(self.source, self.mirror)
+
+        self.assertEqual(("cf-new/SKILL.md",), difference.missing)
+        self.assertIn("사본에 없는 파일입니다: cf-new/SKILL.md", result.errors)
+
+    def test_reports_file_with_different_content(self) -> None:
+        write(self.source, "cf-sample/SKILL.md", "고친 본문\n")
+
+        difference = compare_skill_trees(self.source, self.mirror)
+        result = validate_skill_mirror(self.source, self.mirror)
+
+        self.assertEqual(("cf-sample/SKILL.md",), difference.changed)
+        self.assertIn(
+            "정본과 내용이 다른 파일입니다: cf-sample/SKILL.md", result.errors
+        )
+
+    def test_reports_file_only_in_mirror(self) -> None:
+        write(self.mirror, "cf-sample/evals/evals.json", "{}\n")
+
+        difference = compare_skill_trees(self.source, self.mirror)
+        result = validate_skill_mirror(self.source, self.mirror)
+
+        self.assertEqual(("cf-sample/evals/evals.json",), difference.extra)
+        self.assertIn(
+            "사본에만 있는 파일입니다: cf-sample/evals/evals.json", result.errors
+        )
+
+    def test_reports_symlinked_file_and_folder_in_either_tree(self) -> None:
+        (self.source / "cf-linked").symlink_to(
+            self.source / "cf-sample", target_is_directory=True
+        )
+        (self.mirror / "cf-sample" / "LINK.md").symlink_to(
+            self.mirror / "cf-sample" / "SKILL.md"
+        )
+
+        difference = compare_skill_trees(self.source, self.mirror)
+        result = validate_skill_mirror(self.source, self.mirror)
+
+        self.assertEqual(
+            ("정본: cf-linked", "사본: cf-sample/LINK.md"), difference.symlinks
+        )
+        self.assertFalse(difference.is_synced)
+        self.assertIn(
+            "스킬 폴더에 심볼릭 링크를 둘 수 없습니다: 정본: cf-linked",
+            result.errors,
+        )
+        self.assertIn(
+            "스킬 폴더에 심볼릭 링크를 둘 수 없습니다: 사본: cf-sample/LINK.md",
+            result.errors,
+        )
+
+    def test_ignores_desktop_metadata_files(self) -> None:
+        write(self.source, ".DS_Store", "정본 메타데이터")
+        write(self.mirror, "cf-sample/.DS_Store", "사본 메타데이터")
+
+        self.assertTrue(compare_skill_trees(self.source, self.mirror).is_synced)
+
+    def test_reports_every_source_file_when_mirror_folder_is_absent(self) -> None:
+        absent = self.mirror.parent / "absent"
+
+        difference = compare_skill_trees(self.source, absent)
+
+        self.assertEqual(
+            ("cf-sample/SKILL.md", "cf-sample/agents/openai.yaml"),
+            difference.missing,
+        )
+
+    def test_rejects_absent_source_folder(self) -> None:
+        absent = self.source.parent / "absent"
+
+        result = validate_skill_mirror(absent, self.mirror)
+
+        self.assertEqual((f"스킬 정본 폴더가 없습니다: {absent}",), result.errors)
+
+
+if __name__ == "__main__":
+    unittest.main()
