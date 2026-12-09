@@ -122,7 +122,7 @@ metric별 numerator, denominator와 rate delta로 유지한다. source의 모든
 
 ## 실패 페이지 DOM 픽스처 수집
 
-전용 [`cf-dom-snapshot-collection`](../.agents/skills/cf-dom-snapshot-collection/SKILL.md)
+전용 [`cf-dom-snapshot-collection`](../.claude/skills/cf-dom-snapshot-collection/SKILL.md)
 스킬로 시작한다. 예: `cf-dom-snapshot-collection으로 네이버 지원서의 자격증
 취득일 실패 영역을 비식별 픽스처로 수집해줘.` 사람이 준비한 페이지와 지정한
 최소 영역만 대상으로 하며, 실제 값이나 지원서 URL을 요청에 붙이지 않는다.
@@ -136,6 +136,22 @@ metric별 numerator, denominator와 rate delta로 유지한다. source의 모든
 파일에도 보관하지 않는다. 실제 수집 자료와 합성 재현물을 구분하고, 샘플의
 통과를 실사이트 성공률로 합산하지 않는다. 이 절차와 빈 양식 자체는 실제
 샘플 수집 완료나 개인정보 검토 완료의 근거가 아니다.
+
+## 스킬 정본과 사본
+
+저장소 스킬의 정본은 `.claude/skills/`이고 Claude Code가 이 경로를 읽는다.
+`.agents/skills/`는 Codex가 읽는 사본이며 정본과 상대 경로, 파일 내용이 모두 같아야
+한다. 스킬은 정본에서만 고치고 아래 명령으로 사본에 반영한다.
+
+```bash
+.venv/bin/python harness/scripts/sync-skills.py
+.venv/bin/python harness/scripts/validate-skill-mirror.py
+```
+
+`sync-skills.py`는 사본에 없거나 내용이 다른 파일만 정본에서 복사한다. 사본에만
+있는 파일과 심볼릭 링크는 건드리지 않고 목록을 출력한 뒤 실패하므로 사람이
+정리한다. `validate-skill-mirror.py`는 비교만 하며 `verify.py`가 함께 실행한다.
+스킬 구조 검증과 라우팅 eval 검증은 정본을 검사한다.
 
 ## Project Issue 기획
 

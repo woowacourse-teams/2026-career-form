@@ -1338,3 +1338,11 @@
 - 사람이 승인한 후보 8개를 [CF-537 bundle](../raw/issues/CF-537/manifest.md)에 기록했다. 모듈 경계와 스위치, Gradle 구성, 공식 한도만 상수로 두기, `ModelCall` 기록 순서, 429 재시도 방식, 개발 배포 지문, 로컬 compose 버전 조건이다.
 - [AI 호출 계층과 공급자 요청 본문 비교](topics/ai-provider-call-layer.md), [백엔드 패키지 구조와 책임 경계](topics/backend-package-structure.md), [배포 Runbook](topics/deployment-runbook.md), [로컬 검증 환경 주의점](topics/verification-environment.md)의 Current를 CF-537로 바꾸고 해당 서술을 더했다.
 - 대화 전문, 지원 정보, 계정, 시크릿은 저장하지 않았다.
+
+## [2026-12-09] ingest | CF-542 스킬 정본과 사본
+
+- Approval-Digest: 2c0d33ccd7ce1839d0cdc4733bf1df628a13a12d6ef7a10b3181cbfc00de7df4
+- Source-Revision: 24b4c76
+- 사람이 승인한 후보 2개를 [CF-542 bundle](../raw/issues/CF-542/manifest.md)에 기록했다. 스킬 정본 위치와 사본 동기화 ADR, 그리고 새 topic이다.
+- [스킬 정본과 사본](topics/skill-source-and-mirror.md) topic을 신설하고 [저장소 스킬](topics/repository-skills.md)의 관련 지식에 연결했다.
+- 대화 전문, 지원 정보, 계정, 시크릿은 저장하지 않았다.

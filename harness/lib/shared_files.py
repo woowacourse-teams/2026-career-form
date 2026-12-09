@@ -8,6 +8,7 @@ from harness.lib.result import ValidationResult
 PROTECTED_FILES = ("AGENTS.md",)
 PROTECTED_PREFIXES = (
     ".agents/skills/",
+    ".claude/",
     ".codex/",
     ".github/ISSUE_TEMPLATE/",
     ".github/workflows/",
