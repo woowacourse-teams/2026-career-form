@@ -190,6 +190,15 @@ class SkillMirrorSyncTest(unittest.TestCase):
         self.assertNotIn("cf-linked/SKILL.md", report.copied)
         self.assertEqual(("사본: cf-linked",), report.remaining.symlinks)
 
+    def test_fails_without_writing_into_folder_that_replaces_a_file(self) -> None:
+        blocked = self.mirror / "cf-sample/agents/openai.yaml"
+        blocked.mkdir(parents=True)
+
+        with self.assertRaises(OSError):
+            sync_skill_mirror(self.source, self.mirror)
+
+        self.assertEqual((), tuple(blocked.iterdir()))
+
     def test_rejects_absent_source_folder(self) -> None:
         absent = self.root / "absent"
 

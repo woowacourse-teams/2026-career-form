@@ -76,7 +76,9 @@ def sync_skill_mirror(source: Path, mirror: Path) -> SyncReport:
     for path in copied:
         destination = mirror / path
         destination.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy(source / path, destination)
+        # copyfile은 대상이 폴더면 실패한다. copy는 그 폴더 안에 파일을 만들어 버린다.
+        shutil.copyfile(source / path, destination)
+        shutil.copymode(source / path, destination)
     return SyncReport(copied=copied, remaining=compare_skill_trees(source, mirror))
 
 
