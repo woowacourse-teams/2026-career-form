@@ -1,4 +1,5 @@
 import os
+import shutil
 from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
@@ -31,6 +32,12 @@ class MirrorDifference:
         return not (self.missing or self.changed or self.extra or self.symlinks)
 
 
+@dataclass(frozen=True)
+class SyncReport:
+    copied: tuple[str, ...] = ()
+    remaining: MirrorDifference = MirrorDifference()
+
+
 def compare_skill_trees(source: Path, mirror: Path) -> MirrorDifference:
     source_scan = _scan(source)
     mirror_scan = _scan(mirror)
@@ -54,10 +61,26 @@ def compare_skill_trees(source: Path, mirror: Path) -> MirrorDifference:
 def validate_skill_mirror(source: Path, mirror: Path) -> ValidationResult:
     if not source.is_dir():
         return ValidationResult((f"스킬 정본 폴더가 없습니다: {source}",))
-    return ValidationResult(_difference_errors(compare_skill_trees(source, mirror)))
+    return ValidationResult(difference_errors(compare_skill_trees(source, mirror)))
 
 
-def _difference_errors(difference: MirrorDifference) -> tuple[str, ...]:
+def sync_skill_mirror(source: Path, mirror: Path) -> SyncReport:
+    if not source.is_dir():
+        raise ValueError(f"스킬 정본 폴더가 없습니다: {source}")
+    difference = compare_skill_trees(source, mirror)
+    copied = tuple(
+        path
+        for path in sorted((*difference.missing, *difference.changed))
+        if not _passes_through_symlink(mirror, path)
+    )
+    for path in copied:
+        destination = mirror / path
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(source / path, destination)
+    return SyncReport(copied=copied, remaining=compare_skill_trees(source, mirror))
+
+
+def difference_errors(difference: MirrorDifference) -> tuple[str, ...]:
     return (
         *(f"사본에 없는 파일입니다: {path}" for path in difference.missing),
         *(f"정본과 내용이 다른 파일입니다: {path}" for path in difference.changed),
@@ -66,6 +89,14 @@ def _difference_errors(difference: MirrorDifference) -> tuple[str, ...]:
             f"스킬 폴더에 심볼릭 링크를 둘 수 없습니다: {path}"
             for path in difference.symlinks
         ),
+    )
+
+
+def _passes_through_symlink(root: Path, relative: str) -> bool:
+    # 링크를 따라 쓰면 스킬 폴더 밖의 파일이 바뀌므로 복사 대상에서 뺀다.
+    parts = Path(relative).parts
+    return any(
+        root.joinpath(*parts[: depth + 1]).is_symlink() for depth in range(len(parts))
     )
 
 

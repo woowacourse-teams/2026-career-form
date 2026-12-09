@@ -6,6 +6,7 @@ from harness.lib.skill_mirror import (
     SKILL_MIRROR,
     SKILL_SOURCE,
     compare_skill_trees,
+    sync_skill_mirror,
     validate_skill_mirror,
 )
 
@@ -114,6 +115,91 @@ class SkillMirrorCompareTest(unittest.TestCase):
         result = validate_skill_mirror(absent, self.mirror)
 
         self.assertEqual((f"스킬 정본 폴더가 없습니다: {absent}",), result.errors)
+
+
+class SkillMirrorSyncTest(unittest.TestCase):
+    def setUp(self) -> None:
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.root = Path(directory.name)
+        self.source = self.root / "source"
+        self.mirror = self.root / "mirror"
+        write(self.source, "cf-sample/SKILL.md", "고친 본문\n")
+        write(self.source, "cf-sample/agents/openai.yaml", "name: sample\n")
+        write(self.mirror, "cf-sample/SKILL.md", "옛 본문\n")
+
+    def test_copies_missing_and_changed_files(self) -> None:
+        report = sync_skill_mirror(self.source, self.mirror)
+
+        self.assertEqual(
+            ("cf-sample/SKILL.md", "cf-sample/agents/openai.yaml"), report.copied
+        )
+        self.assertTrue(report.remaining.is_synced)
+        self.assertEqual(
+            "고친 본문\n",
+            (self.mirror / "cf-sample/SKILL.md").read_text(encoding="utf-8"),
+        )
+
+    def test_second_run_copies_nothing(self) -> None:
+        sync_skill_mirror(self.source, self.mirror)
+
+        report = sync_skill_mirror(self.source, self.mirror)
+
+        self.assertEqual((), report.copied)
+        self.assertTrue(report.remaining.is_synced)
+
+    def test_creates_absent_mirror_folder(self) -> None:
+        absent = self.root / "absent" / "skills"
+
+        report = sync_skill_mirror(self.source, absent)
+
+        self.assertTrue(report.remaining.is_synced)
+        self.assertTrue((absent / "cf-sample/SKILL.md").is_file())
+
+    def test_keeps_and_reports_file_only_in_mirror(self) -> None:
+        write(self.mirror, "cf-removed/SKILL.md", "지워진 스킬\n")
+
+        report = sync_skill_mirror(self.source, self.mirror)
+
+        self.assertTrue((self.mirror / "cf-removed/SKILL.md").is_file())
+        self.assertEqual(("cf-removed/SKILL.md",), report.remaining.extra)
+        self.assertFalse(report.remaining.is_synced)
+
+    def test_does_not_write_through_symlinked_file(self) -> None:
+        outside = self.root / "outside.md"
+        outside.write_text("바깥 파일\n", encoding="utf-8")
+        linked = self.mirror / "cf-sample/SKILL.md"
+        linked.unlink()
+        linked.symlink_to(outside)
+
+        report = sync_skill_mirror(self.source, self.mirror)
+
+        self.assertEqual("바깥 파일\n", outside.read_text(encoding="utf-8"))
+        self.assertNotIn("cf-sample/SKILL.md", report.copied)
+        self.assertEqual(("사본: cf-sample/SKILL.md",), report.remaining.symlinks)
+
+    def test_does_not_write_through_symlinked_folder(self) -> None:
+        outside = self.root / "outside"
+        outside.mkdir()
+        write(self.source, "cf-linked/SKILL.md", "새 스킬\n")
+        (self.mirror / "cf-linked").symlink_to(outside, target_is_directory=True)
+
+        report = sync_skill_mirror(self.source, self.mirror)
+
+        self.assertEqual((), tuple(outside.iterdir()))
+        self.assertNotIn("cf-linked/SKILL.md", report.copied)
+        self.assertEqual(("사본: cf-linked",), report.remaining.symlinks)
+
+    def test_rejects_absent_source_folder(self) -> None:
+        absent = self.root / "absent"
+
+        with self.assertRaisesRegex(ValueError, "스킬 정본 폴더가 없습니다"):
+            sync_skill_mirror(absent, self.mirror)
+
+        self.assertEqual(
+            "옛 본문\n",
+            (self.mirror / "cf-sample/SKILL.md").read_text(encoding="utf-8"),
+        )
 
 
 if __name__ == "__main__":
