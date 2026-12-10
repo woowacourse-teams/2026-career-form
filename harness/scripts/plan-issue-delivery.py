@@ -166,11 +166,28 @@ def _code_changed_since_verification(
     if verified_head is None:
         return False
     try:
-        changed = _changed_paths(cwd, f"{verified_head}..HEAD")
+        changed = (
+            *_changed_paths(cwd, f"{verified_head}..HEAD"),
+            *_changed_paths(cwd, "HEAD"),
+            *_untracked_paths(cwd),
+        )
     except CheckpointError:
         # 검증한 커밋을 찾을 수 없으면 검증 근거를 믿지 않는다.
         return True
     return any(not name.startswith(WIKI_DIRECTORY) for name in changed)
+
+
+def _untracked_paths(cwd: Path) -> tuple[str, ...]:
+    output = git_output(
+        cwd,
+        "ls-files",
+        "--others",
+        "--exclude-standard",
+        "--full-name",
+        "-z",
+        ":(top)",
+    )
+    return tuple(name for name in output.split("\0") if name)
 
 
 def _verified_head(checkpoint: WorkflowCheckpoint) -> str | None:

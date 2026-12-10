@@ -152,7 +152,7 @@ PR에 포함한다. 기획 중 새로 발견된 구현 범위는 현재 Issue에
 8. 사람의 답변 또는 skip 뒤 아래 근거로 결과 확인을 완료한다. 답변 원문은 기록하지 않는다.
    `complete result_check --evidence outcome=Approved --evidence approval_digest=<digest> --evidence understanding=<Answered|Skipped> --evidence report_path=<보고서 경로> --evidence report_digest=<64자 digest>`
 
-지식 후보 승인이 없거나 현재 HEAD가 검증한 HEAD와 다르면 `complete result_check`가 실패한다. 승인 전에는 raw와 topic Wiki를 쓰지 않는다. 결과 확인을 완료한 뒤 후보를 바꾸면 `complete knowledge`가 실패하므로 `resume result_check`로 돌아가 새 후보를 다시 승인받는다.
+지식 후보 승인이 없거나 현재 HEAD가 검증한 HEAD와 다르면 `complete result_check`가 실패한다. 승인 전에는 raw와 topic Wiki를 쓰지 않는다. 결과 확인을 완료한 뒤 후보를 바꾸면 `complete knowledge`가 실패하므로 `resume result_check`로 돌아가 새 후보를 다시 승인받는다. 이미 지식 커밋을 만들었다면 HEAD가 검증한 HEAD와 달라졌으므로 `resume verification`부터 다시 진행한다.
 
 ## 7. 지식 반영
 

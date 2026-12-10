@@ -128,7 +128,7 @@ def _next_result_check_action(
         )
     result_check = records.get("result_check")
     if result_check is not None and result_check.status == "completed":
-        return _after_result_check_action(records, observation)
+        return _after_result_check_action(records, observation, verification)
     if (
         verification.completed_head != observation.head
         or not observation.worktree_clean
@@ -170,6 +170,7 @@ def _draft_pr_action(
 def _after_result_check_action(
     records: dict[str, StageCheckpoint],
     observation: DeliveryObservation,
+    verification: StageCheckpoint,
 ) -> DeliveryAction:
     if observation.code_changed_since_verification:
         return DeliveryAction(
@@ -179,6 +180,12 @@ def _after_result_check_action(
     if observation.pull_request_number is None:
         _require_no_completed_draft_pr(records.get("draft_pr"))
     if not observation.understanding_report_matches:
+        if verification.completed_head != observation.head:
+            # 결과 확인은 검증한 HEAD에서만 완료할 수 있다.
+            return DeliveryAction(
+                "resume_verification",
+                "지식 커밋 뒤 결과 확인을 다시 하려면 현재 HEAD를 먼저 검증해야 합니다.",
+            )
         return DeliveryAction(
             "resume_result_check",
             "코드 이해 보고서가 결과 확인 때와 달라 결과 확인을 다시 받아야 합니다.",

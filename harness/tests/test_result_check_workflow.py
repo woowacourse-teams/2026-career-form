@@ -356,6 +356,18 @@ class ResultCheckDeliveryTest(unittest.TestCase):
 
             self.assertEqual("resume_verification", action.code)
 
+    def test_changed_report_after_knowledge_commit_needs_verification(self) -> None:
+        moved = replace(
+            WITH_PR,
+            head="knowledge-head",
+            pull_request_head="knowledge-head",
+            understanding_report_matches=False,
+        )
+
+        action = next_delivery_action(_result_checked(), moved)
+
+        self.assertEqual("resume_verification", action.code)
+
     def test_completes_after_knowledge_at_pushed_head(self) -> None:
         self.assertEqual("complete", next_delivery_action(_knowledge_done(), WITH_PR).code)
 
@@ -542,6 +554,15 @@ class ResultCheckScriptTest(unittest.TestCase):
 
         self.assertEqual("resume_knowledge", json.loads(wiki_only.stdout)["code"])
         self.assertEqual("resume_verification", json.loads(code.stdout)["code"])
+
+    def test_delivery_script_reverifies_uncommitted_code_after_result_check(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            repository = self._repository(Path(directory))
+            self._save(repository, "result_check")
+            (repository / "late.py").write_text("LATE = True", encoding="utf-8")
+            result = self._run_delivery(repository, with_pull_request=True)
+
+        self.assertEqual("resume_verification", json.loads(result.stdout)["code"])
 
     def _delivery(self, repository: Path, *, backend_convention: str) -> dict[str, str]:
         self._save(repository, "verification", backend_convention=backend_convention)
