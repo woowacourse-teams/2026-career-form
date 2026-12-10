@@ -10,6 +10,8 @@ from harness.lib.design_stages import (
     WORK_TYPES,
     confirmation_count,
     design_scope_sections,
+    NOT_APPLICABLE_FREE_SECTIONS,
+    NOT_APPLICABLE_WITH_REASON_SECTIONS,
     has_not_applicable_reason,
     is_not_applicable,
     parse_work_type,
@@ -153,8 +155,24 @@ class WorkTypeTextTest(unittest.TestCase):
         self.assertTrue(is_not_applicable("해당 없음. 명령 인자가 바뀌지 않는다"))
         self.assertTrue(is_not_applicable("- `해당 없음`: 대안이 하나다"))
         self.assertTrue(is_not_applicable("해당 없음"))
+        self.assertTrue(is_not_applicable("**해당 없음**: 대안이 하나다"))
         self.assertFalse(is_not_applicable("- 성능: 해당 없음. 문서만 바꾼다"))
         self.assertFalse(is_not_applicable("요청과 응답을 바꾼다"))
+
+    def test_emphasis_alone_is_not_a_reason(self) -> None:
+        self.assertFalse(has_not_applicable_reason("**해당 없음**"))
+        self.assertFalse(has_not_applicable_reason("- _해당 없음_."))
+        self.assertTrue(has_not_applicable_reason("**해당 없음**: 대안이 하나다"))
+
+    def test_policy_lists_sections_that_may_be_not_applicable(self) -> None:
+        policy = (
+            ROOT / "harness" / "policies" / "design-stages.md"
+        ).read_text(encoding="utf-8")
+
+        self.assertEqual(("비기능 요구사항",), NOT_APPLICABLE_WITH_REASON_SECTIONS)
+        self.assertEqual(("수동 검증", "위험 작업"), NOT_APPLICABLE_FREE_SECTIONS)
+        for name in (*NOT_APPLICABLE_WITH_REASON_SECTIONS, *NOT_APPLICABLE_FREE_SECTIONS):
+            self.assertIn(f"`{name}`", policy[policy.index("해당 없음 예외") :])
 
     def test_not_applicable_needs_a_reason(self) -> None:
         self.assertTrue(has_not_applicable_reason("해당 없음. 명령 인자가 바뀌지 않는다"))

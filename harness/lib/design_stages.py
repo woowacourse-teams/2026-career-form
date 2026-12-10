@@ -66,8 +66,12 @@ _CONFIRMATIONS = {
     "문서·조사": 1,
 }
 
+# 필수 섹션 가운데 `해당 없음`으로 시작할 수 있는 섹션이다.
+NOT_APPLICABLE_WITH_REASON_SECTIONS = ("비기능 요구사항",)
+NOT_APPLICABLE_FREE_SECTIONS = ("수동 검증", "위험 작업")
 _LIST_MARKERS = "-*•"
-_REASON_PADDING = " \t\r\n`.,:;-–—"
+_EMPHASIS = "`*_"
+_REASON_PADDING = " \t\r\n`*_.,:;-–—"
 
 
 def requirement_level(work_type: str, stage_name: str) -> str:
@@ -116,13 +120,13 @@ def is_not_applicable(text: str) -> bool:
 def has_not_applicable_reason(text: str) -> bool:
     if not is_not_applicable(text):
         return False
-    stripped = text.strip().lstrip(_LIST_MARKERS + " `")
+    stripped = text.strip().lstrip(_LIST_MARKERS + _EMPHASIS + " ")
     return bool(stripped[len(NOT_APPLICABLE) :].strip(_REASON_PADDING))
 
 
 def _first_line(text: str) -> str:
     for line in text.splitlines():
-        candidate = line.strip().lstrip(_LIST_MARKERS).strip().strip("`").strip()
+        candidate = line.strip().lstrip(_LIST_MARKERS).strip().strip(_EMPHASIS).strip()
         if candidate:
             return candidate
     return ""

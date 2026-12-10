@@ -60,7 +60,7 @@ body:
     id: non-functional
     attributes:
       label: 비기능 요구사항
-      description: 항목마다 숫자와 단위를 적습니다. 맞지 않는 항목은 그 줄에 해당 없음과 이유를 적습니다.
+      description: 항목마다 숫자와 단위를 적습니다. 맞지 않는 항목은 그 줄에 해당 없음과 이유를 적습니다. 전체가 맞지 않으면 해당 없음과 이유로 시작합니다.
     validations:
       required: true
   - type: textarea

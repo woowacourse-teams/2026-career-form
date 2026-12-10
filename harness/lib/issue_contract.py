@@ -5,6 +5,8 @@ from harness.lib.design_stages import (
     BASE_SECTIONS,
     CONDITIONAL,
     LEGACY_CONTRACT_MAX_ISSUE_NUMBER,
+    NOT_APPLICABLE_FREE_SECTIONS,
+    NOT_APPLICABLE_WITH_REASON_SECTIONS,
     REQUIRED,
     WORK_TYPE_SECTION,
     WORK_TYPES,
@@ -103,6 +105,16 @@ def _missing_sections(
     ]
 
 
+def _required_not_applicable_errors(name: str, content: str) -> list[str]:
+    if name in NOT_APPLICABLE_FREE_SECTIONS:
+        return []
+    if name in NOT_APPLICABLE_WITH_REASON_SECTIONS:
+        if has_not_applicable_reason(content):
+            return []
+        return [f"해당 없음에는 이유가 필요합니다: {name}"]
+    return [f"필수 섹션은 해당 없음으로 둘 수 없습니다: {name}"]
+
+
 def _work_type_errors(sections: Mapping[str, str]) -> list[str]:
     declared = sections.get(WORK_TYPE_SECTION)
     if not declared:
@@ -123,8 +135,8 @@ def _work_type_errors(sections: Mapping[str, str]) -> list[str]:
         if level == REQUIRED:
             if not content:
                 errors.append(f"필수 섹션이 없습니다: {name}")
-            elif name not in REQUIRED_SECTIONS and is_not_applicable(content):
-                errors.append(f"필수 섹션은 해당 없음으로 둘 수 없습니다: {name}")
+            elif is_not_applicable(content):
+                errors.extend(_required_not_applicable_errors(name, content))
         elif level == CONDITIONAL:
             if not content:
                 errors.append(f"조건부 섹션이 없습니다: {name}")

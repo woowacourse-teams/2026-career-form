@@ -239,6 +239,37 @@ class WorkTypeIssueContractTest(unittest.TestCase):
 
         self.assertTrue(result.is_valid, result.errors)
 
+    def test_rejects_scope_and_goal_sections_marked_not_applicable(self) -> None:
+        for name in ("배경", "목표", "포함 범위", "제외 범위", "인수 조건", "자동 검증"):
+            body = _typed_body("서버·데이터").replace(
+                f"## {name}\n", f"## {name}\n해당 없음. 정하지 않았다\n", 1
+            )
+
+            result = validate_issue(_ready(body))
+
+            self.assertIn(
+                f"필수 섹션은 해당 없음으로 둘 수 없습니다: {name}", result.errors
+            )
+
+    def test_accepts_risk_section_marked_not_applicable(self) -> None:
+        body = _typed_body("서버·데이터").replace(
+            "## 위험 작업\n", "## 위험 작업\n해당 없음\n", 1
+        )
+
+        self.assertTrue(validate_issue(_ready(body)).is_valid)
+
+    def test_non_functional_section_may_be_not_applicable_with_reason(self) -> None:
+        with_reason = _typed_body(
+            "문서·조사", **{"비기능 요구사항": "해당 없음: 문서만 바꾼다"}
+        )
+        without_reason = _typed_body("문서·조사", **{"비기능 요구사항": "**해당 없음**"})
+
+        self.assertTrue(validate_issue(_ready(with_reason)).is_valid)
+        self.assertIn(
+            "해당 없음에는 이유가 필요합니다: 비기능 요구사항",
+            validate_issue(_ready(without_reason)).errors,
+        )
+
     def test_accepts_conditional_section_marked_not_applicable_with_reason(self) -> None:
         body = _typed_body(
             "하네스·워크플로",
