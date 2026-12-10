@@ -104,9 +104,72 @@ class SkillGraphTest(unittest.TestCase):
             "cf-test-driven-development",
             "cf-verification-before-completion",
             "cf-code-review",
+            "cf-backend-convention-review",
             "cf-code-understanding",
             "cf-karpathy-llm-wiki",
         )
+
+    def test_delivery_runs_to_result_check_without_waiting(self) -> None:
+        text = (SKILLS / "cf-issue-workflow" / "SKILL.md").read_text(encoding="utf-8")
+        ordered = (
+            "resume_plan",
+            "resume_implementation",
+            "resume_verification",
+            "create_draft_pr",
+            "push_branch",
+            "record_draft_pr",
+            "resume_result_check",
+            "resume_knowledge",
+            "complete",
+        )
+        actions = text[text.index("## 3. 계획과 구현") :]
+
+        positions = [actions.index(f"- `{code}`") for code in ordered]
+        self.assertEqual(sorted(positions), positions)
+        for marker in (
+            "code_review=",
+            "backend_convention=",
+            "not_applicable",
+            "-- backend",
+            "서브 에이전트",
+            "complete result_check",
+            "outcome=Approved",
+            "understanding=",
+            "verification_result=passed",
+            "인수 조건별 근거",
+            "LLD와 달라진 점",
+            "배포 전 정할 것",
+            "결과 확인",
+            "schema 3",
+        ):
+            self.assertIn(marker, text)
+
+    def test_lifecycle_waits_for_result_check(self) -> None:
+        text = (SKILLS / "cf-issue-lifecycle" / "SKILL.md").read_text(encoding="utf-8")
+
+        for marker in (
+            "checkpoint_schema",
+            "result_check_complete",
+            "knowledge_complete",
+            "await_result_check",
+            "await_pr_edit",
+            "review_draft_pr",
+        ):
+            self.assertIn(marker, text)
+
+    def test_code_understanding_reports_into_result_check(self) -> None:
+        text = (SKILLS / "cf-code-understanding" / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
+
+        for marker in (
+            "resume_result_check",
+            "resume_understanding",
+            "complete result_check",
+            "understanding=Answered",
+            "report_digest",
+        ):
+            self.assertIn(marker, text)
 
     def test_design_stage_skills_read_the_policy_and_stage_references(self) -> None:
         policy = "harness/policies/design-stages.md"

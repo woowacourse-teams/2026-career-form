@@ -3,7 +3,7 @@ name: cf-code-understanding
 description: >-
   검증이 끝난 Career Form 변경을 실제 최종 코드와 테스트로 설명하고, 참고 파일과 단계적 힌트를 포함한 가벼운 질문으로
   사람의 이해를 확인한다. 사용자가 "변경 사항을 설명해줘", "코드 이해 확인하자", "퀴즈로 점검해줘"처럼 최종 변경의 이해를
-  확인하려 할 때, 또는 cf-issue-workflow의 verification 다음 단계에서 사용한다. 구현 전 설계 토론이나 점수형 시험에는 사용하지 않는다.
+  확인하려 할 때, 또는 cf-issue-workflow의 결과 확인 단계에서 사용한다. 구현 전 설계 토론이나 점수형 시험에는 사용하지 않는다.
 metadata:
   portable: true
   external_dependencies: []
@@ -11,13 +11,13 @@ metadata:
 
 # Code Understanding
 
-검증된 현재 HEAD를 기준으로 사람이 무엇이 바뀌었고 어떤 경로로 동작하는지 확인할 수 있게 한다. 결과는 점수나 평가가 아니라 Draft PR 전의 짧은 확인 기록이다.
+검증된 현재 HEAD를 기준으로 사람이 무엇이 바뀌었고 어떤 경로로 동작하는지 확인할 수 있게 한다. 결과는 점수나 평가가 아니라 결과 확인에 남기는 짧은 확인 기록이다.
 
 ## 시작 조건
 
-1. `harness/scripts/plan-issue-delivery.py`의 action이 `resume_understanding`인지 확인한다.
+1. `harness/scripts/plan-issue-delivery.py`의 action을 확인한다. schema 4 체크포인트는 Draft PR을 만든 뒤의 `resume_result_check`, schema 3 체크포인트는 Draft PR 전의 `resume_understanding`에서 시작한다.
 2. 현재 worktree가 깨끗하고 verification 완료 HEAD가 현재 HEAD와 같은지 확인한다. 다르면 `resume verification`부터 다시 진행한다.
-3. `manage-workflow-checkpoint.py --cwd . resume understanding`으로 write-ahead 상태를 남긴다.
+3. schema 4는 `manage-workflow-checkpoint.py --cwd . resume result_check`, schema 3은 `resume understanding`으로 write-ahead 상태를 남긴다.
 
 ## 보고서
 
@@ -41,6 +41,7 @@ metadata:
 ## 완료 기록
 
 1. 사람의 답변 또는 skip 뒤 보고서 파일의 SHA-256 digest를 계산한다.
-2. `complete understanding` evidence에는 `outcome=Answered` 또는 `outcome=Skipped`, `report_path=<보고서 경로>`, `report_digest=<64자 digest>`만 기록한다.
-3. 코드 HEAD가 바뀌거나 worktree가 dirty해지거나 보고서 digest가 달라지면 understanding 완료 근거를 재사용하지 않는다. verification부터 다시 실행하고 새 보고서와 확인을 만든다.
-4. `create_draft_pr` action이 나올 때까지 Draft PR을 만들지 않는다.
+2. schema 4는 결과 확인의 근거로 기록한다. 지식 후보 승인까지 끝난 뒤 `complete result_check` evidence에 `outcome=Approved`, `understanding=Answered` 또는 `understanding=Skipped`, `report_path=<보고서 경로>`, `report_digest=<64자 digest>`만 기록한다.
+3. schema 3은 `complete understanding` evidence에 `outcome=Answered` 또는 `outcome=Skipped`, `report_path=<보고서 경로>`, `report_digest=<64자 digest>`만 기록한다.
+4. 코드 HEAD가 바뀌거나 worktree가 dirty해지거나 보고서 digest가 달라지면 완료 근거를 재사용하지 않는다. verification부터 다시 실행하고 새 보고서와 확인을 만든다.
+5. schema 3은 `create_draft_pr` action이 나올 때까지 Draft PR을 만들지 않는다.
