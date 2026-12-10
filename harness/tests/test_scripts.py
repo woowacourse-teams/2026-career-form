@@ -495,6 +495,7 @@ exec /bin/bash "$@"
                 issue_number=123,
                 branch="CF-123",
                 head=head,
+                schema_version=3,
             )
             checkpoint = complete_stage(
                 checkpoint,
@@ -711,6 +712,7 @@ exec /bin/bash "$@"
                 issue_number=123,
                 branch="CF-123",
                 head=head,
+                schema_version=3,
             )
             checkpoint = complete_stage(
                 checkpoint,
@@ -781,6 +783,7 @@ exec /bin/bash "$@"
                 issue_number=123,
                 branch="CF-123",
                 head=head,
+                schema_version=3,
             )
             checkpoint = complete_stage(
                 checkpoint,
@@ -988,6 +991,7 @@ exec /bin/bash "$@"
             issue_number=123,
             branch="CF-123",
             head=head,
+            schema_version=3,
         )
         checkpoint = complete_stage(
             checkpoint,

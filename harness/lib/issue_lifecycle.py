@@ -2,6 +2,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 
 
+RESULT_CHECK_SCHEMA = 4
+
+
 @dataclass(frozen=True)
 class LifecycleSnapshot:
     issue_number: int | None = None
@@ -10,6 +13,9 @@ class LifecycleSnapshot:
     pull_request_is_draft: bool = False
     pr_edit_confirmed: bool = False
     cleanup_complete: bool = False
+    checkpoint_schema: int | None = None
+    result_check_complete: bool = False
+    knowledge_complete: bool = False
 
 
 @dataclass(frozen=True)
@@ -36,7 +42,17 @@ def lifecycle_snapshot_from(payload: Mapping[str, object]) -> LifecycleSnapshot:
         pull_request_is_draft=_boolean(payload, "pull_request_is_draft"),
         pr_edit_confirmed=_boolean(payload, "pr_edit_confirmed"),
         cleanup_complete=_boolean(payload, "cleanup_complete"),
+        checkpoint_schema=_optional_schema(payload),
+        result_check_complete=_boolean(payload, "result_check_complete"),
+        knowledge_complete=_boolean(payload, "knowledge_complete"),
     )
+
+
+def _optional_schema(payload: Mapping[str, object]) -> int | None:
+    value = payload.get("checkpoint_schema")
+    if value is not None and (type(value) is not int or value < 1):
+        raise ValueError("checkpoint_schema는 양의 정수여야 합니다")
+    return value
 
 
 def _optional_string(payload: Mapping[str, object], name: str) -> str | None:
@@ -79,6 +95,11 @@ def next_lifecycle_action(snapshot: LifecycleSnapshot) -> LifecycleAction:
             snapshot.pull_request_state == "OPEN"
             and snapshot.pull_request_is_draft
         ):
+            if (
+                snapshot.checkpoint_schema is not None
+                and snapshot.checkpoint_schema >= RESULT_CHECK_SCHEMA
+            ):
+                return _result_check_action(snapshot)
             if not snapshot.pr_edit_confirmed:
                 return LifecycleAction(
                     "await_pr_edit",
@@ -106,3 +127,24 @@ def next_lifecycle_action(snapshot: LifecycleSnapshot) -> LifecycleAction:
             "cf-post-merge-cleanup",
         )
     return LifecycleAction("complete", "Issue 생명주기가 완료되었습니다.")
+
+
+def _result_check_action(snapshot: LifecycleSnapshot) -> LifecycleAction:
+    if not snapshot.result_check_complete:
+        return LifecycleAction(
+            "await_result_check",
+            "사람이 Draft PR의 결과를 확인하고 지식 후보 승인, 코드 이해 질문, "
+            "PR 수정을 마칠 때까지 기다려야 합니다.",
+            "cf-issue-workflow",
+        )
+    if not snapshot.knowledge_complete:
+        return LifecycleAction(
+            "deliver_issue",
+            "결과 확인에서 승인된 지식 후보를 반영해야 합니다.",
+            "cf-issue-workflow",
+        )
+    return LifecycleAction(
+        "review_draft_pr",
+        "결과 확인과 지식 반영이 끝난 Draft PR을 다시 검증해야 합니다.",
+        "cf-issue-workflow",
+    )

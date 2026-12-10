@@ -17,13 +17,19 @@ from harness.lib.issue_delivery import (
     next_delivery_action,
 )
 from harness.lib.workflow_checkpoint import (
+    SCHEMA_VERSION,
     CheckpointError,
     WorkflowCheckpoint,
     git_is_clean,
+    git_lines,
     git_value,
     load_checkpoint,
     stage_checkpoint,
 )
+
+
+BACKEND_DIRECTORY = "backend"
+JAVA_SUFFIX = ".java"
 
 
 def main() -> int:
@@ -78,6 +84,7 @@ def _observation(
         plan_exists=_plan_exists(checkpoint, cwd),
         understanding_report_matches=_understanding_report_matches(checkpoint, cwd),
         worktree_clean=git_is_clean(cwd),
+        java_changed=_java_changed(checkpoint, cwd),
         pull_request_number=pull_request_number,
         pull_request_head=pull_request_head,
     )
@@ -102,8 +109,14 @@ def _understanding_report_matches(
     checkpoint: WorkflowCheckpoint,
     cwd: Path,
 ) -> bool:
+    # schema 4는 이해 확인 결과를 result_check 단계의 근거로 남긴다.
+    stage = (
+        "result_check"
+        if checkpoint.schema_version >= SCHEMA_VERSION
+        else "understanding"
+    )
     try:
-        understanding = stage_checkpoint(checkpoint, "understanding")
+        understanding = stage_checkpoint(checkpoint, stage)
     except CheckpointError:
         return False
     values = dict(understanding.evidence)
@@ -120,6 +133,28 @@ def _understanding_report_matches(
     except OSError:
         return False
     return recorded.resolve() == expected.resolve() and actual_digest == digest
+
+
+def _java_changed(checkpoint: WorkflowCheckpoint, cwd: Path) -> bool:
+    """기준 브랜치 이후 backend 아래 Java 파일이 바뀌었는지 본다."""
+    if checkpoint.schema_version < SCHEMA_VERSION:
+        return False
+    setting = f"branch.{checkpoint.branch}.career-form-base"
+    try:
+        base = git_value(cwd, "config", "--get", setting)
+    except CheckpointError as error:
+        raise DeliveryError(
+            f"기준 브랜치 설정이 없습니다: git config {setting} origin/<기준 브랜치>"
+        ) from error
+    changed = git_lines(
+        cwd,
+        "diff",
+        "--name-only",
+        f"{base}...HEAD",
+        "--",
+        BACKEND_DIRECTORY,
+    )
+    return any(name.endswith(JAVA_SUFFIX) for name in changed)
 
 
 def _git_metadata_path(cwd: Path, value: str) -> Path:
