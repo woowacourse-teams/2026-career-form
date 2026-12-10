@@ -1,30 +1,12 @@
 package com.careerform.formanalysis.generic;
 
 import java.lang.reflect.Field;
-import java.net.Authenticator;
-import java.net.CookieHandler;
-import java.net.ProxySelector;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpHeaders;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.net.http.WebSocket;
-import java.nio.ByteBuffer;
-import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.Executor;
-import java.util.concurrent.Flow;
-
-import javax.net.ssl.SSLContext;
-import javax.net.ssl.SSLParameters;
+import java.util.concurrent.CompletionException;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -41,10 +23,11 @@ import com.careerform.ai.model.ChoiceModel;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest;
 import com.careerform.ai.jev.JevChoiceModel;
 import com.careerform.ai.jev.JevClient;
+import com.careerform.ai.jev.JevTransport;
 import com.careerform.formanalysis.ai.provider.jev.tracing.JevClients;
 
-/** 모의 JEV HTTP. 공급자 요청 본문을 캡처하고 호출한 스레드에서 응답을 만든다. */
-public final class GenericFieldsJevHttp extends HttpClient {
+/** 모의 JEV 전송. 공급자 요청 본문을 캡처하고 호출한 스레드에서 응답을 만든다. */
+public final class GenericFieldsJevHttp implements JevTransport {
 
     public static final JsonMapper JSON = JsonMapper.builder().build();
     public static final ProfileFields FIELDS = new ProfileFields();
@@ -97,7 +80,7 @@ public final class GenericFieldsJevHttp extends HttpClient {
 
     public static void install(JevClient client, GenericFieldsJevHttp http) {
         try {
-            Field field = JevClient.class.getDeclaredField("http");
+            Field field = JevClient.class.getDeclaredField("transport");
             field.setAccessible(true);
             field.set(client, http);
         }
@@ -177,68 +160,17 @@ public final class GenericFieldsJevHttp extends HttpClient {
             new GenericFieldsRequest.Site(host, "/apply"), sections);
     }
 
-    @Override public Optional<CookieHandler> cookieHandler() { return Optional.empty(); }
-    @Override public Optional<Duration> connectTimeout() { return Optional.empty(); }
-    @Override public Redirect followRedirects() { return Redirect.NEVER; }
-    @Override public Optional<ProxySelector> proxy() { return Optional.empty(); }
-    @Override public SSLContext sslContext() { throw new UnsupportedOperationException(); }
-    @Override public SSLParameters sslParameters() { throw new UnsupportedOperationException(); }
-    @Override public Optional<Authenticator> authenticator() { return Optional.empty(); }
-    @Override public Version version() { return Version.HTTP_1_1; }
-    @Override public Optional<Executor> executor() { return Optional.empty(); }
-    @Override public <T> HttpResponse<T> send(HttpRequest request, HttpResponse.BodyHandler<T> handler) {
-        throw new UnsupportedOperationException();
-    }
-
-    @SuppressWarnings("unchecked")
-    @Override public <T> CompletableFuture<HttpResponse<T>> sendAsync(HttpRequest request,
-        HttpResponse.BodyHandler<T> handler) {
-        String body = bodyOf(request);
+    @Override
+    public JevTransport.Reply send(String body) {
         bodies.add(body);
         Call call = new Call(JSON.readTree(body), Thread.currentThread());
         calls.add(call);
-        Reply reply;
         try {
-            reply = responder.reply(call);
+            Reply reply = responder.reply(call);
+            return JevTransport.Reply.of(reply.status(), reply.body());
         }
         catch (Exception exception) {
-            return CompletableFuture.failedFuture(exception);
+            throw new CompletionException(exception);
         }
-        return CompletableFuture.completedFuture(response(request, (T) reply.body(), reply.status()));
-    }
-
-    @Override public <T> CompletableFuture<HttpResponse<T>> sendAsync(HttpRequest request,
-        HttpResponse.BodyHandler<T> handler, HttpResponse.PushPromiseHandler<T> pushPromiseHandler) {
-        throw new UnsupportedOperationException();
-    }
-
-    @Override public WebSocket.Builder newWebSocketBuilder() { throw new UnsupportedOperationException(); }
-
-    private static String bodyOf(HttpRequest request) {
-        var collected = new java.io.ByteArrayOutputStream();
-        request.bodyPublisher().orElseThrow().subscribe(new Flow.Subscriber<>() {
-            @Override public void onSubscribe(Flow.Subscription subscription) { subscription.request(Long.MAX_VALUE); }
-            @Override public void onNext(ByteBuffer item) {
-                byte[] bytes = new byte[item.remaining()];
-                item.get(bytes);
-                collected.writeBytes(bytes);
-            }
-            @Override public void onError(Throwable throwable) { throw new IllegalStateException(throwable); }
-            @Override public void onComplete() { }
-        });
-        return collected.toString(StandardCharsets.UTF_8);
-    }
-
-    private static <T> HttpResponse<T> response(HttpRequest request, T body, int status) {
-        return new HttpResponse<>() {
-            @Override public int statusCode() { return status; }
-            @Override public HttpRequest request() { return request; }
-            @Override public Optional<HttpResponse<T>> previousResponse() { return Optional.empty(); }
-            @Override public HttpHeaders headers() { return HttpHeaders.of(Map.of(), (a, b) -> true); }
-            @Override public T body() { return body; }
-            @Override public Optional<javax.net.ssl.SSLSession> sslSession() { return Optional.empty(); }
-            @Override public URI uri() { return request.uri(); }
-            @Override public Version version() { return Version.HTTP_1_1; }
-        };
     }
 }
