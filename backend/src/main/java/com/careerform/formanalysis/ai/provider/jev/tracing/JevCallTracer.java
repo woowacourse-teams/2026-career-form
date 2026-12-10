@@ -11,8 +11,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import com.careerform.ai.jev.JevCallTracing;
-import com.careerform.ai.jev.JevClient.Choice;
-import com.careerform.ai.jev.JevClient.Judgement;
+import com.careerform.ai.model.ChoiceModel.Judgement;
+import com.careerform.ai.model.ChoiceModel.Question;
 import com.careerform.ai.jev.JevExchange.Response;
 import com.careerform.monitoring.tracing.LangSmithTraceRecorder;
 
@@ -38,7 +38,7 @@ public final class JevCallTracer implements JevCallTracing {
     }
 
     @Override
-    public Trace beginChoose(Object state, Map<String, Choice> questions) {
+    public Trace beginChoose(Object state, Map<String, Question> questions) {
         Traced<JevTraceProjection> traced = beginTrace(
             () -> JevTraceProjection.create(state, questions),
             JevTraceProjection::stage,
@@ -48,7 +48,7 @@ public final class JevCallTracer implements JevCallTracing {
     }
 
     @Override
-    public Trace beginAnswer(Object state, Map<String, Choice> questions) {
+    public Trace beginAnswer(Object state, Map<String, Question> questions) {
         Traced<JevAnswerTraceProjection> traced = beginTrace(
             () -> new JevAnswerTraceProjection(state, questions),
             JevAnswerTraceProjection::stage,

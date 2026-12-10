@@ -17,8 +17,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.careerform.ai.jev.JevCallTracing.Trace;
-import com.careerform.ai.jev.JevClient.Choice;
-import com.careerform.ai.jev.JevClient.Judgement;
+import com.careerform.ai.model.ChoiceModel.Judgement;
+import com.careerform.ai.model.ChoiceModel.Question;
 import com.careerform.ai.jev.JevExchange.Response;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceSectionAnalyzer;
 import com.careerform.formanalysis.common.domain.ProfileFields;
@@ -60,9 +60,9 @@ class JevCallTracerTest {
         return Map.of("sections", sections);
     }
 
-    private static Map<String, Choice> questions() {
+    private static Map<String, Question> questions() {
         Map<String, String> prompts = ChoiceSectionAnalyzer.promptParts(new SectionCategories(new ProfileFields()));
-        return Map.of(SECTION, new Choice(prompts.get("instructions").replace("{questionId}", SECTION),
+        return Map.of(SECTION, new Question(prompts.get("instructions").replace("{questionId}", SECTION),
             Map.of("PERSONAL", prompts.get("criterion.PERSONAL"), "ABSTAIN", prompts.get("criterion.ABSTAIN"))));
     }
 

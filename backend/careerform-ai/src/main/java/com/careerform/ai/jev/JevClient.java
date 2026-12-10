@@ -27,6 +27,8 @@ import com.careerform.ai.jev.JevExchange.Request;
 import com.careerform.ai.jev.JevExchange.Response;
 import com.careerform.ai.jev.JevExchange.Usage;
 import com.careerform.ai.model.AnalysisFailedException;
+import com.careerform.ai.model.ChoiceModel.Judgement;
+import com.careerform.ai.model.ChoiceModel.Question;
 import com.careerform.ai.model.TokenLimitExceededException;
 import com.careerform.ai.observation.ModelCall;
 import com.careerform.ai.observation.ModelCallObserver;
@@ -39,10 +41,10 @@ import com.careerform.ai.policy.RetryPolicy;
  * 지표와 추적은 {@link ModelCallObserver}와 {@link JevCallTracing}으로 앱에 넘긴다.
  */
 public final class JevClient {
+    public static final String PROVIDER = "jev";
     public static final String ABSTAIN = "ABSTAIN";
 
     private static final Logger log = LoggerFactory.getLogger(JevClient.class);
-    private static final String PROVIDER = "jev";
     private static final URI ENDPOINT = URI.create("https://api.typesafe.ai/v1/systemone");
 
     // 공급자가 공식으로 정한 규칙만 상수로 둔다. 나머지 한도와 재시도 방식은 JevSettings로 받는다.
@@ -87,7 +89,7 @@ public final class JevClient {
     }
 
     /** 질문마다 확신할 수 있는 선택지 하나를 고른다. 확신하지 못한 질문은 {@link #ABSTAIN}이다. */
-    public Map<String, String> choose(Object state, Map<String, Choice> questions) {
+    public Map<String, String> choose(Object state, Map<String, Question> questions) {
         if (questions.isEmpty()) {
             return Map.of();
         }
@@ -110,7 +112,7 @@ public final class JevClient {
      * 객관식 답을 그대로 받는다. 공급자의 choice·confidence·probabilities를 min-confidence 컷 없이 그대로 반환한다.
      * 확률 합 허용 오차 0.05, 429 지수 백오프 재시도, 토큰 한도 예외는 이 경로에만 적용한다.
      */
-    public Map<String, Judgement> answer(Object state, Map<String, Choice> questions) {
+    public Map<String, Judgement> answer(Object state, Map<String, Question> questions) {
         if (questions.isEmpty()) {
             return Map.of();
         }
@@ -143,19 +145,19 @@ public final class JevClient {
     // ---- 요청 -------------------------------------------------------------------------------------------------
 
     /** 데이터 정책 검토 전이거나, 보기가 공급자 상한을 넘거나, 기권 선택지가 없는 질문이 있으면 보내지 않는다. */
-    private void requireAnswerable(Map<String, Choice> questions) {
+    private void requireAnswerable(Map<String, Question> questions) {
         if (!dataPolicyReviewed
             || questions.values().stream().anyMatch(JevClient::unanswerable)) {
             throw unavailable();
         }
     }
 
-    private static boolean unanswerable(Choice question) {
+    private static boolean unanswerable(Question question) {
         return question.criteria().size() > MAX_OPTIONS_PER_QUESTION || !question.criteria().containsKey(ABSTAIN);
     }
 
-    private HttpRequest request(Object state, Map<String, Choice> questions) {
-        String json = mapper.writeValueAsString(new Request(state, model, questions));
+    private HttpRequest request(Object state, Map<String, Question> questions) {
+        String json = mapper.writeValueAsString(Request.of(state, model, questions));
         if (json.getBytes(StandardCharsets.UTF_8).length > MAX_REQUEST_BYTES) {
             throw unavailable();
         }
@@ -176,7 +178,7 @@ public final class JevClient {
     private Response exchange(
         ModelCall<Response> call,
         Object state,
-        Map<String, Choice> questions,
+        Map<String, Question> questions,
         boolean retryRateLimit
     ) {
         HttpRequest request = request(state, questions);
@@ -324,22 +326,6 @@ public final class JevClient {
     }
 
     // ---- 타입 -------------------------------------------------------------------------------------------------
-
-    public record Choice(String type, String instructions, Map<String, String> criteria) {
-        public Choice(String instructions, Map<String, String> criteria) {
-            this("choice", instructions, Map.copyOf(criteria));
-        }
-
-        public static Choice of(String instructions, Map<String, String> criteria) {
-            return new Choice(instructions, criteria);
-        }
-    }
-
-    public record Judgement(String choice, double confidence, Map<String, Double> probabilities) {
-        public Judgement {
-            probabilities = Map.copyOf(probabilities);
-        }
-    }
 
     @FunctionalInterface
     public interface Sleeper {

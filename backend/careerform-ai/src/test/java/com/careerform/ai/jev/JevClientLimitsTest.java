@@ -25,7 +25,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
-import com.careerform.ai.jev.JevClient.Choice;
+import com.careerform.ai.model.ChoiceModel.Question;
 import com.careerform.ai.model.AnalysisFailedException;
 import com.careerform.ai.policy.RetryPolicy;
 
@@ -37,7 +37,7 @@ class JevClientLimitsTest {
     @Test
     @DisplayName("질문 수는 제한하지 않는다. 공급자는 토큰으로만 제한한다")
     void sendsAnyNumberOfQuestions() throws Exception {
-        Map<String, Choice> questions = questions(200);
+        Map<String, Question> questions = questions(200);
         HttpClient http = http(reply(200, answers(questions.keySet())));
         JevClient client = client(settings(RetryPolicy.none(), null, null), http, new ArrayList<>());
 
@@ -47,7 +47,7 @@ class JevClientLimitsTest {
     @Test
     @DisplayName("요청 본문은 공급자 상한 32 MiB까지 보내고, 넘으면 보내지 않는다")
     void requestBodyIsLimitedOnlyByProviderMaximum() throws Exception {
-        Map<String, Choice> questions = questions(1);
+        Map<String, Question> questions = questions(1);
         HttpClient http = http(reply(200, answers(questions.keySet())));
         JevClient client = client(settings(RetryPolicy.none(), null, null), http, new ArrayList<>());
 
@@ -60,7 +60,7 @@ class JevClientLimitsTest {
     @Test
     @DisplayName("응답 크기 상한은 설정했을 때만 적용한다")
     void responseCapIsOptional() throws Exception {
-        Map<String, Choice> questions = questions(1);
+        Map<String, Question> questions = questions(1);
         String body = answers(questions.keySet());
 
         JevClient uncapped = client(settings(RetryPolicy.none(), null, null), http(reply(200, body)), new ArrayList<>());
@@ -73,7 +73,7 @@ class JevClientLimitsTest {
     @Test
     @DisplayName("429 재시도 횟수와 대기는 앱이 넘긴 재시도 정책을 따른다")
     void rateLimitRetriesFollowThePolicy() throws Exception {
-        Map<String, Choice> questions = questions(1);
+        Map<String, Question> questions = questions(1);
         List<Duration> sleeps = new ArrayList<>();
         HttpClient http = http(reply(429, "{}"), reply(429, "{}"), reply(200, answers(questions.keySet())));
         JevClient client = client(settings(RetryPolicy.fixed(2, Duration.ofMillis(100)), null, null), http, sleeps);
@@ -90,7 +90,7 @@ class JevClientLimitsTest {
     @Test
     @DisplayName("429 응답의 Retry-After 헤더를 재시도 정책에 넘긴다")
     void passesRetryAfterHeaderToPolicy() throws Exception {
-        Map<String, Choice> questions = questions(1);
+        Map<String, Question> questions = questions(1);
         HttpResponse<String> limited = reply(429, "{}");
         when(limited.headers()).thenReturn(java.net.http.HttpHeaders.of(Map.of("Retry-After", List.of("2")),
             (name, value) -> true));
@@ -129,7 +129,7 @@ class JevClientLimitsTest {
         HttpClient http = http(reply(200, "{}"));
         JevClient client = client(settings(RetryPolicy.none(), null, null), http, new ArrayList<>());
 
-        assertThatThrownBy(() -> client.answer(Map.of(), Map.of("q", new Choice("pick", criteria))))
+        assertThatThrownBy(() -> client.answer(Map.of(), Map.of("q", new Question("pick", criteria))))
             .isInstanceOf(AnalysisFailedException.class);
         verify(http, never()).sendAsync(any(HttpRequest.class), any());
     }
@@ -145,10 +145,10 @@ class JevClientLimitsTest {
         return client;
     }
 
-    private static Map<String, Choice> questions(int count) {
-        Map<String, Choice> questions = new LinkedHashMap<>();
+    private static Map<String, Question> questions(int count) {
+        Map<String, Question> questions = new LinkedHashMap<>();
         for (int index = 0; index < count; index++) {
-            questions.put("q" + index, new Choice("pick", Map.of("A", "a", JevClient.ABSTAIN, "none")));
+            questions.put("q" + index, new Question("pick", Map.of("A", "a", JevClient.ABSTAIN, "none")));
         }
         return questions;
     }

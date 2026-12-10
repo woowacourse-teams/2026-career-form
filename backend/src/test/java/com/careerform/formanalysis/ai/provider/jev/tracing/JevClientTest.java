@@ -27,6 +27,7 @@ import java.util.LinkedHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.mockito.ArgumentCaptor;
 import tools.jackson.databind.json.JsonMapper;
+import com.careerform.ai.model.ChoiceModel;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceInteractionAnalyzer;
 import com.careerform.monitoring.tracing.LangSmithTraceRecorder;
 import com.careerform.formanalysis.common.domain.ProfileFields;
@@ -70,7 +71,7 @@ class JevClientTest {
                 ? new com.careerform.formanalysis.ai.analyzer.choice.ChoiceSectionAnalyzer(model, categories).promptParts()
                 : com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzers.of(model, fields, categories,
                     1, 5, 10, 8000).promptParts();
-            var questions = Map.of(SECRET, new JevClient.Choice(
+            Map<String, ChoiceModel.Question> questions = Map.of(SECRET, new ChoiceModel.Question(
                 parts.get("instructions").replace("{questionId}", SECRET),
                 Map.of(choice, parts.get("criterion." + choice), "ABSTAIN", parts.get("criterion.ABSTAIN"))));
             Map<String, Object> state = classification
@@ -80,7 +81,7 @@ class JevClientTest {
                     "fields", Map.of(SECRET, Map.of("label", "email", "placeholder", SECRET, "control", "text")));
 
             assertThat(client.answer(state, questions)).containsEntry(SECRET,
-                new JevClient.Judgement(choice, 0.6, Map.of(choice, 0.6, "ABSTAIN", 0.4)));
+                new ChoiceModel.Judgement(choice, 0.6, Map.of(choice, 0.6, "ABSTAIN", 0.4)));
 
             ArgumentCaptor<Map<String, Object>> inputs = ArgumentCaptor.captor();
             verify(recorder).begin(eq("jev"), eq(classification ? "section-classification" : "generic-fields"),
@@ -127,7 +128,7 @@ class JevClientTest {
             }
             var client = tracedClient(choiceBody(0.6, 0.6, 0.4), recorder, true);
             assertThat(client.answer(Map.of("fields", Map.of(), "section", Map.of()), questions()))
-                .containsEntry("decision", new JevClient.Judgement("candidate", 0.6,
+                .containsEntry("decision", new ChoiceModel.Judgement("candidate", 0.6,
                     Map.of("candidate", 0.6, "ABSTAIN", 0.4)));
         }
     }
@@ -225,7 +226,7 @@ class JevClientTest {
              var context = org.slf4j.MDC.putCloseable("requestId", "6afac74c-268d-4d78-b52b-bfdd034bd2eb")) {
             var client = tracedClient(response(SECRET, 0.6, Map.of(FIELD, 0.6, "ABSTAIN", 0.4)), recorder, true);
             var prompts = com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer.promptParts(new ProfileFields());
-            var questions = Map.of(SECRET, new JevClient.Choice(
+            Map<String, ChoiceModel.Question> questions = Map.of(SECRET, new ChoiceModel.Question(
                 prompts.get("instructions").replace("{questionId}", SECRET),
                 Map.of(FIELD, prompts.get("criterion." + FIELD), "ABSTAIN", prompts.get("criterion.ABSTAIN"))));
 
@@ -251,7 +252,7 @@ class JevClientTest {
             LangSmithTraceRecorder recorder = recorder();
             JevClient client = tracedClient(response(SECRET, confidence, Map.of(FIELD, 0.9, "ABSTAIN", 0.1)), recorder, true);
             Map<String, Object> state = interactionState();
-            Map<String, JevClient.Choice> questions = interactionQuestions();
+            Map<String, ChoiceModel.Question> questions = interactionQuestions();
             String selection = confidence < 0.8 ? "ABSTAIN" : FIELD;
             assertThat(client.choose(state, questions)).containsEntry(SECRET, selection);
             ArgumentCaptor<Map<String, Object>> inputs = ArgumentCaptor.captor();
@@ -276,7 +277,7 @@ class JevClientTest {
         LangSmithTraceRecorder recorder = recorder();
         JevClient client = tracedClient(response(SECRET, 0.95, Map.of(FIELD, 0.5, "ABSTAIN", 0.5)), recorder, true);
         Map<String, Object> state = interactionState();
-        Map<String, JevClient.Choice> questions = interactionQuestions();
+        Map<String, ChoiceModel.Question> questions = interactionQuestions();
         assertThat(client.choose(state, questions)).containsEntry(SECRET, "ABSTAIN");
         ArgumentCaptor<Map<String, Object>> outputs = ArgumentCaptor.captor();
         verify(recorder).complete(any(), outputs.capture(), any(), isNull(), eq(200));
@@ -327,8 +328,8 @@ class JevClientTest {
         return Map.of(SECRET, Map.of("role", "SEARCH_SUBMIT", "candidates", List.of(Map.of("candidateId", FIELD))));
     }
 
-    private static Map<String, JevClient.Choice> interactionQuestions() {
-        return Map.of(SECRET, new JevClient.Choice(ChoiceInteractionAnalyzer.instructions("SEARCH_SUBMIT", SECRET),
+    private static Map<String, ChoiceModel.Question> interactionQuestions() {
+        return Map.of(SECRET, new ChoiceModel.Question(ChoiceInteractionAnalyzer.instructions("SEARCH_SUBMIT", SECRET),
             Map.of(FIELD, ChoiceInteractionAnalyzer.CANDIDATE_CRITERION, "ABSTAIN", ChoiceInteractionAnalyzer.ABSTAIN_CRITERION)));
     }
 
@@ -345,7 +346,7 @@ class JevClientTest {
             Optional.of(new com.careerform.quality.service.QualityAiObserver()));
         var client = JevClients.of("synthetic-key", "jev-test", 8000, 0.8, true, metrics, null, false, 2, null);
         setHttp(client, new FixedResponseHttpClient(response("decision", 0.9, Map.of(FIELD, 0.9, "ABSTAIN", 0.1)).replace(SECRET, "jev-test")));
-        var questions = Map.of("decision", new JevClient.Choice("synthetic", Map.of(FIELD, "synthetic", "ABSTAIN", "synthetic")));
+        Map<String, ChoiceModel.Question> questions = Map.of("decision", new ChoiceModel.Question("synthetic", Map.of(FIELD, "synthetic", "ABSTAIN", "synthetic")));
         try (var scope = com.careerform.quality.service.QualityScope.open()) {
             assertThat(client.choose(Map.of(), questions)).containsEntry("decision", FIELD);
             assertThat(scope.calls()).hasSize(1);
@@ -424,7 +425,7 @@ class JevClientTest {
 
         var answers = answerClient(http, new ArrayList<>()).answer("safe-state", questions());
 
-        assertThat(answers).containsExactly(Map.entry("decision", new JevClient.Judgement(
+        assertThat(answers).containsExactly(Map.entry("decision", new ChoiceModel.Judgement(
             "candidate", 0.42, Map.of("candidate", 0.6, JevClient.ABSTAIN, 0.4))));
         assertThat(http.calls()).isEqualTo(1);
     }
@@ -435,7 +436,7 @@ class JevClientTest {
             var http = new FixedResponseHttpClient(choiceBody(0.9, candidate, 0.1));
 
             assertThat(answerClient(http, new ArrayList<>()).answer("safe-state", questions()).get("decision"))
-                .isEqualTo(new JevClient.Judgement("candidate", 0.9,
+                .isEqualTo(new ChoiceModel.Judgement("candidate", 0.9,
                     Map.of("candidate", candidate, JevClient.ABSTAIN, 0.1)));
         }
     }
@@ -671,8 +672,8 @@ class JevClientTest {
         return client;
     }
 
-    private static Map<String, JevClient.Choice> questions() {
-        return Map.of("decision", new JevClient.Choice("choose safely", Map.of(
+    private static Map<String, ChoiceModel.Question> questions() {
+        return Map.of("decision", new ChoiceModel.Question("choose safely", Map.of(
             JevClient.ABSTAIN, "abstain", "candidate", "candidate"
         )));
     }

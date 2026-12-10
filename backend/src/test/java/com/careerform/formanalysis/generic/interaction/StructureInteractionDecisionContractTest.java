@@ -13,6 +13,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.Test;
 
+import com.careerform.ai.model.ChoiceModel;
 import com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.generic.interaction.api.dto.request.InteractionDecisionRequest;
 import com.careerform.formanalysis.generic.interaction.api.dto.response.InteractionDecisionResponse;
@@ -62,7 +63,7 @@ class StructureInteractionDecisionContractTest {
         JevClient client = mock(JevClient.class);
         when(client.choose(any(), any())).thenAnswer(invocation -> {
             Object state = invocation.getArgument(0);
-            Map<String, JevClient.Choice> questions = invocation.getArgument(1);
+            Map<String, ChoiceModel.Question> questions = invocation.getArgument(1);
             captured.set(MAPPER.writeValueAsString(Map.of("state", state, "questions", questions)));
             JsonNode tree = MAPPER.valueToTree(state);
             Map<String, String> answers = new LinkedHashMap<>();
@@ -106,7 +107,7 @@ class StructureInteractionDecisionContractTest {
         when(client.choose(any(), any())).thenAnswer(invocation -> {
             captured.set(MAPPER.writeValueAsString(Map.of("state", invocation.getArgument(0),
                 "questions", invocation.getArgument(1))));
-            Map<String, JevClient.Choice> questions = invocation.getArgument(1);
+            Map<String, ChoiceModel.Question> questions = invocation.getArgument(1);
             return Map.of(questions.keySet().iterator().next(), "c1_1");
         });
 
