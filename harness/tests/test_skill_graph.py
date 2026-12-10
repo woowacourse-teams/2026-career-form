@@ -62,8 +62,38 @@ class SkillGraphTest(unittest.TestCase):
             "cf-github-project-onboarding",
             "cf-deep-interview",
             "cf-grill-me",
+            "cf-design-stages",
+            "cf-design-stage-review",
             "cf-issue-workflow",
         )
+
+    def test_planning_guides_work_type_stages_and_two_confirmations(self) -> None:
+        text = (SKILLS / "cf-project-issue-planning" / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
+        ordered = (
+            "select_work_type",
+            "publish_design",
+            "await_design_approval",
+            "record_design_approval",
+            "publish_planning_contract",
+            "await_approval",
+            "set_ready",
+        )
+        rerun = text[text.index("## 재실행") :]
+
+        positions = [rerun.index(f"`{code}`") for code in ordered]
+        self.assertEqual(sorted(positions), positions)
+        for marker in (
+            "harness/policies/design-stages.md",
+            "harness/scripts/digest-issue-contract.py",
+            "--scope design",
+            "--scope contract",
+            "PRD·HLD 확정",
+            "LLD 확정",
+            "단계 검토",
+        ):
+            self.assertIn(marker, text)
 
     def test_delivery_connects_all_implementation_stages(self) -> None:
         self._assert_references(
