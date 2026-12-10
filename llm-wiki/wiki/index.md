@@ -61,7 +61,7 @@ Issue raw를 주제별 현재 상태와 이력으로 연결한다.
 | [백엔드 패키지 구조와 책임 경계](topics/backend-package-structure.md) | formanalysis 기능별 패키지와 기능 안 네 계층, 저장 타입 `_class` 별칭 이동, 그 밖의 모듈 계층형, AI 호출 코드의 careerform-ai 모듈 분리와 Groovy DSL | 2026-12-07 |
 | [프론트 브라우저 테스트](topics/frontend-browser-testing.md) | jsdom/Chromium 계층, 합성 상호작용 검증과 CI shard 병합 검증 경계, frontend 변경에만 도는 CI 경로 필터와 2026-11 실행 시간 측정, 2026-11 느린 fixture 통합 테스트 38개 삭제와 잃은 회귀 범위, 단위 파일 실행 명령과 확장 옵션 페이지 수동 확인, develop에서도 실패하는 native-form 정책 테스트 두 파일 | 2026-11-18 |
 | [프론트 정적 검사 범위](topics/frontend-static-checks.md) | lint의 TS 소스 제외, 기존 typecheck 실패와 CI·verify.py 미실행 관찰 | 2026-10-29 |
-| [Issue 개발 흐름](topics/issue-development-workflow.md) | Issue, 체크포인트와 사람 승인 경계 | 2026-08-22 |
+| [Issue 개발 흐름](topics/issue-development-workflow.md) | Issue, schema 4 체크포인트 순서, 결과 확인과 사람 승인 경계, 기존 작업 보호 | 2026-12-10 |
 | [ADR 작성 규약](topics/adr-authoring.md) | ADR 판단과 Issue raw 기록 | 2026-08-22 |
 | [기존 아키텍처 결정](topics/architecture-decisions.md) | CF-41 이전 ADR 현재본 | 2026-08-22 |
 | [확장 프로그램 설계](topics/extension-design.md) | UI 흐름과 검토 자산 | 2026-08-22 |
@@ -131,3 +131,5 @@ Issue raw를 주제별 현재 상태와 이력으로 연결한다.
 | [공고 알림 발송 시험](topics/push-dispatch-load-test.md) | SQS 전환 전후 비교 측정 방식, 시험 표지와 안전장치, 발송 경로의 endpoint 검사 범위, 전 구조의 재시작 동작, 팀 측정 계획 대비 조정, 고정 기록 확인과 공용 계정의 시험 자원 정리 절차 | 2026-11-10 |
 | [도로명주소 검색 프록시](topics/road-address-proxy.md) | 승인키 서버 보관, 검색어 개인정보 처리와 POST 프록시, 제안됨 ADR | 2026-11-04 |
 | [스킬 정본과 사본](topics/skill-source-and-mirror.md) | `.claude/skills` 정본, `.agents/skills` 동기화 사본, 동기화 명령과 검증 지점, 사본 전용 파일의 사람 정리 | 2026-12-09 |
+| [작업 유형별 설계 단계](topics/design-stages-by-work-type.md) | 작업 유형 다섯 개, 유형별 설계 단계, PRD·HLD 확정과 LLD 확정, 사람 대기 지점 | 2026-12-10 |
+| [설계 단계 계약](topics/design-stage-contract.md) | 단계 표와 검토 질문의 확정본 위치, 검토 질문의 출처와 판정, 해당 없음 규칙 | 2026-12-10 |
