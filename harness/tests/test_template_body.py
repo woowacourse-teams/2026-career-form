@@ -3,9 +3,11 @@ import unittest
 from pathlib import Path
 
 from harness.lib.issue_contract import validate_issue
+from harness.lib.design_stages import LEGACY_CONTRACT_MAX_ISSUE_NUMBER
 from harness.lib.pr_contract import (
     REQUIRED_SECTIONS,
     REQUIRED_VERIFICATION_SECTIONS,
+    RESULT_CHECK_SECTIONS,
     validate_pr,
 )
 from harness.lib.template_body import render_issue_form, render_pr_template
@@ -273,6 +275,61 @@ Closes #
 
         self.assertTrue(issue_result.is_valid, issue_result.errors)
         self.assertTrue(pr_result.is_valid, pr_result.errors)
+
+    def test_repository_pr_template_renders_result_check_record(self) -> None:
+        number = LEGACY_CONTRACT_MAX_ISSUE_NUMBER + 1
+        sections = (
+            *REQUIRED_SECTIONS,
+            *REQUIRED_VERIFICATION_SECTIONS,
+            *RESULT_CHECK_SECTIONS,
+        )
+        template = (ROOT / ".github" / "pull_request_template.md").read_text(
+            encoding="utf-8"
+        )
+
+        body = render_pr_template(
+            template,
+            {section: f"{section}에 대한 검증된 내용" for section in sections},
+            issue_number=number,
+        )
+        result = validate_pr(
+            {
+                "title": "[Harness] 공용 하네스 실행 경로 정비",
+                "body": body,
+                "head": {"ref": f"CF-{number}"},
+                "base": {"ref": "develop"},
+            }
+        )
+
+        self.assertTrue(result.is_valid, result.errors)
+        for section in RESULT_CHECK_SECTIONS:
+            self.assertIn(f"### {section}\n", body)
+        with self.assertRaisesRegex(ValueError, "누락: 인수 조건별 근거"):
+            render_pr_template(
+                template,
+                {
+                    section: "내용"
+                    for section in (*REQUIRED_SECTIONS, *REQUIRED_VERIFICATION_SECTIONS)
+                },
+                issue_number=number,
+            )
+
+    def test_legacy_issue_pr_fills_missing_result_check_record(self) -> None:
+        template = (ROOT / ".github" / "pull_request_template.md").read_text(
+            encoding="utf-8"
+        )
+
+        body = render_pr_template(
+            template,
+            {
+                section: "내용"
+                for section in (*REQUIRED_SECTIONS, *REQUIRED_VERIFICATION_SECTIONS)
+            },
+            issue_number=LEGACY_CONTRACT_MAX_ISSUE_NUMBER,
+        )
+
+        for section in RESULT_CHECK_SECTIONS:
+            self.assertRegex(body, rf"### {section}\n<!--[^\n]*-->\n해당 없음\n")
 
 
 if __name__ == "__main__":

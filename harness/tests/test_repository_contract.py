@@ -15,6 +15,7 @@ from harness.lib.markdown_sections import extract_sections, extract_subsections
 from harness.lib.pr_contract import (
     REQUIRED_SECTIONS as PR_SECTIONS,
     REQUIRED_VERIFICATION_SECTIONS as PR_VERIFICATION_SECTIONS,
+    RESULT_CHECK_SECTIONS as PR_RESULT_CHECK_SECTIONS,
 )
 from harness.lib.skill_mirror import SKILL_SOURCE
 
@@ -113,7 +114,7 @@ class RepositoryContractTest(unittest.TestCase):
         )
         self.assertEqual(PR_SECTIONS, tuple(extract_sections(body)))
         self.assertEqual(
-            PR_VERIFICATION_SECTIONS,
+            (*PR_VERIFICATION_SECTIONS, *PR_RESULT_CHECK_SECTIONS),
             tuple(extract_subsections(body)),
         )
 
