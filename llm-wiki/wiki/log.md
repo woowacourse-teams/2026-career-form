@@ -1346,3 +1346,11 @@
 - 사람이 승인한 후보 2개를 [CF-542 bundle](../raw/issues/CF-542/manifest.md)에 기록했다. 스킬 정본 위치와 사본 동기화 ADR, 그리고 새 topic이다.
 - [스킬 정본과 사본](topics/skill-source-and-mirror.md) topic을 신설하고 [저장소 스킬](topics/repository-skills.md)의 관련 지식에 연결했다.
 - 대화 전문, 지원 정보, 계정, 시크릿은 저장하지 않았다.
+
+## [2026-12-10] ingest | CF-544 작업 유형별 설계 단계와 결과 확인
+
+- Approval-Digest: 3dce6a96ee7c6754d9c074e4b31d355085d870cebd6e64582519c029cd6b986e
+- Source-Revision: 22ebc9c
+- 사람이 승인한 후보 8개를 [CF-544 bundle](../raw/issues/CF-544/manifest.md)에 기록했다. 작업 유형별 설계 단계와 두 번의 확정 ADR, 단계 표와 검토 질문의 확정본 위치와 출처, 해당 없음 규칙, schema 4 체크포인트와 결과 확인, PR 결과 기록, 기존 작업 보호다.
+- [작업 유형별 설계 단계](topics/design-stages-by-work-type.md)와 [설계 단계 계약](topics/design-stage-contract.md) topic을 신설하고, [Issue 개발 흐름](topics/issue-development-workflow.md)의 Current를 CF-544로 바꿨다.
+- 대화 전문, 학습 자료 원문, 지원 정보, 계정, 시크릿은 저장하지 않았다.

@@ -3,9 +3,11 @@ import unittest
 from pathlib import Path
 
 from harness.lib.issue_contract import validate_issue
+from harness.lib.design_stages import LEGACY_CONTRACT_MAX_ISSUE_NUMBER
 from harness.lib.pr_contract import (
     REQUIRED_SECTIONS,
     REQUIRED_VERIFICATION_SECTIONS,
+    RESULT_CHECK_SECTIONS,
     validate_pr,
 )
 from harness.lib.template_body import render_issue_form, render_pr_template
@@ -46,6 +48,64 @@ body:
             self.assertIn("개인정보를 기록하지 않습니다.", body)
             self.assertIn("## 변경된 배경\n\nWindows에서 실행되지 않습니다.", body)
             self.assertIn("## 인수 조건\n\n- [ ]", body)
+
+    def test_issue_body_omits_empty_optional_sections(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            form = Path(directory) / "technical.yml"
+            form.write_text(
+                """name: 기술 작업
+description: 테스트
+body:
+  - type: textarea
+    id: background
+    attributes:
+      label: 배경
+    validations:
+      required: true
+  - type: textarea
+    id: core-entities
+    attributes:
+      label: Core Entities
+  - type: textarea
+    id: goal
+    attributes:
+      label: 목표
+    validations:
+      required: true
+""",
+                encoding="utf-8",
+            )
+
+            body = render_issue_form(form, {"background": "배경 내용"})
+
+            self.assertNotIn("Core Entities", body)
+            self.assertIn("## 배경\n\n배경 내용", body)
+            self.assertIn("## 목표", body)
+
+    def test_issue_body_rejects_value_outside_dropdown_options(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            form = Path(directory) / "technical.yml"
+            form.write_text(
+                """name: 기술 작업
+description: 테스트
+body:
+  - type: dropdown
+    id: work-type
+    attributes:
+      label: 작업 유형
+      options:
+        - 서버·데이터
+        - 문서·조사
+""",
+                encoding="utf-8",
+            )
+
+            self.assertIn(
+                "## 작업 유형\n\n문서·조사",
+                render_issue_form(form, {"work-type": "문서·조사"}),
+            )
+            with self.assertRaisesRegex(ValueError, "Issue Form 선택지가 아닙니다: 작업 유형"):
+                render_issue_form(form, {"work-type": "모바일"})
 
     def test_issue_body_rejects_unknown_answer_id(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -161,6 +221,14 @@ Closes #
 
     def test_repository_templates_render_bodies_that_pass_independent_contracts(self) -> None:
         issue_answers = {
+            "work-type": "하네스·워크플로",
+            "non-functional": "- 전체 검증 시간 10분 이하",
+            "api": "해당 없음. 명령 인자가 바뀌지 않습니다",
+            "hld": "실행 진입점이 운영체제에 맞는 Python을 고릅니다",
+            "deep-dive": "해당 없음. 대안이 하나입니다",
+            "design-evaluation": "- 기존 POSIX 경로 회귀를 테스트로 확인합니다",
+            "lld": "1. feat: 실행 경로 선택 추가",
+            "pre-deploy": "- 되돌리는 방법: revert PR 10분",
             "background": "Windows와 POSIX 실행 경로가 다릅니다.",
             "goal": "운영체제별 Python을 선택합니다.",
             "in-scope": "- 하네스 실행 경로",
@@ -182,6 +250,7 @@ Closes #
                 "labels": [{"name": "status:ready"}],
             }
         )
+        self.assertNotIn("## Core Entities", issue_body)
 
         pr_template = (ROOT / ".github" / "pull_request_template.md").read_text(
             encoding="utf-8"
@@ -206,6 +275,61 @@ Closes #
 
         self.assertTrue(issue_result.is_valid, issue_result.errors)
         self.assertTrue(pr_result.is_valid, pr_result.errors)
+
+    def test_repository_pr_template_renders_result_check_record(self) -> None:
+        number = LEGACY_CONTRACT_MAX_ISSUE_NUMBER + 1
+        sections = (
+            *REQUIRED_SECTIONS,
+            *REQUIRED_VERIFICATION_SECTIONS,
+            *RESULT_CHECK_SECTIONS,
+        )
+        template = (ROOT / ".github" / "pull_request_template.md").read_text(
+            encoding="utf-8"
+        )
+
+        body = render_pr_template(
+            template,
+            {section: f"{section}에 대한 검증된 내용" for section in sections},
+            issue_number=number,
+        )
+        result = validate_pr(
+            {
+                "title": "[Harness] 공용 하네스 실행 경로 정비",
+                "body": body,
+                "head": {"ref": f"CF-{number}"},
+                "base": {"ref": "develop"},
+            }
+        )
+
+        self.assertTrue(result.is_valid, result.errors)
+        for section in RESULT_CHECK_SECTIONS:
+            self.assertIn(f"### {section}\n", body)
+        with self.assertRaisesRegex(ValueError, "누락: 인수 조건별 근거"):
+            render_pr_template(
+                template,
+                {
+                    section: "내용"
+                    for section in (*REQUIRED_SECTIONS, *REQUIRED_VERIFICATION_SECTIONS)
+                },
+                issue_number=number,
+            )
+
+    def test_legacy_issue_pr_fills_missing_result_check_record(self) -> None:
+        template = (ROOT / ".github" / "pull_request_template.md").read_text(
+            encoding="utf-8"
+        )
+
+        body = render_pr_template(
+            template,
+            {
+                section: "내용"
+                for section in (*REQUIRED_SECTIONS, *REQUIRED_VERIFICATION_SECTIONS)
+            },
+            issue_number=LEGACY_CONTRACT_MAX_ISSUE_NUMBER,
+        )
+
+        for section in RESULT_CHECK_SECTIONS:
+            self.assertRegex(body, rf"### {section}\n<!--[^\n]*-->\n해당 없음\n")
 
 
 if __name__ == "__main__":

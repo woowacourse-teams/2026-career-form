@@ -11,6 +11,8 @@ from harness.lib.result import ValidationResult
 PROJECT_SKILLS = (
     "cf-backend-convention-review",
     "cf-code-understanding",
+    "cf-design-stage-review",
+    "cf-design-stages",
     "cf-dom-snapshot-collection",
     "cf-github-project-onboarding",
     "cf-issue-lifecycle",

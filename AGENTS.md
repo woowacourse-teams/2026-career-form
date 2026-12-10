@@ -4,6 +4,8 @@
 
 - 모든 개발 작업은 사람이 `status:ready`로 확정한 GitHub Issue에서 시작한다.
 - Issue 본문을 작업 범위와 완료 기준의 정본으로 사용한다.
+- Issue는 작업 유형(서버·데이터, 제품 기능, 하네스·워크플로, 버그 수정, 문서·조사)에 맞는 설계 단계를 거쳐 확정한다. 앞의 세 유형은 PRD·HLD 확정과 LLD 확정 두 번, 뒤의 두 유형은 LLD 확정 한 번이며 LLD 확정이 `status:ready`다. 유형별 단계와 검토 질문은 `harness/policies/design-stages.md`를 따른다.
+- LLD 확정 뒤 AI는 Draft PR을 만들고 결과 확인을 제시할 때까지 사람을 기다리지 않는다. 인수 조건, HLD, API, 작업 유형을 바꿔야 하거나 사람 담당 위험 작업이 필요할 때만 멈춘다.
 - 하나의 Issue는 하나의 작업 브랜치와 하나의 PR로 완료한다. Sub-issue는 만들지 않는다.
 - 일반, 릴리스 수정 작업 브랜치는 `CF-<Issue 번호>`, 운영 hotfix 작업 브랜치는
   `hotfix/CF-<Issue 번호>` 형식으로 만든다.
@@ -48,8 +50,8 @@
   해당 파일의 현재본이 우선한다. 그 밖의 제품 기준, ADR, 기술과 컨벤션 지식은
   topic Wiki에서 현재 상태를 찾고 연결된 불변 raw를 근거로 사용한다.
 - 작업 중 발견한 비즈니스, 기술, 컨벤션 맥락은 worktree 체크포인트의 지식 후보로
-  보존한다. raw 작성 직전에 후보 전체 또는 `No reusable knowledge`를 한 번에 제시하고
-  사람 승인 digest를 받은 뒤에만 Issue raw와 topic Wiki에 반영한다.
+  보존한다. Draft PR 뒤의 결과 확인에서 후보 전체 또는 `No reusable knowledge`를 한 번에
+  제시하고 사람 승인 digest를 받은 뒤에만 Issue raw와 topic Wiki에 반영한다.
 - 신규 raw는 `llm-wiki/raw/issues/CF-<번호>/`에 추가하고 병합된 raw는 수정, 삭제,
   rename하지 않는다.
 - 대화 전문, 실제 지원 정보, 계정, 세션 정보와 시크릿은 `llm-wiki/`에 기록하지 않는다.

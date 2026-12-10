@@ -2,14 +2,34 @@
 
 > Topic: issue-development-workflow
 > Status: Current
-> Current: [CF-88 검증 이후 코드 이해 체크포인트](../../raw/issues/CF-88/documents/adr/88-code-understanding-checkpoint.md)
-> History: [근거 1](../../raw/technical/harness-lifecycle.md); [근거 2](../../raw/issues/CF-41/documents/docs/agents/issue-tracker.md); [근거 3](../../raw/issues/CF-88/documents/adr/88-code-understanding-checkpoint.md)
-> Updated: 2026-09-11
+> Current: [CF-544 결과 확인으로 모은 구현 흐름과 기존 작업 보호](../../raw/issues/CF-544/documents/result-check-workflow.md)
+> History: [근거 1](../../raw/technical/harness-lifecycle.md); [근거 2](../../raw/issues/CF-41/documents/docs/agents/issue-tracker.md); [근거 3](../../raw/issues/CF-88/documents/adr/88-code-understanding-checkpoint.md); [근거 4](../../raw/issues/CF-544/documents/result-check-workflow.md)
+> Updated: 2026-12-10
 
 ## 현재 상태
 
-하나의 Issue, 브랜치, PR과 사람 승인 경계를 유지한다. verification 뒤에는 최종 코드 보고서와 답변 또는 건너뛰기 기반의 코드 이해 확인을 완료한 뒤 Draft PR을 만든다.
+하나의 Issue, 브랜치, PR과 사람 승인 경계를 유지한다. 새 체크포인트(schema 4)는 `plan`,
+`implementation`, `verification`, `draft_pr`, `result_check`, `knowledge` 순서로 진행한다.
+검증과 코드 리뷰가 끝나면 사람을 기다리지 않고 Draft PR을 만들고, Draft PR이 열린 상태의
+결과 확인에서 지식 후보 승인과 코드 이해 확인을 한 번에 받는다. 승인 뒤에만 raw와 topic
+Wiki를 쓰고, 그 뒤 PR 계약 검증을 통과해야 `status:review`로 전환한다.
+
+검증 근거에는 코드 리뷰와 백엔드 컨벤션 리뷰 결과를 남긴다. `backend/` 아래 Java 파일이
+바뀌면 컨벤션 리뷰 근거가 있어야 한다. 결과 확인은 검증한 HEAD에서만 완료할 수 있고, 그
+뒤 `llm-wiki/` 밖의 파일이 바뀌면 검증부터 다시 한다.
+
+기준 번호보다 큰 Issue의 PR은 `검증 기록`에 인수 조건별 근거, LLD와 달라진 점, 배포 전
+정할 것을 적는다. 기준 번호 이하이고 `작업 유형`이 없는 Issue와 진행 중이던 schema 3
+체크포인트는 기존 규칙으로 끝낸다. schema 3은 구현 뒤 지식 판정, 검증, 코드 이해 확인을
+마친 다음 Draft PR을 만든다.
 
 ## 변경 이유
 
-기존 Issue 흐름에 최종 코드 버전과 결합된 이해 확인을 추가했다. 점수와 답변 원문을 남기지 않고, 코드 변경과 legacy checkpoint 재개 경계를 함께 보존한다.
+구현 중 지식 판정과 코드 이해 확인에서 멈추던 것을 Draft PR 뒤 결과 확인 한 번으로 모아
+LLD 확정 뒤 실행이 끊기지 않게 했다. 사람 승인 뒤에만 지식을 반영한다는 규칙은 유지한다.
+대신 결과 확인 뒤 지식 커밋과 재검증이 한 번 더 생긴다.
+
+## 관련 지식
+
+- [작업 유형별 설계 단계](design-stages-by-work-type.md)
+- [설계 단계 계약](design-stage-contract.md)
