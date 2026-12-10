@@ -9,6 +9,7 @@ from pathlib import Path
 
 import yaml
 
+from harness.lib.design_stages import STAGES, WORK_TYPE_SECTION, WORK_TYPES
 from harness.lib.issue_contract import REQUIRED_SECTIONS as ISSUE_SECTIONS
 from harness.lib.markdown_sections import extract_sections, extract_subsections
 from harness.lib.pr_contract import (
@@ -51,6 +52,26 @@ class RepositoryContractTest(unittest.TestCase):
             }
             self.assertIn("status:planning", labels, name)
             self.assertTrue(set(ISSUE_SECTIONS).issubset(section_labels), name)
+
+    def test_issue_forms_offer_work_type_and_stage_sections(self) -> None:
+        template_root = ROOT / ".github" / "ISSUE_TEMPLATE"
+        stage_sections = [name for stage in STAGES for name in stage.sections]
+
+        for name in ("feature.yml", "bug.yml", "technical-task.yml"):
+            items = [
+                item
+                for item in self._yaml(template_root / name).get("body", [])
+                if isinstance(item, dict) and item.get("type") != "markdown"
+            ]
+            labels = [item["attributes"]["label"] for item in items]
+            work_type = items[0]
+
+            self.assertEqual(work_type["attributes"]["label"], WORK_TYPE_SECTION, name)
+            self.assertEqual(work_type["type"], "dropdown", name)
+            self.assertEqual(tuple(work_type["attributes"]["options"]), WORK_TYPES, name)
+            self.assertTrue(work_type["validations"]["required"], name)
+            self.assertEqual(labels[1:-1], stage_sections, name)
+            self.assertEqual(labels[-1], "참고 문서", name)
 
     def test_feature_form_has_no_jira_specific_input(self) -> None:
         form = self._yaml(ROOT / ".github" / "ISSUE_TEMPLATE" / "feature.yml")

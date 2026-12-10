@@ -51,8 +51,19 @@ def render_issue_form(path: Path, answers: Mapping[str, str]) -> str:
             continue
         default = attributes.get("value")
         value = answers.get(identifier, default if isinstance(default, str) else "")
+        if not value.strip() and not _is_required(item):
+            continue
+        if item.get("type") == "dropdown" and value.strip():
+            options = attributes.get("options")
+            if not isinstance(options, list) or value.strip() not in options:
+                raise ValueError(f"Issue Form 선택지가 아닙니다: {label.strip()}")
         blocks.append(f"## {label.strip()}\n\n{value.strip()}")
     return "\n\n".join(blocks).rstrip() + "\n"
+
+
+def _is_required(item: Mapping[str, object]) -> bool:
+    validations = item.get("validations")
+    return isinstance(validations, Mapping) and validations.get("required") is True
 
 
 def render_pr_template(

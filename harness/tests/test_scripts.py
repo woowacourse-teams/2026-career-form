@@ -37,6 +37,7 @@ class HarnessScriptsTest(unittest.TestCase):
             "action": "labeled",
             "label": {"name": "status:ready"},
             "issue": {
+                "number": 1,
                 "title": "[Plan] 지원서 필드 구조 결정",
                 "body": self._valid_issue_body(),
                 "labels": [{"name": "status:ready"}],
