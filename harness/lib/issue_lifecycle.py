@@ -14,6 +14,7 @@ class LifecycleSnapshot:
     pr_edit_confirmed: bool = False
     cleanup_complete: bool = False
     checkpoint_schema: int | None = None
+    result_check_started: bool = False
     result_check_complete: bool = False
     knowledge_complete: bool = False
 
@@ -43,6 +44,7 @@ def lifecycle_snapshot_from(payload: Mapping[str, object]) -> LifecycleSnapshot:
         pr_edit_confirmed=_boolean(payload, "pr_edit_confirmed"),
         cleanup_complete=_boolean(payload, "cleanup_complete"),
         checkpoint_schema=_optional_schema(payload),
+        result_check_started=_boolean(payload, "result_check_started"),
         result_check_complete=_boolean(payload, "result_check_complete"),
         knowledge_complete=_boolean(payload, "knowledge_complete"),
     )
@@ -130,6 +132,12 @@ def next_lifecycle_action(snapshot: LifecycleSnapshot) -> LifecycleAction:
 
 
 def _result_check_action(snapshot: LifecycleSnapshot) -> LifecycleAction:
+    if not (snapshot.result_check_started or snapshot.result_check_complete):
+        return LifecycleAction(
+            "deliver_issue",
+            "결과 확인을 제시하기 전의 미완료 단계부터 이어서 작업해야 합니다.",
+            "cf-issue-workflow",
+        )
     if not snapshot.result_check_complete:
         return LifecycleAction(
             "await_result_check",

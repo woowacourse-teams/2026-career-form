@@ -190,8 +190,8 @@ def complete_stage(
     )
     if stage == "knowledge":
         _validate_knowledge_completion(checkpoint, normalized_evidence)
-    if stage == "result_check":
-        _validate_result_check_completion(checkpoint)
+    if checkpoint.schema_version >= SCHEMA_VERSION:
+        _validate_result_check_binding(checkpoint, stage, normalized_evidence, head)
     completed = replace(
         current,
         status="completed",
@@ -318,12 +318,12 @@ def git_value(cwd: str | Path, *arguments: str) -> str:
     return value
 
 
-def git_lines(cwd: str | Path, *arguments: str) -> tuple[str, ...]:
-    """출력이 비어도 되는 Git 명령의 결과를 줄 단위로 돌려준다."""
+def git_output(cwd: str | Path, *arguments: str) -> str:
+    """출력이 비어도 되는 Git 명령의 표준 출력을 그대로 돌려준다."""
     completed = _run_git(cwd, *arguments)
     if completed.returncode != 0:
         raise CheckpointError("Git 상태를 확인할 수 없습니다")
-    return tuple(line for line in completed.stdout.splitlines() if line.strip())
+    return completed.stdout
 
 
 def git_is_clean(cwd: str | Path) -> bool:
@@ -508,10 +508,11 @@ def _validate_result_check_evidence(values: Mapping[str, str]) -> None:
         or values.get("understanding") not in ("Answered", "Skipped")
         or "report_path" not in values
         or not _valid_digest(values.get("report_digest"))
+        or not _valid_digest(values.get("approval_digest"))
     ):
         raise CheckpointError(
-            "result_check 완료 근거에는 outcome=Approved, understanding, "
-            "report_path, report_digest가 필요합니다"
+            "result_check 완료 근거에는 outcome=Approved, approval_digest, "
+            "understanding, report_path, report_digest가 필요합니다"
         )
 
 
@@ -639,9 +640,40 @@ def _validate_knowledge_completion(
         raise CheckpointError("지식 후보가 있으면 No reusable knowledge로 완료할 수 없습니다")
 
 
-def _validate_result_check_completion(checkpoint: WorkflowCheckpoint) -> None:
-    if checkpoint.knowledge_approval_digest != knowledge_digest(checkpoint):
-        raise CheckpointError("결과 확인에는 현재 지식 후보에 대한 사람 승인이 필요합니다")
+def _validate_result_check_binding(
+    checkpoint: WorkflowCheckpoint,
+    stage: str,
+    evidence: tuple[tuple[str, str], ...],
+    head: str,
+) -> None:
+    """schema 4: 결과 확인과 지식 반영을 검증한 HEAD와 승인한 후보에 묶는다."""
+    values = dict(evidence)
+    if stage == "result_check":
+        if head != _verified_head(checkpoint):
+            raise CheckpointError("결과 확인은 검증한 HEAD에서만 완료할 수 있습니다")
+        if checkpoint.knowledge_approval_digest != knowledge_digest(checkpoint):
+            raise CheckpointError(
+                "결과 확인에는 현재 지식 후보에 대한 사람 승인이 필요합니다"
+            )
+        if values.get("approval_digest") != checkpoint.knowledge_approval_digest:
+            raise CheckpointError(
+                "result_check의 approval_digest가 승인한 지식 후보와 다릅니다"
+            )
+    if stage == "knowledge":
+        approved = dict(stage_checkpoint(checkpoint, "result_check").evidence)
+        if values.get("approval_digest") != approved.get("approval_digest"):
+            raise CheckpointError("결과 확인에서 승인한 지식 후보와 다릅니다")
+        if (
+            values.get("outcome") == "No reusable knowledge"
+            and head != _verified_head(checkpoint)
+        ):
+            raise CheckpointError(
+                "No reusable knowledge는 검증한 HEAD에서만 완료할 수 있습니다"
+            )
+
+
+def _verified_head(checkpoint: WorkflowCheckpoint) -> str | None:
+    return stage_checkpoint(checkpoint, "verification").completed_head
 
 
 def _valid_digest(value: object) -> bool:

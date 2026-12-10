@@ -197,7 +197,7 @@ git rev-parse --git-path cf-workflow/plan.md
 
 체크포인트가 없거나 손상됐거나 현재 Issue와 브랜치가 다르면 자동으로 진행하지 않는다. schema 4의 검증 완료 근거에는 `code_review`(`passed`, `reported`)와 `backend_convention`(`passed`, `reported`, `not_applicable`)이 필요하다. 기준 브랜치 이후 `backend/` 아래 Java 파일이 바뀌었는데 `backend_convention=not_applicable`이면 planner가 검증으로 되돌린다. 현재 HEAD의 검증 완료 근거가 없거나 worktree가 깨끗하지 않으면 PreToolUse 훅이 `gh pr create`를 차단한다.
 
-Draft PR 뒤의 결과 확인에서 후보 전체 또는 `No reusable knowledge`를 사람에게 한 번에 제시하고 승인 digest를 기록해야 한다. 후보가 바뀌면 승인이 무효화된다. 승인이 없으면 `result_check`를 완료할 수 없고, 지식 커밋 뒤에는 전체 검증을 다시 실행한 근거가 있어야 `knowledge`를 완료할 수 있다. schema 3 체크포인트는 지식 판정과 코드 이해 확인이 끝나야 훅이 PR 생성을 허용한다. 다른 질문과 읽기 작업은 차단하지 않으며, 환경변수와 `MEMORY.md`는 완료 상태의 기준으로 사용하지 않는다.
+Draft PR 뒤의 결과 확인에서 후보 전체 또는 `No reusable knowledge`를 사람에게 한 번에 제시하고 승인 digest를 기록해야 한다. 후보가 바뀌면 승인이 무효화된다. 승인이 없거나 현재 HEAD가 검증한 HEAD와 다르면 `result_check`를 완료할 수 없다. `knowledge`는 결과 확인에서 승인한 후보의 digest로만 완료할 수 있고, 지식 커밋 뒤에는 전체 검증을 다시 실행한 근거가 필요하다. 결과 확인 뒤 `llm-wiki/` 밖의 파일이 바뀌면 planner가 검증으로 되돌린다. schema 3 체크포인트는 지식 판정과 코드 이해 확인이 끝나야 훅이 PR 생성을 허용한다. 다른 질문과 읽기 작업은 차단하지 않으며, 환경변수와 `MEMORY.md`는 완료 상태의 기준으로 사용하지 않는다.
 
 ## 강제 지점
 

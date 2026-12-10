@@ -5,6 +5,7 @@ import sys
 import tempfile
 import unittest
 from dataclasses import replace
+from hashlib import sha256
 from pathlib import Path
 
 from harness.lib.issue_delivery import (
@@ -47,8 +48,10 @@ VERIFICATION = {
     "code_review": "passed",
     "backend_convention": "not_applicable",
 }
+NO_CANDIDATES_DIGEST = sha256(b"[]").hexdigest()
 RESULT_CHECK = {
     "outcome": "Approved",
+    "approval_digest": NO_CANDIDATES_DIGEST,
     "understanding": "Skipped",
     "report_path": ".git/cf-workflow/understanding.md",
     "report_digest": "a" * 64,
@@ -194,7 +197,10 @@ class ResultCheckCheckpointTest(unittest.TestCase):
         )
         checkpoint = approve_knowledge(checkpoint, knowledge_digest(checkpoint))
         checkpoint = complete_stage(
-            checkpoint, stage="result_check", head="verified-head", evidence=RESULT_CHECK
+            checkpoint,
+            stage="result_check",
+            head="verified-head",
+            evidence={**RESULT_CHECK, "approval_digest": knowledge_digest(checkpoint)},
         )
         started = begin_stage(checkpoint, stage="knowledge", head="verified-head")
         recorded = {
@@ -216,6 +222,67 @@ class ResultCheckCheckpointTest(unittest.TestCase):
             },
         )
         self.assertEqual("knowledge-head", completed.stages[-1].completed_head)
+
+    def test_result_check_must_finish_at_the_verified_head(self) -> None:
+        checkpoint = begin_stage(
+            _draft_pr_recorded(), stage="result_check", head="verified-head"
+        )
+        checkpoint = approve_knowledge(checkpoint, knowledge_digest(checkpoint))
+
+        with self.assertRaisesRegex(CheckpointError, "검증한 HEAD"):
+            complete_stage(
+                checkpoint, stage="result_check", head="unverified-head", evidence=RESULT_CHECK
+            )
+
+    def test_result_check_records_the_approved_candidate_digest(self) -> None:
+        checkpoint = begin_stage(
+            _draft_pr_recorded(), stage="result_check", head="verified-head"
+        )
+        checkpoint = approve_knowledge(checkpoint, knowledge_digest(checkpoint))
+
+        with self.assertRaisesRegex(CheckpointError, "approval_digest"):
+            complete_stage(
+                checkpoint,
+                stage="result_check",
+                head="verified-head",
+                evidence={**RESULT_CHECK, "approval_digest": "b" * 64},
+            )
+
+    def test_knowledge_must_match_candidates_approved_at_result_check(self) -> None:
+        checkpoint = replace_knowledge_candidates(
+            _result_checked(), ("결과 확인 뒤에 바꾼 후보",)
+        )
+        checkpoint = approve_knowledge(checkpoint, knowledge_digest(checkpoint))
+        started = begin_stage(checkpoint, stage="knowledge", head="verified-head")
+
+        with self.assertRaisesRegex(CheckpointError, "결과 확인에서 승인"):
+            complete_stage(
+                started,
+                stage="knowledge",
+                head="verified-head",
+                evidence={
+                    "outcome": "Recorded",
+                    "approval_digest": knowledge_digest(checkpoint),
+                    "manifest": "llm-wiki/raw/issues/CF-900/manifest.json",
+                    "verification_command": "harness/scripts/verify.py",
+                    "verification_result": "passed",
+                },
+            )
+
+    def test_no_knowledge_outcome_cannot_move_past_the_verified_head(self) -> None:
+        checkpoint = _result_checked()
+        started = begin_stage(checkpoint, stage="knowledge", head="verified-head")
+
+        with self.assertRaisesRegex(CheckpointError, "검증한 HEAD"):
+            complete_stage(
+                started,
+                stage="knowledge",
+                head="unverified-head",
+                evidence={
+                    "outcome": "No reusable knowledge",
+                    "approval_digest": knowledge_digest(checkpoint),
+                },
+            )
 
     def test_schema_four_checkpoint_round_trips(self) -> None:
         checkpoint = _knowledge_done()
@@ -281,6 +348,14 @@ class ResultCheckDeliveryTest(unittest.TestCase):
 
         self.assertEqual("resume_result_check", next_delivery_action(_result_checked(), changed).code)
 
+    def test_code_change_after_result_check_needs_verification_again(self) -> None:
+        changed = replace(WITH_PR, code_changed_since_verification=True)
+
+        for checkpoint in (_result_checked(), _knowledge_done()):
+            action = next_delivery_action(checkpoint, changed)
+
+            self.assertEqual("resume_verification", action.code)
+
     def test_completes_after_knowledge_at_pushed_head(self) -> None:
         self.assertEqual("complete", next_delivery_action(_knowledge_done(), WITH_PR).code)
 
@@ -330,12 +405,19 @@ class ResultCheckLifecycleTest(unittest.TestCase):
         pull_request_state="OPEN",
         pull_request_is_draft=True,
         checkpoint_schema=4,
+        result_check_started=True,
     )
 
     def test_waits_for_result_check_on_schema_four(self) -> None:
         action = next_lifecycle_action(replace(self.DRAFT, pr_edit_confirmed=True))
 
         self.assertEqual("await_result_check", action.code)
+
+    def test_keeps_delivering_until_result_check_starts(self) -> None:
+        action = next_lifecycle_action(replace(self.DRAFT, result_check_started=False))
+
+        self.assertEqual("deliver_issue", action.code)
+        self.assertEqual("cf-issue-workflow", action.skill)
 
     def test_delivers_knowledge_after_result_check(self) -> None:
         action = next_lifecycle_action(replace(self.DRAFT, result_check_complete=True))
@@ -366,12 +448,14 @@ class ResultCheckLifecycleTest(unittest.TestCase):
                 "issue_number": 900,
                 "issue_status": "status:in-progress",
                 "checkpoint_schema": 4,
+                "result_check_started": True,
                 "result_check_complete": True,
                 "knowledge_complete": False,
             }
         )
 
         self.assertEqual(4, snapshot.checkpoint_schema)
+        self.assertTrue(snapshot.result_check_started)
         self.assertTrue(snapshot.result_check_complete)
         with self.assertRaises(ValueError):
             lifecycle_snapshot_from({"checkpoint_schema": "4"})
@@ -409,36 +493,98 @@ class ResultCheckScriptTest(unittest.TestCase):
 
         self.assertEqual("create_draft_pr", action["code"])
 
+    def test_delivery_script_detects_non_ascii_java_path(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            repository = self._repository(Path(directory))
+            self._commit_file(repository, "backend/src/프로필.java", "class 프로필 {}")
+            action = self._delivery(repository, backend_convention="not_applicable")
+
+        self.assertEqual("resume_verification", action["code"])
+
     def test_delivery_script_needs_base_branch_setting(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             repository = self._repository(Path(directory))
             self._git(repository, "config", "--unset", "branch.CF-900.career-form-base")
-            self._save_verified(repository, "not_applicable")
+            self._save(repository, "verification")
             result = self._run_delivery(repository)
 
         self.assertEqual(2, result.returncode)
         self.assertIn("career-form-base", result.stderr)
 
+    def test_delivery_script_rejects_base_that_is_not_a_long_lived_branch(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            repository = self._repository(Path(directory))
+            self._git(repository, "config", "branch.CF-900.career-form-base", "HEAD")
+            self._save(repository, "verification")
+            result = self._run_delivery(repository)
+
+        self.assertEqual(2, result.returncode)
+        self.assertIn("허용되지 않은 검증 기준 ref", result.stderr)
+
+    def test_delivery_script_reads_base_only_after_verification(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            repository = self._repository(Path(directory))
+            self._git(repository, "config", "--unset", "branch.CF-900.career-form-base")
+            self._save(repository, "implementation")
+            result = self._run_delivery(repository)
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertEqual("resume_verification", json.loads(result.stdout)["code"])
+
+    def test_delivery_script_reverifies_code_committed_after_result_check(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            repository = self._repository(Path(directory))
+            self._save(repository, "result_check")
+            self._commit_file(repository, "llm-wiki/wiki/topics/note.md", "지식")
+            wiki_only = self._run_delivery(repository, with_pull_request=True)
+            self._commit_file(repository, "harness/lib/late.py", "LATE = True")
+            code = self._run_delivery(repository, with_pull_request=True)
+
+        self.assertEqual("resume_knowledge", json.loads(wiki_only.stdout)["code"])
+        self.assertEqual("resume_verification", json.loads(code.stdout)["code"])
+
     def _delivery(self, repository: Path, *, backend_convention: str) -> dict[str, str]:
-        self._save_verified(repository, backend_convention)
+        self._save(repository, "verification", backend_convention=backend_convention)
         result = self._run_delivery(repository)
         self.assertEqual(0, result.returncode, result.stderr)
         return json.loads(result.stdout)
 
-    def _run_delivery(self, repository: Path) -> subprocess.CompletedProcess[str]:
+    def _run_delivery(
+        self,
+        repository: Path,
+        *,
+        with_pull_request: bool = False,
+    ) -> subprocess.CompletedProcess[str]:
+        payload: dict[str, object] = {"issue_number": 900}
+        if with_pull_request:
+            payload = {
+                **payload,
+                "pull_request_number": 901,
+                "pull_request_head": self._git(repository, "rev-parse", "HEAD"),
+            }
         snapshot = repository.parent / "snapshot.json"
-        snapshot.write_text(json.dumps({"issue_number": 900}), encoding="utf-8")
+        snapshot.write_text(json.dumps(payload), encoding="utf-8")
         return self._script(
             "plan-issue-delivery", "--cwd", str(repository), str(snapshot)
         )
 
-    def _save_verified(self, repository: Path, backend_convention: str) -> None:
+    def _save(
+        self,
+        repository: Path,
+        last_stage: str,
+        *,
+        backend_convention: str = "not_applicable",
+    ) -> None:
+        """현재 HEAD에서 last_stage까지 완료한 schema 4 체크포인트를 저장한다."""
         head = self._git(repository, "rev-parse", "HEAD")
-        plan = Path(self._git(repository, "rev-parse", "--git-path", "cf-workflow/plan.md"))
-        plan = plan if plan.is_absolute() else repository / plan
-        plan.parent.mkdir(parents=True, exist_ok=True)
+        metadata = Path(self._git(repository, "rev-parse", "--git-path", "cf-workflow"))
+        metadata = metadata if metadata.is_absolute() else repository / metadata
+        metadata.mkdir(parents=True, exist_ok=True)
+        plan = metadata / "plan.md"
         plan.write_text("# 계획\n", encoding="utf-8")
-        checkpoint_file = plan.parent / "checkpoint.json"
+        report = metadata / "understanding.md"
+        report.write_text("# 보고서\n", encoding="utf-8")
+        checkpoint_file = metadata / "checkpoint.json"
         if checkpoint_file.exists():
             checkpoint_file.unlink()
         checkpoint = initialize_checkpoint(
@@ -447,13 +593,27 @@ class ResultCheckScriptTest(unittest.TestCase):
         checkpoint = complete_stage(
             checkpoint, stage="plan", head=head, evidence={"plan_path": str(plan)}
         )
-        checkpoint = _advance(checkpoint, "implementation", head, {"commit": head})
-        checkpoint = _advance(
-            checkpoint,
-            "verification",
-            head,
-            {**VERIFICATION, "backend_convention": backend_convention},
-        )
+        evidence = {
+            "implementation": {"commit": head},
+            "verification": {**VERIFICATION, "backend_convention": backend_convention},
+            "draft_pr": PR_EVIDENCE,
+            "result_check": {
+                **RESULT_CHECK,
+                "report_path": str(report),
+                "report_digest": sha256(report.read_bytes()).hexdigest(),
+            },
+        }
+        for stage, values in evidence.items():
+            if stage == "result_check":
+                checkpoint = begin_stage(checkpoint, stage=stage, head=head)
+                checkpoint = approve_knowledge(checkpoint, knowledge_digest(checkpoint))
+                checkpoint = complete_stage(
+                    checkpoint, stage=stage, head=head, evidence=values
+                )
+            else:
+                checkpoint = _advance(checkpoint, stage, head, values)
+            if stage == last_stage:
+                break
         save_checkpoint(repository, checkpoint)
 
     def _repository(self, root: Path) -> Path:
@@ -464,8 +624,11 @@ class ResultCheckScriptTest(unittest.TestCase):
         self._git(repository, "config", "user.email", "harness@example.invalid")
         self._git(repository, "config", "commit.gpgsign", "false")
         self._git(repository, "commit", "--allow-empty", "-q", "-m", "initial")
+        self._git(repository, "update-ref", "refs/remotes/origin/develop", "HEAD")
         self._git(repository, "switch", "-q", "-c", "CF-900")
-        self._git(repository, "config", "branch.CF-900.career-form-base", "develop")
+        self._git(
+            repository, "config", "branch.CF-900.career-form-base", "origin/develop"
+        )
         return repository
 
     def _commit_file(self, repository: Path, name: str, content: str) -> None:

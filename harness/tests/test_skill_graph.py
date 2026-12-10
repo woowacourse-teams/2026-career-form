@@ -134,6 +134,8 @@ class SkillGraphTest(unittest.TestCase):
             "서브 에이전트",
             "complete result_check",
             "outcome=Approved",
+            "approval_digest=<digest>",
+            "resume draft_pr`을 실행한 뒤 기존 PR",
             "understanding=",
             "verification_result=passed",
             "인수 조건별 근거",
@@ -149,6 +151,7 @@ class SkillGraphTest(unittest.TestCase):
 
         for marker in (
             "checkpoint_schema",
+            "result_check_started",
             "result_check_complete",
             "knowledge_complete",
             "await_result_check",
@@ -166,6 +169,7 @@ class SkillGraphTest(unittest.TestCase):
             "resume_result_check",
             "resume_understanding",
             "complete result_check",
+            "approval_digest",
             "understanding=Answered",
             "report_digest",
         ):

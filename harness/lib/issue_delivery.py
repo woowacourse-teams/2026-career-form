@@ -22,6 +22,7 @@ class DeliveryObservation:
     understanding_report_matches: bool = False
     worktree_clean: bool = True
     java_changed: bool = False
+    code_changed_since_verification: bool = False
     pull_request_number: int | None = None
     pull_request_head: str | None = None
 
@@ -170,6 +171,11 @@ def _after_result_check_action(
     records: dict[str, StageCheckpoint],
     observation: DeliveryObservation,
 ) -> DeliveryAction:
+    if observation.code_changed_since_verification:
+        return DeliveryAction(
+            "resume_verification",
+            "결과 확인 뒤 llm-wiki 밖의 변경이 있어 검증부터 다시 해야 합니다.",
+        )
     if observation.pull_request_number is None:
         _require_no_completed_draft_pr(records.get("draft_pr"))
     if not observation.understanding_report_matches:

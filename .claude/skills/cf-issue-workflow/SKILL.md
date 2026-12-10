@@ -64,7 +64,7 @@ Project 상태 변경이 실패하면 Issue 승격이나 브랜치 생성을 반
 - `resume_verification`: `manage-workflow-checkpoint.py --cwd . resume verification`을 실행한 뒤 4절의 검증과 리뷰
 - `create_draft_pr`: `manage-workflow-checkpoint.py --cwd . resume draft_pr`을 실행한 뒤 5절의 Draft PR 생성
 - `push_branch`: 현재 작업 브랜치를 push해 Draft PR head를 현재 HEAD와 같게 맞춘 뒤 PR snapshot을 다시 만든다
-- `record_draft_pr`: 기존 PR을 다시 읽고 draft_pr 완료 근거만 기록
+- `record_draft_pr`: `manage-workflow-checkpoint.py --cwd . resume draft_pr`을 실행한 뒤 기존 PR을 다시 읽고 원격 라벨을 검증해 draft_pr 완료 근거만 기록
 - `resume_result_check`: `manage-workflow-checkpoint.py --cwd . resume result_check`를 실행한 뒤 6절의 결과 확인
 - `resume_knowledge`: `manage-workflow-checkpoint.py --cwd . resume knowledge`를 실행한 뒤 7절의 지식 반영
 - `complete`: 결과 확인과 지식 반영이 끝났다. 8절의 PR 재검증으로 이동한다
@@ -130,7 +130,7 @@ PR에 포함한다. 기획 중 새로 발견된 구현 범위는 현재 Issue에
 8. 현재 Issue의 `labels`를 OS 임시 JSON snapshot으로 저장하고 선택한 Python으로 `harness/scripts/plan-pr-labels.py <Issue JSON>`을 실행한다. 출력 JSON의 각 라벨을 `eval`하지 않고 별도로 인용된 `--label <이름>` 인자로 준비한다. `type:*`, `frontend-change`, `backend-change`, `infra-change`, `harness-change`만 전달하고 `status:*`는 전달하지 않는다.
 9. `gh pr create --draft --body-file <임시 파일> <라벨 인자...>`로 `Closes #<Issue 번호>`가 하나인 PR을 만든다. 인라인 `--body`를 사용하지 않으며 `gh pr create`를 다른 스크립트 안에 숨기지 않는다.
 10. `gh pr view`로 Draft PR 번호, URL, head OID와 `labels`를 OS 임시 JSON snapshot으로 다시 읽고 선택한 Python으로 `harness/scripts/validate-pr-labels.py <Issue JSON> <PR JSON>`을 실행한다. 기대 라벨이 누락됐거나 `status:*`가 PR에 있으면 완료 근거를 기록하지 않는다.
-11. 원격 라벨 검증을 통과한 경우에만 `complete draft_pr --evidence pr_number=<번호> --evidence pr_url=<URL>`로 완료 근거를 저장한다. 생성 뒤 중단돼 완료 기록이 없어도 재개 시 실제 PR이 보이면 원격 라벨을 먼저 검증하고 `record_draft_pr`로 기록만 보완하며 새 PR을 만들지 않는다.
+11. 원격 라벨 검증을 통과한 경우에만 `complete draft_pr --evidence pr_number=<번호> --evidence pr_url=<URL>`로 완료 근거를 저장한다. 생성 뒤 중단돼 완료 기록이 없어도 재개 시 실제 PR이 보이면 `resume draft_pr`을 실행하고 원격 라벨을 검증한 뒤 `record_draft_pr`로 기록만 보완하며 새 PR을 만들지 않는다.
 12. Issue는 `status:in-progress`, Project는 `In Progress`로 유지하고 멈추지 않고 6절로 넘어간다.
 
 ## 6. 결과 확인
@@ -150,9 +150,9 @@ PR에 포함한다. 기획 중 새로 발견된 구현 범위는 현재 Issue에
 6. 사람이 코드 수정을 요청하면 고친 뒤 `resume verification`부터 다시 진행한다. planner가 `push_branch`와 `record_draft_pr`을 거쳐 `resume_result_check`로 돌아오면 바뀐 내용만 다시 제시한다.
 7. 사람이 정확한 후보 묶음을 승인하면 `approve-knowledge <digest>`를 기록한다. 승인 뒤 후보가 바뀌면 `replace-candidates`로 승인을 무효화하고 새 digest를 다시 확인받는다.
 8. 사람의 답변 또는 skip 뒤 아래 근거로 결과 확인을 완료한다. 답변 원문은 기록하지 않는다.
-   `complete result_check --evidence outcome=Approved --evidence understanding=<Answered|Skipped> --evidence report_path=<보고서 경로> --evidence report_digest=<64자 digest>`
+   `complete result_check --evidence outcome=Approved --evidence approval_digest=<digest> --evidence understanding=<Answered|Skipped> --evidence report_path=<보고서 경로> --evidence report_digest=<64자 digest>`
 
-지식 후보 승인이 없으면 `complete result_check`가 실패한다. 승인 전에는 raw와 topic Wiki를 쓰지 않는다.
+지식 후보 승인이 없거나 현재 HEAD가 검증한 HEAD와 다르면 `complete result_check`가 실패한다. 승인 전에는 raw와 topic Wiki를 쓰지 않는다. 결과 확인을 완료한 뒤 후보를 바꾸면 `complete knowledge`가 실패하므로 `resume result_check`로 돌아가 새 후보를 다시 승인받는다.
 
 ## 7. 지식 반영
 
@@ -160,8 +160,9 @@ PR에 포함한다. 기획 중 새로 발견된 구현 범위는 현재 Issue에
 2. 후보가 있으면 `cf-karpathy-llm-wiki`로 `llm-wiki/raw/issues/CF-<Issue 번호>/` manifest와 payload, 관련 topic Wiki를 작성하고 검증한 뒤 커밋한다.
 3. 지식 커밋 뒤 `harness/scripts/verify.py`를 다시 실행하고 아래 근거로 완료한다.
    `complete knowledge --evidence outcome=Recorded --evidence approval_digest=<digest> --evidence manifest=<경로> --evidence verification_command=<전체 검증 명령> --evidence verification_result=passed`
-4. 후보가 없으면 raw를 만들지 않고 `complete knowledge --evidence outcome='No reusable knowledge' --evidence approval_digest=<digest>`로 완료한다.
-5. planner가 `push_branch`를 반환하면 지식 커밋을 현재 작업 브랜치에 push한다. 원격 PR 본문을 다시 읽어 `자동 검증`에 지식 커밋 뒤의 검증 결과를 더하고 사람이 고친 다른 부분은 바꾸지 않는다.
+4. 후보가 없으면 raw를 만들지 않고 `complete knowledge --evidence outcome='No reusable knowledge' --evidence approval_digest=<digest>`로 완료한다. 검증한 HEAD에서만 완료할 수 있다.
+5. 지식 커밋에는 `llm-wiki/` 아래 파일만 담는다. 결과 확인 뒤 `llm-wiki/` 밖의 파일이 바뀌면 planner가 `resume_verification`을 반환하고 검증, push, 결과 확인을 다시 거친다.
+6. planner가 `push_branch`를 반환하면 지식 커밋을 현재 작업 브랜치에 push한다. 원격 PR 본문을 다시 읽어 `자동 검증`에 지식 커밋 뒤의 검증 결과를 더하고 사람이 고친 다른 부분은 바꾸지 않는다.
 
 ## 8. PR 재검증과 리뷰 상태 전환
 
@@ -183,7 +184,7 @@ PR을 Ready for review 상태로 바꾸거나 승인하거나 머지하지 않�
 - `resume_knowledge`: 구현 커밋 뒤 후보 전체 또는 `No reusable knowledge`를 사람에게 한 번에 제시하고, 승인 뒤 raw와 topic Wiki를 확정한다. 승인 전에는 Draft PR을 만들지 않는다.
 - `resume_verification`: 4절과 같이 검증하고 `complete verification --evidence command=<전체 검증 명령> --evidence result=passed`로 완료한다.
 - `resume_understanding`: `cf-code-understanding`으로 보고서와 이해 확인을 마치고 `complete understanding`에 outcome, report_path, report_digest를 기록한다.
-- `create_draft_pr`, `record_draft_pr`: 5절과 같다. PreToolUse 훅은 지식 판정, 현재 HEAD의 verification, 코드 이해 확인을 모두 요구한다.
+- `create_draft_pr`, `record_draft_pr`: 5절과 같다. `검증 기록`의 결과 확인 항목은 기준 번호 이하 Issue면 비워 두어도 렌더러가 해당 없음으로 채운다. PreToolUse 훅은 지식 판정, 현재 HEAD의 verification, 코드 이해 확인을 모두 요구한다.
 - `complete`: Draft PR 생성까지 끝났다. 사람이 GitHub에서 PR을 수정하고 재개를 요청하면 8절의 재검증을 진행한다.
 
 ## 선택 스킬

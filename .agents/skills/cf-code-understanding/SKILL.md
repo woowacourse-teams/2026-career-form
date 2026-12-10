@@ -41,7 +41,7 @@ metadata:
 ## 완료 기록
 
 1. 사람의 답변 또는 skip 뒤 보고서 파일의 SHA-256 digest를 계산한다.
-2. schema 4는 결과 확인의 근거로 기록한다. 지식 후보 승인까지 끝난 뒤 `complete result_check` evidence에 `outcome=Approved`, `understanding=Answered` 또는 `understanding=Skipped`, `report_path=<보고서 경로>`, `report_digest=<64자 digest>`만 기록한다.
+2. schema 4는 결과 확인의 근거로 기록한다. 지식 후보 승인까지 끝난 뒤 `complete result_check` evidence에 `outcome=Approved`, 승인된 지식 후보의 `approval_digest`, `understanding=Answered` 또는 `understanding=Skipped`, `report_path=<보고서 경로>`, `report_digest=<64자 digest>`만 기록한다.
 3. schema 3은 `complete understanding` evidence에 `outcome=Answered` 또는 `outcome=Skipped`, `report_path=<보고서 경로>`, `report_digest=<64자 digest>`만 기록한다.
 4. 코드 HEAD가 바뀌거나 worktree가 dirty해지거나 보고서 digest가 달라지면 완료 근거를 재사용하지 않는다. verification부터 다시 실행하고 새 보고서와 확인을 만든다.
 5. schema 3은 `create_draft_pr` action이 나올 때까지 Draft PR을 만들지 않는다.

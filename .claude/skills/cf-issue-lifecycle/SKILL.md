@@ -21,6 +21,7 @@ metadata:
 3. 현재 상태를 JSON snapshot으로 정리하고 선택한 Python으로 `harness/scripts/plan-issue-lifecycle.py <snapshot 파일>`을 실행해 첫 미완료 단계를 확인한다. boolean 필드는 JSON boolean만 사용한다.
    - `pull_request_is_draft`: 열린 PR이 Draft인지
    - `checkpoint_schema`: 작업 worktree에서 `manage-workflow-checkpoint.py --cwd . show`가 반환한 `schema_version`. 체크포인트가 없으면 넣지 않는다
+   - `result_check_started`: schema 4 체크포인트에 `result_check` 단계 기록이 있는지. 검증을 다시 시작해 기록이 지워졌으면 false다
    - `result_check_complete`, `knowledge_complete`: schema 4 체크포인트에서 `result_check`와 `knowledge` 단계의 `status`가 `completed`인지
    - `pr_edit_confirmed`: schema 3 체크포인트에서 사용자가 PR 수정을 마치고 재개를 알렸는지
 4. 이미 완료된 원격 쓰기를 반복하지 않는다.
@@ -39,7 +40,8 @@ repository Issue가 아직 `status:ready`가 아니면 `cf-project-issue-plannin
 
 열린 Draft PR이 있을 때의 action은 체크포인트 schema에 따라 다르다.
 
-- schema 4에서 `result_check_complete`가 false면 `await_result_check`에서 기다린다. 사람이 지식 후보를 승인하고 코드 이해 질문에 답하거나 skip한 뒤 재개하면 `cf-issue-workflow`가 결과 확인을 완료한다.
+- schema 4에서 `result_check_started`가 false면 아직 AI가 할 일이 남았다. `deliver_issue`로 첫 미완료 단계부터 이어간다.
+- schema 4에서 `result_check_started`가 true이고 `result_check_complete`가 false면 `await_result_check`에서 기다린다. 사람이 지식 후보를 승인하고 코드 이해 질문에 답하거나 skip한 뒤 재개하면 `cf-issue-workflow`가 결과 확인을 완료한다.
 - schema 4에서 `result_check_complete`가 true이고 `knowledge_complete`가 false면 `deliver_issue`로 승인된 지식 후보를 반영한다.
 - schema 4에서 둘 다 true면 `review_draft_pr`로 기존 PR을 다시 검증한다.
 - schema 3이거나 `checkpoint_schema`가 없으면 `pr_edit_confirmed`가 false일 때 `await_pr_edit`에서 기다리고, true일 때 `review_draft_pr`로 기존 PR을 다시 검증한다.
