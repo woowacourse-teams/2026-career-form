@@ -17,6 +17,8 @@ class SkillGraphTest(unittest.TestCase):
             "cf-code-understanding",
             "cf-code-review",
             "cf-deep-interview",
+            "cf-design-stage-review",
+            "cf-design-stages",
             "cf-dom-snapshot-collection",
             "cf-executing-plans",
             "cf-finishing-a-development-branch",
@@ -75,6 +77,32 @@ class SkillGraphTest(unittest.TestCase):
             "cf-code-understanding",
             "cf-karpathy-llm-wiki",
         )
+
+    def test_design_stage_skills_read_the_policy_and_stage_references(self) -> None:
+        policy = "harness/policies/design-stages.md"
+        references = SKILLS / "cf-design-stages" / "references"
+        expected = {
+            "requirements.md",
+            "core-entities.md",
+            "api.md",
+            "hld.md",
+            "deep-dive.md",
+            "design-evaluation.md",
+            "pre-deploy.md",
+        }
+
+        self.assertEqual(expected, {path.name for path in references.iterdir()})
+        stages_text = (SKILLS / "cf-design-stages" / "SKILL.md").read_text(encoding="utf-8")
+        review_text = (SKILLS / "cf-design-stage-review" / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
+        self.assertIn(policy, stages_text)
+        self.assertIn(policy, review_text)
+        for name in expected:
+            self.assertIn(f"references/{name}", stages_text)
+        for verdict in ("충족", "미충족", "해당 없음"):
+            self.assertIn(verdict, review_text)
+        self.assertNotIn("| 단계 | 검토 질문 | 근거 |", review_text)
 
     def test_shared_lifecycle_has_no_local_plugin_dependency(self) -> None:
         names = (

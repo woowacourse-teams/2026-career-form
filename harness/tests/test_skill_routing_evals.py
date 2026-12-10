@@ -18,6 +18,19 @@ class SkillRoutingEvalTest(unittest.TestCase):
 
         self.assertTrue(result.is_valid, result.errors)
 
+    def test_routing_evals_cover_design_stage_skills(self) -> None:
+        cases = json.loads(
+            (ROOT / "harness" / "evals" / "skill-routing.json").read_text(encoding="utf-8")
+        )["cases"]
+
+        for name in ("cf-design-stages", "cf-design-stage-review"):
+            triggers = {
+                case["should_trigger"]
+                for case in cases
+                if case["expected_skill"] == name
+            }
+            self.assertEqual({True, False}, triggers, name)
+
     def test_rejects_non_cf_expected_skill(self) -> None:
         payload = {
             "cases": [
