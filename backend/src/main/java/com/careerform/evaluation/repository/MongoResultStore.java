@@ -83,9 +83,6 @@ public final class MongoResultStore implements ResultStore {
     }
 
     private static Document toDocument(CallResultRecord record) {
-        List<Document> observed = new ArrayList<>();
-        record.observed().forEach((id, item) -> observed.add(new Document("id", id).append("value", item.value())
-            .append("unavailable", item.providerUnavailable()).append("confidence", item.confidence())));
         List<Document> attempts = new ArrayList<>();
         for (Attempt attempt : record.attempts()) {
             attempts.add(new Document("provider", attempt.provider()).append("operation", attempt.operation())
@@ -102,20 +99,33 @@ public final class MongoResultStore implements ResultStore {
             .append("score", score == null ? null : new Document("correct", score.correct())
                 .append("wrongKey", score.wrongKey()).append("missing", score.missing())
                 .append("unnecessary", score.unnecessary()).append("excluded", score.excluded()))
-            .append("observed", observed).append("productCallNanos", record.productCallNanos())
+            .append("observed", itemDocuments(record.observed())).append("productCallNanos", record.productCallNanos())
             .append("attempts", attempts).append("recordedAt", Date.from(record.recordedAt()))
             .append("autofill", autofill == null ? null : new Document("autoCorrect", autofill.autoCorrect())
                 .append("autoWrong", autofill.autoWrong()).append("review", autofill.review())
                 .append("blocked", autofill.blocked()).append("empty", autofill.empty())
-                .append("unobserved", autofill.unobserved()));
+                .append("unobserved", autofill.unobserved()))
+            .append("chained", record.chained() == null ? null : itemDocuments(record.chained()));
+    }
+
+    private static List<Document> itemDocuments(Map<String, ObservedItem> items) {
+        List<Document> documents = new ArrayList<>();
+        items.forEach((id, item) -> documents.add(new Document("id", id).append("value", item.value())
+            .append("unavailable", item.providerUnavailable()).append("confidence", item.confidence())));
+        return documents;
+    }
+
+    private static Map<String, ObservedItem> items(List<Document> documents) {
+        Map<String, ObservedItem> items = new LinkedHashMap<>();
+        for (Document item : documents) {
+            items.put(item.getString("id"), item.getBoolean("unavailable")
+                ? ObservedItem.unavailable() : ObservedItem.answered(item.getString("value"), item.getDouble("confidence")));
+        }
+        return items;
     }
 
     public static CallResultRecord fromDocument(Document document) {
-        Map<String, ObservedItem> observed = new LinkedHashMap<>();
-        for (Document item : document.getList("observed", Document.class)) {
-            observed.put(item.getString("id"), item.getBoolean("unavailable")
-                ? ObservedItem.unavailable() : ObservedItem.answered(item.getString("value"), item.getDouble("confidence")));
-        }
+        List<Document> chained = document.getList("chained", Document.class);
         List<Attempt> attempts = new ArrayList<>();
         for (Document attempt : document.getList("attempts", Document.class)) {
             attempts.add(new Attempt(attempt.getString("provider"), attempt.getString("operation"),
@@ -130,8 +140,8 @@ public final class MongoResultStore implements ResultStore {
             Stage.valueOf(document.getString("stage")), failure == null ? null : FailureKind.valueOf(failure),
             score == null ? null : new CallScore(score.getInteger("correct"), score.getInteger("wrongKey"),
                 score.getInteger("missing"), score.getInteger("unnecessary"), score.getInteger("excluded")),
-            observed, document.getLong("productCallNanos"), attempts, document.getDate("recordedAt").toInstant(),
-            autofill(document.get("autofill", Document.class)));
+            items(document.getList("observed", Document.class)), document.getLong("productCallNanos"), attempts, document.getDate("recordedAt").toInstant(),
+            autofill(document.get("autofill", Document.class)), chained == null ? null : items(chained));
     }
 
     private static AutofillCounts autofill(Document autofill) {

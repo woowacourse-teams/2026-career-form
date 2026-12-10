@@ -232,6 +232,65 @@ class EvaluationWorkerTest {
         });
     }
 
+    @Test
+    @DisplayName("모델이 섹션을 다르게 분류하면 그 섹션의 칸만 모델의 답으로 다시 물어, 실제 흐름의 답으로 따로 저장한다")
+    void asksFieldsAgainOnlyForMisclassifiedSections() {
+        DatasetLoader loader = loader("""
+            {"schemaVersion": 1, "caseId": "a", "calls": [
+             {"order": 1, "phase": "MAPPING", "kind": "SECTION_CLASSIFY", "endpoint": "/c", "requestDigest": "d1",
+              "request": {"schemaVersion": 1}, "expected": {"gs1": "PERSONAL", "gs2": "PROJECT", "gs3": "NONE"},
+              "estimatedModelCalls": 1},
+             {"order": 2, "phase": "MAPPING", "kind": "GENERIC_FIELDS", "endpoint": "/f", "requestDigest": "d2",
+              "request": {"schemaVersion": 2, "sections": [
+                {"sectionId": "gs1", "category": "PERSONAL", "fields": [{"candidateId": "field-1"}]},
+                {"sectionId": "gs2", "category": "PROJECT", "fields": [], "items": [{"fields": [{"candidateId": "field-2"}]}]},
+                {"sectionId": "gs3", "category": "NONE", "fields": [{"candidateId": "field-3"}]}]},
+              "expected": {"field-1": "k1", "field-2": "k2", "field-3": null}, "estimatedModelCalls": 1}]}""");
+        EvaluationRun run = register(loader, 1);
+        List<JsonNode> fieldRequests = new ArrayList<>();
+        CallExecutor executor = new CallExecutor((kind, request, target) -> {
+            if (kind == CallKind.SECTION_CLASSIFY) {
+                return JSON.readTree("{\"status\": \"COMPLETE\", \"sections\": ["
+                    + "{\"sectionId\": \"gs1\", \"category\": \"PERSONAL\"},"
+                    + "{\"sectionId\": \"gs2\", \"category\": \"LANGUAGE\"},"
+                    + "{\"sectionId\": \"gs3\", \"category\": \"ABSTAIN\"}]}");
+            }
+            fieldRequests.add(request);
+            String second = fieldRequests.size() == 1 ? "k2" : "k9";
+            return JSON.readTree("{\"status\": \"COMPLETE\", \"fields\": ["
+                + "{\"candidateId\": \"field-1\", \"profileFieldKey\": \"k1\", \"confidence\": 0.9},"
+                + "{\"candidateId\": \"field-2\", \"profileFieldKey\": \"" + second + "\", \"confidence\": 0.9},"
+                + "{\"candidateId\": \"field-3\", \"profileFieldKey\": null, \"confidence\": 0.9}]}");
+        });
+
+        new EvaluationWorker(runs, results, loader, executor, new PromptCatalog(), List.of(PROMPT),
+            EvaluationTestData.PROVIDERS, 100, Clock.fixed(NOW, ZoneOffset.UTC), "worker", Duration.ofMinutes(5)).runOnce();
+
+        assertThat(fieldRequests).hasSize(2);
+        JsonNode again = fieldRequests.get(1).path("sections");
+        assertThat(again).hasSize(2);
+        assertThat(again.path(0).path("sectionId").asString()).isEqualTo("gs2");
+        assertThat(again.path(0).path("category").asString()).isEqualTo("LANGUAGE");
+        assertThat(again.path(1).path("category").asString()).isEqualTo("ABSTAIN");
+        assertThat(fieldRequests.get(0).path("sections").path(1).path("category").asString()).isEqualTo("PROJECT");
+        CallResultRecord fields = results.list(run.id()).get(1);
+        assertThat(fields.observed().get("field-2").value()).isEqualTo("k2");
+        assertThat(fields.chained().get("field-1").value()).isEqualTo("k1");
+        assertThat(fields.chained().get("field-2").value()).isEqualTo("k9");
+    }
+
+    @Test
+    @DisplayName("섹션을 모두 맞게 분류하면 다시 묻지 않고 칸 매핑 답을 실제 흐름의 답으로 쓴다")
+    void doesNotAskAgainWhenEverySectionIsCorrect() {
+        EvaluationRun run = register(1);
+
+        worker(answerAll(), 100).runOnce();
+
+        assertThat(executed).containsExactly("SECTION_CLASSIFY", "GENERIC_FIELDS");
+        CallResultRecord fields = results.list(run.id()).get(1);
+        assertThat(fields.chained()).isEqualTo(fields.observed());
+    }
+
     private EvaluationWorker worker(Function<CallKind, JsonNode> responses, int maxModelCalls) {
         return new EvaluationWorker(runs, results, loader(), executor(responses), new PromptCatalog(), List.of(PROMPT), EvaluationTestData.PROVIDERS,
             maxModelCalls, Clock.fixed(NOW, ZoneOffset.UTC), "worker", Duration.ofMinutes(5));
@@ -246,7 +305,11 @@ class EvaluationWorkerTest {
     }
 
     private EvaluationRun register(int repetitions) {
-        RunService service = new RunService(runs, loader(), new PromptCatalog(), List.of(PROMPT),
+        return register(loader(), repetitions);
+    }
+
+    private EvaluationRun register(DatasetLoader loader, int repetitions) {
+        RunService service = new RunService(runs, loader, new PromptCatalog(), List.of(PROMPT),
             EvaluationTestData.PROVIDERS, new EvaluationSettings(1000, 20, "test", Map.of("field-batch-size", 5)),
             Clock.fixed(NOW.minusSeconds(60), ZoneOffset.UTC));
         return service.register(new RunRequest("synthetic", 1, "tuning", repetitions, "v1", Map.of()), "tester");
@@ -259,15 +322,19 @@ class EvaluationWorkerTest {
     }
 
     private static DatasetLoader loader() {
-        Map<String, String> files = new HashMap<>();
-        String ds = "evaluation/datasets/synthetic/v1/";
-        files.put("evaluation/profiles/v1/p.json", "{}");
-        files.put(ds + "cases/a.json", """
+        return loader("""
             {"schemaVersion": 1, "caseId": "a", "calls": [
              {"order": 1, "phase": "MAPPING", "kind": "SECTION_CLASSIFY", "endpoint": "/c", "requestDigest": "d1",
               "request": {"schemaVersion": 1}, "expected": {"gs1": "PERSONAL"}, "estimatedModelCalls": 1},
              {"order": 2, "phase": "MAPPING", "kind": "GENERIC_FIELDS", "endpoint": "/f", "requestDigest": "d2",
               "request": {"schemaVersion": 2}, "expected": {"field-1": "contact.contact.email"}, "estimatedModelCalls": 1}]}""");
+    }
+
+    private static DatasetLoader loader(String caseJson) {
+        Map<String, String> files = new HashMap<>();
+        String ds = "evaluation/datasets/synthetic/v1/";
+        files.put("evaluation/profiles/v1/p.json", "{}");
+        files.put(ds + "cases/a.json", caseJson);
         files.put(ds + "gt/a.json", "{}");
         Map<String, String> digests = new TreeMap<>();
         files.forEach((path, text) -> digests.put(path, sha(text)));

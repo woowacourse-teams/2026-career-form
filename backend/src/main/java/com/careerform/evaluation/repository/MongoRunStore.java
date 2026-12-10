@@ -55,6 +55,10 @@ public final class MongoRunStore implements RunStore {
 
     @Override
     public Registration register(EvaluationRun run) {
+        return register(run, 0);
+    }
+
+    private Registration register(EvaluationRun run, int comparisonOrder) {
         Document running = runs().find(Filters.exists("activeSlot")).first();
         Document pending = running != null ? running : oldestWaiting();
         if (pending != null) {
@@ -62,7 +66,7 @@ public final class MongoRunStore implements RunStore {
         }
         for (int attempt = 0; attempt < 2; attempt++) {
             try {
-                runs().insertOne(toDocument(run));
+                runs().insertOne(toDocument(run, comparisonOrder));
                 return new Registration(run, null);
             }
             catch (MongoWriteException exception) {
@@ -80,13 +84,14 @@ public final class MongoRunStore implements RunStore {
 
     @Override
     public Registration registerComparison(List<EvaluationRun> comparison) {
-        Registration first = register(comparison.getFirst());
+        int offset = (int) runs().countDocuments(Filters.eq("comparisonId", comparison.getFirst().comparisonId()));
+        Registration first = register(comparison.getFirst(), offset);
         if (first.registered() == null) {
             return first;
         }
         List<Document> rest = new ArrayList<>();
         for (int index = 1; index < comparison.size(); index++) {
-            rest.add(toDocument(comparison.get(index).waiting(), index));
+            rest.add(toDocument(comparison.get(index).waiting(), offset + index));
         }
         if (!rest.isEmpty()) {
             runs().insertMany(rest);
@@ -272,10 +277,6 @@ public final class MongoRunStore implements RunStore {
 
     private static boolean duplicate(MongoWriteException exception) {
         return exception.getError().getCategory() == ErrorCategory.DUPLICATE_KEY;
-    }
-
-    private static Document toDocument(EvaluationRun run) {
-        return toDocument(run, 0);
     }
 
     private static Document toDocument(EvaluationRun run, int comparisonOrder) {

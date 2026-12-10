@@ -535,10 +535,11 @@ description: Career Form 범용 자동기입 AI 평가 데이터셋에 새 공�
 5. 확정한 버전 디렉터리는 고치지 않는다. 사례를 더할 때는 직전 버전의 사례·정답 파일을 바이트 그대로 복사한 새 버전(`v<N+1>`)을 만들고 새 사례를 더한다.
 6. manifest의 사례마다 `split`(`tuning` 또는 `final`)은 형식상 적는다. 같은 화면 상태를 두 분할에 넣지 않는다. 평가 화면은 분할을 나누지 않고 항상 전체(`all`)를 실행한다.
 7. `evaluation/datasets/generic-matching/catalog.json`의 `currentVersion`을 올리고 새 공고(`sites`)와 화면(`states`)의 이름·설명을 더한다. 평가 화면과 자동 평가가 이 파일을 읽으므로 코드는 고치지 않는다. 칸 수·화면 수·요청 수는 데이터셋에서 계산한다. `DatasetLoaderTest`가 이름 누락과 버전 불일치를 잡는다.
-8. 지원 필드 목록에 없는 의미(예: 검정고시 합격연월)는 `key`를 null로 두고 `backend/docs/model-evaluation.md`에 이유를 적는다.
+8. 버튼·선택 결정이 펼치는 칸이 있으면 manifest의 `gates.links`에 연결을 적는다(`decisionCaseId`, `decisionOrder`, `decisionId`, `cellsCaseId`, `sectionId`, `cellsVisibleWithoutDecision`). 결정을 맞히지 못하면 그 칸을 놓친 것으로 세는 데 쓴다. 한 화면이 여러 결정을 대신하면(예: 전문대학·석사·박사의 화면이 대학교와 같음) 같은 화면을 가리키되, 사람이 그 상태마다 1단계·1b단계 구조 통계를 돌려 같다는 것을 확인하고 `gates.review`에 적는다. 행 추가처럼 결정 없이도 보이는 칸과 같은 구조가 하나 더 생기는 경우는 `cellsVisibleWithoutDecision`을 true로 둔다.
+9. 지원 필드 목록에 없는 의미(예: 검정고시 합격연월)는 `key`를 null로 두고 `backend/docs/model-evaluation.md`에 이유를 적는다.
 
 ## 5. PR
 
 `backend/src/test/.../DatasetLoaderTest`, 프론트엔드 사례 테스트, `./gradlew check`, `.venv/bin/python harness/scripts/verify.py`를 통과시키고 PR로 올린다.
 평가 실행은 사람이 평가 화면(`/evaluations/`)에서 등록한다. 실제 모델 호출에는 비용이 든다.
-점수는 모든 화면·호출의 항목을 합친 항목 가중 정확도(`item-weighted-exact-v2`)다. 이전 결과와 비교할 때는 같은 데이터셋 버전에서 이전 코드와 새 코드를 각각 실행한다.
+대표 점수는 전체 흐름의 자동기입 점수다(모델이 분류한 섹션으로 물은 칸 매핑에 버튼·선택 결정을 더한 F0.5). 기능별 점수와 항목 가중 정확도(`item-weighted-exact-v2`)는 함께 나온다. 이전 결과와 비교할 때는 같은 데이터셋 버전에서 이전 코드와 새 코드를 각각 실행한다.

@@ -1,17 +1,19 @@
 // AI 평가 화면. 평가 실행 API의 결과만 표시한다. 예시 데이터나 추정값을 만들지 않으며 미관측 값은 "—"로 둔다.
 import { accessHeaders, clearAccess } from "/quality/access.js";
-import { estimateCost, formatUsd, validRate } from "/evaluations/pricing.js";
+import { DEFAULT_PRICES, estimateCost, formatUsd, mergePrices, validRate } from "/evaluations/pricing.js";
 
 // 평가는 항상 현재 데이터셋의 모든 화면으로 한다. 전후 비교는 같은 데이터셋으로 개선 전·후 코드를 각각 돌려 비교한다.
 const DATASET = { id: "generic-matching" };
-const COLORS = ["#4e6d90", "#688b7c", "#ac8d68", "#8a6f9e", "#6f8f9e"];
+const COLORS = ["#4e6d90", "#688b7c", "#ac8d68", "#8a6f9e", "#6f8f9e", "#a9716b", "#7d8050"];
 const PRICE_KEY = "cf-evaluation-model-prices-v1";
 const root = document.getElementById("cf-eval-preview");
 const $ = (selector) => root.querySelector(selector);
-const state = { runs: [], notes: {}, noteEditing: null, dataset: null, models: [], selected: [], group: null, stage: "total", page: "overview", cardSort: {}, confidenceMetric: "score",
+const state = { codeVersion: null, side: "", palette: null, runs: [], notes: {}, noteEditing: null, dataset: null, models: [], selected: [], group: null, stage: "total", page: "overview", cardSort: {}, confidenceMetric: "score",
   fields: {}, catalog: null, fieldHidden: [], canDelete: false, deletePassword: false, compare: { before: "", after: "" }, fieldFilter: "diff", fieldScreen: "all", openField: null, itemKind: "GENERIC_FIELDS" };
-let prices = {};
-try { prices = JSON.parse(localStorage.getItem(PRICE_KEY) || "{}") ?? {}; } catch { prices = {}; }
+// 코드의 기본 단가에 이 브라우저에서 고친 단가를 덮는다.
+let savedPrices = {};
+try { savedPrices = JSON.parse(localStorage.getItem(PRICE_KEY) || "{}") ?? {}; } catch { savedPrices = {}; }
+let prices = mergePrices(savedPrices);
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -41,6 +43,7 @@ async function api(path, method = "GET", payload, extraHeaders = {}) {
       UNKNOWN_PROVIDER: "이 서버에 연결되지 않았거나 등록되지 않은 공급자입니다.",
       UNKNOWN_MODEL: "이 공급자가 허용하지 않은 모델입니다.",
       INVALID_TARGETS: "모델은 중복 없이 1~5개만 고를 수 있습니다.",
+      COMPARISON_MISMATCH: "이어 붙일 실행과 데이터셋, 반복 수, 코드 버전 중 하나가 다릅니다. 새 비교로 등록하세요.",
       INVALID: "입력값 오류. 이름은 영문 소문자·숫자·-(2~32자), 모델은 1~10개, 시간 제한은 1,000~120,000ms입니다.",
       RESERVED_NAME: "jev, openai는 서버 설정 공급자 이름이라 쓸 수 없습니다.",
       UNKNOWN_KEY: "서버에 없는 키 이름입니다.",
@@ -56,6 +59,59 @@ async function api(path, method = "GET", payload, extraHeaders = {}) {
 }
 
 const modelKey = (run) => `${run.versions.provider}/${run.versions.model}`;
+// 하는 일마다 다른 모델을 쓰는 조합. 이름은 "combo/섹션 분류+버튼·선택 결정+칸 매핑"이고 각 자리는 "공급자/모델"이다.
+const COMBO = "combo/";
+const COMBO_TASKS = [["섹션", "SECTION_CLASSIFY", "섹션 분류"], ["버튼", "INTERACTION_DECISION", "버튼·선택 결정"], ["칸", "GENERIC_FIELDS", "칸 매핑"]];
+const isCombo = (model) => model.startsWith(COMBO);
+const comboParts = (model) => model.slice(COMBO.length).split("+");
+const SHORT_NAMES = { "jev/jev-latest": "JEV", "perplexity/pplx-decider-v1.3": "Decider v1.3",
+  "perplexity/pplx-decider-flash-v1.3": "Decider Flash", "openai-decisions/gpt-6-luna": "OpenAI Decisions",
+  "openai/gpt-6-luna": "GPT-6 Luna" };
+const shortName = (model) => SHORT_NAMES[model] ?? model;
+
+const comboDetail = (model) => comboParts(model).map((part, index) => `${COMBO_TASKS[index][2]} ${shortName(part)}`).join(" · ");
+/** 조합은 "조합 A"처럼 짧게 부르고, 구성은 기능별 점수 표의 표시와 말풍선에서 보인다. 지금 비교에 없는 조합은 구성을 그대로 적는다. */
+function comboLabel(model) {
+  const index = palette().filter(isCombo).indexOf(model);
+  return index < 0 ? comboDetail(model) : `조합 ${String.fromCharCode(65 + index)}`;
+}
+
+/** 모델 이름 한 줄. 길면 줄이고 전체 이름은 말풍선에 둔다. */
+function modelName(tag, model, className) {
+  const name = element(tag, isCombo(model) ? comboLabel(model) : model, className);
+  name.title = isCombo(model) ? comboDetail(model) : model;
+  return name;
+}
+
+/** 기능별 평가에서는 조합을 빼고 본다. 조합의 기능별 값은 그 기능을 맡은 모델의 값과 같다. */
+function shown() {
+  return state.stage === "total" ? state.selected : state.selected.filter((model) => !isCombo(model));
+}
+
+/**
+ * 지금 탭의 비용. 조합은 하는 일마다 쓴 토큰에 그 일을 맡은 모델의 단가를 곱해 더한다. 단가가 없으면 null이다.
+ * tokensOf는 단계 키를 받아 {input, output}을 돌려준다.
+ */
+function costOf(model, tokensOf) {
+  const cost = (key, priced) => {
+    const tokens = tokensOf(key);
+    return tokens?.input == null ? null : estimateCost(tokens.input, tokens.output, prices[priced]);
+  };
+  if (!isCombo(model)) return cost(stageKey(), model);
+  const costs = COMBO_TASKS.map(([, key], index) => [key, comboParts(model)[index]])
+    .filter(([key]) => stageKey() === "TOTAL" || stageKey() === key).map(([key, part]) => cost(key, part));
+  return costs.includes(null) ? null : costs.reduce((sum, value) => sum + value, 0);
+}
+const meanCost = (model) => costOf(model, (key) => report(model)?.flows?.tokens?.[key]);
+const runCost = (model) => costOf(model, (key) => {
+  const tokens = report(model)?.tokens?.[key];
+  return tokens && { input: tokens.inputTotal, output: tokens.outputTotal };
+});
+
+/** 점수가 높은 모델부터. 점수가 없으면 맨 뒤다. */
+const ranked = (stage) => [...shown()].sort((a, b) =>
+  (report(b)?.scores?.[stage]?.score ?? -1) - (report(a)?.scores?.[stage]?.score ?? -1));
+
 const promptKey = (run) => run.versions.promptVersion ?? run.versions.promptDigest.slice(0, 8);
 const done = (run) => ["COMPLETED", "PARTIAL"].includes(run.status);
 
@@ -116,8 +172,10 @@ function latest(model) {
 }
 
 const percent = (value) => value == null ? null : value * 100;
-const stageKey = () => ({ total: "TOTAL", prepare: "PREPARATION", mapping: "MAPPING" })[state.stage];
+const stageKey = () => ({ total: "TOTAL", section: "SECTION_CLASSIFY", interaction: "INTERACTION_DECISION", mapping: "GENERIC_FIELDS" })[state.stage];
 
+// 낮을수록 좋은 카드. 처음에는 카드마다 좋은 순서로 놓는다.
+const LOW_IS_BETTER = ["자동기입 시간", "요청 처리 시간", "AI 응답 시간", "자동기입 실패율", "요청 실패율", "입력 토큰 초과"];
 const CARD_SORTS = [["model", "모델 순"], ["high", "높은 순"], ["low", "낮은 순"]];
 
 /**
@@ -131,9 +189,9 @@ function bars(title, sub, values, max, format, foot) {
   if (sub) side.append(element("span", sub, "muted"));
   head.append(element("h3", title), side);
   card.append(head);
-  if (!state.selected.length) card.append(element("div", "비교할 모델 선택 필요.", "empty"));
-  const sort = state.cardSort[title] ?? "model";
-  if (state.selected.length > 1) {
+  if (!shown().length) card.append(element("div", "비교할 모델 선택 필요.", "empty"));
+  const sort = state.cardSort[title] ?? (LOW_IS_BETTER.includes(title) ? "low" : "high");
+  if (shown().length > 1) {
     const select = element("select", undefined, "card-sort");
     select.setAttribute("aria-label", `${title} 정렬`);
     select.append(...CARD_SORTS.map(([value, label]) => Object.assign(element("option", label), { value })));
@@ -142,7 +200,7 @@ function bars(title, sub, values, max, format, foot) {
     side.append(select);
   }
   const direction = sort === "low" ? 1 : -1;
-  const models = sort === "model" ? state.selected : [...state.selected].sort((a, b) => {
+  const models = sort === "model" ? shown() : [...shown()].sort((a, b) => {
     const [left, right] = [values(a), values(b)];
     return left == null || right == null ? (left == null) - (right == null) : (left - right) * direction;
   });
@@ -155,8 +213,7 @@ function bars(title, sub, values, max, format, foot) {
     const fill = element("div", undefined, "fill");
     fill.style.width = `${value == null ? 0 : Math.max(0, Math.min(100, value / max * 100))}%`;
     track.append(fill);
-    const name = element("span", model);
-    name.title = model;
+    const name = modelName("span", model);
     row.append(name, track, element("span", value == null ? "—" : format(value), "number"));
     card.append(row);
   }
@@ -164,7 +221,37 @@ function bars(title, sub, values, max, format, foot) {
   return card;
 }
 
-const color = (model) => COLORS[state.models.indexOf(model) % COLORS.length];
+// 나란히 볼 때는 두 실행의 모델을 합친 목록으로 색과 조합 이름을 정해, 같은 모델이 양쪽에서 같은 색과 이름을 갖게 한다.
+const palette = () => state.palette ?? state.models;
+const color = (model) => COLORS[palette().indexOf(model) % COLORS.length];
+const groupModels = (key) => [...new Set(groupRuns(key).map(({ run }) => modelKey(run)))];
+const sideActive = () => Boolean(state.side) && state.side !== state.group && groupRuns(state.side).length > 0;
+function syncPalette() {
+  state.palette = sideActive() ? [...new Set([...groupModels(state.group), ...groupModels(state.side)])] : null;
+}
+
+/**
+ * 고른 이전 실행을 지금 실행 왼쪽에 나란히 그린다. 같은 그리기 코드를 이전 실행으로 한 번 돌려 사본을 뜨고 되돌린다.
+ * 사본은 보기만 하는 그림이라 정렬 선택은 뺀다.
+ */
+function renderSide() {
+  const on = state.page === "overview" && sideActive();
+  $("#cf-split").classList.toggle("on", on);
+  $("#cf-side").hidden = $("#cf-now-label").hidden = !on;
+  if (!on) return void $("#cf-side").replaceChildren();
+  const live = { group: state.group, models: state.models, selected: state.selected };
+  const models = groupModels(state.side);
+  Object.assign(state, { group: state.side, models, selected: models });
+  renderOverview();
+  const copy = $("#cf-overview").cloneNode(true);
+  copy.querySelectorAll("[id]").forEach((node) => node.removeAttribute("id"));
+  copy.removeAttribute("id");
+  copy.querySelectorAll(".card-sort").forEach((node) => node.remove());
+  Object.assign(state, live);
+  renderOverview();
+  $("#cf-side").replaceChildren(element("p", `이전 · ${groupLabel(state.side)}`, "side-label"), copy);
+  $("#cf-now-label").textContent = `지금 · ${groupLabel(state.group)}`;
+}
 const report = (model) => latest(model)?.report;
 
 function renderOverview() {
@@ -205,7 +292,7 @@ function renderOverview() {
   const tokenLimitCard = () => bars("입력 토큰 초과", "거절된 AI 질문 수", (m) => perf(m)?.tokenLimitAttempts ?? null,
     Math.max(1, ...state.selected.map((m) => perf(m)?.tokenLimitAttempts ?? 0)), (v) => `${v}번`,
     richNote(["입력 토큰 한도를 넘어 거절된 질문"], " · 반으로 나눠 다시 물으므로 요청 실패는 아님 · 시간은 위 수치에 포함"));
-  // 전체 흐름은 자동기입 단위로 본다. AI 응답 시간은 단계마다 섞이는 준비·매핑 탭에서만 보이고, 처리량은 실행 전체
+  // 전체 흐름은 자동기입 단위로 본다. AI 응답 시간은 하는 일별 탭에서만 보이고, 처리량은 실행 전체
   // 경과 시간으로 나누므로 전체 흐름에서만 뜻이 있다.
   $("#cf-performance").replaceChildren(...(total ? [
     timeCard,
@@ -243,9 +330,16 @@ function modelTimeCard(perf) {
   return card;
 }
 
+/** 지금 탭의 토큰. 평균은 자동기입 1번에 쓴 양이라 세 가지 일을 더하면 전체 흐름이 된다. 합계는 실행 전체다. */
+function autofillTokens(model) {
+  const tokens = report(model)?.tokens[stageKey()];
+  const flow = report(model)?.flows?.tokens?.[stageKey()];
+  return tokens && { ...tokens, inputMean: flow?.input ?? null, outputMean: flow?.output ?? null };
+}
+
 function renderTokens() {
-  const caption = { total: "준비 + 매핑 전체", prepare: "준비", mapping: "매핑" }[state.stage];
-  $("#cf-token-caption").textContent = `${caption} · AI 질문 1번당 평균 · 토큰을 알려 주지 않은 질문은 평균에서 뺍니다.`;
+  const caption = STAGE_NAMES[state.stage];
+  $("#cf-token-caption").textContent = `${caption} · 자동기입 1번에 쓰는 평균 토큰 · 섹션 분류, 버튼·선택 결정, 칸 매핑을 더하면 전체 흐름입니다. 토큰을 알려 주지 않은 질문은 뺍니다.`;
   const body = $("#cf-token-body");
   body.replaceChildren();
   const chart = $("#cf-token-chart");
@@ -254,14 +348,14 @@ function renderTokens() {
   const pricing = element("button", "모델 단가 설정", "pricing-trigger");
   pricing.type = "button";
   pricing.addEventListener("click", openPricing);
-  heading.append(element("h4", "AI 질문 1번당 평균 토큰"), pricing);
+  heading.append(element("h4", "자동기입 1번당 토큰"), pricing);
   chart.append(heading);
-  for (const model of state.selected) {
-    const tokens = report(model)?.tokens[stageKey()];
-    const cost = tokens?.inputMean == null ? null : estimateCost(tokens.inputMean, tokens.outputMean, prices[model]);
-    const totalCost = tokens?.inputTotal == null ? null : estimateCost(tokens.inputTotal, tokens.outputTotal, prices[model]);
+  for (const model of shown()) {
+    const tokens = autofillTokens(model);
+    const cost = meanCost(model);
+    const totalCost = runCost(model);
     const row = element("tr");
-    const name = element("td", model);
+    const name = modelName("td", model);
     name.style.setProperty("--model", color(model));
     row.append(name, element("td", count(tokens?.inputMean)), element("td", count(tokens?.outputMean)),
       element("td", count(tokens?.inputMean == null ? null : tokens.inputMean + tokens.outputMean)),
@@ -283,7 +377,7 @@ function niceMax(value) {
 }
 
 /**
- * 모델별 시도당 평균 토큰을 입력·출력을 이어 붙인 가로 막대로 그린다. 끝나지 않은 실행은 분석 중,
+ * 모델별 자동기입 1번당 토큰을 입력·출력을 이어 붙인 가로 막대로 그린다. 끝나지 않은 실행은 분석 중,
  * 끝났지만 토큰을 받지 못한 실행은 미관측으로 표시하고 값을 지어내지 않는다.
  */
 function renderTokenBars() {
@@ -291,26 +385,27 @@ function renderTokenBars() {
   const legend = element("div", undefined, "token-legend");
   legend.append(element("span", "입력 토큰(모델 색)", "legend-input"), element("span", "출력 토큰", "legend-output"));
   box.append(legend);
-  if (!state.selected.length) {
+  if (!shown().length) {
     box.append(element("div", "비교할 모델 선택 필요.", "empty"));
     return box;
   }
-  const rows = state.selected.map((model) => {
+  const rows = shown().map((model) => {
     const run = groupRuns(state.group).find(({ run: candidate }) => modelKey(candidate) === model)?.run;
-    return { model, run, tokens: report(model)?.tokens[stageKey()] };
+    return { model, run, tokens: autofillTokens(model) };
   });
   const totals = rows.map(({ tokens }) => tokens?.inputMean == null ? null : tokens.inputMean + tokens.outputMean);
   const max = niceMax(Math.max(0, ...totals.filter((value) => value != null)));
   const costs = rows.map(({ model, tokens }) => ({
-    mean: tokens?.inputMean == null ? null : estimateCost(tokens.inputMean, tokens.outputMean, prices[model]),
-    total: tokens?.inputTotal == null ? null : estimateCost(tokens.inputTotal, tokens.outputTotal, prices[model]),
+    mean: tokens?.inputMean == null ? null : meanCost(model),
+    total: tokens?.inputTotal == null ? null : runCost(model),
   }));
   rows.forEach(({ model, run, tokens }, index) => {
     const row = element("div", undefined, "token-bar-row");
     row.style.setProperty("--model", color(model));
     const [provider, ...rest] = model.split("/");
     const name = element("div", undefined, "token-bar-name");
-    name.append(element("strong", rest.join("/")), element("span", provider, "muted"));
+    if (isCombo(model)) name.append(modelName("strong", model), element("span", "조합", "muted"));
+    else name.append(element("strong", rest.join("/")), element("span", provider, "muted"));
     const track = element("div", undefined, "token-bar-track");
     const value = element("div", undefined, "token-bar-value");
     if (totals[index] != null) {
@@ -329,7 +424,7 @@ function renderTokenBars() {
       };
       stat("입력", count(tokens.inputMean));
       stat("출력", count(tokens.outputMean));
-      stat("질문당 비용", costs[index].mean == null ? "단가 미설정" : formatUsd(costs[index].mean));
+      stat("자동기입 1번 비용", costs[index].mean == null ? "단가 미설정" : formatUsd(costs[index].mean));
       stat("실행 전체 비용", costs[index].total == null ? "단가 미설정" : formatUsd(costs[index].total));
       row.append(name, track, value, stats);
       box.append(row);
@@ -349,7 +444,7 @@ function renderTokenBars() {
     const axis = element("div", undefined, "token-axis");
     const ticks = element("div", undefined, "token-ticks");
     for (let tick = 0; tick <= 4; tick += 1) ticks.append(element("span", count(max * tick / 4)));
-    axis.append(element("span"), ticks, element("span", "토큰 / 질문", "muted"));
+    axis.append(element("span"), ticks, element("span", "토큰 / 자동기입 1번", "muted"));
     box.append(axis);
   }
   // 실행 하나는 자동기입 몇 회뿐이라 금액이 작다. 자동기입 1회 비용(자동기입 1번에 쓴 평균 토큰 × 단가)을
@@ -357,18 +452,19 @@ function renderTokenBars() {
   // 실행 토큰 합 ÷ 자동기입 수가 아니라 보고의 자동기입 단위 토큰을 쓴다.
   const priced = rows.map((row, index) => {
     const flows = report(row.model)?.flows;
-    const perAutofill = flows?.inputTokensMean == null ? null
-      : estimateCost(flows.inputTokensMean, flows.outputTokensMean, prices[row.model]);
+    const perAutofill = costs[index].mean;
     const perThousand = perAutofill == null ? null : perAutofill * 1000;
     return { ...row, flows: flows?.count, total: costs[index].total, perThousand };
-  }).filter((_, index) => totals[index] != null);
+  }).filter((_, index) => totals[index] != null)
+    // 싼 모델부터 보이고, 단가가 없는 모델은 맨 뒤에 둔다.
+    .sort((a, b) => (a.perThousand ?? Infinity) - (b.perThousand ?? Infinity) || 0);
   const known = priced.filter(({ perThousand }) => perThousand != null);
   if (known.length) {
     const cheapest = Math.min(...known.map(({ perThousand }) => perThousand));
     const highest = Math.max(...known.map(({ perThousand }) => perThousand));
     const summary = element("div", undefined, "token-cost-summary");
     const heading = element("div", undefined, "cost-heading");
-    heading.append(element("h4", "예상 비용 비교"), element("span", "자동기입 1,000회당 · USD", "muted"));
+    heading.append(element("h4", "예상 비용 비교"), element("span", "자동기입 1,000회당 · USD · 싼 순", "muted"));
     summary.append(heading);
     priced.forEach(({ model, run, flows, total, perThousand }) => {
       const line = element("div", undefined, "cost-row");
@@ -387,11 +483,11 @@ function renderTokenBars() {
             : ratio != null && ratio < 1.005 ? "가장 저렴" : `가장 저렴한 모델의 ${ratio?.toFixed(1) ?? "—"}배`,
           ratio != null && ratio < 1.005 ? "cost-badge cheapest" : "cost-badge"));
       }
-      line.append(element("span", model, "cost-model"), track, amount,
+      line.append(modelName("span", model, "cost-model"), track, amount,
         element("span", total == null ? "" : `이번 실행 ${formatUsd(total)} · 자동기입 ${flows}회`, "muted cost-detail"));
       summary.append(line);
     });
-    summary.append(element("p", "자동기입 1회 = 준비(섹션 분류·버튼·선택 결정) + 매핑(섹션 분류·칸 매핑). 고르기 전 화면이 따로 있는 공고는 그 화면의 준비를 고른 뒤 화면마다 더합니다. 비용 = 그 입력·출력 토큰 × 모델 단가 설정의 USD 단가(100만 토큰당). 서버는 비용을 계산하지 않습니다.", "muted"));
+    summary.append(element("p", "전체 흐름의 자동기입 1회 = 준비(섹션 분류·버튼·선택 결정) + 매핑(섹션 분류·칸 매핑). 고르기 전 화면이 따로 있는 공고는 그 화면의 준비를 고른 뒤 화면마다 더합니다. 비용 = 그 입력·출력 토큰 × 모델 단가 설정의 USD 단가(100만 토큰당). 서버는 비용을 계산하지 않습니다.", "muted"));
     box.append(summary);
   } else if (observed.length) {
     box.append(element("p", "비용 표시에는 모델 단가 설정의 입력·출력 단가가 필요합니다.", "muted"));
@@ -510,16 +606,16 @@ root.addEventListener("focusout", hideHelp);
 addEventListener("scroll", hideHelp, { passive: true });
 
 /**
- * 점수 카드(정밀도를 중시한 F0.5). stage는 TOTAL·PREPARATION·SECTION·MAPPING이며(TOTAL과 MAPPING은 칸 매핑), 막대 아래에 정밀도·채움률·반복 범위를 둔다.
+ * 점수 카드(정밀도를 중시한 F0.5). stage는 TOTAL·SECTION_CLASSIFY·INTERACTION_DECISION·MAPPING이며(TOTAL은 모델이 분류한 섹션으로, MAPPING은 정답 섹션으로 물은 칸 매핑), 막대 아래에 정밀도·채움률·반복 범위를 둔다.
  * 칸 매핑은 확신도 0.8 이상만 답한 것으로 보고, 섹션 분류·버튼·선택 결정은 답 그대로 본다.
  */
-function scoreCard(stage, title) {
+function scoreCard(stage, title, sub = "") {
   const fill = (model) => report(model)?.scores?.[stage];
-  const card = bars(title, "", (m) => percent(fill(m)?.score), 100, (v) => `${v.toFixed(1)}%`);
+  const card = bars(title, sub, (m) => percent(fill(m)?.score), 100, (v) => `${v.toFixed(1)}%`);
   card.querySelectorAll(".bar-row").forEach((row) => {
     const autofill = fill(row.dataset.model);
     if (!autofill) {
-      row.after(element("span", "자동기입 결과 없음", "range-note"));
+      row.after(element("span", stage === "TOTAL" ? "이전 방식 실행이라 없음 · 칸 매핑 탭에서 확인" : "자동기입 결과 없음", "range-note"));
       return;
     }
     if (autofill.score == null) {
@@ -529,11 +625,9 @@ function scoreCard(stage, title) {
     const values = (report(row.dataset.model)?.repetitions ?? []).map((item) => item.scores?.[stage])
       .filter((value) => value != null).map((value) => value * 100);
     const note = element("span", undefined, "range-note stat-line");
-    note.append(stat("정밀도", autofill.precision == null ? "—" : shortPercent(autofill.precision),
-      "답한 것 중 맞은 비율. 잘못 답할수록 낮아집니다(칸 매핑은 확신도 0.8 이상만 답한 것으로 봄)."),
-    stat("채움률", shortPercent(autofill.fillRate), "정답이 있는 질문 중 맞게 답한 비율. 놓칠수록 낮아집니다."));
-    if (values.length > 1) note.append(stat(`반복 ${values.length}회`, `${Math.min(...values).toFixed(1)}~${Math.max(...values).toFixed(1)}%`,
-      "같은 입력을 반복마다 따로 채점한 점수의 최소~최대. 두 모델의 범위가 겹치면 차이를 구분하기 어렵습니다."));
+    note.append(stat("정밀도", autofill.precision == null ? "—" : shortPercent(autofill.precision)),
+      stat("채움률", shortPercent(autofill.fillRate)));
+    if (values.length > 1) note.append(stat(`반복 ${values.length}회`, `${Math.min(...values).toFixed(1)}~${Math.max(...values).toFixed(1)}%`));
     row.after(note);
   });
   cardHelp(card, richNote(["정밀도"], " 답한 것 중 맞은 비율 · ", ["채움률"], " 답해야 할 것 중 맞게 답한 비율 · ",
@@ -558,7 +652,7 @@ function renderAutofill() {
   head.append(element("h3", "칸별 결과"), element("span", "사용자 화면 기준 · 칸 수", "muted"));
   card.append(head);
   if (!state.selected.length) card.append(element("div", "비교할 모델 선택 필요.", "empty"));
-  for (const model of state.selected) {
+  for (const model of ranked("MAPPING")) {
     const autofill = report(model)?.autofill;
     const counts = autofill && { ...autofill.counts, wrong: autofill.counts.filledWrongKey + autofill.counts.filledUnneeded };
     const row = element("div", undefined, "item-row");
@@ -577,7 +671,7 @@ function renderAutofill() {
       text = countLine(AUTOFILL_KINDS, counts, total, "칸",
         { wrong: `다른 항목 ${counts.filledWrongKey} · 넣지 말아야 할 칸 ${counts.filledUnneeded}` });
     }
-    row.append(Object.assign(element("span", model), { title: model }), track, text);
+    row.append(modelName("span", model), track, text);
     card.append(row);
   }
   cardHelp(card, richNote(["놓침"], " = 비움 + 확인 필요(확신도 0.5~0.8) + 막음(0.5 미만) + 요청 실패 → ", ["사용자가 직접 입력하는 칸"]));
@@ -595,14 +689,16 @@ const ITEM_KINDS = [
  * 모델별 항목 판정 수(quality.items)를 정답·오답·누락·불필요 제안으로 나눈 100% 막대로 그린다. 정확도가 같아도
  * 다른 항목을 고른 오답(잘못 기입)과 판단 보류(직접 입력)는 위험이 달라 따로 보인다.
  */
-// 평가 단계. 자동기입 흐름의 준비(섹션 분류 → 버튼·선택 결정)와 매핑(섹션 분류 → 칸 매핑)에 맞춰 품질·성능을 함께 나눠 본다.
+// AI가 하는 일로 품질·성능을 나눠 본다. 섹션 분류는 준비와 매핑에서 한 번씩 하므로, 시점으로 나누면 두 탭에 걸친다.
+const STAGE_NAMES = { total: "전체 흐름", section: "섹션 분류", interaction: "버튼·선택 결정", mapping: "칸 매핑" };
 const STAGE_NOTES = {
-  total: "자동기입 버튼 1번 전체 · 준비 + 매핑",
-  prepare: "칸을 꺼내는 단계 · 섹션 분류 → 버튼·선택 결정",
-  mapping: "칸에 값을 정하는 단계 · 섹션 분류 → 칸 매핑",
+  total: "실제 서비스처럼 앞 단계의 답을 다음 단계에 그대로 넘깁니다. 어떤 모델이나 조합을 쓸지 여기서 정합니다.",
+  section: "섹션마다 범주를 정하는 실력만 비교합니다.",
+  interaction: "누를 버튼과 선택지를 정하는 실력만 비교합니다.",
+  mapping: "정답 섹션을 알려 주고, 칸에 넣을 항목을 정하는 실력만 비교합니다.",
 };
-const CALL_LABELS = { "PREPARATION/SECTION_CLASSIFY": "섹션 분류", "PREPARATION/INTERACTION_DECISION": "버튼·선택 결정",
-  "MAPPING/SECTION_CLASSIFY": "섹션 분류", "MAPPING/GENERIC_FIELDS": "칸 매핑" };
+const CALL_LABELS = { "PREPARATION/SECTION_CLASSIFY": "준비 단계", "PREPARATION/INTERACTION_DECISION": "버튼·선택 결정",
+  "MAPPING/SECTION_CLASSIFY": "매핑 단계", "MAPPING/GENERIC_FIELDS": "칸 매핑" };
 
 /** 고른 호출 종류들의 항목 판정 합. 없으면 null이다. */
 function itemsOf(model, keys) {
@@ -681,7 +777,7 @@ function confidenceChart(label, key, models) {
     models.forEach((model) => {
       const value = report(model).confidence.find((point) => point.threshold === threshold)?.[key];
       const row = element("span", undefined, "confidence-tip-row");
-      const name = element("span", model, "stage-model");
+      const name = modelName("span", model, "stage-model");
       name.style.setProperty("--model", color(model));
       row.append(name, element("b", value == null ? "—" : `${(value * 100).toFixed(1)}%`));
       tip.append(row);
@@ -715,14 +811,14 @@ function confidenceCard() {
   }
   const legend = element("div", undefined, "confidence-legend");
   models.forEach((model) => {
-    const name = element("span", model, "stage-model");
+    const name = modelName("span", model, "stage-model");
     name.style.setProperty("--model", color(model));
     legend.append(name);
   });
   const verdicts = element("div", undefined, "confidence-verdicts");
   models.forEach((model) => {
     const line = element("p", undefined, "confidence-verdict");
-    const name = element("span", model, "stage-model");
+    const name = modelName("span", model, "stage-model");
     name.style.setProperty("--model", color(model));
     line.append(name, element("span", ` ${confidenceVerdict(report(model).confidence)}`));
     verdicts.append(line);
@@ -776,22 +872,30 @@ function confidenceCard() {
 
 function renderQuality() {
   const quality = $("#cf-quality");
-  if (state.stage === "prepare") {
-    quality.replaceChildren(scoreCard("PREPARATION", "준비 점수"),
-      stageAccuracyCard("준비 결과", ["PREPARATION/SECTION_CLASSIFY", "PREPARATION/INTERACTION_DECISION"],
-        richNote(["섹션 분류"], " 조작할 섹션을 고르는 질문 · ", ["버튼·선택 결정"], " 학력 구분이나 행 추가처럼 무엇을 누르고 고를지 정하는 질문")));
+  if (state.stage === "section") {
+    quality.replaceChildren(scoreCard("SECTION_CLASSIFY", "섹션 분류 점수", "기능별 평가"),
+      stageAccuracyCard("섹션 분류 결과", ["PREPARATION/SECTION_CLASSIFY", "MAPPING/SECTION_CLASSIFY"],
+        richNote(["준비"], " 조작할 섹션을 고르는 질문 · ", ["매핑"], " 섹션마다 범주(기본정보·학력·해당 없음 …)를 정하는 질문")));
+  }
+  else if (state.stage === "interaction") {
+    quality.replaceChildren(scoreCard("INTERACTION_DECISION", "버튼·선택 결정 점수", "기능별 평가"),
+      stageAccuracyCard("버튼·선택 결정 결과", ["PREPARATION/INTERACTION_DECISION"],
+        richNote(["버튼·선택 결정"], " 학력 구분이나 행 추가처럼 무엇을 누르고 고를지 정하는 질문")));
   }
   else if (state.stage === "mapping") {
-    quality.replaceChildren(scoreCard("MAPPING", "칸 매핑 점수"), renderAutofill(), confidenceCard(),
-      stageAccuracyCard("섹션 분류 결과", ["MAPPING/SECTION_CLASSIFY"],
-        richNote(["섹션 분류"], " 화면의 섹션마다 범주(기본정보·학력·해당 없음 …)를 정하는 질문")));
+    quality.replaceChildren(scoreCard("MAPPING", "칸 매핑 점수", "기능별 평가 · 정답 섹션 제공"), renderAutofill(), confidenceCard());
   }
-  else quality.replaceChildren(scoreCard("TOTAL", "자동기입 점수"), stageSummary());
+  else {
+    const total = scoreCard("TOTAL", "자동기입 점수", "통합 평가");
+    cardHelp(total, richNote(["모델이 분류한 섹션 그대로"], " 칸을 물어 채점 · ", ["버튼·선택 결정 포함"], "(다른 것을 고르면 잘못 넣음, 보류하면 놓침) · ",
+      ["잘못 답한 1개 = 놓친 4개의 감점"], "(제품의 자동 입력 기준 0.8과 같은 비율)"));
+    quality.replaceChildren(total, stageSummary());
+  }
 }
 
 /**
- * 준비 결과·섹션 분류 결과 카드. 칸별 결과처럼 판정별로 나뉜 막대와 판정 수를 보이고, 아래에 맞힌 비율과 호출 종류별 비율을 둔다.
- * 평가는 다음 요청을 정답으로 만들므로 여기 오답은 자동기입 점수에 반영되지 않는다.
+ * 섹션 분류 결과·버튼·선택 결정 결과 카드. 칸별 결과처럼 판정별로 나뉜 막대와 판정 수를 보이고, 아래에 맞힌 비율과 호출 종류별 비율을 둔다.
+ * 섹션 분류 오답은 자동기입 점수(모델이 분류한 섹션으로 물은 칸)에 영향을 준다. 버튼·선택 결정 오답은 저장한 화면으로 평가하므로 반영되지 않는다.
  */
 function stageAccuracyCard(title, keys, foot) {
   const card = element("div", undefined, "metric");
@@ -799,7 +903,7 @@ function stageAccuracyCard(title, keys, foot) {
   head.append(element("h3", title), element("span", "항목 수", "muted"));
   card.append(head);
   if (!state.selected.length) card.append(element("div", "비교할 모델 선택 필요.", "empty"));
-  for (const model of state.selected) {
+  for (const model of ranked(stageKey())) {
     const items = itemsOf(model, keys);
     const row = element("div", undefined, "item-row");
     row.style.setProperty("--model", color(model));
@@ -815,7 +919,7 @@ function stageAccuracyCard(title, keys, foot) {
       });
       text = countLine(ITEM_KINDS, items, total, "개");
     }
-    row.append(Object.assign(element("span", model), { title: model }), track, text);
+    row.append(modelName("span", model), track, text);
     if (total) {
       const rates = element("span", undefined, "item-numbers item-rates stat-line");
       rates.append(stat("맞힌 비율", shortPercent(accuracyOf(items))));
@@ -831,25 +935,47 @@ function stageAccuracyCard(title, keys, foot) {
   return card;
 }
 
-/** 전체 흐름의 단계 요약: 값을 넣지 않아 자동기입 점수에 섞지 않는 준비·섹션 분류 점수를 모델마다 한 줄로. */
+/**
+ * 기능별 점수 표. 모델마다 한 줄, 기능마다 한 칸이고 기능별 최고 점수를 강조한다. 조합은 줄로 넣지 않고, 조합이 그 기능에
+ * 고른 모델의 칸에 조합 표시(A, B …)를 붙인다. 조합이 고른 모델을 따로 돌리지 않았으면 점수 없이 줄만 보인다.
+ */
 function stageSummary() {
   const card = element("div", undefined, "metric");
   const head = element("div", undefined, "metric-head");
-  head.append(element("h3", "단계별 점수"), element("span", "자세히는 준비·매핑 탭", "muted"));
+  const combos = state.selected.filter(isCombo);
+  head.append(element("h3", "기능별 점수"),
+    element("span", combos.length ? "기능별 평가 · 표시는 조합이 고른 모델" : "기능별 평가", "muted"));
   card.append(head);
-  for (const model of state.selected) {
-    const row = element("div", undefined, "summary-row");
-    const name = element("span", model, "stage-model");
-    name.style.setProperty("--model", color(model));
-    const line = element("span", undefined, "stat-line");
-    [["준비", "PREPARATION", "조작할 섹션 고르기 + 버튼·선택 결정"], ["섹션 분류", "SECTION", "매핑 단계에서 섹션마다 범주를 정하는 질문"]].forEach(([label, stage, help]) => {
-      const value = report(model)?.scores?.[stage]?.score;
-      line.append(stat(`${label} 점수`, value == null ? "—" : shortPercent(value), help));
+  const stages = ["SECTION_CLASSIFY", "INTERACTION_DECISION", "MAPPING"];
+  const models = [...new Set([...state.selected.filter((model) => !isCombo(model)), ...combos.flatMap(comboParts)])];
+  const value = (model, stage) => report(model)?.scores?.[stage]?.score;
+  const best = stages.map((stage) => Math.max(...models.map((model) => value(model, stage) ?? -1)));
+  const table = element("table", undefined, "task-table");
+  const header = element("tr");
+  header.append(element("th", "모델"), ...COMBO_TASKS.map(([, , name]) => element("th", name)));
+  table.append(header);
+  for (const model of models) {
+    const row = element("tr", undefined, "summary-row");
+    const name = element("td");
+    name.append(modelName("span", model, "stage-model"));
+    if (state.models.includes(model)) name.firstChild.style.setProperty("--model", color(model));
+    row.append(name);
+    stages.forEach((stage, index) => {
+      const score = value(model, stage);
+      const cell = element("td", undefined, score != null && score === best[index] ? "task-score best" : "task-score");
+      cell.append(element("b", score == null ? "—" : shortPercent(score)));
+      combos.filter((combo) => comboParts(combo)[index] === model).forEach((combo) => {
+        const badge = element("span", comboLabel(combo).replace("조합 ", ""), "combo-badge");
+        badge.title = `${comboLabel(combo)}가 ${COMBO_TASKS[index][2]}에 고른 모델`;
+        badge.style.setProperty("--model", color(combo));
+        cell.append(badge);
+      });
+      row.append(cell);
     });
-    row.append(name, line);
-    card.append(row);
+    table.append(row);
   }
-  cardHelp(card, richNote(["자동기입 점수"], " = 값을 넣는 칸 매핑만 · ", ["준비·섹션 분류"], "는 값을 넣지 않아 같은 식으로 따로 채점"));
+  card.append(table);
+  cardHelp(card, richNote(["기능별 점수"], " 앞 단계의 정답을 주고 그 기능만 채점 → 기능마다 잘하는 모델을 고를 때 · ", ["자동기입 점수"], " 모델 답을 이어서 채점 → 고른 모델이나 조합을 확인할 때"));
   return card;
 }
 
@@ -995,7 +1121,7 @@ function renderFields() {
       state.openField = null;
       renderFields();
     });
-    label.append(input, document.createTextNode(model));
+    label.append(input, modelName("span", model));
     if (!runs[model]) label.append(element("span", "끝난 실행 없음", "muted"));
     else if (!data[model]?.length) label.append(element("span", "항목별 답 없음", "muted"));
     summary.append(label);
@@ -1145,7 +1271,7 @@ function fieldDetail(key, models, byModel) {
   for (const model of models) {
     const column = element("div", undefined, "detail-model");
     column.style.setProperty("--model", color(model));
-    column.append(element("strong", model, "row-name"), answers(byModel[model].get(key), "반복별 답"));
+    column.append(modelName("strong", model, "row-name"), answers(byModel[model].get(key), "반복별 답"));
     grid.append(column);
   }
   cell.append(grid);
@@ -1182,7 +1308,7 @@ function renderProgress() {
     fill.style.width = `${(run.status === "COMPLETED" ? 1 : ratio) * 100}%`;
     bar.append(fill);
     const label = element("div", undefined, "progress-label");
-    label.append(element("span", model, "progress-model"), element("span", RUN_STATUS[run.status] ?? run.status, "progress-state"));
+    label.append(modelName("span", model, "progress-model"), element("span", RUN_STATUS[run.status] ?? run.status, "progress-state"));
     row.append(label, bar, element("span", `요청 ${run.processedCalls}/${run.plannedCalls}개`, "number progress-count"));
     panel.append(row);
   }
@@ -1191,14 +1317,17 @@ function renderProgress() {
 function render() {
   $("#cf-overview").hidden = state.page !== "overview";
   $("#cf-overview-stage").hidden = state.page !== "overview";
-  $("#cf-stage-note").textContent = STAGE_NOTES[state.stage];
+  $("#cf-stage-note").textContent = STAGE_NOTES[state.stage]
+    + (state.stage !== "total" && state.selected.some(isCombo) ? " 조합은 전체 흐름에서만 비교합니다." : "");
   $("#cf-tokens").hidden = state.page !== "tokens";
   $("#cf-fields").hidden = state.page !== "fields";
   $("#cf-compare").hidden = state.page !== "compare";
   root.querySelectorAll("[data-page]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.page === state.page)));
   root.querySelectorAll("[data-stage]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.stage === state.stage)));
+  syncPalette();
   renderProgress();
   renderOverview();
+  renderSide();
   renderTokens();
   if (state.page === "fields") renderFields();
   if (state.page === "compare") renderCompare();
@@ -1274,12 +1403,12 @@ function flowSvg(focus) {
   return `<svg viewBox="0 0 940 ${height + 4}" role="img" aria-label="자동기입 흐름">${parts.join("")}</svg>`;
 }
 
-/** 자동기입 흐름 창. 단계 탭(전체 흐름·준비·매핑)은 메인 화면에서 고른 단계로 시작한다. */
+/** 자동기입 흐름 창. 단계 탭은 흐름의 시점(준비·매핑)이라 메인 화면의 탭과 따로 전체 흐름에서 시작한다. */
 function flowView() {
   const box = element("div", undefined, "flow-view");
   const tabs = element("div", undefined, "stage flow-tabs");
   const drawing = element("div", undefined, "flow-drawing");
-  let current = state.stage;
+  let current = "total";
   const show = () => {
     tabs.querySelectorAll("button").forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.flow === current)));
     drawing.innerHTML = flowSvg({ prepare: "PREPARATION", mapping: "MAPPING" }[current]);
@@ -1301,7 +1430,7 @@ function flowView() {
     legend.append(item);
   });
   const counts = autofillRequestCounts();
-  legend.append(element("p", `자동기입 시간 = 준비와 매핑의 서버 요청 처리 시간의 합.${counts ? ` 자동기입 1번의 요청 수: ${counts}.` : ""} 준비 탭은 준비 요청, 매핑 탭은 매핑 요청을 봅니다. 평가 때는 확장프로그램 대신 저장해 둔 요청을 서버에 보내고, 답을 사람이 검토한 정답과 비교해 채점합니다.`, "muted flow-foot"));
+  legend.append(element("p", `자동기입 시간 = 준비와 매핑의 서버 요청 처리 시간의 합.${counts ? ` 자동기입 1번의 요청 수: ${counts}.` : ""} 이 창의 준비·매핑 탭은 흐름의 시점이고, 메인 화면의 탭은 AI가 하는 일(섹션 분류, 버튼·선택 결정, 칸 매핑)로 나눕니다. 섹션 분류는 준비와 매핑에서 한 번씩 합니다. 평가 때는 확장프로그램 대신 저장해 둔 요청을 서버에 보내고, 답을 사람이 검토한 정답과 비교해 채점합니다.`, "muted flow-foot"));
   box.append(element("p", "자동기입 버튼 한 번에 오가는 요청을 순서대로 보입니다. 평가가 채점하고 시간을 재는 곳은 서버 요청과 AI 질문입니다.", "muted criteria-lead"), tabs, drawing, legend);
   return box;
 }
@@ -1362,6 +1491,12 @@ function renderFilters() {
   select.replaceChildren(...groups.map((key) => Object.assign(element("option", groupLabel(key)), { value: key })));
   select.value = state.group ?? "";
   $("#comparison-detail").replaceChildren(...(state.group ? comparisonDetail(state.group) : []));
+  if (state.side === state.group || !groups.includes(state.side)) state.side = "";
+  const side = $("#side-group");
+  side.replaceChildren(Object.assign(element("option", "없음"), { value: "" }),
+    ...groups.filter((key) => key !== state.group).map((key) => Object.assign(element("option", groupLabel(key)), { value: key })));
+  side.value = state.side;
+  syncPalette();
   renderNote();
   const pendingRun = groupRuns(state.group).some(({ run }) => ACTIVE.includes(run.status));
   $("#record-delete").hidden = !state.canDelete;
@@ -1383,7 +1518,7 @@ function renderFilters() {
       state.selected = state.models.filter((m) => (m === model ? input.checked : state.selected.includes(m)));
       render();
     });
-    label.append(input, document.createTextNode(model));
+    label.append(input, modelName("span", model));
     models.append(label);
   }
   if (!state.models.length) models.append(element("span", "실행 결과가 있는 모델이 없습니다.", "muted"));
@@ -1408,7 +1543,7 @@ function resultSummary(after, before, models) {
     const base = groupRuns(before)[0]?.run;
     lines.push(`- 이전: ${groupLabel(before)} · 반복 ${base?.repetitions ?? "—"}회 · 코드 \`${base?.versions.codeVersion ?? "—"}\``);
   }
-  lines.push("", "| 모델 | 자동기입 점수 | 준비 점수 | 섹션 분류 점수 | 정밀도 | 채움률 | 자동기입 시간 | AI 응답 시간 |",
+  lines.push("", "| 모델 | 자동기입 점수 | 섹션 분류 점수 | 버튼·선택 결정 점수 | 정밀도 | 채움률 | 자동기입 시간 | AI 응답 시간 |",
     "| --- | --- | --- | --- | --- | --- | --- | --- |");
   for (const entry of entries) {
     const model = modelKey(entry.run);
@@ -1418,7 +1553,7 @@ function resultSummary(after, before, models) {
     const score = (stage) => percentText(now?.scores?.[stage]?.score)
       + change(now?.scores?.[stage]?.score, then?.scores?.[stage]?.score, "%p", 100, base && unclearReason(entry, base, repetitionScores(stage)));
     const total = now?.scores?.TOTAL;
-    lines.push(`| ${model} | ${score("TOTAL")} | ${score("PREPARATION")} | ${score("SECTION")} | ${percentText(total?.precision)} | `
+    lines.push(`| ${model} | ${score("TOTAL")} | ${score("SECTION_CLASSIFY")} | ${score("INTERACTION_DECISION")} | ${percentText(total?.precision)} | `
       + `${percentText(total?.fillRate)} | ${secondsText(now?.flows.time.meanMs)}`
       + `${change(now?.flows.time.meanMs, then?.flows.time.meanMs, "초", 0.001, base && unclearReason(entry, base))} | `
       + `${secondsText(now?.performance.TOTAL?.modelAttempt?.meanMs)} |`);
@@ -1453,8 +1588,9 @@ async function copySummary(button, text) {
 /** 전후 비교 표의 지표. value는 보고에서 값을 꺼내고, values가 있으면 반복별 범위로 흔들림을 판단한다. */
 const COMPARE_METRICS = [
   { label: "자동기입 점수", value: (r) => r?.scores?.TOTAL?.score, values: repetitionScores("TOTAL"), kind: "percent" },
-  { label: "준비 점수", value: (r) => r?.scores?.PREPARATION?.score, values: repetitionScores("PREPARATION"), kind: "percent" },
-  { label: "섹션 분류 점수", value: (r) => r?.scores?.SECTION?.score, values: repetitionScores("SECTION"), kind: "percent" },
+  { label: "섹션 분류 점수", value: (r) => r?.scores?.SECTION_CLASSIFY?.score, values: repetitionScores("SECTION_CLASSIFY"), kind: "percent" },
+  { label: "버튼·선택 결정 점수", value: (r) => r?.scores?.INTERACTION_DECISION?.score, values: repetitionScores("INTERACTION_DECISION"), kind: "percent" },
+  { label: "칸 매핑 점수", value: (r) => r?.scores?.MAPPING?.score, values: repetitionScores("MAPPING"), kind: "percent" },
   { label: "정밀도", value: (r) => r?.scores?.TOTAL?.precision, kind: "percent" },
   { label: "채움률", value: (r) => r?.scores?.TOTAL?.fillRate, kind: "percent" },
   { label: "자동기입 시간", value: (r) => r?.flows?.time?.meanMs, kind: "seconds" },
@@ -1594,7 +1730,7 @@ function renderCompare() {
   models.forEach((model) => {
     const changes = changedConditions(groupEntry(compare.after, model).run, baseOf(model).run);
     const line = element("p");
-    const name = element("span", model, "stage-model");
+    const name = modelName("span", model, "stage-model");
     name.style.setProperty("--model", color(model));
     line.append(name, element("span", changes.length ? ` 달라진 조건: ${changes.join(", ")}` : " 조건 같음(코드·프롬프트·설정)",
       changes.length ? "fields-changes" : "muted"));
@@ -1626,11 +1762,11 @@ function renderCompare() {
       const line = element("span", undefined, "fields-delta");
       line.append(element("b", `개선 ${changed.filter((item) => item.direction > 0).length}개`, "up"), element("span", " · "),
         element("b", `악화 ${changed.filter((item) => item.direction < 0).length}개`, "down"));
-      card.append(element("strong", model, "row-name"), line);
+      card.append(modelName("strong", model, "row-name"), line);
       summary.append(card);
       for (const { field, now, then, direction } of changed) {
         const row = element("tr", undefined, "compare-item");
-        const name = element("td", model, "model-col");
+        const name = modelName("td", model, "model-col");
         name.style.setProperty("--model", color(model));
         const outcome = (cell) => {
           const td = element("td");
@@ -1759,14 +1895,16 @@ const GUIDES = {
       "고치기 전에 평가 실행 → 이름 `baseline`, 반복 3회로 돌립니다.",
       "코드·프롬프트를 고치고 같은 명령으로 다시 띄웁니다. 커밋 전이면 코드 버전에 `-dirty-`가 붙어 구분됩니다.",
       "고친 뒤 평가를 반복 3회로 돌립니다. 이름에는 바꾼 내용을 적습니다(예: `batch10`).",
-      "전후 비교 탭에서 이전 `baseline` → 이후 `batch10`을 고르고, 복사 버튼으로 요약을 PR 본문에 붙입니다.",
+      "전후 비교 탭에서 이전 `baseline` → 이후 `batch10`을 고르고, 복사 버튼으로 요약을 PR 본문에 붙입니다. 데이터셋 버전이 다른 실행은 품질·성능 화면의 나란히 볼 실행으로 대조합니다.",
+      "모델이나 조합만 더 재볼 때는 평가 실행 창에서 지금 보는 비교에 이어 붙입니다. 코드를 고친 뒤에는 새 비교로 만들어집니다.",
     ],
     rows: [
       ["띄우기", "`python3 scripts/evaluation_local.py`", "`127.0.0.1:18090/evaluations/`"],
       ["끄기", "`python3 scripts/evaluation_local.py stop`", "기록은 남습니다"],
       ["비밀번호 다시 정하기", "`python3 scripts/evaluation_local.py reset-password`", "해시만 저장합니다"],
       ["기록 지우기", "휴지통 버튼", "로컬에서만 보입니다. 개발서버 기록은 지울 수 없습니다"],
-      ["모델 키", "`.env.local`", "JEV·OpenAI 키를 읽습니다(없으면 메인 체크아웃)"],
+      ["모델 키", "`.env.local`", "JEV(`TYPESAFE_API_KEY`)·OpenAI(`OPENAI_API_KEY`)·Perplexity(`PERPLEXITY_API_KEY`) 키를 읽습니다(없으면 메인 체크아웃)"],
+      ["모델 단가", "토큰 사용량 탭의 모델 단가 설정", "기본 단가가 들어 있습니다. 고친 값은 이 브라우저에만 저장됩니다"],
     ],
   },
   dev: {
@@ -1775,13 +1913,14 @@ const GUIDES = {
     steps: [
       "실행에서 가장 최근 자동 평가를 고릅니다. 이름이 바뀐 것과 커밋입니다(예: `prompt-391fbd8`, `call-391fbd8`). 실행 조건에 '자동(배포)'로 표시됩니다.",
       "전후 비교 탭에서 이전에 그 전 자동 평가를 고르면 그 변경이 바꾼 점수·시간·항목을 봅니다.",
-      "더 재보고 싶으면 평가 실행으로 직접 돌립니다. 반복 3회 한 번에 약 $0.2(GPT 약 $0.13, JEV 약 $0.07)가 듭니다.",
+      "다른 모델이나 조합을 재보고 싶으면 평가 실행으로 직접 돌립니다. 반복 3회에 모델 하나당 약 $0.02~0.13(JEV 약 $0.07, Decider 약 $0.02, GPT 약 $0.13)이 듭니다.",
     ],
     rows: [
       ["자동 평가 조건", "AI 질문·응답, 프롬프트, 설정, 공급자 연결 코드, 데이터셋", "하나라도 바뀌면 돕니다. AI 호출 없이 가짜 모델로 판단합니다. 공급자가 같은 이름으로 모델을 바꾼 경우와 속도만 바뀐 변경은 알 수 없어 직접 돌립니다"],
-      ["자동 평가 이름", "`prompt` `call` `settings` `provider` `dataset` + 커밋", "첫 평가는 `first`, 많이 바뀌면 `multi`. 반복 3회, 공급자마다 기본 모델 하나"],
+      ["자동 평가 이름", "`prompt` `call` `settings` `provider` `dataset` + 커밋", "첫 평가는 `first`, 많이 바뀌면 `multi`. 반복 3회, 서비스가 쓰는 기본 공급자 하나(`CAREER_FORM_EVALUATION_AUTO_RUN_TARGETS`로 바꿈). 다른 모델과 조합은 직접 돌립니다"],
       ["켜는 값(관리자)", "GitHub `development` Environment", "변수 `CAREER_FORM_QUALITY_ENABLED`, `CAREER_FORM_EVALUATION_ENABLED`, `CAREER_FORM_EVALUATION_AUTO_RUN_ENABLED`, `CAREER_FORM_EVALUATION_OPENAI_ENABLED`를 true로, 시크릿 `CAREER_FORM_QUALITY_PASSWORD_HASH`"],
       ["로그인", "팀 공용 비밀번호", "비밀번호 원문은 서버에 없고 해시만 있습니다"],
+      ["모델 단가", "토큰 사용량 탭의 모델 단가 설정", "기본 단가가 코드에 들어 있어 따로 넣지 않아도 됩니다. 고친 값은 이 브라우저에만 저장됩니다"],
       ["운영·스테이징", "켜지 않음", "배포 설정이 평가 값을 넘기지 않습니다"],
     ],
   },
@@ -1856,6 +1995,19 @@ function datasetView(selected = 0) {
   about.append(element("summary", "이 데이터셋이란"),
     element("p", "실제 채용 지원서를 개인정보 없이 정제한 화면 모음. 선택에 따라 나타나는 칸이 달라지는 지원서는 화면 상태마다 따로 평가합니다. 모델은 확장프로그램이 실제로 보내는 질문에 답하고, 사람이 검토한 정답과 비교해 채점합니다."));
   wrap.append(about);
+  if (data.gates?.length) {
+    const gates = element("details", undefined, "dataset-about");
+    const items = element("ul");
+    data.gates.forEach((gate) => {
+      const from = data.cases.find((item) => item.caseId === gate.decisionCaseId);
+      const to = data.cases.find((item) => item.caseId === gate.cellsCaseId);
+      items.append(element("li", `${stateName(from?.state)}의 결정 ${gate.decisionId} → ${stateName(to?.state)}의 칸 ${gate.cells}개`
+        + (gate.cellsVisibleWithoutDecision ? " (같은 구조의 칸이 하나 더 생김)" : "")));
+    });
+    gates.append(element("summary", `결정이 펼치는 칸 ${data.gates.length}개`),
+      element("p", "버튼·선택 결정을 맞히지 못하면 실제로는 칸이 펼쳐지지 않습니다. 전체 흐름 점수는 결정을 맞혔을 때만 연결된 칸을 답대로 채점하고, 아니면 놓친 것으로 셉니다. 연결은 사람이 실제 지원서의 구조 통계로 확인한 것만 넣습니다."), items);
+    wrap.append(gates);
+  }
   if (!data.usable && data.rejection) wrap.append(element("p", `미완료 검토: ${data.rejection}`, "muted"));
   const go = (target) => dialog("데이터셋", datasetView(target), "dataset-dialog");
   // 공고 탭: 고른 화면의 공고가 눌린 상태다. 합성 프로필을 볼 때는 첫 공고를 둔다.
@@ -1988,7 +2140,7 @@ function criteriaView() {
   formula.append(element("span", "자동기입 점수", "formula-name"), element("span", "="),
     element("span", "정밀도", "formula-part"), element("span", "×2 와"), element("span", "채움률", "formula-part"),
     element("span", "의 조화 평균(F0.5)"));
-  wrap.append(formula, element("p", "자동기입 점수는 값을 실제로 넣는 칸 매핑만으로 냅니다. 잘못 넣은 칸은 사용자가 찾아서 고쳐야 하고 그대로 제출될 수 있지만, 놓친 칸은 직접 입력하면 됩니다. 그래서 잘못 넣은 칸 1개를 놓친 칸 4개만큼 깎습니다. 제품이 확신도 0.8 이상만 자동으로 넣는 것과 같은 비율입니다. 아무것도 넣지 않으면 0점입니다. 준비 점수(조작할 섹션 고르기·버튼·선택 결정)와 섹션 분류 점수는 값을 넣지 않으므로 섞지 않고 같은 식으로 따로 냅니다. 칸 매핑은 확신도 0.8 이상만 넣은 것으로 보고, 나머지 질문은 답 그대로 봅니다.", "muted criteria-lead"));
+  wrap.append(formula, element("p", "자동기입 점수는 실제 흐름처럼 모델이 분류한 섹션으로 칸을 물어 내고, 화면을 조작하는 버튼·선택 결정도 함께 셉니다(다른 것을 고르면 잘못 넣음, 보류하면 놓침). 그래서 섹션이나 버튼 결정을 틀리면 이 점수도 떨어집니다. 칸 매핑 점수는 정답 섹션을 주고 칸 매핑 실력만 잰 값입니다. 잘못 넣은 칸은 사용자가 찾아서 고쳐야 하고 그대로 제출될 수 있지만, 놓친 칸은 직접 입력하면 됩니다. 그래서 잘못 넣은 칸 1개를 놓친 칸 4개만큼 깎습니다. 제품이 확신도 0.8 이상만 자동으로 넣는 것과 같은 비율입니다. 아무것도 넣지 않으면 0점입니다. 섹션 분류 점수와 버튼·선택 결정 점수는 값을 넣지 않으므로 섞지 않고 같은 식으로 따로 냅니다. 칸 매핑은 확신도 0.8 이상만 넣은 것으로 보고, 나머지 질문은 답 그대로 봅니다.", "muted criteria-lead"));
   const card = (title, ...children) => {
     const section = element("section", undefined, "criteria-card");
     section.append(element("h4", title), ...children);
@@ -2019,8 +2171,14 @@ function criteriaView() {
     element("p", "칸이 뜻하는 지원 프로필 항목이 정답. 지원자가 그 값을 가졌는지는 따지지 않습니다. 지원 프로필 항목에 없는 의미면 정답은 '넣을 항목 없음'."),
     table(["예시", "정답"], [["학교명 칸(대학교 행)", "education.university.schoolName"], ["자기소개서 칸", "넣을 항목 없음"],
       ["지원경로 섹션", "해당 없음(NONE)"]]));
-  card("3. 준비 결과 · 섹션 분류 결과",
-    element("p", "준비(섹션 분류·버튼·선택 결정)와 매핑(섹션 분류)의 질문을 확신도와 무관하게 모델 답 그대로 채점합니다. 맞힌 항목 비율이며 항목은 섹션 하나, 칸 하나, 버튼·선택지 결정 하나. 준비는 칸을 꺼내기 위한 질문(조작할 섹션 분류, 버튼·선택 결정), 매핑은 칸에 넣을 값을 정하는 질문(전체 섹션 분류, 칸 매핑)."),
+  card("통합 평가와 기능별 평가",
+    table(["평가", "재는 방식", "쓰는 곳"], [
+      ["통합 평가(전체 흐름)", "실제 서비스처럼 앞 단계의 답을 다음 단계에 넘깁니다. 모델이 분류한 섹션으로 칸을 묻고, 버튼·선택 결정을 맞히지 못하면 그 결정이 펼치는 칸을 놓친 것으로 셉니다", "어떤 모델이나 조합을 쓸지 정할 때"],
+      ["기능별 평가(섹션 분류, 버튼·선택 결정, 칸 매핑)", "앞 단계의 정답을 주고 그 기능만 채점합니다", "기능마다 잘하는 모델을 고를 때"]]),
+    element("p", "조합은 기능마다 다른 모델을 쓰는 구성입니다. 조합의 기능별 점수는 그 기능을 맡은 모델의 점수와 같아 전체 흐름에서만 비교합니다. 평가 실행 창에서 만들어 돌립니다.", "muted"),
+    element("p", "결정이 펼치는 칸의 연결은 데이터셋 v6부터 있습니다. 한 화면이 여러 결정(전문대학·대학교·석사·박사)을 대신하면 그 칸을 결정마다 한 번씩 세므로, v6의 자동기입 점수는 v5 이전과 직접 비교하지 않습니다. 모델이 섹션을 다르게 분류한 칸을 다시 묻기 전의 실행에는 전체 흐름 점수가 없습니다.", "muted"));
+  card("3. 섹션 분류 결과 · 버튼·선택 결정 결과",
+    element("p", "섹션 분류와 버튼·선택 결정의 질문을 확신도와 무관하게 모델 답 그대로 채점합니다. 맞힌 항목 비율이며 항목은 섹션 하나, 버튼·선택지 결정 하나입니다. 섹션 분류는 준비 단계(조작할 섹션 고르기)와 매핑 단계(섹션마다 범주 정하기)의 질문을 합칩니다."),
     table(["항목 판정", "뜻"], [["오답", "정답이 있는데 다른 항목을 고름"], ["누락(판단 보류)", "정답이 있는데 고르지 않음"],
       ["불필요 제안", "넣을 항목이 없는데 무언가를 고름"]]));
   card("4. 점수에서 빠지는 것",
@@ -2359,7 +2517,8 @@ async function promptView(selected = null) {
 
 function openPricing() {
   const form = element("form");
-  for (const model of state.models) {
+  // 조합의 비용은 하는 일마다 맡은 모델의 단가로 계산하므로 조합 자체의 단가는 받지 않는다.
+  for (const model of new Set(state.models.flatMap((name) => isCombo(name) ? comboParts(name) : [name]))) {
     const row = element("div", undefined, "pricing-grid pricing-row");
     row.append(element("strong", model));
     for (const kind of ["input", "output"]) {
@@ -2374,7 +2533,7 @@ function openPricing() {
   const message = element("p", "", "muted");
   const apply = element("button", "적용", "apply-pricing");
   apply.type = "submit";
-  form.append(element("p", "100만 토큰당 USD 단가. 이 브라우저에만 저장합니다.", "pricing-explanation"), message, apply);
+  form.append(element("p", "100만 토큰당 USD 단가. 기본 단가가 들어 있고, 고친 값은 이 브라우저에만 저장합니다.", "pricing-explanation"), message, apply);
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     try {
@@ -2383,8 +2542,11 @@ function openPricing() {
         const [model, kind] = input.name.split("|");
         next[model] = { ...(next[model] ?? {}), [kind]: validRate(input.value) };
       }
-      prices = next;
-      try { localStorage.setItem(PRICE_KEY, JSON.stringify(prices)); } catch { /* 이번 화면에서만 쓴다. */ }
+      // 기본 단가와 같은 값은 저장하지 않아, 코드의 기본 단가를 고치면 그대로 따라간다.
+      const same = (model) => ["input", "output"].every((kind) => next[model][kind] === DEFAULT_PRICES[model]?.[kind]);
+      savedPrices = Object.fromEntries(Object.entries({ ...savedPrices, ...next }).filter(([model]) => !(model in next) || !same(model)));
+      prices = mergePrices(savedPrices);
+      try { localStorage.setItem(PRICE_KEY, JSON.stringify(savedPrices)); } catch { /* 이번 화면에서만 쓴다. */ }
       $("#cf-source").close();
       render();
     } catch (error) { message.textContent = error.message; }
@@ -2500,23 +2662,70 @@ async function openRun() {
     return wrap;
   };
   const targets = element("div", undefined, "target-list");
-  providers.forEach((item, providerIndex) => item.models.forEach((name) => {
+  const base = providers.flatMap((item) => item.models.map((name) => `${item.provider}/${name}`));
+  // 지금 보고 있는 비교에 없는 모델만 이어 붙인다. 실패하거나 취소한 모델은 다시 넣을 수 있다.
+  const viewed = groupRuns(state.group).map(({ run }) => run).filter((run) => run.comparisonId);
+  const existing = new Set(viewed.filter((run) => !["FAILED", "CANCELLED"].includes(run.status)).map(modelKey));
+  // 코드가 바뀐 뒤에는 이어 붙이지 않는다. 같은 비교 안에서 모델 차이와 코드 차이를 구분할 수 없게 된다.
+  const sameCode = viewed.length > 0 && viewed[0].versions.codeVersion === state.codeVersion;
+  const append = Object.assign(element("input"), { type: "checkbox", checked: sameCode, disabled: !sameCode });
+  const addTarget = (value, checked) => {
     const option = element("label", undefined, "target");
-    const box = Object.assign(element("input"), { type: "checkbox", value: `${item.provider}/${name}` });
-    box.checked = providerIndex === 0 && name === item.defaultModel;
-    option.append(box, document.createTextNode(`${item.provider} / ${name}`));
+    const box = Object.assign(element("input"), { type: "checkbox", value, checked });
+    option.append(box, element("span", isCombo(value) ? comboDetail(value) : value), element("span", "이미 있음", "muted target-existing"));
     targets.append(option);
-  }));
+    return box;
+  };
+  base.forEach((value, index) => addTarget(value, index === 0 && !viewed.length));
+  const combine = element("div", undefined, "combine");
+  const picks = COMBO_TASKS.map(([, , task]) => {
+    const select = element("select");
+    select.setAttribute("aria-label", `조합의 ${task} 모델`);
+    select.append(...base.map((value) => Object.assign(element("option", shortName(value)), { value })));
+    const wrap = element("label", undefined, "combine-task");
+    wrap.append(element("span", task), select);
+    combine.append(wrap);
+    return select;
+  });
+  const addCombo = element("button", "조합 추가", "pricing-trigger");
+  addCombo.type = "button";
+  addCombo.addEventListener("click", () => {
+    const parts = picks.map((select) => select.value);
+    const value = new Set(parts).size === 1 ? parts[0] : COMBO + parts.join("+");
+    const found = [...targets.querySelectorAll("input")].find((box) => box.value === value) ?? addTarget(value, true);
+    found.checked = true;
+    syncAppend();
+  });
+  combine.append(addCombo);
   const repetitions = Object.assign(element("input"), { type: "number", min: "1", max: "20", value: "3" });
   const prompt = Object.assign(element("input"), { type: "text", maxLength: 32, placeholder: "예: baseline",
     pattern: "[A-Za-z0-9._\\-]{1,32}", title: "영문·숫자·.-_ 32자 이하" });
   const message = element("p", "실제 모델을 호출하며 비용이 발생합니다. 진행 중인 평가가 있으면 등록되지 않습니다.", "muted");
   const submit = element("button", "등록", "apply-pricing");
   submit.type = "submit";
+  function syncAppend() {
+    targets.querySelectorAll("input").forEach((box) => {
+      box.disabled = append.checked && existing.has(box.value);
+      if (box.disabled) box.checked = false;
+      box.parentElement.classList.toggle("exists", box.disabled);
+    });
+    repetitions.disabled = prompt.disabled = append.checked;
+    if (append.checked) {
+      repetitions.value = String(viewed[0].repetitions);
+      prompt.value = viewed[0].versions.promptVersion ?? "";
+    }
+  }
+  append.addEventListener("change", syncAppend);
+  const appendRow = element("label", undefined, "target");
+  appendRow.append(append, document.createTextNode(`지금 보는 비교에 이어 붙이기 · ${viewed.length ? groupLabel(state.group) : ""}`));
+  if (viewed.length) form.append(field("결과를 넣을 곳", appendRow, sameCode
+    ? "끄면 새 비교를 만듭니다. 이어 붙이면 데이터셋, 반복 수, 이름은 그 비교를 따릅니다."
+    : "이 비교를 잰 뒤로 코드가 바뀌어 새 비교로 만듭니다. 이전 결과와는 나란히 보기로 대조합니다.", "div"));
   form.append(
     field("모델", targets, providers.length
       ? "비교할 모델을 고릅니다(최대 5개). 같은 조건으로 한 모델씩 차례로 돌고, 결과는 한 화면에 나란히 나옵니다."
       : "이 서버에 연결된 공급자가 없습니다.", "div"),
+    ...(base.length > 1 ? [field("조합", combine, "기능마다 다른 모델을 골라 조합을 만들고 위 목록에 더합니다.", "div")] : []),
     field("반복 수", repetitions, "같은 입력을 몇 번 돌릴지(1~20). 전후 비교에서 흔들림과 진짜 변화를 가르려면 3 이상이 필요합니다."),
     field("실행 이름", prompt, "무엇을 바꿨는지 짧게(선택). 프롬프트 원문·코드 버전·서버 설정·날짜는 서버가 자동으로 기록합니다."),
     namingGuide(prompt),
@@ -2531,9 +2740,11 @@ async function openRun() {
     submit.disabled = true;
     try {
       const result = await api("/runs", "POST", {
-        datasetId: DATASET.id, datasetVersion: state.catalog?.currentVersion, split: "all",
+        datasetId: DATASET.id,
+        datasetVersion: append.checked ? viewed[0].versions.datasetVersion : state.catalog?.currentVersion,
+        split: append.checked ? viewed[0].versions.split : "all",
         repetitions: Number(repetitions.value), promptVersion: prompt.value.trim() || null, overrides: {},
-        targets: chosen,
+        targets: chosen, ...(append.checked ? { comparisonId: viewed[0].comparisonId } : {}),
       });
       $("#cf-source").close();
       $("#cf-status").textContent = `등록했습니다(모델 ${chosen.length}개). 진행 상황을 자동으로 갱신합니다.`;
@@ -2542,6 +2753,7 @@ async function openRun() {
       await load();
     } catch (error) { message.textContent = error.message; } finally { submit.disabled = false; }
   });
+  syncAppend();
   dialog("평가 실행", form, "criteria-dialog");
 }
 
@@ -2581,6 +2793,7 @@ async function load() {
     // 기록 삭제는 서버가 허용할 때만 보인다(개발서버처럼 함께 쓰는 서버는 꺼져 있다).
     const capabilities = await api("/capabilities");
     state.notes = await api("/notes") ?? {};
+    state.codeVersion = capabilities.codeVersion ?? null;
     state.canDelete = capabilities.recordDelete === true;
     state.deletePassword = capabilities.recordDeletePassword === true;
     state.runs = baselineLast(runs, capabilities.baselineOrder ?? []);
@@ -2598,6 +2811,7 @@ async function load() {
 }
 
 root.querySelectorAll("[data-page]").forEach((b) => b.addEventListener("click", () => { state.page = b.dataset.page; render(); }));
+$("#side-group").addEventListener("change", (event) => { state.side = event.target.value; renderFilters(); render(); });
 root.querySelectorAll("[data-stage]").forEach((b) => b.addEventListener("click", () => { state.stage = b.dataset.stage; render(); }));
 $("#comparison").addEventListener("change", async (e) => {
   state.group = e.target.value; state.selected = []; state.openField = null;

@@ -206,6 +206,22 @@ class DatasetLoaderTest {
     }
 
     @Test
+    @DisplayName("저장소의 generic-matching v6는 v5의 사례를 그대로 두고 결정이 펼치는 칸의 연결 6개를 더한다")
+    void repositoryDatasetV6AddsDecisionGates() {
+        DatasetLoader loader = new DatasetLoader(DatasetLoader.classpath(getClass().getClassLoader()));
+
+        LoadedDataset dataset = loader.load("generic-matching", 6);
+        LoadedDataset previous = loader.load("generic-matching", 5);
+
+        assertThat(dataset.cases()).isEqualTo(previous.cases());
+        assertThat(previous.gates()).isEmpty();
+        assertThat(dataset.gates()).extracting(gate -> gate.decisionId() + ">" + gate.cells().size())
+            .containsExactly("rowKind0>8", "rowKind1>10", "rowKind2>10", "rowKind3>10", "rowKind4>10", "structure>13");
+        assertThat(dataset.gates()).filteredOn(gate -> gate.cellsVisibleWithoutDecision())
+            .extracting(gate -> gate.decisionId()).containsExactly("structure");
+    }
+
+    @Test
     @DisplayName("목록 파일은 현재 버전을 가리키고, 모든 버전의 공고·화면에 이름이 있다. 화면을 추가하고 이름을 빠뜨리면 실패한다")
     void catalogCoversEveryVersion() {
         DatasetLoader loader = new DatasetLoader(DatasetLoader.classpath(getClass().getClassLoader()));

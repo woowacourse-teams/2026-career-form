@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 import com.careerform.evaluation.domain.AutofillOutcome;
 import com.careerform.evaluation.domain.CallKind;
 import com.careerform.evaluation.domain.CallResultRecord;
+import com.careerform.evaluation.domain.DecisionGate;
 import com.careerform.evaluation.domain.CallScore;
 import com.careerform.evaluation.domain.EvaluationRun;
 import com.careerform.evaluation.domain.FailureKind;
@@ -68,32 +69,45 @@ class RunReporterTest {
     }
 
     @Test
-    @DisplayName("점수는 준비·섹션 분류·칸 매핑을 섞지 않고 따로 내며, 자동기입 점수는 값을 넣는 칸 매핑만이다")
+    @DisplayName("칸 매핑 점수는 정답 섹션으로, 전체 흐름 점수는 모델이 분류한 섹션으로 물은 칸 답에 버튼·선택 결정을 더해 낸다")
     void scoresEachStage() {
         EvaluationRun run = run(AT.minusSeconds(10), AT, AT.plusSeconds(4));
         CallResultRecord preparation = new CallResultRecord("run-1", 1, "a", 1, CallKind.SECTION_CLASSIFY,
             CallKind.Stage.PREPARATION, null, new CallScore(1, 1, 0, 0, 0),
             Map.of("s1", ObservedItem.answered("PERSONAL"), "s2", ObservedItem.answered("PERSONAL")), 100 * MS, List.of(), AT);
         CallResultRecord fields = fields(1, Map.of("field-1", ObservedItem.answered("k1", 0.9),
-            "field-2", ObservedItem.answered(null, 0.9)));
+            "field-2", ObservedItem.answered(null, 0.9)))
+            .withChained(Map.of("field-1", ObservedItem.answered("k9", 0.9), "field-2", ObservedItem.answered(null, 0.9)));
         CallResultRecord classify = new CallResultRecord("run-1", 1, "a", 3, CallKind.SECTION_CLASSIFY,
             CallKind.Stage.MAPPING, null, new CallScore(1, 1, 0, 0, 0),
             Map.of("s1", ObservedItem.answered("PERSONAL"), "s2", ObservedItem.answered("PERSONAL")), 100 * MS, List.of(), AT);
-        Map<String, Map<String, String>> truth = Map.of(
+        Map<String, Map<String, String>> fieldTruth = Map.of(
             "a/1", Map.of("s1", "PERSONAL", "s2", "NONE"),
             "a/2", new java.util.HashMap<>(Map.of("field-1", "k1")) {{ put("field-2", null); }},
             "a/3", Map.of("s1", "PERSONAL", "s2", "NONE"));
 
-        RunReport report = new RunReporter().report(run, List.of(preparation, fields, classify),
+        CallResultRecord decisions = new CallResultRecord("run-1", 1, "a", 4, CallKind.INTERACTION_DECISION,
+            CallKind.Stage.PREPARATION, null, new CallScore(1, 1, 1, 0, 0),
+            Map.of("d1", ObservedItem.answered("c1"), "d2", ObservedItem.answered("c9"), "d3", ObservedItem.answered(null)),
+            100 * MS, List.of(), AT);
+        Map<String, Map<String, String>> truth = new java.util.HashMap<>(fieldTruth);
+        truth.put("a/4", Map.of("d1", "c1", "d2", "c2", "d3", "c3"));
+
+        RunReport report = new RunReporter().report(run, List.of(preparation, fields, classify, decisions),
             record -> truth.get(record.caseId() + "/" + record.order()));
 
-        assertThat(report.scores().get("PREPARATION").counts()).isEqualTo(new AutofillOutcome(1, 1, 0, 0, 0, 0));
+        assertThat(report.scores().get("PREPARATION").counts()).isEqualTo(new AutofillOutcome(2, 2, 0, 0, 1, 0));
         assertThat(report.scores().get("SECTION").counts()).isEqualTo(new AutofillOutcome(1, 1, 0, 0, 0, 0));
+        // 하는 일별 섹션 분류는 준비와 매핑의 섹션 분류를 합친다.
+        assertThat(report.scores().get("SECTION_CLASSIFY").counts()).isEqualTo(new AutofillOutcome(2, 2, 0, 0, 0, 0));
+        assertThat(report.performance().get("SECTION_CLASSIFY").calls()).isEqualTo(2);
         // 섹션을 잘못 분류해도 칸에 틀린 값이 들어간 것은 아니므로 칸 매핑 정밀도를 깎지 않는다.
         AutofillOutcome mapped = new AutofillOutcome(1, 0, 0, 1, 0, 0);
         assertThat(report.scores().get("MAPPING").counts()).isEqualTo(mapped);
-        assertThat(report.scores().get("TOTAL").counts()).isEqualTo(mapped);
-        assertThat(report.scores().get("TOTAL").precision()).isEqualTo(1.0);
+        // 전체 흐름은 잘못 분류한 섹션 때문에 틀린 칸(다른 항목 1)에, 화면을 조작하는 버튼·선택 결정을 더한다:
+        // 맞게 고름 1, 다른 것을 고름 1(잘못 넣음), 보류 1(놓침).
+        assertThat(report.scores().get("TOTAL").counts()).isEqualTo(new AutofillOutcome(1, 2, 0, 1, 1, 0));
+        assertThat(report.autofill().counts()).isEqualTo(mapped);
         assertThat(report.repetitions().getFirst().scores()).containsKeys("TOTAL", "PREPARATION", "SECTION", "MAPPING");
     }
 
@@ -175,6 +189,17 @@ class RunReporterTest {
         // 토큰은 자동기입 1번에 쓴 양: 처음 화면 준비(30, 3) + 펼쳐진 화면(105, 11 또는 5, 1)의 평균. 관측한 시도만 더한다.
         assertThat(flows.inputTokensMean()).isEqualTo((135.0 + 35.0 + 0.0) / 3);
         assertThat(flows.outputTokensMean()).isEqualTo((14.0 + 4.0 + 0.0) / 3);
+        // 시점(준비, 매핑)으로 나눠도, 하는 일(섹션 분류, 버튼·선택 결정, 칸 매핑)로 나눠도 더하면 전체가 된다.
+        assertThat(flows.tokens()).containsOnlyKeys("TOTAL", "PREPARATION", "MAPPING",
+            "SECTION_CLASSIFY", "INTERACTION_DECISION", "GENERIC_FIELDS");
+        assertThat(flows.tokens().get("SECTION_CLASSIFY").input()).isEqualTo((15.0 + 15.0) / 3);
+        assertThat(flows.tokens().get("INTERACTION_DECISION").input()).isEqualTo((20.0 + 20.0) / 3);
+        assertThat(flows.tokens().get("GENERIC_FIELDS").input()).isEqualTo(100.0 / 3);
+        assertThat(flows.tokens().get("TOTAL").input()).isEqualTo(170.0 / 3);
+        assertThat(flows.tokens().get("PREPARATION").input()).isEqualTo((35.0 + 35.0) / 3);
+        assertThat(flows.tokens().get("MAPPING").input()).isEqualTo(100.0 / 3);
+        assertThat(flows.tokens().get("PREPARATION").output()).isEqualTo((4.0 + 4.0) / 3);
+        assertThat(flows.tokens().get("MAPPING").output()).isEqualTo(10.0 / 3);
     }
 
     @Test
@@ -222,7 +247,8 @@ class RunReporterTest {
         RunReport report = new RunReporter().report(run(AT, AT, AT.plusSeconds(1)), records, record -> truth, caseId -> "site");
 
         AutofillOutcome expected = new AutofillOutcome(1, 0, 0, 2, 1, 0);
-        assertThat(report.scores().get("TOTAL").counts()).isEqualTo(expected);
+        // 모델이 분류한 섹션으로 묻기 전의 기록이라 전체 흐름 점수는 없다.
+        assertThat(report.scores()).doesNotContainKey("TOTAL");
         assertThat(report.scores().get("MAPPING").counts()).isEqualTo(expected);
         assertThat(report.autofill().counts()).isEqualTo(expected);
         assertThat(report.autofill().fillRate()).isEqualTo(0.5);
@@ -326,6 +352,31 @@ class RunReporterTest {
         long ms, List<Attempt> attempts) {
         return new CallResultRecord("run-1", repetition, caseId, order, kind, stage, null, new CallScore(1, 0, 0, 0, 0),
             Map.of(), ms * MS, attempts, AT);
+    }
+
+    @Test
+    @DisplayName("결정이 펼치는 칸은 그 결정을 맞혔을 때만 답대로 채점하고, 보류하면 놓친 것으로 세며, 결정마다 한 번씩 센다")
+    void gatedCellsNeedTheirDecision() {
+        CallResultRecord decisions = new CallResultRecord("run-1", 1, "start", 1, CallKind.INTERACTION_DECISION,
+            CallKind.Stage.PREPARATION, null, new CallScore(1, 0, 1, 0, 0),
+            Map.of("d1", ObservedItem.answered("c1"), "d2", ObservedItem.answered(null)), 100 * MS, List.of(), AT);
+        Map<String, ObservedItem> answers = Map.of("x", ObservedItem.answered("k1", 0.9),
+            "y", ObservedItem.answered("k2", 0.9), "z", ObservedItem.answered("k3", 0.9));
+        CallResultRecord fields = fields(1, answers).withChained(answers);
+        Map<String, Map<String, String>> truth = Map.of("start/1", Map.of("d1", "c1", "d2", "c2"),
+            "a/2", Map.of("x", "k1", "y", "k2", "z", "k3"));
+        List<DecisionGate> gates = List.of(
+            new DecisionGate("start", 1, "d1", "a", "s", false, List.of("x", "y")),
+            new DecisionGate("start", 1, "d2", "a", "s", false, List.of("x", "y")),
+            new DecisionGate("start", 1, "d2", "a", "s", true, List.of("z")));
+
+        RunReport report = new RunReporter().report(run(AT, AT, AT.plusSeconds(1)), List.of(decisions, fields),
+            record -> truth.get(record.caseId() + "/" + record.order()), caseId -> "site", gates);
+
+        // 결정 2개: 맞힘 1, 보류 1. z는 결정 없이도 보여 1번 맞고, d2가 펼칠 같은 구조의 칸 1개는 놓친다.
+        // x, y는 d1로 2칸 맞고 d2로 2칸 놓친다.
+        assertThat(report.scores().get("TOTAL").counts()).isEqualTo(new AutofillOutcome(1 + 1 + 2, 0, 0, 0, 1 + 1 + 2, 0));
+        assertThat(report.scores().get("MAPPING").counts()).isEqualTo(new AutofillOutcome(3, 0, 0, 0, 0, 0));
     }
 
     private static CallResultRecord fields(int repetition, Map<String, ObservedItem> observed) {

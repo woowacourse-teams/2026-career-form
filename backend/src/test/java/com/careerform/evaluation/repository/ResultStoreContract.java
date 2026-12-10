@@ -70,12 +70,14 @@ public abstract class ResultStoreContract {
         CallResultRecord withAutofill = new CallResultRecord("run-2", 1, "case-a", 1, CallKind.GENERIC_FIELDS,
             CallKind.Stage.MAPPING, null, new CallScore(1, 0, 0, 0, 0),
             Map.of("field-1", ObservedItem.answered("contact.contact.email", 0.93)), 1_000L, List.of(), AT,
-            new AutofillCounts(1, 0, 0, 0, 0, 0));
+            new AutofillCounts(1, 0, 0, 0, 0, 0))
+            .withChained(Map.of("field-1", ObservedItem.answered("contact.contact.phone", 0.8)));
         store.append(withAutofill);
         store.append(scored("run-2", 2, 1));
 
         assertThat(store.list("run-2")).containsExactly(withAutofill, scored("run-2", 2, 1));
         assertThat(store.list("run-2").get(1).autofill()).isNull();
+        assertThat(store.list("run-2").get(1).chained()).isNull();
     }
 
     public static CallResultRecord scored(String runId, int order, int correct) {

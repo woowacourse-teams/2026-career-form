@@ -2,7 +2,7 @@ import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 
-// 백엔드 평가 화면(static/evaluations/app.js)을 실제로 그려 전체 흐름·준비·매핑 탭마다 맞는 카드와 그 단계 값만
+// 백엔드 평가 화면(static/evaluations/app.js)을 실제로 그려 전체 흐름·섹션 분류·버튼·선택 결정·칸 매핑 탭마다 맞는 카드와 그 단계 값만
 // 보이는지 확인한다. 로그인 모듈은 빈 헤더로 바꾸고 API는 고정 응답으로 대신한다.
 const STATIC = join(process.cwd(), "../backend/src/main/resources/static");
 
@@ -91,14 +91,28 @@ const report = {
     TOTAL: stage(11, 50),
     PREPARATION: stage(5, 5),
     MAPPING: stage(6, 45),
+    SECTION_CLASSIFY: stage(6, 6),
+    INTERACTION_DECISION: stage(2, 2),
+    GENERIC_FIELDS: stage(3, 42),
   },
-  tokens: { TOTAL: tokens, PREPARATION: tokens, MAPPING: tokens },
+  tokens: {
+    TOTAL: tokens,
+    SECTION_CLASSIFY: tokens,
+    INTERACTION_DECISION: tokens,
+    GENERIC_FIELDS: tokens,
+  },
   flows: {
     count: 3,
     failureRate: 0,
     time: { count: 3, meanMs: 1500, p50Ms: 1500, p95Ms: 2000, totalMs: 4500 },
     inputTokensMean: 300,
     outputTokensMean: 30,
+    tokens: {
+      TOTAL: { input: 300, output: 30 },
+      SECTION_CLASSIFY: { input: 80, output: 8 },
+      INTERACTION_DECISION: { input: 20, output: 2 },
+      GENERIC_FIELDS: { input: 200, output: 20 },
+    },
   },
   timing: {
     queueWaitMs: 0,
@@ -113,6 +127,8 @@ const report = {
     scores: {
       TOTAL: total,
       PREPARATION: 0.7,
+      SECTION_CLASSIFY: 0.89 + index * 0.01,
+      INTERACTION_DECISION: 0.7,
       SECTION: 0.89 + index * 0.01,
       MAPPING: 0.89 + index * 0.01,
     },
@@ -121,6 +137,8 @@ const report = {
   scores: {
     TOTAL: score(0.8),
     PREPARATION: score(0.7),
+    SECTION_CLASSIFY: score(0.9),
+    INTERACTION_DECISION: score(0.7),
     SECTION: score(0.9),
     MAPPING: score(0.9),
   },
@@ -169,6 +187,8 @@ const baseReport = {
     scores: {
       TOTAL: total,
       PREPARATION: 0.7,
+      SECTION_CLASSIFY: 0.87 + index * 0.01,
+      INTERACTION_DECISION: 0.7,
       SECTION: 0.87 + index * 0.01,
       MAPPING: 0.87 + index * 0.01,
     },
@@ -177,6 +197,7 @@ const baseReport = {
     ...report.scores,
     TOTAL: score(0.75),
     SECTION: score(0.88),
+    SECTION_CLASSIFY: score(0.88),
     MAPPING: score(0.88),
   },
   flows: { ...report.flows, time: { ...report.flows.time, meanMs: 2000 } },
@@ -358,16 +379,16 @@ beforeAll(async () => {
 });
 
 describe("AI 평가 화면의 단계 탭", () => {
-  it("전체 흐름은 합친 자동기입 점수와 단계별 점수, 자동기입 단위 성능만 보인다", async () => {
+  it("전체 흐름은 자동기입 점수와 기능별 점수, 자동기입 단위 성능만 보인다", async () => {
     await pick("total");
-    expect(titles("#cf-quality")).toEqual(["자동기입 점수", "단계별 점수"]);
-    // 값을 넣지 않는 준비·섹션 분류는 자동기입 점수에 섞지 않고 따로 보인다.
+    expect(titles("#cf-quality")).toEqual(["자동기입 점수", "기능별 점수"]);
+    // 값을 넣지 않는 섹션 분류와 버튼·선택 결정은 자동기입 점수에 섞지 않고 따로 보인다.
     expect(
       document.querySelector("#cf-quality .summary-row")?.textContent,
-    ).toContain("준비 점수");
+    ).toContain("70.0%");
     expect(
       document.querySelector("#cf-quality .summary-row")?.textContent,
-    ).toContain("섹션 분류 점수");
+    ).toContain("90.0%");
     expect(headline()).toBe("80.0%");
     expect(titles("#cf-performance")).toEqual([
       "자동기입 시간",
@@ -377,9 +398,21 @@ describe("AI 평가 화면의 단계 탭", () => {
     ]);
   });
 
-  it("준비는 준비 점수와 준비 결과, 요청·AI 질문 단위 성능만 보인다", async () => {
-    await pick("prepare");
-    expect(titles("#cf-quality")).toEqual(["준비 점수", "준비 결과"]);
+  it("섹션 분류는 준비와 매핑의 섹션 분류를 합친 점수와 결과만 보인다", async () => {
+    await pick("section");
+    expect(titles("#cf-quality")).toEqual(["섹션 분류 점수", "섹션 분류 결과"]);
+    expect(headline()).toBe("90.0%");
+    expect(
+      document.querySelector("#cf-quality .item-rates")?.textContent,
+    ).toContain("매핑 단계");
+  });
+
+  it("버튼·선택 결정은 그 점수와 결과, 요청·AI 질문 단위 성능만 보인다", async () => {
+    await pick("interaction");
+    expect(titles("#cf-quality")).toEqual([
+      "버튼·선택 결정 점수",
+      "버튼·선택 결정 결과",
+    ]);
     expect(headline()).toBe("70.0%");
     expect(titles("#cf-performance")).toEqual([
       "AI 응답 시간",
@@ -389,13 +422,12 @@ describe("AI 평가 화면의 단계 탭", () => {
     ]);
   });
 
-  it("매핑은 매핑 점수와 칸별 결과·섹션 분류 결과, 요청·AI 질문 단위 성능만 보인다", async () => {
+  it("칸 매핑은 칸 매핑 점수와 칸별 결과, 요청·AI 질문 단위 성능만 보인다", async () => {
     await pick("mapping");
     expect(titles("#cf-quality")).toEqual([
       "칸 매핑 점수",
       "칸별 결과",
       "확신도 기준별 칸 매핑",
-      "섹션 분류 결과",
     ]);
     expect(headline()).toBe("90.0%");
     expect(titles("#cf-performance")).toEqual([
@@ -406,21 +438,21 @@ describe("AI 평가 화면의 단계 탭", () => {
     ]);
   });
 
-  it("준비 결과와 섹션 분류 결과는 칸별 결과처럼 판정별로 나뉜 막대다", async () => {
+  it("섹션 분류 결과와 버튼·선택 결정 결과는 칸별 결과처럼 판정별로 나뉜 막대다", async () => {
     const card = (title: string) =>
       [...document.querySelectorAll("#cf-quality .metric")].find(
         (metric) => metric.querySelector("h3")?.textContent === title,
       )!;
-    await pick("prepare");
-    const prepare = card("준비 결과");
-    expect(prepare.querySelector(".bar-row")).toBeNull();
-    expect(prepare.querySelectorAll(".item-track > span")).toHaveLength(4);
-    expect(prepare.textContent).toContain("맞힌 비율");
-    expect(prepare.textContent).toContain("버튼·선택 결정");
-    await pick("mapping");
-    const mapping = card("섹션 분류 결과");
-    expect(mapping.querySelector(".bar-row")).toBeNull();
-    expect(mapping.querySelectorAll(".item-track > span")).toHaveLength(4);
+    for (const [stage, title] of [
+      ["section", "섹션 분류 결과"],
+      ["interaction", "버튼·선택 결정 결과"],
+    ]) {
+      await pick(stage);
+      const result = card(title);
+      expect(result.querySelector(".bar-row")).toBeNull();
+      expect(result.querySelectorAll(".item-track > span")).toHaveLength(4);
+      expect(result.textContent).toContain("맞힌 비율");
+    }
   });
 
   it("점수 카드는 점수만 크게 보이고 설명은 아래에 적지 않고 제목에 커서를 올리면 보인다", async () => {
@@ -1160,9 +1192,7 @@ describe("AI 평가 화면의 단계 탭", () => {
         ...cardOf("자동기입 점수").querySelectorAll("select.card-sort option"),
       ].map((option) => option.textContent);
       expect(options).toEqual(["모델 순", "높은 순", "낮은 순"]);
-      expect(rows("자동기입 점수")).toEqual(["jev/jev-latest", "openai/gpt"]);
-
-      await sort("자동기입 점수", "high");
+      // 처음에는 카드마다 좋은 순서다. 점수는 높은 순, 시간은 짧은 순.
       expect(rows("자동기입 점수")).toEqual(["openai/gpt", "jev/jev-latest"]);
       // 막대 아래 설명은 순서가 바뀌어도 그 모델의 값이다.
       expect(
