@@ -1,5 +1,7 @@
 import unittest
+from dataclasses import replace
 
+from harness.lib.design_stages import LEGACY_CONTRACT_MAX_ISSUE_NUMBER
 from harness.lib.project_issue import (
     PLANNING_ACTIONS,
     ProjectIssueSnapshot,
@@ -236,6 +238,144 @@ class ProjectIssuePlanningTest(unittest.TestCase):
     def test_never_exposes_sub_issue_action(self) -> None:
         self.assertNotIn("create_sub_issue", PLANNING_ACTIONS)
         self.assertNotIn("create_draft", PLANNING_ACTIONS)
+
+
+NEW_ISSUE = LEGACY_CONTRACT_MAX_ISSUE_NUMBER + 1
+PLANNING = ProjectIssueSnapshot(
+    draft_matches=0,
+    issue_number=NEW_ISSUE,
+    issue_status_label="status:planning",
+    project_status="In Progress",
+)
+DESIGN_APPROVED = replace(
+    PLANNING,
+    work_type="서버·데이터",
+    design_published=True,
+    design_approved=True,
+    approved_design_digest="design-1",
+    latest_design_digest="design-1",
+    design_approval_recorded=True,
+)
+
+
+class WorkTypePlanningTest(unittest.TestCase):
+    def test_selects_work_type_before_drafting_new_issue(self) -> None:
+        self.assertEqual("select_work_type", next_planning_action(PLANNING).code)
+
+    def test_selects_work_type_again_when_value_is_unknown(self) -> None:
+        action = next_planning_action(replace(PLANNING, work_type="모바일"))
+
+        self.assertEqual("select_work_type", action.code)
+
+    def test_legacy_issue_without_work_type_keeps_the_old_order(self) -> None:
+        action = next_planning_action(
+            replace(PLANNING, issue_number=LEGACY_CONTRACT_MAX_ISSUE_NUMBER)
+        )
+
+        self.assertEqual("draft_contract", action.code)
+
+    def test_two_confirmation_type_publishes_design_first(self) -> None:
+        for work_type in ("서버·데이터", "제품 기능", "하네스·워크플로"):
+            action = next_planning_action(replace(PLANNING, work_type=work_type))
+
+            self.assertEqual("publish_design", action.code, work_type)
+
+    def test_waits_for_design_approval_after_publishing(self) -> None:
+        action = next_planning_action(
+            replace(PLANNING, work_type="서버·데이터", design_published=True)
+        )
+
+        self.assertEqual("await_design_approval", action.code)
+
+    def test_design_approval_needs_a_matching_digest(self) -> None:
+        approved = replace(
+            PLANNING,
+            work_type="서버·데이터",
+            design_published=True,
+            design_approved=True,
+        )
+
+        self.assertEqual("await_design_approval", next_planning_action(approved).code)
+        self.assertEqual(
+            "await_design_approval",
+            next_planning_action(
+                replace(
+                    approved,
+                    approved_design_digest="design-1",
+                    latest_design_digest="design-2",
+                )
+            ).code,
+        )
+
+    def test_records_design_approval_before_drafting_lld(self) -> None:
+        action = next_planning_action(
+            replace(DESIGN_APPROVED, design_approval_recorded=False)
+        )
+
+        self.assertEqual("record_design_approval", action.code)
+
+    def test_drafts_contract_after_design_approval_is_recorded(self) -> None:
+        self.assertEqual("draft_contract", next_planning_action(DESIGN_APPROVED).code)
+
+    def test_returns_to_design_approval_when_design_changes_later(self) -> None:
+        action = next_planning_action(
+            replace(
+                DESIGN_APPROVED,
+                contract_drafted=True,
+                plan_exists=True,
+                contract_published=True,
+                approved=True,
+                contract_valid=True,
+                latest_design_digest="design-2",
+            )
+        )
+
+        self.assertEqual("await_design_approval", action.code)
+
+    def test_two_confirmation_type_reaches_ready_after_both_approvals(self) -> None:
+        contract = replace(
+            DESIGN_APPROVED,
+            contract_drafted=True,
+            plan_exists=True,
+            contract_published=True,
+        )
+
+        self.assertEqual("await_approval", next_planning_action(contract).code)
+        approved = replace(contract, approved=True, contract_valid=True)
+        self.assertEqual("set_ready", next_planning_action(approved).code)
+        self.assertEqual(
+            "complete",
+            next_planning_action(
+                replace(approved, issue_status_label="status:ready")
+            ).code,
+        )
+
+    def test_one_confirmation_type_skips_design_approval(self) -> None:
+        for work_type in ("버그 수정", "문서·조사"):
+            snapshot = replace(PLANNING, work_type=work_type)
+
+            self.assertEqual("draft_contract", next_planning_action(snapshot).code, work_type)
+            published = replace(
+                snapshot,
+                contract_drafted=True,
+                plan_exists=True,
+                contract_published=True,
+            )
+            self.assertEqual("await_approval", next_planning_action(published).code, work_type)
+
+    def test_design_actions_come_before_contract_actions(self) -> None:
+        order = [
+            "select_work_type",
+            "publish_design",
+            "await_design_approval",
+            "record_design_approval",
+            "draft_contract",
+        ]
+
+        self.assertEqual(
+            order,
+            [code for code in PLANNING_ACTIONS if code in order],
+        )
 
 
 if __name__ == "__main__":

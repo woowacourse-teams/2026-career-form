@@ -1,5 +1,11 @@
 from dataclasses import dataclass
 
+from harness.lib.design_stages import (
+    LEGACY_CONTRACT_MAX_ISSUE_NUMBER,
+    WORK_TYPES,
+    confirmation_count,
+)
+
 
 PLANNING_ACTIONS = (
     "await_draft",
@@ -8,6 +14,10 @@ PLANNING_ACTIONS = (
     "promote_draft",
     "set_planning",
     "set_in_progress",
+    "select_work_type",
+    "publish_design",
+    "await_design_approval",
+    "record_design_approval",
     "draft_contract",
     "write_plan",
     "await_unblock",
@@ -33,6 +43,12 @@ class ProjectIssueSnapshot:
     contract_valid: bool = False
     approved_contract_digest: str | None = None
     latest_contract_digest: str | None = None
+    work_type: str | None = None
+    design_published: bool = False
+    design_approved: bool = False
+    approved_design_digest: str | None = None
+    latest_design_digest: str | None = None
+    design_approval_recorded: bool = False
 
 
 @dataclass(frozen=True)
@@ -104,6 +120,9 @@ def _next_issue_action(snapshot: ProjectIssueSnapshot) -> PlanningAction:
             code="set_in_progress",
             reason="승격된 Issue의 Project 상태를 In Progress로 맞춰야 합니다.",
         )
+    design_action = _next_design_action(snapshot)
+    if design_action is not None:
+        return design_action
     if not snapshot.contract_drafted:
         return PlanningAction(
             code="draft_contract",
@@ -142,4 +161,44 @@ def _next_issue_action(snapshot: ProjectIssueSnapshot) -> PlanningAction:
     return PlanningAction(
         code="complete",
         reason="Issue 기반 개발을 시작할 준비가 끝났습니다.",
+    )
+
+
+def _next_design_action(snapshot: ProjectIssueSnapshot) -> PlanningAction | None:
+    if _uses_legacy_contract(snapshot):
+        return None
+    if snapshot.work_type not in WORK_TYPES:
+        return PlanningAction(
+            code="select_work_type",
+            reason="Issue 본문의 작업 유형을 사람이 지정한 값이나 AI 분류로 정해야 합니다.",
+        )
+    if confirmation_count(snapshot.work_type) < 2:
+        return None
+    if not snapshot.design_published:
+        return PlanningAction(
+            code="publish_design",
+            reason="작업 유형과 1~6단계 섹션을 원격 Issue 본문에 게시해야 합니다.",
+        )
+    design_approval_matches_latest = (
+        snapshot.approved_design_digest is not None
+        and snapshot.approved_design_digest == snapshot.latest_design_digest
+    )
+    if not snapshot.design_approved or not design_approval_matches_latest:
+        return PlanningAction(
+            code="await_design_approval",
+            reason="사람이 최신 작업 유형과 1~6단계 설계를 승인할 때까지 기다려야 합니다.",
+        )
+    if not snapshot.design_approval_recorded:
+        return PlanningAction(
+            code="record_design_approval",
+            reason="승인된 설계 digest를 Issue 댓글로 남겨야 합니다.",
+        )
+    return None
+
+
+def _uses_legacy_contract(snapshot: ProjectIssueSnapshot) -> bool:
+    return (
+        snapshot.work_type is None
+        and snapshot.issue_number is not None
+        and snapshot.issue_number <= LEGACY_CONTRACT_MAX_ISSUE_NUMBER
     )

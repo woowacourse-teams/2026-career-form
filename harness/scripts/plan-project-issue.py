@@ -64,6 +64,14 @@ def snapshot_from(payload: Mapping[str, object]) -> ProjectIssueSnapshot:
         contract_valid=optional_boolean(payload, "contract_valid"),
         approved_contract_digest=approved_contract_digest,
         latest_contract_digest=latest_contract_digest,
+        work_type=optional_string(payload, "work_type"),
+        design_published=optional_boolean(payload, "design_published"),
+        design_approved=optional_boolean(payload, "design_approved"),
+        approved_design_digest=optional_string(payload, "approved_design_digest"),
+        latest_design_digest=optional_string(payload, "latest_design_digest"),
+        design_approval_recorded=optional_boolean(
+            payload, "design_approval_recorded"
+        ),
     )
 
 

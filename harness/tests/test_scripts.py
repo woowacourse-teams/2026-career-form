@@ -52,6 +52,55 @@ class HarnessScriptsTest(unittest.TestCase):
 
         self.assertEqual(0, result.returncode, result.stderr)
 
+    def test_project_issue_plan_script_reads_work_type_fields(self) -> None:
+        payload = {
+            "draft_matches": 0,
+            "issue_number": 9001,
+            "issue_status_label": "status:planning",
+            "project_status": "In Progress",
+        }
+
+        unselected = self._run_project_issue_plan(payload)
+        published = self._run_project_issue_plan(
+            {**payload, "work_type": "하네스·워크플로", "design_published": True}
+        )
+        invalid = self._run_project_issue_plan({**payload, "design_published": "yes"})
+
+        self.assertTrue(unselected.stdout.startswith("select_work_type:"), unselected.stdout)
+        self.assertTrue(published.stdout.startswith("await_design_approval:"), published.stdout)
+        self.assertEqual(2, invalid.returncode)
+
+    def test_digest_script_scopes_design_and_contract(self) -> None:
+        body = "## 작업 유형\n서버·데이터\n\n## HLD\n요청 흐름\n\n## LLD\n1. feat: 추가\n"
+        issue = {"title": "[BE] 프로필 조회 API 추가", "body": body}
+        lld_changed = {**issue, "body": body.replace("1. feat: 추가", "1. feat: 변경")}
+        hld_changed = {**issue, "body": body.replace("요청 흐름", "다른 흐름")}
+
+        def digest(scope: str, payload: dict[str, object]) -> str:
+            with tempfile.TemporaryDirectory() as directory:
+                path = Path(directory) / "issue.json"
+                path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+                result = self._run("digest-issue-contract", "--scope", scope, str(path))
+            self.assertEqual(0, result.returncode, result.stderr)
+            return result.stdout.strip()
+
+        self.assertRegex(digest("design", issue), r"^[0-9a-f]{64}$")
+        self.assertEqual(digest("design", issue), digest("design", lld_changed))
+        self.assertNotEqual(digest("design", issue), digest("design", hld_changed))
+        self.assertNotEqual(digest("contract", issue), digest("contract", lld_changed))
+        self.assertNotEqual(digest("contract", issue), digest("design", issue))
+
+    def test_digest_script_rejects_unknown_scope_and_missing_body(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "issue.json"
+            path.write_text(json.dumps({"title": "[BE] 작업"}), encoding="utf-8")
+
+            unknown = self._run("digest-issue-contract", "--scope", "lld", str(path))
+            missing = self._run("digest-issue-contract", "--scope", "design", str(path))
+
+        self.assertEqual(2, unknown.returncode)
+        self.assertEqual(2, missing.returncode)
+
     def test_pr_label_plan_script_prints_selected_labels(self) -> None:
         result = self._run_with_json(
             "plan-pr-labels",
