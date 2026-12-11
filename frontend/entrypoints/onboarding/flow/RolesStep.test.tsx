@@ -213,6 +213,9 @@ it("알림이 설치 때 켜졌다고 알리고 테스트 알림은 다음 단�
 it("Chrome 종료, 절전, 꺼진 알림에 대한 안내를 옆에 둔다", async () => {
   renderStep();
   expect(
+    screen.getByRole("img", { name: /직무를 고르면 그 직무의 새 공고만/ }),
+  ).toBeVisible();
+  expect(
     screen.getByText("Chrome이 완전히 꺼져 있으면 알림이 오지 않아요."),
   ).toBeVisible();
   expect(

@@ -9,6 +9,7 @@ import {
 } from "../../../src/job-postings/use-push-state";
 import bellArt from "../../../site/landing/assets/C4.webp";
 import { Coach } from "./Coach";
+import { ROLES_PHASES, ROLES_STILL, RolesScene, ScenePlayer } from "./scenes";
 import { StepBar } from "./StepBar";
 import styles from "./Flow.module.css";
 
@@ -238,6 +239,14 @@ export function RolesStep({
         )}
       </section>
       <Coach art={bellArt}>
+        <b>고른 직무의 새 공고만 알려드려요</b>
+        <ScenePlayer
+          phases={ROLES_PHASES}
+          still={ROLES_STILL}
+          caption="이해를 돕는 그림이에요."
+        >
+          {(phase) => <RolesScene phase={phase} />}
+        </ScenePlayer>
         <b>알아 두세요</b>
         <ul className={styles.dots}>
           <li>다음 단계에서 테스트 알림을 받아 볼 수 있어요.</li>

@@ -3,6 +3,15 @@ import type { Profile } from "../../../src/profile/model";
 import clipboardArt from "../../../site/landing/assets/C1.webp";
 import pointerArt from "../../../site/landing/assets/C3.webp";
 import { Coach } from "./Coach";
+import {
+  FORM_PHASES,
+  FORM_STILL,
+  FormScene,
+  RESUME_PHASES,
+  RESUME_STILL,
+  ResumeScene,
+  ScenePlayer,
+} from "./scenes";
 import { StepBar } from "./StepBar";
 import styles from "./Flow.module.css";
 
@@ -112,19 +121,6 @@ export function BasicStep({
               </label>
             </div>
           )}
-          {step === "name" && onImportResume && (
-            <>
-              <p className={styles.or}>또는</p>
-              <button
-                type="button"
-                className={`${styles.btn} ${styles.outline} ${styles.small} ${styles.fromFile}`}
-                disabled={busy}
-                onClick={onImportResume}
-              >
-                이력서 파일로 가져오기
-              </button>
-            </>
-          )}
           {!filled && (
             <button
               type="button"
@@ -157,28 +153,52 @@ export function BasicStep({
           </StepBar>
         </form>
       </section>
-      {step === "name" ? (
-        <Coach art={clipboardArt}>
-          <b>입력은 이름과 이메일뿐이에요</b>
-          <p>나머지 단계는 알림 설정과 사용법 안내예요. 1분이면 끝나요.</p>
-        </Coach>
-      ) : (
+      {step === "email" ? (
         <Coach art={pointerArt} flip label="입력 안내">
-          <b>지원서에서는 이렇게 들어가요</b>
-          <div className={styles.rows} aria-hidden="true">
-            <div className={`${styles.row} ${styles.ok}`}>
-              <span>이름</span>
-              <b>{`${family}${given}` || "홍길동"}</b>
-            </div>
-            <div className={`${styles.row} ${styles.hot}`}>
-              <span>이메일</span>
-              <b>{email}</b>
-            </div>
-          </div>
+          <b>지원서에서는 버튼 한 번으로 채워져요</b>
+          <ScenePlayer
+            phases={FORM_PHASES}
+            still={FORM_STILL}
+            caption="이해를 돕는 그림이에요."
+          >
+            {(phase) => (
+              <FormScene
+                phase={phase}
+                name={`${family}${given}`}
+                email={email}
+              />
+            )}
+          </ScenePlayer>
           <p className={styles.sm}>
-            지원서 옆에 뜨는 Career Form 창에서 ‘자동 기입’을 누르면 채워져요.
+            지원서 옆에 뜨는 Career Form 창에서 ‘자동 기입’을 누르면 여기서 적은
+            값이 지원서 칸에 들어가요.
           </p>
         </Coach>
+      ) : (
+        onImportResume && (
+          <Coach art={clipboardArt} label="이력서로 채우기">
+            <b>이력서 파일이 있으면 한 번에 채워져요</b>
+            <ScenePlayer
+              phases={RESUME_PHASES}
+              still={RESUME_STILL}
+              caption="이해를 돕는 그림이에요."
+            >
+              {(phase) => <ResumeScene phase={phase} />}
+            </ScenePlayer>
+            <p className={styles.sm}>
+              PDF, Markdown, TXT 파일을 고르면 이름, 학력, 경력을 읽어 프로필을
+              채워요. 저장하기 전에 내용을 확인할 수 있어요.
+            </p>
+            <button
+              type="button"
+              className={`${styles.btn} ${styles.soft} ${styles.small}`}
+              disabled={busy}
+              onClick={onImportResume}
+            >
+              이력서 파일로 가져오기
+            </button>
+          </Coach>
+        )
       )}
     </div>
   );

@@ -125,6 +125,35 @@ it("아래 이동 버튼은 늘 다음이고 칸이 비면 카드 안에 건너�
   expect(await screen.findByLabelText("이메일")).toBeVisible();
 });
 
+it("이름 단계는 이력서 가져오기를 카드 밖 안내에서 그림과 함께 설명한다", async () => {
+  renderFlow();
+  await screen.findByLabelText("성");
+  const guide = screen.getByRole("complementary", { name: "이력서로 채우기" });
+  expect(
+    within(guide).getByRole("img", {
+      name: /이력서 파일을 고르면 프로필 칸이 채워지는/,
+    }),
+  ).toBeVisible();
+  expect(guide).toHaveTextContent("PDF, Markdown, TXT");
+  expect(
+    within(guide).getByRole("button", { name: "이력서 파일로 가져오기" }),
+  ).toBeVisible();
+  expect(screen.queryByText("또는")).toBeNull();
+  expect(screen.queryByText(/입력은 이름과 이메일뿐/)).toBeNull();
+});
+
+it("이메일 단계는 적은 값이 지원서 칸에 들어가는 그림을 보인다", async () => {
+  renderFlow({ step: "email" });
+  fireEvent.change(await screen.findByLabelText("이메일"), {
+    target: { value: "sky@example.test" },
+  });
+  const guide = screen.getByRole("complementary", { name: "입력 안내" });
+  expect(
+    within(guide).getByRole("img", { name: /자동 기입을 누르면/ }),
+  ).toBeVisible();
+  expect(screen.queryByText("지원서에서는 이렇게 들어가요")).toBeNull();
+});
+
 it("이름과 이메일 단계에 저장 상태와 자동 저장 안내를 보이지 않는다", async () => {
   renderFlow();
   const family = await screen.findByLabelText("성");

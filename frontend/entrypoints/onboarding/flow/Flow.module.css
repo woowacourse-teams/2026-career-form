@@ -420,7 +420,8 @@
 }
 .bub {
   position: relative;
-  max-width: 400px;
+  width: 100%;
+  max-width: 440px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -467,40 +468,6 @@
 }
 
 /* Sample application rows and window */
-.rows {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-.row {
-  display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
-  gap: 10px;
-  align-items: center;
-  font-size: 13px;
-  color: var(--sub);
-}
-.row b {
-  min-height: 34px;
-  display: flex;
-  align-items: center;
-  padding: 0 10px;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--surface);
-  font-weight: 600;
-  color: var(--strong);
-  white-space: nowrap;
-}
-.ok b {
-  border-color: var(--ok-line);
-  background: var(--ok-soft);
-}
-.hot b {
-  border-color: var(--action);
-  box-shadow: 0 0 0 3px rgb(29 111 165 / 20%);
-}
 
 /* Role selection */
 .pill {
@@ -978,21 +945,3 @@
 }
 
 /* Name step: "또는" divider before the resume import button (#470). */
-.or {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-  color: var(--sub);
-  font-size: 14px;
-}
-.or::before,
-.or::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--line);
-}
-.fromFile {
-  align-self: flex-start;
-}
