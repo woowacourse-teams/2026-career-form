@@ -24,6 +24,7 @@ interface AutofillOverlayProps {
   onResultReady?(ready: boolean): void;
   /** Present where the host can start a fresh run from the result screen. */
   onRestart?(): void;
+  onResultCounts?(counts: { completed: number; pending: number }): void;
 }
 
 export function AutofillOverlay({
@@ -39,6 +40,7 @@ export function AutofillOverlay({
   hidden = false,
   onResultReady,
   onRestart,
+  onResultCounts,
 }: AutofillOverlayProps) {
   const apiClient = useMemo(
     () => injectedApiClient ?? new RuntimeAnalysisApiClient(),
@@ -91,6 +93,7 @@ export function AutofillOverlay({
           hidden={hidden}
           onResultReady={onResultReady}
           onRestart={onRestart}
+          onResultCounts={onResultCounts}
           onExit={onClose}
         />
       </div>

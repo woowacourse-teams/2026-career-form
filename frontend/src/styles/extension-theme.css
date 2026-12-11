@@ -57,6 +57,10 @@
   --radius-control: 12px !important;
   --radius-card: 20px !important;
   --radius-pill: 999px !important;
+  /* The one action of a panel screen spans the panel. */
+  --action-width: 100% !important;
+  --action-height: 48px !important;
+  --panel-start-padding: 24px 20px !important;
   /* Result rows: inset and rounded, with no line between them. */
   --row-inset: 10px !important;
   --row-radius: 12px !important;

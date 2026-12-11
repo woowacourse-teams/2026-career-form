@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore, useState } from "react";
 
 import { browser } from "wxt/browser";
 
@@ -50,6 +50,10 @@ export function InPageProfilePanel({
     controller.getSnapshot,
   );
   const hidden = mode !== "autofill";
+  const [resultCounts, setResultCounts] = useState<{
+    completed: number;
+    pending: number;
+  }>();
   const apiClient = useMemo(
     () => injectedApiClient ?? new RuntimeAnalysisApiClient(),
     [injectedApiClient],
@@ -80,6 +84,7 @@ export function InPageProfilePanel({
       resumeAutofill={
         resultReady && hidden ? controller.resumeResult : undefined
       }
+      resultCounts={resultCounts}
       autofillHidden={hidden}
       autofillView={
         !hidden || resultReady ? (
@@ -88,6 +93,7 @@ export function InPageProfilePanel({
             returnInHeader
             hidden={hidden}
             onResultReady={controller.setResultReady}
+            onResultCounts={setResultCounts}
             onRestart={() => {
               // Counted like the home screen's start, which it stands in for.
               track("autofill_start_clicked", {

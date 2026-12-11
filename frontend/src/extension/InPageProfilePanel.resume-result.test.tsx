@@ -57,8 +57,9 @@ const result = () =>
   screen.findByRole("tab", { name: /확인 필요/ }, { timeout: 5_000 });
 const start = (name = "자동 기입") =>
   fireEvent.click(screen.getByRole("button", { name }));
+// The result has no 돌아가기 of its own; the panel's title row goes back.
 const back = () =>
-  fireEvent.click(screen.getByRole("button", { name: "돌아가기" }));
+  fireEvent.click(screen.getByRole("button", { name: "수동 복사로 돌아가기" }));
 
 it("돌아간 뒤 방금 결과를 분석 없이 다시 보이고 페이지 표시도 되돌린다", async () => {
   const { apiClient } = setup();
@@ -69,11 +70,15 @@ it("돌아간 뒤 방금 결과를 분석 없이 다시 보이고 페이지 표�
   await result();
   await waitFor(() => expect(document.querySelectorAll(MARK)).toHaveLength(1));
   expect(apiClient.analyzeFields).toHaveBeenCalledTimes(1);
+  // In the panel the result keeps one action: the title row already goes back.
+  expect(screen.queryByRole("button", { name: "돌아가기" })).toBeNull();
 
   back();
   const resume = await screen.findByRole("button", {
     name: "방금 결과 다시 보기",
   });
+  // The kept result is a card carrying its counts, apart from the run button.
+  expect(resume).toHaveAccessibleDescription(/입력 완료 \d+ · 확인 필요 \d+/);
   expect(screen.getByRole("button", { name: "다시 자동 기입" })).toBeVisible();
   // Focus returns to the first of the two, the way back to the result.
   expect(resume).toHaveFocus();
@@ -174,4 +179,11 @@ it("결과 화면의 다시 자동 기입도 처음부터 새로 실행한다", 
     run: 2,
     resultReady: true,
   });
+});
+
+it("결과가 없을 때 자동 기입 버튼 아래에 하는 일을 한 줄로 알린다", () => {
+  setup();
+  expect(
+    screen.getByText("이 페이지의 입력칸을 내 프로필 값으로 채워요."),
+  ).toBeVisible();
 });

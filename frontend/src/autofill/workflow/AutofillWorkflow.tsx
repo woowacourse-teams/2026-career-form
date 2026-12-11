@@ -236,6 +236,7 @@ function PolicyReadyWorkflow({
   hidden = false,
   onResultReady,
   onRestart,
+  onResultCounts,
   onRetry,
 }: WorkflowProps & { onRetry(): void }) {
   const companyId = resolveDocumentCompany(pageDocument);
@@ -1518,6 +1519,7 @@ function PolicyReadyWorkflow({
       }
       onExit={onExit}
       onRestart={onRestart}
+      onResultCounts={onResultCounts}
       exitInToolbar={exitInToolbar}
       currentCategory={currentCategory}
       operatedCategories={operatedCategories}

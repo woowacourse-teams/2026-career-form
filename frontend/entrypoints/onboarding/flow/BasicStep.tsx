@@ -1,4 +1,4 @@
-import type { RefObject } from "react";
+import { useId, type RefObject } from "react";
 import type { Profile } from "../../../src/profile/model";
 import clipboardArt from "../../../site/landing/assets/C1.webp";
 import pointerArt from "../../../site/landing/assets/C3.webp";
@@ -45,6 +45,7 @@ export function BasicStep({
   const family = profile.personal.koreanFamilyName ?? "";
   const given = profile.personal.koreanGivenName ?? "";
   const email = profile.contact.email ?? "";
+  const formId = useId();
   const filled =
     step === "name" ? Boolean(family.trim() || given.trim()) : !!email.trim();
   return (
@@ -64,6 +65,7 @@ export function BasicStep({
           </p>
         </div>
         <form
+          id={formId}
           className={styles.col}
           noValidate
           onSubmit={(event) => {
@@ -131,26 +133,6 @@ export function BasicStep({
               나중에 입력할게요
             </button>
           )}
-          {/* Inside the form, so Enter in a field still moves on. */}
-          <StepBar>
-            {onBack && (
-              <button
-                type="button"
-                className={`${styles.btn} ${styles.ghost} ${styles.back}`}
-                disabled={busy}
-                onClick={onBack}
-              >
-                이전
-              </button>
-            )}
-            <button
-              type="submit"
-              className={`${styles.btn} ${styles.pri}`}
-              disabled={busy}
-            >
-              다음
-            </button>
-          </StepBar>
         </form>
       </section>
       {step === "email" ? (
@@ -186,9 +168,8 @@ export function BasicStep({
               {(phase) => <ResumeScene phase={phase} />}
             </ScenePlayer>
             <p className={styles.sm}>
-              PDF, Markdown, TXT 파일을 고르면 이름, 학력, 경력을 읽어 프로필을
-              채워요. 글자를 읽을 수 없는 스캔한 PDF는 가져올 수 없어요.
-              저장하기 전에 내용을 확인할 수 있어요.
+              PDF, Markdown, TXT 파일을 읽어 프로필을 채워요. 글자를 읽을 수
+              없는 스캔한 PDF는 가져올 수 없어요.
             </p>
             <button
               type="button"
@@ -201,6 +182,27 @@ export function BasicStep({
           </Coach>
         )
       )}
+      {/* Below both halves; 다음 still submits the form, so Enter moves on. */}
+      <StepBar>
+        {onBack && (
+          <button
+            type="button"
+            className={`${styles.btn} ${styles.ghost} ${styles.back}`}
+            disabled={busy}
+            onClick={onBack}
+          >
+            이전
+          </button>
+        )}
+        <button
+          type="submit"
+          form={formId}
+          className={`${styles.btn} ${styles.pri}`}
+          disabled={busy}
+        >
+          다음
+        </button>
+      </StepBar>
     </div>
   );
 }

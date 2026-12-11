@@ -14,7 +14,11 @@ import {
 } from "../review/review-plan";
 import type { ApprovedWriteResult } from "../write/executor";
 import styles from "../../autofill-demo/AutofillDemo.module.css";
-import { WorkflowResults, type WorkflowResultsProps } from "./WorkflowResults";
+import {
+  WorkflowResults,
+  type ResultCounts,
+  type WorkflowResultsProps,
+} from "./WorkflowResults";
 import type { RowSaveManual, RowSaveManualReason } from "../generic/row-save";
 import { genericItemReason } from "../generic/grade-reason-text";
 import { resultFieldLabel } from "./result-label";
@@ -99,6 +103,7 @@ interface WorkflowScreensProps {
   onLocateAttachments?(): boolean;
   onExit(): void;
   onRestart?(): void;
+  onResultCounts?(counts: ResultCounts): void;
   manualRevealedLabels?: readonly string[];
   /** Generic path only: rows the extension saved with their own save button. */
   /** Rows the extension registered with the site's row save button. */
@@ -250,6 +255,7 @@ export function WorkflowScreens({
   unsupportedKind,
   onExit,
   onRestart,
+  onResultCounts,
   onLocate,
   onLocateSection,
   attachments,
@@ -686,6 +692,7 @@ export function WorkflowScreens({
           attachments={attachments}
           onLocateAttachments={onLocateAttachments}
           operatedCategories={operatedCategories}
+          onCounts={onResultCounts}
           {...(savedRowKeys ? { savedRowKeys } : {})}
         />
         {attachmentSection}
@@ -720,26 +727,30 @@ export function WorkflowScreens({
             <p>주소 직접 확인 필요: {addressResult.reason}</p>
           </details>
         )}
-        {(inPanel || !exitInToolbar) && (
+        {inPanel && onRestart ? (
+          // The panel's title row already goes back; one action is left here.
           <div className={styles.act}>
             <button
               className={styles.grayButton}
               type="button"
-              aria-label={inPanel ? undefined : "수동 복사로 돌아가기"}
-              onClick={onExit}
+              onClick={onRestart}
             >
-              돌아가기
+              다시 자동 기입
             </button>
-            {onRestart && (
+          </div>
+        ) : (
+          (inPanel || !exitInToolbar) && (
+            <div className={styles.act}>
               <button
                 className={styles.grayButton}
                 type="button"
-                onClick={onRestart}
+                aria-label={inPanel ? undefined : "수동 복사로 돌아가기"}
+                onClick={onExit}
               >
-                다시 자동 기입
+                돌아가기
               </button>
-            )}
-          </div>
+            </div>
+          )
         )}
       </div>
     );

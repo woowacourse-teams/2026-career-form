@@ -234,7 +234,9 @@
 
 .primary {
   justify-self: center;
-  width: fit-content;
+  /* One full-width action in the extension; a fitted pill elsewhere. */
+  width: var(--action-width, fit-content);
+  min-height: var(--action-height, 44px);
   border: 0;
   color: var(--color-on-brand);
   background: var(--color-brand);
@@ -288,6 +290,7 @@
 /* The single action of an informational screen: a soft secondary button in
    the extension, the former outline pill where the tokens are not defined. */
 .grayButton {
+  width: var(--action-width, auto);
   border: 1px solid var(--color-soft, var(--color-action-strong));
   color: var(--color-action-strong);
   background: var(--color-soft, transparent);

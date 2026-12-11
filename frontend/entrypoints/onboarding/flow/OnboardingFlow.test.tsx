@@ -408,3 +408,18 @@ it("사용법 단계의 버튼이 전체 프로필과 진행 중인 회사(새 �
   await waitFor(() => expect(onOpenProfile).toHaveBeenCalledTimes(1));
   expect(screen.queryByText("추가 정보 등록")).toBeNull();
 });
+
+it("이동 막대는 화면에 떠 있지 않고 단계 카드의 마지막 줄이다", async () => {
+  renderFlow();
+  await screen.findByLabelText("성");
+  const bar = document.querySelector<HTMLElement>("[data-step-bar]")!;
+  // Beside the question and its picture, as the card's own row.
+  expect(bar.parentElement).toContainElement(screen.getByLabelText("성"));
+  expect(bar.parentElement).toContainElement(
+    screen.getByRole("complementary", { name: "이력서로 채우기" }),
+  );
+  expect(bar.closest("form")).toBeNull();
+  // Enter in a field still moves on.
+  fireEvent.submit(screen.getByLabelText("성").closest("form")!);
+  expect(await screen.findByLabelText("이메일")).toBeVisible();
+});

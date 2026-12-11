@@ -178,7 +178,7 @@ export function OnboardingFlow({
           {step === "privacy" ? (
             <PrivacyStep heading={heading} onNext={next} />
           ) : step === "name" && resume ? (
-            <div className={styles.stage}>
+            <div className={`${styles.stage} ${styles.one}`}>
               <section className={styles.card}>
                 <ResumeImport
                   key={resume.id}

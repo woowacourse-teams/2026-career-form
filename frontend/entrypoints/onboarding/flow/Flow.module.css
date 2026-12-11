@@ -214,17 +214,20 @@
   width: 100%;
   max-width: 1088px;
   margin: 0 auto;
-  /* The bottom leaves room for the floating step bar. */
-  padding: 32px 24px 152px;
+  padding: 32px 24px 48px;
   display: flex;
   flex-direction: column;
   gap: 28px;
 }
+/* One card per step: the question on the left, its picture on the right, the
+   moves in the last row. Both halves share the card, so they share a height. */
 .stage {
   display: grid;
-  grid-template-columns: minmax(0, 600px) minmax(0, 1fr);
-  gap: 40px;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: stretch;
+  border-radius: 26px;
+  background: var(--surface);
+  box-shadow: var(--clay);
 }
 .one {
   grid-template-columns: minmax(0, 1fr);
@@ -249,9 +252,6 @@
   gap: 20px;
   min-width: 0;
   padding: 32px;
-  border-radius: 26px;
-  background: var(--surface);
-  box-shadow: var(--clay);
 }
 .hg {
   display: flex;
@@ -401,47 +401,40 @@
 
 /* Coach: character with a speech bubble */
 .coach {
+  position: relative;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
+  justify-content: center;
   min-width: 0;
-  padding-top: 8px;
+  padding: 32px;
+  border-left: 1px solid var(--line);
 }
+/* The character sits at the end of the first line, inside the card. */
 .art {
-  width: 150px;
-  height: 160px;
-  margin-left: 16px;
+  position: absolute;
+  top: 20px;
+  right: 28px;
+  width: 64px;
+  height: 68px;
   object-fit: contain;
-  object-position: left bottom;
+  object-position: center bottom;
 }
 .flip {
   transform: scaleX(-1);
 }
 .bub {
-  position: relative;
-  width: 100%;
-  max-width: 440px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 18px 20px;
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  background: var(--surface);
+  gap: 12px;
+  width: 100%;
   font-size: 15px;
 }
-.bub::before {
-  content: "";
-  position: absolute;
-  top: -9px;
-  left: 64px;
-  width: 16px;
-  height: 16px;
-  border: solid var(--line);
-  border-width: 1px 0 0 1px;
-  background: var(--surface);
-  transform: rotate(45deg);
+/* The first line is as tall as the character beside it and stays clear of it. */
+.bub > b:first-child {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  padding-right: 76px;
 }
 .bub b {
   color: var(--strong);
@@ -788,7 +781,7 @@
     height: 56px;
   }
   .wrap {
-    padding: 20px 16px 112px;
+    padding: 20px 16px 32px;
     gap: 20px;
   }
   .cap {
@@ -805,7 +798,9 @@
   .rail li + li::before {
     top: 11px;
   }
-  .stage,
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .duo,
   .tut {
     grid-template-columns: minmax(0, 1fr);
@@ -825,19 +820,19 @@
     flex: 1;
   }
   .coach {
-    flex-direction: row;
-    align-items: flex-end;
-    gap: 4px;
-    padding: 0;
+    padding: 22px 18px;
+    border-top: 1px solid var(--line);
+    border-left: 0;
   }
   .art {
-    flex: none;
-    width: 60px;
-    height: 70px;
-    margin: 0;
+    top: 12px;
+    right: 16px;
+    width: 52px;
+    height: 56px;
   }
-  .bub::before {
-    display: none;
+  .bub > b:first-child {
+    min-height: 44px;
+    padding-right: 64px;
   }
 
   .grp {
@@ -877,34 +872,18 @@
     border-color 0.25s ease,
     background-color 0.25s ease;
 }
-/* Step moves in a white dock floating above the bottom of the window
-   (StepBar): 이전 and 다음 keep one place on every step, on the edges of the
-   content column, lifted off the window edge so they stay in sight. */
+/* Step moves are the last row of the step's card (StepBar): 이전 on the left
+   edge, the other moves on the right. */
 .bar {
-  position: fixed;
-  right: 0;
-  bottom: calc(clamp(16px, 4vh, 40px) + env(safe-area-inset-bottom));
-  left: 0;
-  z-index: 10;
-  padding: 0 24px;
-  /* Only the dock takes clicks, not the gutters beside it. */
-  pointer-events: none;
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--line);
 }
 .barIn {
-  max-width: 1040px;
-  margin: 0 auto;
-  padding: 12px;
+  padding: 16px 32px;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
-  border: 1px solid var(--line);
-  border-radius: 24px;
-  background: var(--surface);
-  box-shadow:
-    0 20px 44px -20px rgb(17 58 92 / 45%),
-    0 6px 14px -8px rgb(17 58 92 / 20%);
-  pointer-events: auto;
 }
 .back {
   margin-right: auto;
@@ -919,21 +898,13 @@
   .wideScene {
     grid-template-columns: minmax(0, 1fr);
   }
-  .bar {
-    bottom: calc(12px + env(safe-area-inset-bottom));
-    padding: 0 16px;
-  }
   .barIn {
-    padding: 8px;
-    border-radius: 20px;
+    padding: 12px 18px;
   }
 }
 /* Step 6 on a narrow window: its third move takes a row above, so 이전 and
    the main action stay where 이전 and 다음 are on the other steps. */
 @media (max-width: 600px) {
-  .wrap {
-    padding-bottom: 168px;
-  }
   .barIn {
     flex-wrap: wrap;
     row-gap: 8px;

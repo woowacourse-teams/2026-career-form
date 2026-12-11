@@ -1,6 +1,6 @@
 import type { ReviewPlanItem } from "../review/review-plan";
 import type { ApprovedWriteResult } from "../write/executor";
-import { useId, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import styles from "./WorkflowResults.module.css";
 import resultCss from "./WorkflowResults.module.css?inline";
 import type { Profile } from "../../profile/model";
@@ -31,6 +31,12 @@ export interface WorkflowResultsProps {
   attachments?: readonly { fileName: string; fieldLabel: string }[];
   onLocateAttachments?(): boolean;
   copyText?(value: string): Promise<void>;
+  /** Reports how many fields ended in each tab, for a summary shown elsewhere. */
+  onCounts?(counts: ResultCounts): void;
+}
+export interface ResultCounts {
+  completed: number;
+  pending: number;
 }
 export function WorkflowResults({
   progress,
@@ -49,6 +55,7 @@ export function WorkflowResults({
   operatedCategories,
   copyText = (value) => navigator.clipboard.writeText(value),
   savedRowKeys,
+  onCounts,
 }: WorkflowResultsProps) {
   const tabsId = useId();
   const [selectedTab, setSelectedTab] = useState<
@@ -66,6 +73,11 @@ export function WorkflowResults({
     ...(savedRowKeys ? { savedRowKeys } : {}),
   });
   const { completed, pending } = model;
+  const completedCount = completed.length;
+  const pendingCount = pending.length;
+  useEffect(() => {
+    onCounts?.({ completed: completedCount, pending: pendingCount });
+  }, [onCounts, completedCount, pendingCount]);
   const pendingGroups = new Map<string, typeof pending>();
   for (const entry of pending) {
     const category =

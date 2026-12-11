@@ -75,3 +75,16 @@ it("paints the profile page's backup buttons as soft secondary buttons", () => {
   expect(transfer).toContain("background: var(--color-soft);");
   expect(transfer).toContain("box-shadow: var(--shadow-button-soft);");
 });
+
+it("spans the panel with its one action, and keeps the fitted pill elsewhere", () => {
+  const start = rule(
+    "entrypoints/sidepanel/App.module.css",
+    /^\s*\.startButton\s*$/,
+  );
+  expect(start).toContain("width: var(--action-width, fit-content);");
+  const primary = rule(
+    "src/autofill-demo/AutofillDemo.module.css",
+    /^\s*\.primary\s*$/,
+  );
+  expect(primary).toContain("width: var(--action-width, fit-content);");
+});

@@ -553,16 +553,17 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 11px;
+  gap: 12px;
   align-self: start;
-  padding: 40px 20px;
+  padding: var(--panel-start-padding, 40px 20px);
 }
 .startButton {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: fit-content;
-  height: 44px;
+  /* One full-width action in the extension; a fitted pill elsewhere. */
+  width: var(--action-width, fit-content);
+  height: var(--action-height, 44px);
   border: 0;
   border-radius: var(--radius-pill, 980px);
   padding: 11px 21px;
@@ -583,14 +584,50 @@
   cursor: wait;
   opacity: 0.65;
 }
-/* With a kept result, viewing it leads and running again steps back. */
-.startAgain {
-  color: var(--color-action-strong);
-  background: var(--color-soft, transparent);
-  box-shadow: var(--shadow-button-soft, none);
+/* A kept result is a card to open, apart from the button that runs again. */
+.resultCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-control, 12px);
+  padding: 14px 16px;
+  color: var(--color-text-strong);
+  background: var(--color-soft, var(--color-surface));
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
 }
-.startAgain:hover:not(:disabled) {
-  background: var(--color-soft-hover, transparent);
+.resultCard:hover {
+  background: var(--color-soft-hover, var(--color-accent-hover));
+}
+.resultCard:focus-visible {
+  outline: none;
+  box-shadow: var(--panel-focus-ring);
+}
+.resultCardText {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.resultCardText b {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 20px;
+}
+.resultCardText small {
+  color: var(--panel-secondary);
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.resultCard svg {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--panel-secondary);
 }
 .resumeNote {
   margin: 0;

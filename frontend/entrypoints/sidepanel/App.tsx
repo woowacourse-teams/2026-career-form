@@ -68,6 +68,8 @@ interface AppProps {
   autofillHidden?: boolean;
   /** Present while a finished result is kept: shows it again without a new run. */
   resumeAutofill?: () => void;
+  /** Field counts of the kept result, shown on its card. */
+  resultCounts?: { completed: number; pending: number };
   returnToProfile?: () => void;
   showPostings?: boolean;
   unreadPostings?: UnreadReader;
@@ -166,6 +168,7 @@ export function App({
   autofillView,
   autofillHidden = false,
   resumeAutofill,
+  resultCounts,
   returnToProfile,
   showPostings = true,
   unreadPostings = unreadPostingsReader,
@@ -494,20 +497,35 @@ export function App({
             <div className={styles.autofillTab}>
               {resumeAutofill && (
                 <button
-                  className={styles.startButton}
+                  className={styles.resultCard}
                   ref={resumeButton}
                   type="button"
+                  aria-label="방금 결과 다시 보기"
+                  aria-describedby="panel-kept-result"
                   onClick={resumeAutofill}
                 >
-                  방금 결과 다시 보기
+                  <span className={styles.resultCardText}>
+                    <b>방금 결과</b>
+                    <small id="panel-kept-result">
+                      {resultCounts
+                        ? `입력 완료 ${resultCounts.completed} · 확인 필요 ${resultCounts.pending}`
+                        : "다시 볼 수 있어요"}
+                    </small>
+                  </span>
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    aria-hidden="true"
+                  >
+                    <path d="m9 6 6 6-6 6" />
+                  </svg>
                 </button>
               )}
               <button
-                className={
-                  resumeAutofill
-                    ? `${styles.startButton} ${styles.startAgain}`
-                    : styles.startButton
-                }
+                className={styles.startButton}
                 data-autofill-start
                 ref={startButton}
                 type="button"
@@ -516,11 +534,11 @@ export function App({
               >
                 {resumeAutofill ? "다시 자동 기입" : "자동 기입"}
               </button>
-              {resumeAutofill && (
-                <p className={styles.resumeNote}>
-                  방금 결과는 이 패널을 닫으면 사라져요.
-                </p>
-              )}
+              <p className={styles.resumeNote}>
+                {resumeAutofill
+                  ? "방금 결과는 이 패널을 닫으면 사라져요."
+                  : "이 페이지의 입력칸을 내 프로필 값으로 채워요."}
+              </p>
               {autofillFailed && (
                 <p className={styles.autofillError} role="alert">
                   현재 페이지에 자동 기입 화면을 열지 못했습니다. 지원서
