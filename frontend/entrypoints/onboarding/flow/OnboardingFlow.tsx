@@ -133,6 +133,14 @@ export function OnboardingFlow({
       go(following);
     });
   };
+  // The rail jumps anywhere; a pending edit is saved first, like 이전 and 다음.
+  const select = (target: OnboardingStep) => {
+    if (target === step) return;
+    void leave(() => {
+      if (target === "usage") track("onboarding_completed", { surface });
+      go(target);
+    });
+  };
   const pickResume = () => resumeInput.current?.click();
   return (
     <div className={styles.flow}>
@@ -161,7 +169,7 @@ export function OnboardingFlow({
         </span>
       </header>
       <main id="main" className={styles.wrap}>
-        <ProgressRail step={step} />
+        <ProgressRail step={step} disabled={busy} onSelect={select} />
         <div ref={content}>
           {step === "name" && resume ? (
             <div className={styles.stage}>

@@ -173,6 +173,36 @@ it("머리글에 전체 프로필 편집 버튼을 두지 않는다", async () =
   expect(within(screen.getByRole("banner")).queryByRole("button")).toBeNull();
 });
 
+it("진행 바의 단계를 누르면 입력을 저장한 뒤 그 단계로 간다", async () => {
+  const { repository, steps, track } = renderFlow();
+  fireEvent.change(await screen.findByLabelText("성"), {
+    target: { value: "김" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "4단계 알림 안내" }));
+  expect(
+    await screen.findByRole("heading", {
+      level: 1,
+      name: "새 공고가 뜨면 알려드려요",
+    }),
+  ).toBeVisible();
+  expect(current()).toHaveTextContent("알림 안내");
+  expect((await repository.load()).personal.koreanFamilyName).toBe("김");
+  expect(steps.written).toEqual(["alerts"]);
+  fireEvent.click(screen.getByRole("button", { name: "1단계 이름, 완료" }));
+  expect(await screen.findByLabelText("성")).toHaveValue("김");
+  expect(track).not.toHaveBeenCalledWith("onboarding_completed", {
+    surface: "extension_onboarding",
+  });
+  fireEvent.click(screen.getByRole("button", { name: "5단계 사용법" }));
+  await screen.findByRole("heading", {
+    level: 1,
+    name: "이제 지원서에서 써 보세요",
+  });
+  expect(track).toHaveBeenCalledWith("onboarding_completed", {
+    surface: "extension_onboarding",
+  });
+});
+
 it("프로필을 불러오지 못하면 알리고 입력 칸을 보이지 않는다", async () => {
   const repository = createRepository();
   repository.load = async () => {
