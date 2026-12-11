@@ -17,8 +17,11 @@ const selectProfileTab = () =>
 
 function resolveVars(value: string): string {
   const root = getComputedStyle(document.documentElement);
-  return value.replace(/var\((--[\w-]+)\)/g, (_, name: string) =>
-    root.getPropertyValue(name).trim(),
+  // A token the surface does not define falls back to the literal after it.
+  return value.replace(
+    /var\((--[\w-]+)(?:,\s*([^)]+))?\)/g,
+    (_, name: string, fallback?: string) =>
+      root.getPropertyValue(name).trim() || (fallback ?? ""),
   );
 }
 

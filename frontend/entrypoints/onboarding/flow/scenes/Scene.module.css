@@ -22,7 +22,7 @@
   font-size: 12px;
   line-height: 1.45;
   letter-spacing: normal;
-  color: #1d1d1f;
+  color: #13293a;
   text-align: left;
 }
 :where(.stage) p {
@@ -186,7 +186,7 @@
     background-color 0.25s ease;
 }
 .gInput[data-active="true"] {
-  border-color: #0071e3;
+  border-color: #1d6fa5;
   background: #f3f8ff;
   box-shadow: 0 0 0 3px rgb(0 113 227 / 18%);
 }
@@ -320,7 +320,7 @@
   box-shadow:
     0 8px 28px rgb(0 0 0 / 16%),
     0 1px 3px rgb(0 0 0 / 10%);
-  color: #1d1d1f;
+  color: #13293a;
   transition:
     opacity 0.3s ease,
     transform 0.3s ease;
@@ -346,7 +346,7 @@
   margin-left: auto;
   padding: 3px;
   border-radius: 6px;
-  color: #6e6e73;
+  color: #506a7d;
   transition:
     background-color 0.2s ease,
     transform 0.15s ease;
@@ -360,7 +360,7 @@
   margin-left: 12px;
   font-size: 20px;
   line-height: 1;
-  color: #6e6e73;
+  color: #506a7d;
 }
 .pTabs {
   display: grid;
@@ -371,12 +371,12 @@
   padding: 8px 0 9px;
   font-size: 12.5px;
   text-align: center;
-  color: #6e6e73;
+  color: #506a7d;
 }
 .pTabs [data-current="true"] {
   font-weight: 600;
-  color: #1d1d1f;
-  box-shadow: inset 0 -2px 0 #1d1d1f;
+  color: #13293a;
+  box-shadow: inset 0 -2px 0 #13293a;
 }
 .pBody {
   padding: 14px;
@@ -393,7 +393,7 @@
   display: inline-grid;
   place-items: center;
   border-radius: 999px;
-  background: #0071e3;
+  background: #1d6fa5;
   font-size: 14px;
   font-weight: 600;
   color: #ffffff;
@@ -422,7 +422,7 @@
 }
 .pLoading small {
   font-size: 10.5px;
-  color: #6e6e73;
+  color: #506a7d;
 }
 .pLoading strong {
   font-size: 24px;
@@ -443,7 +443,7 @@
   display: block;
   height: 100%;
   border-radius: 3px;
-  background: #0071e3;
+  background: #1d6fa5;
   transition: width 0.4s ease;
 }
 .pIndeterminate span {
@@ -460,22 +460,22 @@
   border: 1px solid #ececf0;
   border-radius: 10px;
   font-size: 11.5px;
-  color: #6e6e73;
+  color: #506a7d;
 }
 .pTiles strong {
   margin-left: 2px;
   font-size: 15px;
-  color: #1d1d1f;
+  color: #13293a;
 }
 .pTiles [data-current="true"] {
-  border-color: #d2d2d7;
-  background: #f5f5f7;
+  border-color: #d2e7f2;
+  background: #eaf6fd;
 }
 .pHint {
   display: block;
   margin: 10px 0 8px;
   font-size: 10.5px;
-  color: #6e6e73;
+  color: #506a7d;
 }
 .pItem {
   padding: 9px 10px;
@@ -488,7 +488,7 @@
 }
 .pItem span {
   font-size: 10.5px;
-  color: #6e6e73;
+  color: #506a7d;
 }
 
 /* Pointer and click */

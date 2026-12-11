@@ -222,7 +222,7 @@
 .textButton,
 .grayButton {
   min-height: 44px;
-  border-radius: 980px;
+  border-radius: var(--radius-pill, 980px);
   padding: 11px 21px;
   font: inherit;
   font-size: 17px;
@@ -618,7 +618,7 @@
   place-items: center;
   border-radius: 50%;
   /* DESIGN.md secondary text; the theme has no token for it. */
-  color: #515154;
+  color: var(--color-text-secondary, #515154);
   background: var(--color-surface-muted);
 }
 

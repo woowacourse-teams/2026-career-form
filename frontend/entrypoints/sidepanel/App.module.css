@@ -2,7 +2,7 @@
 
 .panel {
   /* DESIGN.md secondary text and focus ring; the theme has no token for either. */
-  --panel-secondary: #515154;
+  --panel-secondary: var(--color-text-secondary, #515154);
   --panel-focus-ring: 0 0 0 2px #fff, 0 0 0 4px var(--color-action);
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
@@ -302,7 +302,7 @@
   width: 32px;
   height: 32px;
   border: 0;
-  border-radius: 980px;
+  border-radius: var(--radius-pill, 980px);
   padding: 0;
   color: var(--panel-secondary);
   background: transparent;
@@ -324,7 +324,7 @@
 .revealButton {
   min-height: 32px;
   border: 0;
-  border-radius: 980px;
+  border-radius: var(--radius-pill, 980px);
   padding: 0 11px;
   color: var(--color-action-strong);
   background: transparent;
@@ -379,7 +379,7 @@
   height: 32px;
   padding: 0;
   border: 0;
-  border-radius: 980px;
+  border-radius: var(--radius-pill, 980px);
   background: transparent;
   color: var(--panel-secondary);
   cursor: pointer;
@@ -438,7 +438,7 @@
   height: 22px;
   margin-left: 8px;
   padding: 0 6px;
-  border-radius: 980px;
+  border-radius: var(--radius-pill, 980px);
   background: var(--color-action-strong);
   color: var(--color-on-action);
   font-size: 14px;
@@ -481,7 +481,7 @@
   gap: 8px;
 }
 .homeHeader .closeButton {
-  border-radius: 980px;
+  border-radius: var(--radius-pill, 980px);
   color: var(--panel-secondary);
   background: transparent;
 }
@@ -515,7 +515,7 @@
   height: 32px;
   padding: 0;
   border: 0;
-  border-radius: 980px;
+  border-radius: var(--radius-pill, 980px);
   color: var(--panel-secondary);
   background: transparent;
   cursor: pointer;
@@ -643,7 +643,7 @@
   width: fit-content;
   height: 44px;
   border: 0;
-  border-radius: 980px;
+  border-radius: var(--radius-pill, 980px);
   padding: 11px 21px;
   color: var(--color-on-brand);
   background: var(--color-brand);
@@ -693,7 +693,7 @@
   height: 36px;
   margin-top: 20px;
   border: 1px solid var(--color-action-strong);
-  border-radius: 980px;
+  border-radius: var(--radius-pill, 980px);
   padding: 8px 15px;
   color: var(--color-action-strong);
   background: transparent;
@@ -745,7 +745,7 @@
   height: 36px;
   margin-top: 12px;
   border: 0;
-  border-radius: 980px;
+  border-radius: var(--radius-pill, 980px);
   padding: 0 16px;
   color: var(--color-on-brand);
   background: var(--color-brand);

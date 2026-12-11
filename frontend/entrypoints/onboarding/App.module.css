@@ -19,7 +19,7 @@
     0 0 0 4px var(--color-action);
 }
 .shell > div button[class]:focus-visible {
-  border-radius: 980px;
+  border-radius: var(--radius-pill);
 }
 
 /* Header */
@@ -54,7 +54,7 @@
   height: 32px;
   padding: 0 15px;
   border: 0;
-  border-radius: 980px;
+  border-radius: var(--radius-pill);
   background: transparent;
   font-size: 14px;
   font-weight: 400;
@@ -68,7 +68,7 @@
   gap: 8px 21px;
   padding: 20px;
   border-top: 1px solid var(--color-surface);
-  color: #515154;
+  color: var(--color-text-secondary);
   font-size: 14px;
   letter-spacing: -0.224px;
 }
@@ -90,7 +90,7 @@
 }
 .shell > div > footer small {
   margin-left: auto;
-  color: #515154;
+  color: var(--color-text-secondary);
   font-size: 14px;
 }
 
@@ -111,7 +111,7 @@
 .shell [class*="guideContent"] a[class*="primary"],
 .shell [class*="guideContent"] button[class*="primary"] {
   min-height: 44px;
-  border-radius: 980px;
+  border-radius: var(--radius-pill);
   font-size: 17px;
   font-weight: 400;
   letter-spacing: -0.374px;

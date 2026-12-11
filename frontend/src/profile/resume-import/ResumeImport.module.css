@@ -228,7 +228,7 @@ li[data-state="now"] .dot {
   min-height: 36px;
   padding: 8px 15px;
   border: 0;
-  border-radius: 980px;
+  border-radius: var(--radius-pill, 980px);
   color: var(--color-text-strong);
   background: var(--color-surface-muted);
   font: inherit;

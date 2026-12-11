@@ -45,7 +45,7 @@
 .transferButton {
   min-height: 36px;
   border: 1px solid var(--color-action-strong);
-  border-radius: 980px;
+  border-radius: var(--radius-pill);
   padding: 8px 15px;
   color: var(--color-action-strong);
   background: transparent;
@@ -119,9 +119,9 @@
 .layoutSwitch button {
   min-height: 32px;
   border: 0;
-  border-radius: 980px;
+  border-radius: var(--radius-pill);
   padding: 0 15px;
-  color: #515154;
+  color: var(--color-text-secondary);
   background: transparent;
   font-family: inherit;
   font-size: 14px;
@@ -167,7 +167,7 @@
   margin: 0 0 20px;
 }
 .categorySearch:hover {
-  border-color: #515154;
+  border-color: var(--color-text-secondary);
 }
 .categorySearch:focus-within {
   border-color: var(--color-action);
@@ -292,7 +292,7 @@
 .formFooter button {
   min-height: 44px;
   border: 1px solid var(--color-action-strong);
-  border-radius: 980px;
+  border-radius: var(--radius-pill);
   padding: 11px 21px;
   color: var(--color-action-strong);
   background: transparent;
@@ -412,7 +412,7 @@
 .transferError button {
   min-height: 36px;
   border: 1px solid var(--color-action-strong);
-  border-radius: 980px;
+  border-radius: var(--radius-pill);
   padding: 8px 15px;
   color: var(--color-action-strong);
   background: transparent;
@@ -453,14 +453,14 @@
 }
 .loadError p {
   margin: 0 0 20px;
-  color: #515154;
+  color: var(--color-text-secondary);
   font-size: 14px;
   letter-spacing: -0.224px;
 }
 .loadError button {
   min-height: 44px;
   border: 0;
-  border-radius: 980px;
+  border-radius: var(--radius-pill);
   padding: 11px 21px;
   color: var(--color-on-brand);
   background: var(--color-brand);
