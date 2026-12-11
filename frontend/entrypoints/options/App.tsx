@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import type { TrackEvent } from "../../src/analytics/events";
 import { trackExtensionEvent } from "../../src/analytics/extension-tracker";
@@ -8,6 +8,10 @@ import { useProfileSaveTracking } from "../../src/analytics/use-profile-save-tra
 import { AttachmentManager, AttachmentSlotControl } from "./AttachmentManager";
 import { DeveloperSettings } from "./DeveloperSettings";
 import { ProfileBackup } from "./ProfileBackup";
+import { ResumeFill } from "./ResumeFill";
+import { ResumeImport } from "../../src/profile/resume-import/ResumeImport";
+import type { ResumeText } from "../../src/profile/resume-import/resume-file";
+import type { ResumeDraftResult } from "../../src/profile/resume-import/resume-import-client";
 import { ProfileWorkspace } from "./ProfileWorkspace";
 import type { FieldAccessoryTarget } from "../../src/profile/components/ProfileForm";
 import { useProfileEditor } from "../../src/profile/hooks/use-profile-editor";
@@ -37,6 +41,8 @@ interface AppProps {
   confirmImport?: (message: string) => boolean;
   confirmReload?: (message: string) => boolean;
   downloadProfile?: (fileName: string, contents: string) => void;
+  readResumeText?: (file: File) => Promise<ResumeText>;
+  requestResumeDraft?: (text: string) => Promise<ResumeDraftResult>;
 }
 
 const SAVE_STATUS_LABEL = {
@@ -66,6 +72,8 @@ export function App({
   confirmImport = (message) => globalThis.confirm(message),
   confirmReload = (message) => globalThis.confirm(message),
   downloadProfile: injectedDownloadProfile = downloadProfile,
+  readResumeText,
+  requestResumeDraft,
 }: AppProps) {
   const repository = useMemo(
     () => injectedRepository ?? new ChromeProfileStorage(),
@@ -100,7 +108,8 @@ export function App({
     kind: "status" | "error";
     message: string;
   } | null>(null);
-  const importInput = useRef<HTMLInputElement>(null);
+  const [resume, setResume] = useState<{ file: File; id: number }>();
+  const [resumeSavedCount, setResumeSavedCount] = useState<number>();
 
   useEffect(() => {
     repository
@@ -171,6 +180,20 @@ export function App({
             : "백업 파일을 읽을 수 없습니다.",
       });
     }
+  };
+  // A pending edit is saved first, so the import merges into the latest profile.
+  const startResumeImport = async (file: File) => {
+    setTransferFeedback(null);
+    setResumeSavedCount(undefined);
+    if (!(await editor.replaceProfile(editor.profile))) {
+      setTransferFeedback({
+        kind: "error",
+        message:
+          "편집 중인 내용을 저장하지 못해 이력서를 가져오지 않았습니다. 다시 시도해 주세요.",
+      });
+      return;
+    }
+    setResume((current) => ({ file, id: (current?.id ?? 0) + 1 }));
   };
   const filledCategoryCount = PROFILE_CATEGORIES.filter(
     (category) => categoryFilledCount(category, editor.profile) > 0,
@@ -270,51 +293,85 @@ export function App({
         </p>
       )}
 
-      <div
-        className={styles.layoutSwitch}
-        role="group"
-        aria-label="프로필 레이아웃 선택"
-      >
-        {(["a", "b"] as const).map((candidate) => (
-          <button
-            key={candidate}
-            type="button"
-            aria-pressed={layout === candidate}
-            onClick={() => changeLayout(candidate)}
-          >
-            {candidate === "a" ? "항목별 보기" : "전체 보기"}
-          </button>
-        ))}
-      </div>
-      {layoutSaveFailed && (
-        <p className={styles.preferenceError} role="alert">
-          레이아웃 선택을 저장하지 못했습니다. 현재 화면에서는 선택한 레이아웃을
-          계속 사용할 수 있습니다.
+      {resumeSavedCount !== undefined && (
+        <p
+          className={styles.transferStatus}
+          role="status"
+          aria-label="이력서 가져오기 결과"
+        >
+          이력서에서 {resumeSavedCount}개 항목을 프로필에 채웠습니다.
         </p>
       )}
 
-      <ProfileWorkspace
-        layout={layout}
-        formProps={formProps}
-        sidebarFooter={
-          <>
-            <ProfileBackup
-              onSave={exportProfile}
-              onPickRestore={() =>
-                track("profile_import_clicked", { surface: "options" })
-              }
-              onRestore={(file) => void importProfile(file)}
-            />
-            <DeveloperSettings />
-          </>
-        }
-        attachmentPanel={
-          <AttachmentManager
-            store={attachmentStore}
-            confirmDelete={confirmDelete}
+      {resume ? (
+        <main className={styles.resumeImport} aria-label="이력서로 채우기 화면">
+          <ResumeImport
+            key={resume.id}
+            file={resume.file}
+            repository={trackedRepository}
+            analytics={{ track, properties: { surface: "options" } }}
+            readText={readResumeText}
+            requestDraft={requestResumeDraft}
+            onPickFile={() => setResume(undefined)}
+            onClose={() => setResume(undefined)}
+            onSaved={(_, count) => {
+              void editor.reloadLatest().then(() => {
+                setResume(undefined);
+                setResumeSavedCount(count);
+              });
+            }}
           />
-        }
-      />
+        </main>
+      ) : (
+        <>
+          <div
+            className={styles.layoutSwitch}
+            role="group"
+            aria-label="프로필 레이아웃 선택"
+          >
+            {(["a", "b"] as const).map((candidate) => (
+              <button
+                key={candidate}
+                type="button"
+                aria-pressed={layout === candidate}
+                onClick={() => changeLayout(candidate)}
+              >
+                {candidate === "a" ? "항목별 보기" : "전체 보기"}
+              </button>
+            ))}
+          </div>
+          {layoutSaveFailed && (
+            <p className={styles.preferenceError} role="alert">
+              레이아웃 선택을 저장하지 못했습니다. 현재 화면에서는 선택한
+              레이아웃을 계속 사용할 수 있습니다.
+            </p>
+          )}
+
+          <ProfileWorkspace
+            layout={layout}
+            formProps={formProps}
+            sidebarFooter={
+              <>
+                <ResumeFill onFile={(file) => void startResumeImport(file)} />
+                <ProfileBackup
+                  onSave={exportProfile}
+                  onPickRestore={() =>
+                    track("profile_import_clicked", { surface: "options" })
+                  }
+                  onRestore={(file) => void importProfile(file)}
+                />
+                <DeveloperSettings />
+              </>
+            }
+            attachmentPanel={
+              <AttachmentManager
+                store={attachmentStore}
+                confirmDelete={confirmDelete}
+              />
+            }
+          />
+        </>
+      )}
     </div>
   );
 }

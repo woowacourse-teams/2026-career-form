@@ -55,6 +55,14 @@
   font-size: 14px;
   line-height: 20px;
 }
+/* The resume import takes the workspace's place while it runs. */
+.resumeImport {
+  max-width: 976px;
+  margin: 0 auto;
+  border-radius: var(--radius-card);
+  padding: 28px;
+  background: var(--color-surface);
+}
 .backupActions {
   display: flex;
   flex-wrap: wrap;
