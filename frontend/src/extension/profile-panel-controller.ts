@@ -11,7 +11,7 @@ export interface ProfilePanelState {
 export interface ProfilePanelController {
   getSnapshot(): ProfilePanelState;
   subscribe(listener: () => void): () => void;
-  /** Starts a fresh run and drops any kept result. */
+  /** From the profile, starts a fresh run and drops any kept result. */
   startAutofill(): void;
   /** Leaves the workflow; a ready result is kept for `resumeResult`. */
   showProfile(): void;
@@ -48,8 +48,11 @@ export function createProfilePanelController(): ProfilePanelController {
         listeners.delete(listener);
       };
     },
-    startAutofill: () =>
-      update({ mode: "autofill", run: state.run + 1, resultReady: false }),
+    startAutofill: () => {
+      // A repeated request while a run is on screen keeps that run.
+      if (state.mode === "autofill") return;
+      update({ mode: "autofill", run: state.run + 1, resultReady: false });
+    },
     showProfile: () => update({ mode: "profile" }),
     resumeResult: () => {
       if (state.resultReady) update({ mode: "autofill" });

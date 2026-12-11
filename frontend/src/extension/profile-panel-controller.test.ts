@@ -64,6 +64,15 @@ describe("profile panel controller", () => {
     });
   });
 
+  it("keeps the run on screen when autofill is requested again", () => {
+    const controller = createProfilePanelController();
+    controller.startAutofill();
+    controller.setResultReady(true);
+    const active = controller.getSnapshot();
+    controller.startAutofill();
+    expect(controller.getSnapshot()).toBe(active);
+  });
+
   it("forgets the result when the panel closes", () => {
     const controller = createProfilePanelController();
     controller.startAutofill();
