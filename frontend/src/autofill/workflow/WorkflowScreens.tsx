@@ -59,7 +59,6 @@ interface WorkflowScreensProps {
   fieldStateFor?: WorkflowResultsProps["fieldStateFor"];
   profile?: Profile;
   optionsFor?(candidateId: string): readonly string[];
-  onOpenProfile?(): void;
   currentCategory?: string;
   analysisSummary?: {
     mode: "ADAPTER" | "GENERIC";
@@ -230,7 +229,6 @@ export function WorkflowScreens({
   fieldStateFor,
   profile,
   optionsFor,
-  onOpenProfile,
   stage,
   preparationItems,
   warnings,
@@ -686,8 +684,6 @@ export function WorkflowScreens({
           attachments={attachments}
           onLocateAttachments={onLocateAttachments}
           operatedCategories={operatedCategories}
-          profileGroupsVisible={analysisSummary?.mode === "GENERIC"}
-          onOpenProfile={onOpenProfile}
           {...(savedRowKeys ? { savedRowKeys } : {})}
         />
         {attachmentSection}

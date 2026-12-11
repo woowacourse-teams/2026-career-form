@@ -30,7 +30,6 @@ import { useWriteProgress } from "./use-write-progress";
 import { useReviewDiagnostics } from "./use-review-diagnostics";
 import { useOperatedFields } from "./use-operated-fields";
 import { resultFieldOptions, resultFieldState } from "./result-field-state";
-import { openOptionsPageFromContent } from "../../extension/navigation";
 import { emitResultDiagnostics } from "../generic/result-diagnostics";
 import {
   buildResultModel,
@@ -1465,7 +1464,6 @@ function PolicyReadyWorkflow({
       }
       profile={profile}
       optionsFor={(id) => resultFieldOptions(visibleRegistry, id)}
-      onOpenProfile={() => void openOptionsPageFromContent()}
       stage={
         stage === "review" && analysisSummary?.mode === "GENERIC"
           ? "writing"
