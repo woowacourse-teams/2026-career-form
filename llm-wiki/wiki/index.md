@@ -37,13 +37,13 @@ Issue raw를 주제별 현재 상태와 이력으로 연결한다.
 | [프로필 카탈로그 선택과 식별 연결](topics/profile-catalog-identity.md) | 학교, 자격, 시험명의 오프라인 카탈로그 선택과 식별자 저장, 자격증 발급기관 정규명 고정과 사이트 표기 차이 일치(ADR 501), TOEIC Speaking, 한국폴리텍 번호 표기 대조 | 2026-11-21 |
 | [프로필 JSON 전송](topics/profile-json-transfer.md) | 로컬 프로필의 versioned JSON 백업,전체 복원 계약 | 2026-09-07 |
 | [Greeting 지원서에서 프로필 가져오기](topics/greeting-profile-import.md) | 합성 fixture의 읽기 전용 후보 생성, 한 화면 검토와 확인 카드, 병합과 실사이트 검증 경계, CF-479에서 기능 제거 | 2026-11-18 |
-| [이력서 파일로 프로필 가져오기](topics/resume-file-import.md) | 패널의 출처 고르기와 온보딩 진입, 확장 안 PDF·MD·TXT 글자 추출과 거절, 전송 안내, 연월 날짜 1일 채움 표시, pdf.js와 CMap 포함 방식, 값 없는 Console 기록, CF-480의 PDF 조건 안내와 전송 안내 단계 제거, 실패 화면 통일 | 2026-11-18 |
+| [이력서 파일로 프로필 가져오기](topics/resume-file-import.md) | 패널의 출처 고르기와 온보딩 진입, 확장 안 PDF·MD·TXT 글자 추출과 거절, 전송 안내, 연월 날짜 1일 채움 표시, pdf.js와 CMap 포함 방식, 값 없는 Console 기록, CF-480의 PDF 조건 안내와 전송 안내 단계 제거, 실패 화면 통일 | 2026-12-11 |
 | [프로필 입력과 안전한 어학 선택](topics/profile-input-and-language-matching.md) | 자유 텍스트 어학, 등급표 시험 10종의 등급 표준값 선택(ADR 500)과 유일 후보만 허용하는 회사 옵션 선택 | 2026-11-21 |
-| [확장 프로그램 프로필,지원서 패널 UI](topics/extension-ui.md) | 프로필,패널 탐색과 하늘색 중심 UI 계층, 선택형 값 라벨 표시·복사, 반복 항목 소제목, 패널 열기 단축키 | 2026-10-29 |
+| [확장 프로그램 프로필,지원서 패널 UI](topics/extension-ui.md) | 프로필,패널 탐색과 하늘색 중심 UI 계층, 선택형 값 라벨 표시·복사, 반복 항목 소제목, 패널 열기 단축키 | 2026-12-11 |
 | [지원서 패널 안 자동 기입 흐름](topics/autofill-panel-workflow.md) | 단일 패널 실행,범용 실제 값 판정과 드롭다운 값 보존 | 2026-10-02 |
 | [미지원 지원서 페이지 안내](topics/unsupported-application-pages.md) | 미지원 준비 분석의 중단과 수동 복사 유지 | 2026-10-02 |
-| [선택적 이용 계측](topics/usage-analytics.md) | 24시간 첫 클릭률, Greeting과 이력서 파일 가져오기 계측, 공고 알림 이벤트와 posting_id·answer·trigger·delay_ms, 받을 직무 저장 role_count, 최초 저장 중복 방지와 개인정보 경계, Greeting 가져오기 이벤트 제거 | 2026-11-18 |
-| [범용 결과 화면 분류](topics/generic-result-classification.md) | 확인 필요 범위, 회색 묶음, 빨간 테두리와 수집 제외 | 2026-11-05 |
+| [선택적 이용 계측](topics/usage-analytics.md) | 24시간 첫 클릭률, Greeting과 이력서 파일 가져오기 계측, 공고 알림 이벤트와 posting_id·answer·trigger·delay_ms, 받을 직무 저장 role_count, 최초 저장 중복 방지와 개인정보 경계, Greeting 가져오기 이벤트 제거 | 2026-12-11 |
+| [범용 결과 화면 분류](topics/generic-result-classification.md) | 확인 필요 범위, 회색 묶음, 빨간 테두리와 수집 제외 | 2026-12-11 |
 | [범용 버튼 드롭다운 안전성](topics/generic-button-dropdown-safety.md) | 입력 범위,목록 소유 관계,옵션 분석 전달과 실행 직전 재검증 | 2026-10-02 |
 | [범용 드롭다운의 구조 클릭 허용 경계](topics/generic-dropdown-click-gate.md) | accessible label 금지 판정 유지와 수집기의 클릭 정책 적용 | 2026-10-17 |
 | [범용 섹션 분석 캐시: 확장 쪽과 서버 쪽](topics/generic-section-analysis-cache.md) | 확장의 실행·URL 캐시와 서버의 섹션 결과 캐시(키, 저장 조건, Caffeine을 고르고 Redis를 쓰지 않은 까닭), 2026-11-17 실측과 같은 플랫폼 공유 기대의 정정 | 2026-11-17 |
@@ -61,7 +61,7 @@ Issue raw를 주제별 현재 상태와 이력으로 연결한다.
 | [백엔드 패키지 구조와 책임 경계](topics/backend-package-structure.md) | formanalysis 기능별 패키지와 기능 안 네 계층, 저장 타입 `_class` 별칭 이동, 그 밖의 모듈 계층형, AI 호출 코드의 careerform-ai 모듈 분리와 Groovy DSL | 2026-12-07 |
 | [프론트 브라우저 테스트](topics/frontend-browser-testing.md) | jsdom/Chromium 계층, 합성 상호작용 검증과 CI shard 병합 검증 경계, frontend 변경에만 도는 CI 경로 필터와 2026-11 실행 시간 측정, 2026-11 느린 fixture 통합 테스트 38개 삭제와 잃은 회귀 범위, 단위 파일 실행 명령과 확장 옵션 페이지 수동 확인, develop에서도 실패하는 native-form 정책 테스트 두 파일 | 2026-11-18 |
 | [프론트 정적 검사 범위](topics/frontend-static-checks.md) | lint의 TS 소스 제외, 기존 typecheck 실패와 CI·verify.py 미실행 관찰 | 2026-10-29 |
-| [Issue 개발 흐름](topics/issue-development-workflow.md) | Issue, schema 4 체크포인트 순서, 결과 확인과 사람 승인 경계, 기존 작업 보호 | 2026-12-10 |
+| [Issue 개발 흐름](topics/issue-development-workflow.md) | Issue, schema 4 체크포인트 순서, 결과 확인과 사람 승인 경계, 기존 작업 보호 | 2026-12-11 |
 | [ADR 작성 규약](topics/adr-authoring.md) | ADR 판단과 Issue raw 기록 | 2026-08-22 |
 | [기존 아키텍처 결정](topics/architecture-decisions.md) | CF-41 이전 ADR 현재본 | 2026-08-22 |
 | [확장 프로그램 설계](topics/extension-design.md) | UI 흐름과 검토 자산 | 2026-08-22 |
@@ -113,7 +113,7 @@ Issue raw를 주제별 현재 상태와 이력으로 연결한다.
 | [발표 디자인 시스템](topics/presentation-design-system.md) | 독립 레이아웃, 교체 슬롯과 정적 HTML/CSS 재현 규칙 | 2026-08-26 |
 | [최종 발표 자료와 전시 패널](topics/final-presentation.md) | 최종 발표 PDF(20쪽)와 전시 패널 PDF(A3 4장) 원본, 쪽별 구성과 발표 수치의 측정 조건 | 2026-11-24 |
 | [랜딩,온보딩 웹 페이지](topics/landing-onboarding.md) | 의사결정 AI(JEV)·마감 알림 장면의 단계별 끝까지 재생, 모바일 뷰와 공유하기 동선, 직접 체험 중심의 하늘색 랜딩, 확장 첫 설치 온보딩 여섯 단계와 웹 경계, CF-479부터 다섯 단계와 제거된 단계의 저장 위치 처리 | 2026-11-18 |
-| [로컬 검증 환경 주의점](topics/verification-environment.md) | 한글 worktree 경로의 compose 계약 테스트 실패와 COMPOSE_PROJECT_NAME 우회, infra 알림 규칙 테스트의 Docker 의존, compose 계약 테스트의 Docker Compose 버전 조건 | 2026-12-07 |
+| [로컬 검증 환경 주의점](topics/verification-environment.md) | 한글 worktree 경로의 compose 계약 테스트 실패와 COMPOSE_PROJECT_NAME 우회, infra 알림 규칙 테스트의 Docker 의존, compose 계약 테스트의 Docker Compose 버전 조건 | 2026-12-11 |
 | [릴리스 브랜치 유지와 정리](topics/release-branch-lifecycle.md) | 배포,동기화 완료 후 정리와 SHA 보호, 관리자 설정 | 2026-10-03 |
 | [작업 브랜치 정리](topics/branch-cleanup.md) | 병합된 CF·hotfix·revert 브랜치 자동 삭제 대상, 건너뜀·실패 조건과 사람 정리 범위 | 2026-10-23 |
 | [확장 품질 보고의 fetch 호출 문맥](topics/extension-fetch-context.md) | 브라우저 전역 수신자, 보고 요청 계약과 검증 경계 | 2026-10-12 |

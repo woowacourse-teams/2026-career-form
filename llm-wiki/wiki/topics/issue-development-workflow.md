@@ -2,11 +2,13 @@
 
 > Topic: issue-development-workflow
 > Status: Current
-> Current: [CF-544 결과 확인으로 모은 구현 흐름과 기존 작업 보호](../../raw/issues/CF-544/documents/result-check-workflow.md)
-> History: [근거 1](../../raw/technical/harness-lifecycle.md); [근거 2](../../raw/issues/CF-41/documents/docs/agents/issue-tracker.md); [근거 3](../../raw/issues/CF-88/documents/adr/88-code-understanding-checkpoint.md); [근거 4](../../raw/issues/CF-544/documents/result-check-workflow.md)
-> Updated: 2026-12-10
+> Current: [CF-547 사람 요청에 따른 AI의 Project draft 생성](../../raw/issues/CF-547/documents/ai-created-project-draft.md)
+> History: [근거 1](../../raw/technical/harness-lifecycle.md); [근거 2](../../raw/issues/CF-41/documents/docs/agents/issue-tracker.md); [근거 3](../../raw/issues/CF-88/documents/adr/88-code-understanding-checkpoint.md); [근거 4](../../raw/issues/CF-544/documents/result-check-workflow.md); [CF-547 사람 요청에 따른 AI의 Project draft 생성](../../raw/issues/CF-547/documents/ai-created-project-draft.md)
+> Updated: 2026-12-11
 
 ## 현재 상태
+
+CF-547부터 사람이 대화에서 요청하면 AI가 Project draft 하나를 만들고 기획을 이어간다. 요청이 없으면 사람에게 요청하고 멈춘다. 근거는 [CF-547 사람 요청에 따른 AI의 Project draft 생성](../../raw/issues/CF-547/documents/ai-created-project-draft.md)를 따른다.
 
 하나의 Issue, 브랜치, PR과 사람 승인 경계를 유지한다. 새 체크포인트(schema 4)는 `plan`,
 `implementation`, `verification`, `draft_pr`, `result_check`, `knowledge` 순서로 진행한다.
@@ -24,6 +26,8 @@ Wiki를 쓰고, 그 뒤 PR 계약 검증을 통과해야 `status:review`로 전�
 마친 다음 Draft PR을 만든다.
 
 ## 변경 이유
+
+사람이 대화에서 범위를 다 정한 뒤에도 draft를 따로 만들어야 하는 왕복을 줄였다(CF-547).
 
 구현 중 지식 판정과 코드 이해 확인에서 멈추던 것을 Draft PR 뒤 결과 확인 한 번으로 모아
 LLD 확정 뒤 실행이 끊기지 않게 했다. 사람 승인 뒤에만 지식을 반영한다는 규칙은 유지한다.

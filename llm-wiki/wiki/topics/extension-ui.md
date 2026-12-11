@@ -2,11 +2,13 @@
 
 > Topic: extension-ui
 > Status: Current
-> Current: [CF-368 사이드 패널의 선택형 값 라벨 표시, 반복 항목 구분, 패널 열기 단축키](../../raw/issues/CF-368/documents/side-panel-labels-entries-and-shortcut.md)
-> History: [CF-82 확장 프로그램 프로필·지원서 패널 UI](../../raw/issues/CF-82/documents/extension/extension-ui.md); [CF-368 사이드 패널의 선택형 값 라벨 표시, 반복 항목 구분, 패널 열기 단축키](../../raw/issues/CF-368/documents/side-panel-labels-entries-and-shortcut.md)
-> Updated: 2026-10-29
+> Current: [CF-547 확장 화면 시각 체계 통일과 결과 다시 보기](../../raw/issues/CF-547/documents/extension-visual-system-and-result-review.md)
+> History: [CF-82 확장 프로그램 프로필·지원서 패널 UI](../../raw/issues/CF-82/documents/extension/extension-ui.md); [CF-368 사이드 패널의 선택형 값 라벨 표시, 반복 항목 구분, 패널 열기 단축키](../../raw/issues/CF-368/documents/side-panel-labels-entries-and-shortcut.md); [CF-547 확장 화면 시각 체계 통일과 결과 다시 보기](../../raw/issues/CF-547/documents/extension-visual-system-and-result-review.md)
+> Updated: 2026-12-11
 
 ## 현재 상태
+
+CF-547부터 확장 화면 전체가 `extension-theme.css`의 하늘색 팔레트 하나를 쓰고 Apple식 체계는 폐기했다. 공개 사이트도 읽는 스타일시트는 확장 전용 토큰을 옛 값 fallback과 함께 읽는다. 패널 톱니바퀴는 프로필 관리를 바로 열고 단축키 안내는 닫기 버튼 툴팁에 있다(아래 헤더 안내 설명은 더 유효하지 않다). 결과 구역 확인은 체크박스이고, 결과 다시 보기는 워크플로를 mount한 채 숨겨 메모리로만 유지하며 패널을 닫으면 사라진다. 근거는 [CF-547 확장 화면 시각 체계 통일과 결과 다시 보기](../../raw/issues/CF-547/documents/extension-visual-system-and-result-review.md)를 따른다.
 
 프로필 탐색과 지원서 패널은 하늘색 바탕, 카라멜 동작 강조, 코코아 계열 텍스트 계층을 공유한다. 이 UI 계층은 저장·승인·쓰기 동작과 분리된다(CF-82).
 
@@ -21,6 +23,8 @@
 패널 열기·닫기 단축키는 manifest `commands._execute_action`(제안 키 `Alt+Shift+C`)이다. 팝업이 없어 툴바 클릭과 같은 `action.onClicked` 경로를 타며, 이 경로에서만 토글 메시지를 보내 페이지 안 패널이 열려 있으면 닫기 버튼과 같이 닫고 닫혀 있으면 연다. 런처 버튼 등 다른 경로의 열기 메시지는 계속 열기만 한다. 페이지 안 패널은 background에 메시지로 `commands.getAll()`을 요청하고 background는 `sender.id`를 확인한다. 할당 키가 있으면 헤더에 키를, 없으면 `chrome://extensions/shortcuts` 안내를 보이고, 읽기에 실패하면 안내를 숨긴다. `assert-build`와 `assert-zip`이 `commands`를 검사한다. 근거는 [CF-368 근거](../../raw/issues/CF-368/documents/side-panel-labels-entries-and-shortcut.md)를 따른다.
 
 ## 변경 이유
+
+화면마다 다른 색과 버튼 모양을 하나로 맞추고, 온보딩·프로필 관리·패널의 군더더기 안내를 줄여 달라는 사람 요청에 따랐다(CF-547).
 
 마스코트의 색감을 반영하되 갈색이 화면을 지배하지 않도록 하고, 일반 확장 화면과 Shadow DOM 패널의 시각적 일관성을 유지한다(CF-82).
 
