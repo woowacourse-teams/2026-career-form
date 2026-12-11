@@ -159,14 +159,6 @@ export function OnboardingFlow({
           <img src={logo} alt="" />
           Career Form
         </span>
-        <button
-          type="button"
-          className={styles.lnk}
-          disabled={busy}
-          onClick={() => void leave(onOpenProfile)}
-        >
-          전체 프로필 편집
-        </button>
       </header>
       <main id="main" className={styles.wrap}>
         <ProgressRail step={step} />
@@ -199,7 +191,6 @@ export function OnboardingFlow({
               updateSingle={editor.updateSingle}
               heading={heading}
               busy={busy}
-              saved={editor.saveStatus === "saved"}
               onBack={back}
               onNext={next}
               onImportResume={pickResume}

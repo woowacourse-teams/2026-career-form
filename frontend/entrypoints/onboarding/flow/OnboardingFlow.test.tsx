@@ -77,7 +77,7 @@ it("선택 화면 없이 이름 입력으로 시작하고 다섯 단계를 진�
   expect(screen.queryByText("설치 완료")).toBeNull();
 });
 
-it("넘어가는 버튼은 하나이고 칸이 비면 건너뛰기, 값을 넣으면 다음으로 보인다", async () => {
+it("아래 이동 버튼은 늘 다음이고 칸이 비면 카드 안에 건너뛰는 링크가 보인다", async () => {
   renderFlow();
   const family = await screen.findByLabelText("성");
   expect(family).toHaveAttribute("placeholder", "예: 홍");
@@ -85,13 +85,30 @@ it("넘어가는 버튼은 하나이고 칸이 비면 건너뛰기, 값을 넣�
     "placeholder",
     "예: 길동",
   );
-  expect(screen.getByRole("button", { name: "건너뛰기" })).toBeVisible();
-  expect(screen.queryByRole("button", { name: "다음" })).toBeNull();
-  fireEvent.change(family, { target: { value: "김" } });
-  expect(screen.getByRole("button", { name: "다음" })).toBeVisible();
+  const bar = document.querySelector<HTMLElement>("[data-step-bar]")!;
+  const skip = () =>
+    screen.queryByRole("button", { name: "나중에 입력할게요" });
+  expect(within(bar).getByRole("button", { name: "다음" })).toBeVisible();
   expect(screen.queryByRole("button", { name: "건너뛰기" })).toBeNull();
+  expect(skip()).toBeVisible();
+  expect(bar).not.toContainElement(skip());
+  fireEvent.change(family, { target: { value: "김" } });
+  expect(within(bar).getByRole("button", { name: "다음" })).toBeVisible();
+  expect(skip()).toBeNull();
   fireEvent.change(family, { target: { value: "" } });
-  expect(screen.getByRole("button", { name: "건너뛰기" })).toBeVisible();
+  fireEvent.click(skip()!);
+  expect(await screen.findByLabelText("이메일")).toBeVisible();
+});
+
+it("이름과 이메일 단계에 저장 상태와 자동 저장 안내를 보이지 않는다", async () => {
+  renderFlow();
+  const family = await screen.findByLabelText("성");
+  expect(screen.queryByText(/자동 저장돼요/)).toBeNull();
+  fireEvent.change(family, { target: { value: "김" } });
+  fireEvent.click(screen.getByRole("button", { name: "다음" }));
+  await screen.findByLabelText("이메일");
+  expect(screen.queryByText("저장됨")).toBeNull();
+  expect(screen.queryByText(/자동 저장돼요/)).toBeNull();
 });
 
 it("이름과 이메일을 기존 프로필 저장 형식으로 저장하고 직무 선택으로 넘어간다", async () => {
@@ -105,7 +122,9 @@ it("이름과 이메일을 기존 프로필 저장 형식으로 저장하고 직
   fireEvent.click(screen.getByRole("button", { name: "다음" }));
   const email = await screen.findByLabelText("이메일");
   expect(current()).toHaveTextContent("이메일");
-  expect(screen.getByRole("button", { name: "건너뛰기" })).toBeVisible();
+  expect(
+    screen.getByRole("button", { name: "나중에 입력할게요" }),
+  ).toBeVisible();
   fireEvent.change(email, { target: { value: "haneul@example.com" } });
   fireEvent.click(screen.getByRole("button", { name: "다음" }));
   await waitFor(() => expect(current()).toHaveTextContent("직무 선택"));
@@ -139,7 +158,7 @@ it("단계에 들어갈 때마다 단계 이름을 기록한다", async () => {
     surface: "extension_onboarding",
     step: "name",
   });
-  fireEvent.click(screen.getByRole("button", { name: "건너뛰기" }));
+  fireEvent.click(screen.getByRole("button", { name: "다음" }));
   await screen.findByLabelText("이메일");
   expect(track).toHaveBeenCalledWith("onboarding_step_viewed", {
     surface: "extension_onboarding",
@@ -147,11 +166,11 @@ it("단계에 들어갈 때마다 단계 이름을 기록한다", async () => {
   });
 });
 
-it("머리글의 전체 프로필 편집은 관리 페이지를 연다", async () => {
-  const { onOpenProfile } = renderFlow();
+it("머리글에 전체 프로필 편집 버튼을 두지 않는다", async () => {
+  renderFlow();
   await screen.findByLabelText("성");
-  fireEvent.click(screen.getByRole("button", { name: "전체 프로필 편집" }));
-  await waitFor(() => expect(onOpenProfile).toHaveBeenCalledTimes(1));
+  expect(screen.queryByRole("button", { name: "전체 프로필 편집" })).toBeNull();
+  expect(within(screen.getByRole("banner")).queryByRole("button")).toBeNull();
 });
 
 it("프로필을 불러오지 못하면 알리고 입력 칸을 보이지 않는다", async () => {
@@ -169,7 +188,7 @@ it("프로필을 불러오지 못하면 알리고 입력 칸을 보이지 않는
 it("이메일 다음은 직무 선택, 그다음은 알림 안내로 이어진다", async () => {
   renderFlow({ step: "email" });
   await screen.findByLabelText("이메일");
-  fireEvent.click(screen.getByRole("button", { name: "건너뛰기" }));
+  fireEvent.click(screen.getByRole("button", { name: "다음" }));
   expect(
     await screen.findByRole("heading", {
       level: 1,
@@ -250,15 +269,14 @@ it("모든 단계가 이전과 다음을 화면 아래의 같은 이동 막대�
 
   await screen.findByLabelText("성");
   expect(bar()).toHaveAccessibleName("단계 이동");
-  expect(moves()).toEqual(["건너뛰기"]);
+  expect(moves()).toEqual(["다음"]);
   expect(
-    within(bar()).getByRole<HTMLButtonElement>("button", { name: "건너뛰기" })
-      .form,
+    within(bar()).getByRole<HTMLButtonElement>("button", { name: "다음" }).form,
   ).not.toBeNull();
-  press("건너뛰기");
+  press("다음");
   await screen.findByLabelText("이메일");
-  expect(moves()).toEqual(["이전", "건너뛰기"]);
-  press("건너뛰기");
+  expect(moves()).toEqual(["이전", "다음"]);
+  press("다음");
   await reach("어떤 공고를 받을까요?");
   expect(moves()).toEqual(["이전", "다음"]);
   press("다음");

@@ -88,15 +88,24 @@
   height: 32px;
   border-radius: 10px;
 }
-.lnk {
+/* A step's low-weight way out, inside the card under its fields. */
+.skip {
+  align-self: flex-start;
   min-height: 44px;
-  padding: 0 8px;
+  padding: 0 4px;
   border: 0;
   background: transparent;
+  font: inherit;
   font-size: 14px;
   font-weight: 600;
-  color: var(--sub);
+  color: var(--action-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
   cursor: pointer;
+}
+.skip:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 
 /* Progress rail */

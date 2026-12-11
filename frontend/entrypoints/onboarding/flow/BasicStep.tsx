@@ -19,7 +19,6 @@ export function BasicStep({
   updateSingle,
   heading,
   busy,
-  saved,
   onBack,
   onNext,
   onImportResume,
@@ -29,7 +28,6 @@ export function BasicStep({
   updateSingle: UpdateSingle;
   heading: RefObject<HTMLHeadingElement | null>;
   busy: boolean;
-  saved: boolean;
   onBack?: () => void;
   onNext: () => void;
   /** Name step only: opens the OS file dialog for a resume (#470). */
@@ -127,9 +125,16 @@ export function BasicStep({
               </button>
             </>
           )}
-          <p className={saved ? styles.saved : styles.sm} role="status">
-            {saved ? "저장됨" : "입력하면 이 브라우저에 자동 저장돼요."}
-          </p>
+          {!filled && (
+            <button
+              type="button"
+              className={styles.skip}
+              disabled={busy}
+              onClick={onNext}
+            >
+              나중에 입력할게요
+            </button>
+          )}
           {/* Inside the form, so Enter in a field still moves on. */}
           <StepBar>
             {onBack && (
@@ -144,10 +149,10 @@ export function BasicStep({
             )}
             <button
               type="submit"
-              className={`${styles.btn} ${filled ? styles.pri : styles.soft}`}
+              className={`${styles.btn} ${styles.pri}`}
               disabled={busy}
             >
-              {filled ? "다음" : "건너뛰기"}
+              다음
             </button>
           </StepBar>
         </form>
