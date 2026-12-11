@@ -11,7 +11,7 @@
  */
 :root,
 :host {
-  --color-page: #f2faff !important;
+  --color-page: #f6f7f9 !important;
   --color-surface: #ffffff !important;
   --color-surface-muted: #eaf6fd !important;
   /* Selected and hover fills. */
@@ -60,8 +60,7 @@
   /* Example text in an empty field: lighter than typed text on purpose. */
   --color-placeholder: #93a8b6 !important;
   /* White cards lift off the pale page. */
-  --shadow-surface:
-    0 1px 2px rgb(17 58 92 / 8%), 0 10px 24px -18px rgb(17 58 92 / 35%) !important;
+  --shadow-surface: 0 1px 2px rgb(17 58 92 / 6%) !important;
   /* The one action of a panel screen spans the panel. */
   --action-width: 100% !important;
   --action-height: 48px !important;
@@ -72,10 +71,10 @@
   --row-divider: transparent !important;
   --shadow-card: none !important;
   --shadow-panel:
-    0 20px 44px -20px rgb(17 58 92 / 45%), 0 2px 6px rgb(17 58 92 / 12%) !important;
+    0 12px 28px -18px rgb(17 58 92 / 28%), 0 1px 3px rgb(17 58 92 / 10%) !important;
   /* The pressed-clay depth of the landing's primary and soft buttons. */
   --shadow-button-primary:
-    0 10px 20px -10px rgb(17 58 92 / 70%), inset 0 -3px 0 rgb(0 0 0 / 15%) !important;
-  --shadow-button-soft: inset 0 -3px 0 rgb(17 58 92 / 10%) !important;
+    0 4px 10px -6px rgb(17 58 92 / 40%), inset 0 -2px 0 rgb(0 0 0 / 12%) !important;
+  --shadow-button-soft: inset 0 -2px 0 rgb(17 58 92 / 8%) !important;
   --weight-button: 700 !important;
 }

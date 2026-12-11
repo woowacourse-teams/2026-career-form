@@ -4,7 +4,7 @@
  * to this root, so theme.css and extension-theme.css stay untouched.
  */
 .flow {
-  --page: #f2faff;
+  --page: #f6f7f9;
   --surface: #ffffff;
   --soft: #eaf6fd;
   --tint: #d6f0fd;
@@ -21,10 +21,8 @@
   --ok-soft: #eaf5ee;
   --ok-line: #b9dcc7;
   --danger: #b3261e;
-  --clay:
-    0 34px 60px -28px rgb(17 58 92 / 35%),
-    0 10px 22px -12px rgb(17 58 92 / 18%), inset 0 2px 0 rgb(255 255 255 / 90%),
-    inset 0 -8px 16px rgb(140 196 228 / 22%);
+  /* A light lift; the card's line does most of the separating. */
+  --clay: 0 1px 2px rgb(17 58 92 / 6%), 0 12px 28px -20px rgb(17 58 92 / 20%);
 
   min-height: 100vh;
   display: flex;
@@ -71,7 +69,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 0 max(20px, calc((100% - 1120px) / 2));
-  background: rgb(242 250 255 / 92%);
+  background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
 .logo {
@@ -225,6 +223,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: stretch;
+  border: 1px solid var(--line);
   border-radius: 26px;
   background: var(--surface);
   box-shadow: var(--clay);
@@ -364,8 +363,8 @@
   background: var(--action);
   color: #fff;
   box-shadow:
-    0 10px 20px -10px rgb(17 58 92 / 70%),
-    inset 0 -3px 0 rgb(0 0 0 / 15%);
+    0 4px 10px -6px rgb(17 58 92 / 40%),
+    inset 0 -2px 0 rgb(0 0 0 / 12%);
 }
 .soft {
   background: var(--tint);

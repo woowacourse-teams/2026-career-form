@@ -26,11 +26,12 @@ function rule(path: string, selector: RegExp): string {
 
 const theme = readFileSync("src/styles/extension-theme.css", "utf8");
 
-it("defines the landing's pressed-clay button depth as extension tokens", () => {
+// A light press: a thin inner edge and a short drop, not the landing's deep clay.
+it("defines a light pressed button depth as extension tokens", () => {
   expect(theme).toMatch(
-    /--shadow-button-primary:[^;]*inset 0 -3px 0 rgb\(0 0 0 \/ 15%\)/,
+    /--shadow-button-primary:[^;]*inset 0 -2px 0 rgb\(0 0 0 \/ 12%\)/,
   );
-  expect(theme).toMatch(/--shadow-button-soft:[^;]*inset 0 -3px 0/);
+  expect(theme).toMatch(/--shadow-button-soft:[^;]*inset 0 -2px 0/);
   expect(theme).toMatch(/--weight-button: 700 !important/);
 });
 
