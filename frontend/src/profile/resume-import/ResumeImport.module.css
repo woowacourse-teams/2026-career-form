@@ -18,8 +18,9 @@
   border-radius: 8px;
   color: var(--color-on-brand);
   background: var(--color-brand);
+  box-shadow: var(--shadow-button-primary, none);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: var(--weight-button, 700);
   letter-spacing: 0;
 }
 .fileName {

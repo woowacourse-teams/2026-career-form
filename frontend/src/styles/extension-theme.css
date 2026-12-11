@@ -64,4 +64,5 @@
   --shadow-button-primary:
     0 10px 20px -10px rgb(17 58 92 / 70%), inset 0 -3px 0 rgb(0 0 0 / 15%) !important;
   --shadow-button-soft: inset 0 -3px 0 rgb(17 58 92 / 10%) !important;
+  --weight-button: 700 !important;
 }

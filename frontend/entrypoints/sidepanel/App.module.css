@@ -647,9 +647,10 @@
   padding: 11px 21px;
   color: var(--color-on-brand);
   background: var(--color-brand);
+  box-shadow: var(--shadow-button-primary, none);
   font-family: inherit;
   font-size: 17px;
-  font-weight: 400;
+  font-weight: var(--weight-button, 400);
   letter-spacing: -0.374px;
   line-height: 1;
   cursor: pointer;
@@ -749,6 +750,7 @@
   padding: 0 16px;
   color: var(--color-on-brand);
   background: var(--color-brand);
+  box-shadow: var(--shadow-button-primary, none);
   font-family: inherit;
   font-size: 14px;
   letter-spacing: -0.224px;

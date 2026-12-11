@@ -226,7 +226,7 @@
   padding: 11px 21px;
   font: inherit;
   font-size: 17px;
-  font-weight: 400;
+  font-weight: var(--weight-button, 400);
   letter-spacing: -0.374px;
   line-height: 1;
   cursor: pointer;
@@ -238,6 +238,7 @@
   border: 0;
   color: var(--color-on-brand);
   background: var(--color-brand);
+  box-shadow: var(--shadow-button-primary, none);
 }
 
 .primary:hover:not(:disabled) {
@@ -283,15 +284,18 @@
   background: var(--color-accent-soft);
 }
 
-/* Outline pill for the single action of an informational screen. */
+/* The single action of an informational screen: a soft secondary button in
+   the extension, the former outline pill where the tokens are not defined. */
 .grayButton {
-  border: 1px solid var(--color-action-strong);
+  border: 1px solid var(--color-soft, var(--color-action-strong));
   color: var(--color-action-strong);
-  background: transparent;
+  background: var(--color-soft, transparent);
+  box-shadow: var(--shadow-button-soft, none);
 }
 
 .grayButton:hover:not(:disabled) {
-  background: var(--color-accent-hover);
+  border-color: var(--color-soft-hover, var(--color-action-strong));
+  background: var(--color-soft-hover, var(--color-accent-hover));
 }
 
 .primary:focus-visible,
@@ -559,6 +563,7 @@
   border-color: var(--color-action-strong);
   color: var(--color-on-brand);
   background: var(--color-brand);
+  box-shadow: var(--shadow-button-primary, none);
 }
 
 .exceptionCard p {

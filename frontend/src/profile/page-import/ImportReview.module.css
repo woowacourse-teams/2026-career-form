@@ -107,6 +107,7 @@
   border: 0;
   color: var(--color-on-brand);
   background: var(--color-brand);
+  box-shadow: var(--shadow-button-primary, none);
 }
 .primaryButton:hover:not(:disabled) {
   background: var(--color-brand-hover);

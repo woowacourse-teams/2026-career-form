@@ -44,21 +44,22 @@
 }
 .transferButton {
   min-height: 36px;
-  border: 1px solid var(--color-action-strong);
+  border: 0;
   border-radius: var(--radius-pill);
   padding: 8px 15px;
   color: var(--color-action-strong);
-  background: transparent;
+  background: var(--color-soft);
+  box-shadow: var(--shadow-button-soft);
   font-family: inherit;
   font-size: 14px;
-  font-weight: 400;
+  font-weight: var(--weight-button);
   letter-spacing: -0.224px;
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
 }
 .transferButton:hover {
-  background: var(--color-surface);
+  background: var(--color-soft-hover);
 }
 .saveState {
   display: flex;
@@ -310,6 +311,7 @@
   border-color: var(--color-brand);
   color: var(--color-on-brand);
   background: var(--color-brand);
+  box-shadow: var(--shadow-button-primary, none);
 }
 .formFooter .nextButton:hover {
   border-color: var(--color-brand-hover);
@@ -464,6 +466,7 @@
   padding: 11px 21px;
   color: var(--color-on-brand);
   background: var(--color-brand);
+  box-shadow: var(--shadow-button-primary, none);
   font-family: inherit;
   font-size: 17px;
   letter-spacing: -0.374px;
