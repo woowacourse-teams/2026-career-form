@@ -67,7 +67,11 @@ function setup(
       },
     };
   });
-  return { registry, items, approvedCandidateIds: new Set(fields.map(({ id }) => id)) };
+  return {
+    registry,
+    items,
+    approvedCandidateIds: new Set(fields.map(({ id }) => id)),
+  };
 }
 
 describe("in-place recovery ownership", () => {
@@ -84,30 +88,43 @@ describe("in-place recovery ownership", () => {
     const results = await executeApprovedWritesAfterPageSettles({
       ...fixture,
       document,
-      beforeWrite: async () => { original.replaceWith(replacement); },
-      onResult: (_item, _result, registry) => { reported.push(registry); },
+      beforeWrite: async () => {
+        original.replaceWith(replacement);
+      },
+      onResult: (_item, _result, registry) => {
+        reported.push(registry);
+      },
     });
     expect(results[0].status).toBe("skipped");
     expect(rebind).not.toHaveBeenCalled();
     expect(reported.length).toBeGreaterThan(0);
-    expect(reported.every((registry) => registry === fixture.registry)).toBe(true);
+    expect(reported.every((registry) => registry === fixture.registry)).toBe(
+      true,
+    );
     expect(fixture.registry.lookupField("static-note").status).toBe("stale");
     expect(replacement.value).toBe("");
   });
 
   it("writes an unchanged adapter control using exactly its original registry", async () => {
-    const fixture = setup([{ id: "adapter-note", mapping: "ADAPTER_VERIFIED" }]);
+    const fixture = setup([
+      { id: "adapter-note", mapping: "ADAPTER_VERIFIED" },
+    ]);
     const rebind = vi.spyOn(fixture.registry, "revalidateField");
     const reported: CandidateRegistry[] = [];
     const results = await executeApprovedWritesAfterPageSettles({
       ...fixture,
       document,
-      onResult: (_item, _result, registry) => { reported.push(registry); },
+      onResult: (_item, _result, registry) => {
+        reported.push(registry);
+      },
     });
     expect(results[0]).toMatchObject({ status: "written" });
-    expect(document.querySelector<HTMLInputElement>("#adapter-note")!.value)
-      .toBe("synthetic-adapter-note");
-    expect(reported.every((registry) => registry === fixture.registry)).toBe(true);
+    expect(
+      document.querySelector<HTMLInputElement>("#adapter-note")!.value,
+    ).toBe("synthetic-adapter-note");
+    expect(reported.every((registry) => registry === fixture.registry)).toBe(
+      true,
+    );
     expect(rebind).not.toHaveBeenCalled();
   });
 
@@ -126,22 +143,32 @@ describe("in-place recovery ownership", () => {
     const results = await executeApprovedWritesAfterPageSettles({
       ...fixture,
       document,
-      onResult: (item, _result, registry) => { reported.set(item.candidateId, registry); },
+      onResult: (item, _result, registry) => {
+        reported.set(item.candidateId, registry);
+      },
     });
     expect(results).toEqual([
       expect.objectContaining({ status: "written" }),
       expect.objectContaining({ status: "written" }),
       expect.objectContaining({ status: "written" }),
     ]);
-    expect(sourceRebind.mock.calls.map(([id]) => id)).toEqual(["first", "later"]);
+    expect(sourceRebind.mock.calls.map(([id]) => id)).toEqual([
+      "first",
+      "later",
+    ]);
     expect(reported.get("adapter")).toBe(fixture.registry);
     expect(reported.get("later")).toBe(fixture.registry);
     expect(fixture.registry.lookupField("later").status).toBe("ready");
     const current = reported.get("later")!.lookupField("later");
     expect(current.status).toBe("ready");
-    expect("handle" in current && current.handle.elements[0])
-      .toBe(document.querySelector("#later"));
-    expect(document.querySelector<HTMLInputElement>("#later")!.value).toBe("synthetic-later");
-    expect(document.querySelector<HTMLInputElement>("#adapter")!.value).toBe("synthetic-adapter");
+    expect("handle" in current && current.handle.elements[0]).toBe(
+      document.querySelector("#later"),
+    );
+    expect(document.querySelector<HTMLInputElement>("#later")!.value).toBe(
+      "synthetic-later",
+    );
+    expect(document.querySelector<HTMLInputElement>("#adapter")!.value).toBe(
+      "synthetic-adapter",
+    );
   });
 });

@@ -95,13 +95,17 @@ function api(options: { abstainAdd?: boolean } = {}) {
         status: "COMPLETE" as const,
         sections: request.sections.map((section) => ({
           sectionId: section.sectionId,
-          category: /자격/.test(section.title ?? "") ? "certifications" : "NONE",
+          category: /자격/.test(section.title ?? "")
+            ? "certifications"
+            : "NONE",
           confidence: 1,
         })),
       };
     }),
     analyzeGenericFields: vi.fn(
-      async (request: GenericFieldsRequest): Promise<GenericFieldsResponse> => ({
+      async (
+        request: GenericFieldsRequest,
+      ): Promise<GenericFieldsResponse> => ({
         schemaVersion: 3,
         snapshotId: request.snapshotId,
         status: "COMPLETE",
@@ -110,7 +114,11 @@ function api(options: { abstainAdd?: boolean } = {}) {
       }),
     ),
   };
-  return { client: client as unknown as AnalysisApiClient, decisions, classified };
+  return {
+    client: client as unknown as AnalysisApiClient,
+    decisions,
+    classified,
+  };
 }
 
 function profile(count: number): Profile {
@@ -146,7 +154,8 @@ describe("a repeatable area the page shows as one row with an icon-only add cont
     for (const question of addQuestions(decisions))
       expect(
         question.candidates.flatMap(
-          (candidate) => candidate.semanticContext?.labels?.map(({ text }) => text) ?? [],
+          (candidate) =>
+            candidate.semanticContext?.labels?.map(({ text }) => text) ?? [],
         ),
       ).not.toContain("-");
     expect(
@@ -165,7 +174,9 @@ describe("a repeatable area the page shows as one row with an icon-only add cont
       result.context,
     );
     const names = Array.from(
-      document.querySelectorAll<HTMLInputElement>("input[placeholder='자격증명']"),
+      document.querySelectorAll<HTMLInputElement>(
+        "input[placeholder='자격증명']",
+      ),
     );
     const handles = names.map((input) => {
       const id = snapshot.request.sections
@@ -176,7 +187,8 @@ describe("a repeatable area the page shows as one row with an icon-only add cont
         })?.candidateId;
       const lookup = id ? snapshot.registry.lookupField(id) : undefined;
       return {
-        itemIndex: lookup && "handle" in lookup ? lookup.handle.itemIndex : undefined,
+        itemIndex:
+          lookup && "handle" in lookup ? lookup.handle.itemIndex : undefined,
         count: id ? snapshot.registry.fieldItemCount(id) : undefined,
       };
     });
@@ -237,7 +249,11 @@ describe("a repeatable area the page shows as one row with an icon-only add cont
     });
     expect(clicks).toHaveLength(1);
     expect(result.actions).toContainEqual(
-      expect.objectContaining({ kind: "ADD_ROW", result: "blocked", reason: "ADD_FAILED" }),
+      expect.objectContaining({
+        kind: "ADD_ROW",
+        result: "blocked",
+        reason: "ADD_FAILED",
+      }),
     );
     expect(result.context.repeatRows.size).toBe(0);
   });
@@ -251,7 +267,9 @@ describe("a repeatable area the page shows as one row with an icon-only add cont
       apiClient: client,
     });
     expect(
-      classified.flatMap((request) => request.sections.map(({ title }) => title)),
+      classified.flatMap((request) =>
+        request.sections.map(({ title }) => title),
+      ),
     ).not.toContain("자격증");
   });
 });

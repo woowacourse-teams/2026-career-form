@@ -47,12 +47,14 @@ export function iconGlyphLabel(element: Element): "+" | "-" | undefined {
   const svgs = element.querySelectorAll("svg");
   if (svgs.length !== 1) return undefined;
   const shapes = Array.from(svgs[0]!.querySelectorAll("*")).filter(
-    (node) => !["g", "title", "desc", "defs"].includes(node.tagName.toLowerCase()),
+    (node) =>
+      !["g", "title", "desc", "defs"].includes(node.tagName.toLowerCase()),
   );
   const strokes: Stroke[] = [];
   for (const shape of shapes) {
     const tag = shape.tagName.toLowerCase();
-    if (tag === "path") strokes.push(...pathStrokes(shape.getAttribute("d") ?? ""));
+    if (tag === "path")
+      strokes.push(...pathStrokes(shape.getAttribute("d") ?? ""));
     else if (tag === "line") strokes.push(lineStroke(shape));
     // A box or circle behind the strokes is the button's frame, not a stroke.
     else if (!["rect", "circle", "ellipse"].includes(tag)) return undefined;

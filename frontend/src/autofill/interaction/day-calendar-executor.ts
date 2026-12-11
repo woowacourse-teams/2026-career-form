@@ -112,10 +112,7 @@ interface CalendarHeader {
 
 type Step<T> = { ok: true; value: T } | { ok: false; reason: string };
 
-function readHeader(
-  popup: HTMLElement,
-  generic = false,
-): Step<CalendarHeader> {
+function readHeader(popup: HTMLElement, generic = false): Step<CalendarHeader> {
   // A deferred generic root is recognized by select shape, not widget class.
   const found = generic ? dayCalendarHeader(popup) : undefined;
   const years = generic
@@ -130,9 +127,7 @@ function readHeader(
       ? [found.month]
       : []
     : Array.from(
-        popup.querySelectorAll<HTMLSelectElement>(
-          "select.ui-datepicker-month",
-        ),
+        popup.querySelectorAll<HTMLSelectElement>("select.ui-datepicker-month"),
       );
   if (
     years.length !== 1 ||

@@ -24,7 +24,7 @@ function nationalityAnalysis(
     (section) => section.fields,
   )[0]!;
   return {
-executionPolicy: fixturePolicy("sk"),
+    executionPolicy: fixturePolicy("sk"),
     snapshotId: snapshot.request.snapshotId,
     mode: "ADAPTER",
     analysisStatus: "COMPLETE",

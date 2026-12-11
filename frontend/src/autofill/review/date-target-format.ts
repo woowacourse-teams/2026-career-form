@@ -73,7 +73,8 @@ function textFormatResult(p: string | null): {
     text: m[0],
     i: m.index ?? 0,
   }));
-  if (found.length > 1) return { reason: "Repeated or mixed supported date clues." };
+  if (found.length > 1)
+    return { reason: "Repeated or mixed supported date clues." };
   if (found.length === 0) return { reason: "Unsupported date format clue." };
   const x = found[0],
     left = p[x.i - 1],

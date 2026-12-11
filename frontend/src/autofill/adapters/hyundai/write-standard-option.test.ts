@@ -88,7 +88,9 @@ describe("Hyundai live button option writer", () => {
       { label: "OPIC", code: "16" },
     ]);
 
-    expect(getWriteAdapter(document).tryWrite(handle, canonicalOpicItem())).toEqual({
+    expect(
+      getWriteAdapter(document).tryWrite(handle, canonicalOpicItem()),
+    ).toEqual({
       handled: true,
       written: true,
     });
@@ -102,7 +104,9 @@ describe("Hyundai live button option writer", () => {
       { label: "OPIc", code: "99" },
     ]);
 
-    expect(getWriteAdapter(document).tryWrite(handle, canonicalOpicItem())).toEqual({
+    expect(
+      getWriteAdapter(document).tryWrite(handle, canonicalOpicItem()),
+    ).toEqual({
       handled: true,
       written: false,
     });

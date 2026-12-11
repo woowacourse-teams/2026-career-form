@@ -261,26 +261,33 @@ describe("generic section analysis", () => {
     ['placeholder="Enter ZIP code"', "BLOCKED"],
     ['title="도로명주소"', "AUTO"],
     ['title="zipper"', "AUTO"],
-  ])("uses only the matched element's own postal text: %s", async (attribute, expected) => {
-    document.body.innerHTML = `<label>기본주소<input name="address" ${attribute}></label>`;
-    const profile = fullProfile();
-    profile.contact.addressLine1 = "합성 기본주소";
-    const { byName, analyzeRequests } = await run({
-      field: () => ({
-        profileFieldKey: "contact.contact.addressLine1",
-        confidence: 0.95,
-        categoryConfirmed: true,
-        interactionStatus: "READY",
-        autofillPolicy: "ALLOWED",
-        writePlan: { command: "SET_TEXT" },
-      }),
-    }, profile);
-    expect(byName("address").grade?.grade).toBe(expected);
-    if (expected === "BLOCKED")
-      expect(byName("address").grade?.reason).toBe("FORMAT_KEY_MISMATCH");
-    expect(analyzeRequests[0]?.sections.flatMap((section) => section.fields)[0])
-      .not.toHaveProperty("title");
-  });
+  ])(
+    "uses only the matched element's own postal text: %s",
+    async (attribute, expected) => {
+      document.body.innerHTML = `<label>기본주소<input name="address" ${attribute}></label>`;
+      const profile = fullProfile();
+      profile.contact.addressLine1 = "합성 기본주소";
+      const { byName, analyzeRequests } = await run(
+        {
+          field: () => ({
+            profileFieldKey: "contact.contact.addressLine1",
+            confidence: 0.95,
+            categoryConfirmed: true,
+            interactionStatus: "READY",
+            autofillPolicy: "ALLOWED",
+            writePlan: { command: "SET_TEXT" },
+          }),
+        },
+        profile,
+      );
+      expect(byName("address").grade?.grade).toBe(expected);
+      if (expected === "BLOCKED")
+        expect(byName("address").grade?.reason).toBe("FORMAT_KEY_MISMATCH");
+      expect(
+        analyzeRequests[0]?.sections.flatMap((section) => section.fields)[0],
+      ).not.toHaveProperty("title");
+    },
+  );
 
   it("does not borrow a postal title from an ancestor or another field", async () => {
     document.body.innerHTML = `<div title="우편번호"><label>성<input name="family" title="이름"></label><input title="ZIP code"></div>`;
@@ -298,7 +305,8 @@ describe("generic section analysis", () => {
   });
 
   it("passes input format hints to grading before approval", async () => {
-    document.body.innerHTML = '<label>성<input name="family" type="email"></label>';
+    document.body.innerHTML =
+      '<label>성<input name="family" type="email"></label>';
     const { byName } = await run();
     expect(byName("family").grade).toEqual({
       grade: "BLOCKED",
@@ -777,7 +785,9 @@ describe("generic synthetic name bindings", () => {
       writePlan: { command: "SET_TEXT" },
     });
     expect(byName("fullName").grade).toEqual({ grade: "AUTO" });
-    expect(byName("englishName").field).toMatchObject({ matchType: "NO_MATCH" });
+    expect(byName("englishName").field).toMatchObject({
+      matchType: "NO_MATCH",
+    });
   });
 
   it.each([
@@ -933,7 +943,10 @@ describe("generic date part bindings", () => {
       </form>`;
 
     const { byName } = await run(
-      { field: (candidate) => (candidate.domName === "gpa" ? part("MONTH") : {}) },
+      {
+        field: (candidate) =>
+          candidate.domName === "gpa" ? part("MONTH") : {},
+      },
       birthProfile(),
     );
 
@@ -971,7 +984,8 @@ describe("generic date part bindings", () => {
 });
 
 describe("generic select and radio option values", () => {
-  const choice = (key: string): ((candidate: FieldCandidate) => FieldOverride) =>
+  const choice =
+    (key: string): ((candidate: FieldCandidate) => FieldOverride) =>
     (candidate) =>
       candidate.domName === "choice"
         ? {
@@ -1018,79 +1032,99 @@ describe("generic select and radio option values", () => {
   it.each([
     ["a radio group", radios("비대상", "군필", "미필")],
     ["another radio group", radios("대상 아님", "군필", "복무중")],
-  ])("converts a stored military status through a LOOKUP on %s", async (_name, html) => {
-    document.body.innerHTML = html;
+  ])(
+    "converts a stored military status through a LOOKUP on %s",
+    async (_name, html) => {
+      document.body.innerHTML = html;
 
-    const { byName } = await run(
-      { field: choice("military.military.militaryStatus") },
-      militaryProfile("military-status:served"),
-    );
+      const { byName } = await run(
+        { field: choice("military.military.militaryStatus") },
+        militaryProfile("military-status:served"),
+      );
 
-    expect(byName("choice").field).toMatchObject({
-      valueBinding: {
-        type: "LOOKUP",
-        profileFieldKey: "military.military.militaryStatus",
-        optionMap: { "military-status:served": "군필" },
-      },
-    });
-    expect(byName("choice").grade).toEqual({ grade: "AUTO" });
-  });
+      expect(byName("choice").field).toMatchObject({
+        valueBinding: {
+          type: "LOOKUP",
+          profileFieldKey: "military.military.militaryStatus",
+          optionMap: { "military-status:served": "군필" },
+        },
+      });
+      expect(byName("choice").grade).toEqual({ grade: "AUTO" });
+    },
+  );
 
   it.each([
     ["a radio group without the label", radios("비대상", "미필")],
     ["a radio group with a duplicate label", radios("군필", "군필", "미필")],
-  ])("leaves a stored military status for review on %s", async (_name, html) => {
-    document.body.innerHTML = html;
+  ])(
+    "leaves a stored military status for review on %s",
+    async (_name, html) => {
+      document.body.innerHTML = html;
 
-    const { byName } = await run(
-      { field: choice("military.military.militaryStatus") },
-      militaryProfile("military-status:served"),
-    );
+      const { byName } = await run(
+        { field: choice("military.military.militaryStatus") },
+        militaryProfile("military-status:served"),
+      );
 
-    expect(byName("choice").field).toMatchObject({
-      valueBinding: { type: "DIRECT" },
-    });
-    expect(byName("choice").grade).toEqual({
-      grade: "REVIEW",
-      reason: "OPTION_VALUE_UNMATCHED",
-    });
-  });
+      expect(byName("choice").field).toMatchObject({
+        valueBinding: { type: "DIRECT" },
+      });
+      expect(byName("choice").grade).toEqual({
+        grade: "REVIEW",
+        reason: "OPTION_VALUE_UNMATCHED",
+      });
+    },
+  );
 
   it.each([
     ["a grade select", select("1급", "2급"), "1급", "1급"],
     ["a width-variant grade select", select("ａ급", "ｂ급"), "A급", "ａ급"],
-  ])("converts a free-text grade through a LOOKUP on %s", async (_name, html, grade, option) => {
-    document.body.innerHTML = html;
+  ])(
+    "converts a free-text grade through a LOOKUP on %s",
+    async (_name, html, grade, option) => {
+      document.body.innerHTML = html;
 
-    const { byName } = await run(
-      { field: choice("certifications.certificate.grade") },
-      certificateProfile(grade),
-    );
+      const { byName } = await run(
+        { field: choice("certifications.certificate.grade") },
+        certificateProfile(grade),
+      );
 
-    expect(byName("choice").field).toMatchObject({
-      valueBinding: { type: "LOOKUP", optionMap: { [grade]: option } },
-    });
-    expect(byName("choice").grade).toEqual({ grade: "AUTO" });
-  });
+      expect(byName("choice").field).toMatchObject({
+        valueBinding: { type: "LOOKUP", optionMap: { [grade]: option } },
+      });
+      expect(byName("choice").grade).toEqual({ grade: "AUTO" });
+    },
+  );
 
   it.each([
-    ["a certificate grade", "certifications.certificate.grade", select("A등급", "B등급")],
+    [
+      "a certificate grade",
+      "certifications.certificate.grade",
+      select("A등급", "B등급"),
+    ],
     ["a language score", "languages.languageTest.grade", select("1급", "2급")],
-  ])("leaves a numeric value on %s select for review", async (_name, key, html) => {
-    document.body.innerHTML = html;
-    const profile = createEmptyProfile();
-    profile.certifications.push({
-      id: "c1", sectionId: "certificate", values: { grade: "850" },
-    });
-    profile.languages.push({
-      id: "l1", sectionId: "languageTest", values: { grade: "850" },
-    });
+  ])(
+    "leaves a numeric value on %s select for review",
+    async (_name, key, html) => {
+      document.body.innerHTML = html;
+      const profile = createEmptyProfile();
+      profile.certifications.push({
+        id: "c1",
+        sectionId: "certificate",
+        values: { grade: "850" },
+      });
+      profile.languages.push({
+        id: "l1",
+        sectionId: "languageTest",
+        values: { grade: "850" },
+      });
 
-    const { byName } = await run({ field: choice(key) }, profile);
+      const { byName } = await run({ field: choice(key) }, profile);
 
-    expect(byName("choice").grade).toEqual({
-      grade: "REVIEW",
-      reason: "OPTION_VALUE_UNMATCHED",
-    });
-  });
+      expect(byName("choice").grade).toEqual({
+        grade: "REVIEW",
+        reason: "OPTION_VALUE_UNMATCHED",
+      });
+    },
+  );
 });

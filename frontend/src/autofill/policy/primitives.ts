@@ -3,7 +3,8 @@ import type { FieldRule } from "./types";
 export const text = (value: string | null | undefined) =>
   value?.normalize("NFKC").replace(/\s+/g, " ").trim() ?? "";
 export function visible(element: Element, allowDisabled = false): boolean {
-  if (!element.isConnected || (!allowDisabled && element.matches(":disabled"))) return false;
+  if (!element.isConnected || (!allowDisabled && element.matches(":disabled")))
+    return false;
   for (let p: Element | null = element; p; p = p.parentElement) {
     if (p.matches('[hidden],[inert],[aria-hidden="true"]')) return false;
     const style = element.ownerDocument.defaultView?.getComputedStyle(p);

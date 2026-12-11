@@ -223,7 +223,10 @@ function withPairedContainers(
   const containerIds = new Map<Element, string>();
   const controlsByContainer = new Map<Element, NodeListOf<Element>>();
   for (const [index, field] of section.fields.entries()) {
-    if (field.candidate.element !== "input" || field.candidate.control !== "text")
+    if (
+      field.candidate.element !== "input" ||
+      field.candidate.control !== "text"
+    )
       continue;
     let container = field.element.parentElement;
     while (container) {
@@ -450,17 +453,17 @@ function convertSection(
     const profileFieldKey = response.profileFieldKey
       ? careerKeyForProjectRole(
           gpaScaleKeyForCredits(
-          majorNameKeyForText(
-            response.profileFieldKey,
-            candidate.control,
+            majorNameKeyForText(
+              response.profileFieldKey,
+              candidate.control,
+              fieldLabels,
+            ),
             fieldLabels,
-          ),
-          fieldLabels,
-          matched.flatMap((sibling) =>
-            sibling.index !== index && sibling.response.profileFieldKey
-              ? [sibling.response.profileFieldKey]
-              : [],
-          ),
+            matched.flatMap((sibling) =>
+              sibling.index !== index && sibling.response.profileFieldKey
+                ? [sibling.response.profileFieldKey]
+                : [],
+            ),
           ),
           neighborKeys ?? [],
           fieldLabels,
@@ -492,10 +495,18 @@ function convertSection(
       response.inference === "LANGUAGE_SCORE" ||
       response.inference === "LANGUAGE_GRADE"
     ) {
-      const stored = resolveProfileFieldValue(profile, profileFieldKey!, itemIndex);
+      const stored = resolveProfileFieldValue(
+        profile,
+        profileFieldKey!,
+        itemIndex,
+      );
       const numeric =
-        stored.status === "resolved" && /^\d+(?:\.\d+)?$/.test(stored.value.trim());
-      if (stored.status !== "resolved" || numeric !== (response.inference === "LANGUAGE_SCORE")) {
+        stored.status === "resolved" &&
+        /^\d+(?:\.\d+)?$/.test(stored.value.trim());
+      if (
+        stored.status !== "resolved" ||
+        numeric !== (response.inference === "LANGUAGE_SCORE")
+      ) {
         fields.push(noMatch(candidateId));
         return;
       }
@@ -553,7 +564,12 @@ function convertSection(
       placeholder: element.getAttribute("placeholder") ?? undefined,
       options: candidate.options,
       ...(choiceControl && !composite
-        ? { optionValueCheck: { profileValue: choiceValue, context: choiceContext } }
+        ? {
+            optionValueCheck: {
+              profileValue: choiceValue,
+              context: choiceContext,
+            },
+          }
         : {}),
       rowSiblings,
       ...(neighborKeys ? { rowNeighborKeys: neighborKeys } : {}),
@@ -584,7 +600,9 @@ function convertSection(
       profileValue: resolution,
     });
     if (grade.reason === "OPTION_VALUE_UNMATCHED") {
-      const names = (candidate.options ?? []).map((option) => option.displayName);
+      const names = (candidate.options ?? []).map(
+        (option) => option.displayName,
+      );
       localWorkflowLog("option-grade-unmatched", {
         key: profileFieldKey,
         control: candidate.control,
@@ -623,7 +641,12 @@ function convertSection(
                   // normalization; key the same option under both forms.
                   optionMap: {
                     [choiceValue]: choiceOption,
-                    ...boundChoiceKey(profile, profileFieldKey!, itemIndex, choiceOption),
+                    ...boundChoiceKey(
+                      profile,
+                      profileFieldKey!,
+                      itemIndex,
+                      choiceOption,
+                    ),
                   },
                 }
               : { type: "DIRECT", profileFieldKey: profileFieldKey! },

@@ -36,7 +36,7 @@ export default defineContentScript({
     const closeProfilePanel = () => {
       panelOpen = false;
       const closingGeneration = ++openGeneration;
-      controller.showProfile();
+      controller.reset();
       void profilePanelPromise?.then((ui) =>
         ctx.setTimeout(() => {
           if (closingGeneration !== openGeneration) return;
@@ -125,7 +125,7 @@ export default defineContentScript({
     ctx.onInvalidated(() => {
       invalidated = true;
       ++openGeneration;
-      controller.showProfile();
+      controller.reset();
       void profilePanelPromise?.then((ui) => ui.remove());
       browser.runtime.onMessage.removeListener(receiveMessage);
     });

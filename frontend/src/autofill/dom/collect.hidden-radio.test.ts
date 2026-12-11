@@ -3,7 +3,12 @@ import { collectFieldsSnapshot } from "./collect";
 
 afterEach(() => document.body.replaceChildren());
 
-function radios(question: string, id: string, options: string[], labelStyle = "") {
+function radios(
+  question: string,
+  id: string,
+  options: string[],
+  labelStyle = "",
+) {
   return `<div><p>${question}</p><div>${options
     .map(
       (option, index) =>
@@ -29,7 +34,9 @@ it("groups unnamed radios hidden behind visible labels into one question", () =>
 
 it("does not group a hidden radio whose label is hidden too", () => {
   document.body.innerHTML = `<form><section><h3>보훈</h3>${radios("보훈여부", "v", ["대상", "비대상"], "display:none")}</section></form>`;
-  expect(collected().some((field) => field.endsWith("대상/비대상"))).toBe(false);
+  expect(collected().some((field) => field.endsWith("대상/비대상"))).toBe(
+    false,
+  );
 });
 
 it("groups a titleless radio pair that sits in a row with other inputs", () => {

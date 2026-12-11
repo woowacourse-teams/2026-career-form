@@ -12,12 +12,16 @@ it("collects sanitized questions and choices in Chromium without display values"
       <div style="cursor:pointer"><input type="radio"><span>가능</span></div>
       <div><input type="radio"><span>불가능</span></div>
     </div></div></form>`;
-  const fields = collectFieldsSnapshot(document).request.sections.flatMap((section) => section.fields);
-  expect(fields.map((field) => ({
-    displayName: field.displayName,
-    options: field.options?.map((option) => option.displayName),
-    semanticContext: field.semanticContext,
-  }))).toEqual([
+  const fields = collectFieldsSnapshot(document).request.sections.flatMap(
+    (section) => section.fields,
+  );
+  expect(
+    fields.map((field) => ({
+      displayName: field.displayName,
+      options: field.options?.map((option) => option.displayName),
+      semanticContext: field.semanticContext,
+    })),
+  ).toEqual([
     {
       displayName: "추천인 연락 방법",
       options: undefined,
@@ -33,8 +37,12 @@ it("collects sanitized questions and choices in Chromium without display values"
     {
       displayName: "연락 가능 여부",
       options: ["가능", "불가능"],
-      semanticContext: { labels: [{ source: "label", text: "연락 가능 여부" }] },
+      semanticContext: {
+        labels: [{ source: "label", text: "연락 가능 여부" }],
+      },
     },
   ]);
-  expect(JSON.stringify(fields)).not.toMatch(/PRIVATE_VALUE|HIDDEN_VALUE|BUTTON_VALUE/);
+  expect(JSON.stringify(fields)).not.toMatch(
+    /PRIVATE_VALUE|HIDDEN_VALUE|BUTTON_VALUE/,
+  );
 });

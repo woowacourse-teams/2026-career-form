@@ -147,7 +147,12 @@ export function attachKakaoProvider(
       const button = selected,
         id = run.id;
       const identity = kakaoResultIdentity(button, run.policy);
-      if (!identity || !proposedIdentity || identity.postalCode !== proposedIdentity.postalCode || identity.address !== proposedIdentity.address) {
+      if (
+        !identity ||
+        !proposedIdentity ||
+        identity.postalCode !== proposedIdentity.postalCode ||
+        identity.address !== proposedIdentity.address
+      ) {
         fail();
         return;
       }

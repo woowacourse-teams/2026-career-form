@@ -50,14 +50,24 @@ async function analyze(storedResult: string) {
               const result = select || field.domName === "score";
               return {
                 candidateId: field.candidateId,
-                profileFieldKey: result ? KEY : "languages.languageTest.testName",
+                profileFieldKey: result
+                  ? KEY
+                  : "languages.languageTest.testName",
                 confidence: 0.9,
                 categoryConfirmed: true,
                 autofillPolicy: "ALLOWED" as const,
                 interactionStatus: "READY" as const,
-                writePlan: { command: select ? ("SELECT_OPTION" as const) : ("SET_TEXT" as const) },
+                writePlan: {
+                  command: select
+                    ? ("SELECT_OPTION" as const)
+                    : ("SET_TEXT" as const),
+                },
                 ...(result
-                  ? { inference: select ? ("LANGUAGE_GRADE" as const) : ("LANGUAGE_SCORE" as const) }
+                  ? {
+                      inference: select
+                        ? ("LANGUAGE_GRADE" as const)
+                        : ("LANGUAGE_SCORE" as const),
+                    }
                   : {}),
               };
             }),
@@ -70,14 +80,20 @@ async function analyze(storedResult: string) {
   );
   const field = (name: string) =>
     result.analysis.fields.find((entry) => entry.candidateId === ids[name]);
-  return { field, grade: (name: string) => genericGradeFor(result, ids[name]!) };
+  return {
+    field,
+    grade: (name: string) => genericGradeFor(result, ids[name]!),
+  };
 }
 
 describe("backend language score/grade target candidates", () => {
   it("keeps only the score input for a numeric stored result, as REVIEW", async () => {
     const result = await analyze("850");
     expect(result.field("score")).toMatchObject({ matchType: "MATCH" });
-    expect(result.grade("score")).toEqual({ grade: "REVIEW", reason: "LANGUAGE_RESULT_INFERRED" });
+    expect(result.grade("score")).toEqual({
+      grade: "REVIEW",
+      reason: "LANGUAGE_RESULT_INFERRED",
+    });
     expect(result.field("level")).toMatchObject({ matchType: "NO_MATCH" });
   });
 

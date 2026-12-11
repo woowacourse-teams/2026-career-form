@@ -233,6 +233,8 @@ function PolicyReadyWorkflow({
   unsupportedImageUrl,
   writingImageUrl,
   addressSearch = runtimeAddressSearch,
+  hidden = false,
+  onResultReady,
   onRetry,
 }: WorkflowProps & { onRetry(): void }) {
   const companyId = resolveDocumentCompany(pageDocument);
@@ -1405,7 +1407,11 @@ function PolicyReadyWorkflow({
   // Red borders stay until the user fills a field, the panel closes or the page changes.
   useEffect(() => () => unfilledPresentation.clear(), [unfilledPresentation]);
   useEffect(() => {
-    if (stage !== "result" || !visibleRegistry) {
+    onResultReady?.(stage === "result");
+  }, [stage, onResultReady]);
+  useEffect(() => {
+    // Out of view, the page keeps no red borders; they return with the result.
+    if (stage !== "result" || !visibleRegistry || hidden) {
       unfilledPresentation.clear();
       return;
     }
@@ -1435,7 +1441,14 @@ function PolicyReadyWorkflow({
     );
     if (generic)
       emitResultDiagnostics(model, profileGroups(model, fieldStateFor));
-  }, [stage, results, progress, visibleRegistry, analysisSummary?.mode]);
+  }, [
+    stage,
+    results,
+    progress,
+    visibleRegistry,
+    analysisSummary?.mode,
+    hidden,
+  ]);
 
   return (
     <WorkflowScreens

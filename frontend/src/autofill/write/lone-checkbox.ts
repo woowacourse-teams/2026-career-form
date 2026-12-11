@@ -5,7 +5,10 @@ import { normalizeDisplayName } from "./display-name";
 import { EMPLOYMENT_STATUS_SYNONYMS } from "../../profile/standard-values";
 
 /** A value saved under an older name of a fixed choice (퇴사 for 퇴직). */
-function renamedChoice(key: string | undefined, value: string): string | undefined {
+function renamedChoice(
+  key: string | undefined,
+  value: string,
+): string | undefined {
   if (key !== "careers.career.employmentStatus") return undefined;
   return Object.entries(EMPLOYMENT_STATUS_SYNONYMS).find(([, words]) =>
     words.includes(value.replace(/\s+/g, "")),
@@ -62,14 +65,20 @@ export function loneCheckboxOfOtherChoice(
     box.labels?.length === 1
       ? box.labels[0]?.textContent
       : box.getAttribute("aria-label");
-  const key = item.analysis?.valueBinding?.profileFieldKey ?? item.profileFieldKey;
+  const key =
+    item.analysis?.valueBinding?.profileFieldKey ?? item.profileFieldKey;
   const choices = profileFieldChoices(key);
   const named = choices.filter((choice) => sameOptionName(label ?? "", choice));
   // A standard choice is stored by its id (attendance:day), shown by its label (주간).
   const storedLabel =
     profileFieldChoiceLabel(key, value) ?? renamedChoice(key, value) ?? value;
-  const stored = choices.filter((choice) => sameOptionName(storedLabel, choice));
-  return label && named.length === 1 && stored.length === 1 && named[0] !== stored[0]
+  const stored = choices.filter((choice) =>
+    sameOptionName(storedLabel, choice),
+  );
+  return label &&
+    named.length === 1 &&
+    stored.length === 1 &&
+    named[0] !== stored[0]
     ? box
     : undefined;
 }

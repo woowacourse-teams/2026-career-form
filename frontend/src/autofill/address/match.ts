@@ -32,7 +32,9 @@ export function firstAddressResult<
 /** Ignore trailing reference text only after a complete road name/building number. */
 export function addressWithoutRoadReference(value: string): string {
   const normalized = normalizeAddress(value);
-  const match = /^(.+[로길]\s+\d+(?:-\d+)?)\s*(?:\([^()]*\)\s*)+$/.exec(normalized);
+  const match = /^(.+[로길]\s+\d+(?:-\d+)?)\s*(?:\([^()]*\)\s*)+$/.exec(
+    normalized,
+  );
   return match ? match[1].trim() : normalized;
 }
 
@@ -41,8 +43,10 @@ export function matchesAddressText(
   selected: string,
   mode?: "POSTAL_AND_ROAD_WITHOUT_REFERENCE",
 ): boolean {
-  const normalize = mode === "POSTAL_AND_ROAD_WITHOUT_REFERENCE"
-    ? addressWithoutRoadReference : normalizeAddress;
+  const normalize =
+    mode === "POSTAL_AND_ROAD_WITHOUT_REFERENCE"
+      ? addressWithoutRoadReference
+      : normalizeAddress;
   const expected = normalize(selected);
   return expected.length > 0 && normalize(actual) === expected;
 }

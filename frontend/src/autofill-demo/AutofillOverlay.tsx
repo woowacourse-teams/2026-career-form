@@ -19,6 +19,9 @@ interface AutofillOverlayProps {
   pageDocument?: Document;
   unsupportedImageUrl?: string;
   writingImageUrl?: string;
+  /** Kept mounted but out of view, so its result can be shown again. */
+  hidden?: boolean;
+  onResultReady?(ready: boolean): void;
 }
 
 export function AutofillOverlay({
@@ -31,6 +34,8 @@ export function AutofillOverlay({
   pageDocument = document,
   unsupportedImageUrl,
   writingImageUrl,
+  hidden = false,
+  onResultReady,
 }: AutofillOverlayProps) {
   const apiClient = useMemo(
     () => injectedApiClient ?? new RuntimeAnalysisApiClient(),
@@ -46,8 +51,8 @@ export function AutofillOverlay({
   );
   const region = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (!passive) region.current?.focus();
-  }, [passive]);
+    if (!passive && !hidden) region.current?.focus();
+  }, [passive, hidden]);
 
   return (
     <section
@@ -80,6 +85,8 @@ export function AutofillOverlay({
           pageDocument={pageDocument}
           unsupportedImageUrl={unsupportedImageUrl}
           writingImageUrl={writingImageUrl}
+          hidden={hidden}
+          onResultReady={onResultReady}
           onExit={onClose}
         />
       </div>

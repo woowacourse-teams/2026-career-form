@@ -104,7 +104,7 @@ function setup() {
     ...(s.items ?? []).flatMap((i) => i.fields),
   ]);
   const analysis: FieldsAnalyzeResponse = {
-executionPolicy: fixturePolicy("sk"),
+    executionPolicy: fixturePolicy("sk"),
     snapshotId: snapshot.request.snapshotId,
     mode: "ADAPTER",
     analysisStatus: "COMPLETE",

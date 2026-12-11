@@ -80,7 +80,10 @@ export function formatProfileDate(
     case "YYYYMM":
       return { status: "resolved", value: `${yearText}${monthText}` };
     case "YYYY/MM/DD":
-      return { status: "resolved", value: `${yearText}/${monthText}/${dayText}` };
+      return {
+        status: "resolved",
+        value: `${yearText}/${monthText}/${dayText}`,
+      };
     case "YYYY/MM":
       return { status: "resolved", value: `${yearText}/${monthText}` };
     case "YYYY-MM-DD":

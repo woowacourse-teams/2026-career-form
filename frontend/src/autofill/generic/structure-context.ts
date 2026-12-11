@@ -238,7 +238,8 @@ export function applyGenericStructureAnalysis(
                 : {}),
             }
           : field;
-      const blockReason = element && structuralBlockReason(element, key, context);
+      const blockReason =
+        element && structuralBlockReason(element, key, context);
       if (blockReason)
         localWorkflowLog("structure-blocked", {
           candidateId: field.candidateId,

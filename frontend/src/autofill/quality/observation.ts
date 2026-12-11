@@ -139,12 +139,12 @@ export class QualityObservation {
           : item.qualityReason
             ? item.qualityReason
             : !bound
-            ? "PROFILE_VALUE_MISSING"
-            : item.status === "conflict"
-              ? "EXISTING_VALUE_PROTECTED"
-              : item.disabled
-                ? "UNSUPPORTED_CONTROL"
-                : "NOT_APPROVED";
+              ? "PROFILE_VALUE_MISSING"
+              : item.status === "conflict"
+                ? "EXISTING_VALUE_PROTECTED"
+                : item.disabled
+                  ? "UNSUPPORTED_CONTROL"
+                  : "NOT_APPROVED";
         return [
           item.candidateId,
           { bound, attempted: false, written: false, retained: false, reason },

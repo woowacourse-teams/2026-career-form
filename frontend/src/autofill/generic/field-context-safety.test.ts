@@ -28,21 +28,27 @@ function grade(
 
 const sites = ["lg-ai-research-birth-split-email", "ahnlab-write-resume-form"];
 
-function fixtureField(site: string, mutate?: (element: HTMLInputElement) => void) {
+function fixtureField(
+  site: string,
+  mutate?: (element: HTMLInputElement) => void,
+) {
   document.body.innerHTML = readFileSync(
     join(process.cwd(), `fixtures/dom-snapshots/${site}/sanitized.html`),
     "utf8",
   );
-  const element = document.querySelector<HTMLInputElement>('input[type="text"]')!;
+  const element =
+    document.querySelector<HTMLInputElement>('input[type="text"]')!;
   mutate?.(element);
   const snapshot = collectFieldsSnapshot(document);
-  return snapshot.request.sections.flatMap((section) => [
-    ...section.fields,
-    ...(section.items ?? []).flatMap((item) => item.fields),
-  ]).find((candidate) => {
-    const lookup = snapshot.registry.lookupField(candidate.candidateId);
-    return "handle" in lookup && lookup.handle.elements.includes(element);
-  })!;
+  return snapshot.request.sections
+    .flatMap((section) => [
+      ...section.fields,
+      ...(section.items ?? []).flatMap((item) => item.fields),
+    ])
+    .find((candidate) => {
+      const lookup = snapshot.registry.lookupField(candidate.candidateId);
+      return "handle" in lookup && lookup.handle.elements.includes(element);
+    })!;
 }
 
 // Independent sanitized structures with in-memory semantic/format mutations.
@@ -53,12 +59,16 @@ describe.each(sites)("generic context and format checks: %s", (site) => {
     ["placeholder", "우편번호"],
   ])("checks postal text in its own %s", (source, text) => {
     const candidate = fixtureField(site);
-    expect(grade(candidate, "contact.contact.addressLine1", 0.95, {
-      [source]: text,
-    })).toEqual({ grade: "BLOCKED", reason: "FORMAT_KEY_MISMATCH" });
-    expect(grade(candidate, "contact.contact.postalCode", 0.95, {
-      [source]: text,
-    }).grade).toBe("AUTO");
+    expect(
+      grade(candidate, "contact.contact.addressLine1", 0.95, {
+        [source]: text,
+      }),
+    ).toEqual({ grade: "BLOCKED", reason: "FORMAT_KEY_MISMATCH" });
+    expect(
+      grade(candidate, "contact.contact.postalCode", 0.95, {
+        [source]: text,
+      }).grade,
+    ).toBe("AUTO");
   });
 
   it("never AUTO-selects a high-confidence candidate after all name and context evidence is removed", () => {
@@ -76,14 +86,21 @@ describe.each(sites)("generic context and format checks: %s", (site) => {
       grade: "BLOCKED",
       reason: "LOW_CONFIDENCE",
     });
-    expect(grade(candidate, "personal.personal.koreanFamilyName").grade).toBe("AUTO");
-    expect(grade({
-      ...unnamed,
-      semanticContext: {
-        ...unnamed.semanticContext,
-        labels: [{ source: "section-heading", text: "지원자" }],
-      },
-    }, "personal.personal.koreanFamilyName").grade).toBe("AUTO");
+    expect(grade(candidate, "personal.personal.koreanFamilyName").grade).toBe(
+      "AUTO",
+    );
+    expect(
+      grade(
+        {
+          ...unnamed,
+          semanticContext: {
+            ...unnamed.semanticContext,
+            labels: [{ source: "section-heading", text: "지원자" }],
+          },
+        },
+        "personal.personal.koreanFamilyName",
+      ).grade,
+    ).toBe("AUTO");
   });
 
   it.each(["autocomplete", "numeric-length"])(
@@ -113,14 +130,19 @@ describe.each(sites)("generic context and format checks: %s", (site) => {
   it.each([
     ["email", "contact.contact.phoneNumber", "contact.contact.secondaryEmail"],
     ["tel", "contact.contact.email", "contact.contact.emergencyPhoneNumber"],
-  ])("checks %s inputs against the profile field's actual type", (type, wrong, right) => {
-    const candidate = fixtureField(site, (element) => { element.type = type; });
-    expect(grade(candidate, wrong)).toEqual({
-      grade: "BLOCKED",
-      reason: "FORMAT_KEY_MISMATCH",
-    });
-    expect(grade(candidate, right).grade).toBe("AUTO");
-  });
+  ])(
+    "checks %s inputs against the profile field's actual type",
+    (type, wrong, right) => {
+      const candidate = fixtureField(site, (element) => {
+        element.type = type;
+      });
+      expect(grade(candidate, wrong)).toEqual({
+        grade: "BLOCKED",
+        reason: "FORMAT_KEY_MISMATCH",
+      });
+      expect(grade(candidate, right).grade).toBe("AUTO");
+    },
+  );
 });
 
 describe("postal hint boundaries", () => {
@@ -128,14 +150,22 @@ describe("postal hint boundaries", () => {
     [7, "numeric"],
     [6, "text"],
     [undefined, "numeric"],
-  ] as const)("does not infer postal format from length %s and mode %s", (maxLength, inputMode) => {
-    expect(grade({
-      candidateId: "plain",
-      element: "input",
-      control: "text",
-      visibility: "visible",
-      displayName: "기본주소",
-      semanticContext: { maxLength, inputMode },
-    }, "contact.contact.addressLine1").grade).toBe("AUTO");
-  });
+  ] as const)(
+    "does not infer postal format from length %s and mode %s",
+    (maxLength, inputMode) => {
+      expect(
+        grade(
+          {
+            candidateId: "plain",
+            element: "input",
+            control: "text",
+            visibility: "visible",
+            displayName: "기본주소",
+            semanticContext: { maxLength, inputMode },
+          },
+          "contact.contact.addressLine1",
+        ).grade,
+      ).toBe("AUTO");
+    },
+  );
 });

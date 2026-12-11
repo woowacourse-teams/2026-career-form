@@ -230,7 +230,9 @@ describe("search code input shapes", () => {
       .querySelector('[name="college[0].academyCode"]')!
       .classList.remove("hidden");
     expect(collectedNames()).not.toContain("hplace.mrs2.college.academyName");
-    expect(collectedNames()).toContain("hplace.mrs2.graduateSchool.academyName");
+    expect(collectedNames()).toContain(
+      "hplace.mrs2.graduateSchool.academyName",
+    );
   });
 });
 describe("request privacy", () => {

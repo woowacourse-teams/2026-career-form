@@ -6,15 +6,21 @@ afterEach(() => document.body.replaceChildren());
 
 function mount(labels = ["취득일/응시일", "", ""]) {
   document.body.innerHTML = `<section><h2>Certificates</h2><div>
-    ${labels.map((label, index) => `<div data-repeater-item>
+    ${labels
+      .map(
+        (label, index) => `<div data-repeater-item>
       <label>Name<input name="certificateName"></label>
       <div>${label ? `<label for="date-${index}">${label}</label>` : ""}
         <input id="date-${index}" name="acquired" class="hasDatepicker"
           type="text" readonly maxlength="10">
       </div>
-    </div>`).join("")}
+    </div>`,
+      )
+      .join("")}
   </div></section><div class="ui-datepicker" style="display:none"></div>`;
-  return [...document.querySelectorAll<HTMLInputElement>("input[name=acquired]")];
+  return [
+    ...document.querySelectorAll<HTMLInputElement>("input[name=acquired]"),
+  ];
 }
 
 describe("calendar unit evidence from a repeated column", () => {
@@ -22,14 +28,23 @@ describe("calendar unit evidence from a repeated column", () => {
     const dates = mount();
     expect(dates.map((date) => date.labels?.length)).toEqual([1, 0, 0]);
     for (const date of dates) {
-      expect(calendarUnitEvidence(date)).toEqual({ unit: "day", unitEvidence: "target-label" });
-      expect(dayCalendarSurfaceFor(date)).toMatchObject({ target: date, opener: date });
+      expect(calendarUnitEvidence(date)).toEqual({
+        unit: "day",
+        unitEvidence: "target-label",
+      });
+      expect(dayCalendarSurfaceFor(date)).toMatchObject({
+        target: date,
+        opener: date,
+      });
     }
   });
 
   it("keeps an entirely unlabelled group unconfirmed", () => {
     for (const date of mount(["", "", ""])) {
-      expect(calendarUnitEvidence(date)).toEqual({ unit: "day", unitEvidence: "unconfirmed" });
+      expect(calendarUnitEvidence(date)).toEqual({
+        unit: "day",
+        unitEvidence: "unconfirmed",
+      });
       expect(dayCalendarSurfaceFor(date)).toBeUndefined();
     }
   });
@@ -50,8 +65,12 @@ describe("calendar unit evidence from a repeated column", () => {
         dates[0]!.replaceWith(wrapper);
         wrapper.append(dates[0]!);
       }
-      if (change === "extra-control") dates[0]!.parentElement!.append(document.createElement("input"));
-      expect(calendarUnitEvidence(dates[1]!)).toEqual({ unit: "day", unitEvidence: "unconfirmed" });
+      if (change === "extra-control")
+        dates[0]!.parentElement!.append(document.createElement("input"));
+      expect(calendarUnitEvidence(dates[1]!)).toEqual({
+        unit: "day",
+        unitEvidence: "unconfirmed",
+      });
       expect(dayCalendarSurfaceFor(dates[1]!)).toBeUndefined();
     },
   );

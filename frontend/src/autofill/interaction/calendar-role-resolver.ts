@@ -220,20 +220,22 @@ export async function resolveCalendarRole<T extends HTMLElement>(
     localWorkflowLog("calendar-role-stale-check", {
       role: args.role,
       revalidate: args.revalidate?.() !== false,
-      checks: JSON.stringify(snapshots.map(({ element, parent, html, value }) => ({
-        connected: element.isConnected,
-        sameParent: element.parentElement === parent,
-        sameHtml: candidateHtml(element) === html,
-        classBefore: /class="([^"]*)"/.exec(html)?.[1] ?? "",
-        classAfter: element.getAttribute("class") ?? "",
-        lengthDelta: candidateHtml(element).length - html.length,
-        sameValue:
-          !(
-            element instanceof HTMLSelectElement ||
-            element instanceof HTMLInputElement
-          ) || element.value === value,
-        structure: Boolean(calendarCandidateStructure(element, evidence)),
-      }))),
+      checks: JSON.stringify(
+        snapshots.map(({ element, parent, html, value }) => ({
+          connected: element.isConnected,
+          sameParent: element.parentElement === parent,
+          sameHtml: candidateHtml(element) === html,
+          classBefore: /class="([^"]*)"/.exec(html)?.[1] ?? "",
+          classAfter: element.getAttribute("class") ?? "",
+          lengthDelta: candidateHtml(element).length - html.length,
+          sameValue:
+            !(
+              element instanceof HTMLSelectElement ||
+              element instanceof HTMLInputElement
+            ) || element.value === value,
+          structure: Boolean(calendarCandidateStructure(element, evidence)),
+        })),
+      ),
     });
     if (!snapshotCurrent()) return stop("stale");
     const response = validateInteractionDecisionResponse(request, raw);

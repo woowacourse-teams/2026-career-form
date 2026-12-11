@@ -4,14 +4,20 @@ let pass: WeakMap<object, Map<string, unknown>> | undefined;
 export function withDomReadPass<T>(read: () => T): T {
   if (pass) return read();
   pass = new WeakMap();
-  try { return read(); }
-  finally { pass = undefined; }
+  try {
+    return read();
+  } finally {
+    pass = undefined;
+  }
 }
 
 export function cachedDomRead<T>(owner: object, key: string, read: () => T): T {
   if (!pass) return read();
   let entries = pass.get(owner);
-  if (!entries) { entries = new Map(); pass.set(owner, entries); }
+  if (!entries) {
+    entries = new Map();
+    pass.set(owner, entries);
+  }
   if (entries.has(key)) return entries.get(key) as T;
   const value = read();
   entries.set(key, value);
@@ -25,4 +31,6 @@ export function displayState(element: Element) {
   });
 }
 
-export function hasDomReadPass(): boolean { return pass !== undefined; }
+export function hasDomReadPass(): boolean {
+  return pass !== undefined;
+}

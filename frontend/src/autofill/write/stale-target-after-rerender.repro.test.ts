@@ -13,8 +13,18 @@ afterEach(() => {
 
 async function runBatch(replaceLaterControls: boolean) {
   const months = [
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December",
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
   ];
   document.body.innerHTML = `
     <section>
@@ -38,7 +48,8 @@ async function runBatch(replaceLaterControls: boolean) {
   const later = document.querySelector<HTMLElement>("#later-controls")!;
   const originalLater = Array.from(later.querySelectorAll("input"));
   let calendarSelected = false;
-  document.querySelector<HTMLButtonElement>("[aria-controls]")!
+  document
+    .querySelector<HTMLButtonElement>("[aria-controls]")!
     .addEventListener("click", () => {
       popup.hidden = false;
     });
@@ -51,9 +62,9 @@ async function runBatch(replaceLaterControls: boolean) {
       if (replaceLaterControls) {
         // Model a page's synchronous render after a calendar selection:
         // identical field identities, new native control objects.
-        later.replaceChildren(...Array.from(later.children, (child) =>
-          child.cloneNode(true),
-        ));
+        later.replaceChildren(
+          ...Array.from(later.children, (child) => child.cloneNode(true)),
+        );
       }
     });
 
@@ -103,14 +114,16 @@ async function runBatch(replaceLaterControls: boolean) {
         valueBinding: { type: "DIRECT", profileFieldKey },
         writePlan: { command: calendar ? "SELECT_DATE" : "SET_TEXT" },
       },
-      ...(calendar ? {
-        calendarApproval: createCalendarApproval({
-          target,
-          originalDate: "2026-03-01",
-          targetYearMonth: "2026-03",
-          profileFieldKey,
-        }),
-      } : {}),
+      ...(calendar
+        ? {
+            calendarApproval: createCalendarApproval({
+              target,
+              originalDate: "2026-03-01",
+              targetYearMonth: "2026-03",
+              profileFieldKey,
+            }),
+          }
+        : {}),
     };
   });
   const originalEntries = new Map(
@@ -130,7 +143,14 @@ async function runBatch(replaceLaterControls: boolean) {
       visited.push(item.candidateId);
     },
   });
-  return { results, registry, originalLater, originalEntries, calendarSelected, visited };
+  return {
+    results,
+    registry,
+    originalLater,
+    originalEntries,
+    calendarSelected,
+    visited,
+  };
 }
 
 describe("ordinary writes after a calendar render", () => {
@@ -138,13 +158,23 @@ describe("ordinary writes after a calendar render", () => {
     const { results, calendarSelected } = await runBatch(false);
     expect(calendarSelected).toBe(true);
     expect(results.map((result) => result.code)).toEqual([
-      "WRITTEN", "WRITTEN", "WRITTEN", "WRITTEN", "WRITTEN",
+      "WRITTEN",
+      "WRITTEN",
+      "WRITTEN",
+      "WRITTEN",
+      "WRITTEN",
     ]);
   });
 
   it("writes the same later fields after calendar selection replaces their controls", async () => {
-    const { results, registry, originalLater, originalEntries, calendarSelected, visited } =
-      await runBatch(true);
+    const {
+      results,
+      registry,
+      originalLater,
+      originalEntries,
+      calendarSelected,
+      visited,
+    } = await runBatch(true);
     expect(calendarSelected).toBe(true);
     expect(originalLater.every((input) => !input.isConnected)).toBe(true);
     for (const [index, id] of ["note-3", "note-4"].entries()) {
@@ -160,17 +190,23 @@ describe("ordinary writes after a calendar render", () => {
       expect(lookup.handle).toBe(originalEntries.get(id));
     }
     expect(results.slice(0, 2).map((result) => result.code)).toEqual([
-      "WRITTEN", "WRITTEN",
+      "WRITTEN",
+      "WRITTEN",
     ]);
     expect(results[2]).toMatchObject({
       status: "written",
       code: "WRITTEN",
     });
     expect(visited).toEqual([
-      "note-1", "note-2", "month-target", "note-3", "note-4",
+      "note-1",
+      "note-2",
+      "month-target",
+      "note-3",
+      "note-4",
     ]);
     expect(results.slice(3).map((result) => result.code)).toEqual([
-      "WRITTEN", "WRITTEN",
+      "WRITTEN",
+      "WRITTEN",
     ]);
   });
 });

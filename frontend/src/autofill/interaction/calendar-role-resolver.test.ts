@@ -258,7 +258,9 @@ describe("transient provider failure before the first calendar gesture", () => {
   const transient = (code: "TIMEOUT" | "NETWORK") =>
     new AnalysisServiceError("transient", undefined, undefined, code);
   const selected =
-    (role: "CALENDAR_OPENER" | "CALENDAR_YEAR_TRIGGER"): InteractionDecisionProvider =>
+    (
+      role: "CALENDAR_OPENER" | "CALENDAR_YEAR_TRIGGER",
+    ): InteractionDecisionProvider =>
     async (request) => ({
       schemaVersion: 2,
       snapshotId: request.snapshotId,
@@ -384,31 +386,37 @@ describe("transient provider failure before the first calendar gesture", () => {
   });
 
   it.each([
-    ["the opener changed", (element: HTMLElement) => element.setAttribute("data-x", "1")],
+    [
+      "the opener changed",
+      (element: HTMLElement) => element.setAttribute("data-x", "1"),
+    ],
     ["the field was revalidated as stale", () => undefined],
-  ])("does not retry when %s while the request failed", async (name, mutate) => {
-    const element = button();
-    let current = true;
-    const provider = vi
-      .fn<InteractionDecisionProvider>()
-      .mockImplementationOnce(async () => {
-        mutate(element);
-        if (name.includes("stale")) current = false;
-        throw transient("NETWORK");
-      })
-      .mockImplementation(selected("CALENDAR_OPENER"));
-    const result = await resolveCalendarRole({
-      role: "CALENDAR_OPENER",
-      candidates: [{ candidateId: "c1", element }],
-      evidence,
-      provider,
-      revalidate: () => current,
-      canonicalFieldKey: "calendar-month",
-      deadline: Date.now() + 10_000,
-    });
-    expect(provider).toHaveBeenCalledTimes(1);
-    expect(result).toBeUndefined();
-  });
+  ])(
+    "does not retry when %s while the request failed",
+    async (name, mutate) => {
+      const element = button();
+      let current = true;
+      const provider = vi
+        .fn<InteractionDecisionProvider>()
+        .mockImplementationOnce(async () => {
+          mutate(element);
+          if (name.includes("stale")) current = false;
+          throw transient("NETWORK");
+        })
+        .mockImplementation(selected("CALENDAR_OPENER"));
+      const result = await resolveCalendarRole({
+        role: "CALENDAR_OPENER",
+        candidates: [{ candidateId: "c1", element }],
+        evidence,
+        provider,
+        revalidate: () => current,
+        canonicalFieldKey: "calendar-month",
+        deadline: Date.now() + 10_000,
+      });
+      expect(provider).toHaveBeenCalledTimes(1);
+      expect(result).toBeUndefined();
+    },
+  );
 
   it("does not retry after the run was aborted", async () => {
     const element = button();

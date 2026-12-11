@@ -1414,7 +1414,8 @@ describe("calendar review plan", () => {
     it("keeps a year-month-only profile date unselected", () => {
       const item = planMonth("2026-03");
       expect(item.selected).toBe(false);
-      expect(item.status).toBe("unavailable");      expect(item.qualityReason).toBe("UNSUPPORTED_FORMAT");
+      expect(item.status).toBe("unavailable");
+      expect(item.qualityReason).toBe("UNSUPPORTED_FORMAT");
     });
 
     it.each([
@@ -1584,20 +1585,23 @@ describe("year-month-only SELECT_DATE targets", () => {
   it.each([
     ["a YYYY.MM placeholder", { placeholder: "YYYY.MM" }, "2001.02", "YYYY.MM"],
     ["a month input", { type: "month" }, "2001-02", "YYYY-MM"],
-  ])("writes a full profile date as year-month for %s", (_name, options, value, format) => {
-    const item = planFor("2001-02-03", options);
+  ])(
+    "writes a full profile date as year-month for %s",
+    (_name, options, value, format) => {
+      const item = planFor("2001-02-03", options);
 
-    expect(item).toMatchObject({
-      status: "available",
-      selected: true,
-      disabled: false,
-      profileValue: value,
-      previewValue: value,
-      dateApproval: { format },
-      analysis: { writePlan: { command: "SET_TEXT" } },
-    });
-    expect(item.calendarApproval).toBeUndefined();
-  });
+      expect(item).toMatchObject({
+        status: "available",
+        selected: true,
+        disabled: false,
+        profileValue: value,
+        previewValue: value,
+        dateApproval: { format },
+        analysis: { writePlan: { command: "SET_TEXT" } },
+      });
+      expect(item.calendarApproval).toBeUndefined();
+    },
+  );
 
   it("keeps a full-date target on the SELECT_DATE path", () => {
     const item = planFor("2001-02-03", { placeholder: "YYYY.MM.DD" });

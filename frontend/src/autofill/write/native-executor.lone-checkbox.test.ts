@@ -135,7 +135,10 @@ describe("a lone checkbox for a field stored as a standard choice", () => {
     const entry: ReviewPlanItem = {
       ...base,
       profileFieldKey: key,
-      analysis: { ...base.analysis!, profileFieldKey: key } as MatchedFieldAnalysis,
+      analysis: {
+        ...base.analysis!,
+        profileFieldKey: key,
+      } as MatchedFieldAnalysis,
     };
     const [result] = executeApprovedWrites({
       items: [entry],

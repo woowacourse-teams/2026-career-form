@@ -44,7 +44,8 @@ function port(role: "top" | "frame", tabId = 1, origin?: string) {
   };
 }
 const start = {
-  type: "SEARCH", policy: providerPolicy,
+  type: "SEARCH",
+  policy: providerPolicy,
   id: "run",
   expected: {
     address: "제주특별자치도 제주시 첨단로 242",

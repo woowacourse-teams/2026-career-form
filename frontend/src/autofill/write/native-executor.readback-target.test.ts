@@ -91,7 +91,9 @@ describe("settle readback target", () => {
         registry,
         approvedCandidateIds: new Set(["field-1"]),
       });
-      expect(result.status).toBe(readback === "2024-03-01" ? "skipped" : "written");
+      expect(result.status).toBe(
+        readback === "2024-03-01" ? "skipped" : "written",
+      );
       expect(settledGenericResult(dateItem, registry).status).toBe(
         readback === "2024-03-01" ? "skipped" : "written",
       );

@@ -67,17 +67,22 @@ function install() {
           .map((text) => `<li role="option">${text}</li>`)
           .join("")}</ul>`,
       );
-      document.querySelector("[role='listbox']")!.addEventListener("click", (choice) => {
-        const option = (choice.target as Element).closest("[role='option']");
-        if (!option) return;
-        // The page renders a new button that shows the stage name without its
-        // parenthesized detail.
-        const next = button.cloneNode(true) as HTMLElement;
-        next.querySelector("input")!.value = option.textContent!.replace(/\(.*\)$/, "");
-        next.setAttribute("aria-expanded", "false");
-        button.replaceWith(next);
-        document.querySelector("[role='listbox']")?.remove();
-      });
+      document
+        .querySelector("[role='listbox']")!
+        .addEventListener("click", (choice) => {
+          const option = (choice.target as Element).closest("[role='option']");
+          if (!option) return;
+          // The page renders a new button that shows the stage name without its
+          // parenthesized detail.
+          const next = button.cloneNode(true) as HTMLElement;
+          next.querySelector("input")!.value = option.textContent!.replace(
+            /\(.*\)$/,
+            "",
+          );
+          next.setAttribute("aria-expanded", "false");
+          button.replaceWith(next);
+          document.querySelector("[role='listbox']")?.remove();
+        });
     }
   });
 }
@@ -88,7 +93,9 @@ function api(options: { abstainAdd?: boolean } = {}) {
     analyzePreparation: vi.fn(),
     analyzeFields: vi.fn(),
     decideInteractions: vi.fn(
-      async (request: InteractionDecisionRequest): Promise<InteractionDecisionResponse> => {
+      async (
+        request: InteractionDecisionRequest,
+      ): Promise<InteractionDecisionResponse> => {
         decisions.push(request);
         return {
           schemaVersion: 2,
@@ -97,21 +104,29 @@ function api(options: { abstainAdd?: boolean } = {}) {
           mode: "GENERIC",
           decisions: request.decisions.map((decision) => {
             if (decision.role === "ROW_KIND_OPTION") {
-              const wanted = KIND_TEXT[decision.targetKind as keyof typeof KIND_TEXT];
+              const wanted =
+                KIND_TEXT[decision.targetKind as keyof typeof KIND_TEXT];
               const match = decision.candidates.find(
-                (candidate) => candidate.semanticContext?.labels?.[0]?.text === wanted,
+                (candidate) =>
+                  candidate.semanticContext?.labels?.[0]?.text === wanted,
               );
               return {
                 decisionId: decision.decisionId,
                 role: decision.role,
-                selection: match ? ("SELECTED" as const) : ("ABSTAINED" as const),
+                selection: match
+                  ? ("SELECTED" as const)
+                  : ("ABSTAINED" as const),
                 candidateId: match?.candidateId ?? null,
               };
             }
             // A REPEAT_ADD decision picks the control the page labels "+".
-            const plus = options.abstainAdd ? undefined : decision.candidates.find((candidate) =>
-              candidate.semanticContext?.labels?.some((label) => label.text === "+"),
-            );
+            const plus = options.abstainAdd
+              ? undefined
+              : decision.candidates.find((candidate) =>
+                  candidate.semanticContext?.labels?.some(
+                    (label) => label.text === "+",
+                  ),
+                );
             return {
               decisionId: decision.decisionId,
               role: decision.role,
@@ -133,7 +148,9 @@ function api(options: { abstainAdd?: boolean } = {}) {
       })),
     })),
     analyzeGenericFields: vi.fn(
-      async (request: GenericFieldsRequest): Promise<GenericFieldsResponse> => ({
+      async (
+        request: GenericFieldsRequest,
+      ): Promise<GenericFieldsResponse> => ({
         schemaVersion: 3,
         snapshotId: request.snapshotId,
         status: "COMPLETE",
@@ -150,7 +167,11 @@ function profile(): Profile {
     ...createEmptyProfile(),
     education: [
       { id: "high", sectionId: "highSchool", values: {} },
-      { id: "university", sectionId: "university", values: { schoolType: "대학교" } },
+      {
+        id: "university",
+        sectionId: "university",
+        values: { schoolType: "대학교" },
+      },
     ],
   };
 }
@@ -159,14 +180,26 @@ describe("education rows chosen by a listbox button", () => {
   it("adds a second row through the icon-only add button for two profile entries", async () => {
     install();
     const { client } = api();
-    const result = await runGenericStructureLoop({ document, profile: profile(), apiClient: client });
-    expect(result.actions.find((action) => action.kind === "ADD_ROW")).toMatchObject({ result: "done" });
+    const result = await runGenericStructureLoop({
+      document,
+      profile: profile(),
+      apiClient: client,
+    });
+    expect(
+      result.actions.find((action) => action.kind === "ADD_ROW"),
+    ).toMatchObject({ result: "done" });
     expect(document.querySelectorAll(".edu")).toHaveLength(2);
-    expect(Array.from(document.querySelectorAll<HTMLInputElement>(".kind input"), (input) => input.value)).toEqual([
-      "대학교",
-      KIND_TEXT.HIGH_SCHOOL,
-    ]);
-    expect([...result.context.educationRows.values()].map(({ sectionId, sectionIndex }) => [sectionId, sectionIndex])).toEqual([
+    expect(
+      Array.from(
+        document.querySelectorAll<HTMLInputElement>(".kind input"),
+        (input) => input.value,
+      ),
+    ).toEqual(["대학교", KIND_TEXT.HIGH_SCHOOL]);
+    expect(
+      [...result.context.educationRows.values()].map(
+        ({ sectionId, sectionIndex }) => [sectionId, sectionIndex],
+      ),
+    ).toEqual([
       ["university", 0],
       ["highSchool", 0],
     ]);
@@ -177,20 +210,38 @@ describe("education rows chosen by a listbox button", () => {
     install();
     const { client, decisions } = api();
     const single = { ...profile(), education: [profile().education[1]!] };
-    const result = await runGenericStructureLoop({ document, profile: single, apiClient: client });
+    const result = await runGenericStructureLoop({
+      document,
+      profile: single,
+      apiClient: client,
+    });
     expect(document.querySelectorAll(".edu")).toHaveLength(1);
     expect(result.context.educationRows.size).toBe(0);
-    expect(decisions.filter((request) => request.decisions.some((decision) => decision.role === "REPEAT_ADD"))).toEqual([]);
+    expect(
+      decisions.filter((request) =>
+        request.decisions.some((decision) => decision.role === "REPEAT_ADD"),
+      ),
+    ).toEqual([]);
   });
 
   it("clicks nothing when the server declines the add control", async () => {
     install();
     const clicks: string[] = [];
-    document.addEventListener("click", (event) => clicks.push((event.target as Element).tagName), true);
+    document.addEventListener(
+      "click",
+      (event) => clicks.push((event.target as Element).tagName),
+      true,
+    );
     const { client } = api({ abstainAdd: true });
-    const result = await runGenericStructureLoop({ document, profile: profile(), apiClient: client });
+    const result = await runGenericStructureLoop({
+      document,
+      profile: profile(),
+      apiClient: client,
+    });
     expect(document.querySelectorAll(".edu")).toHaveLength(1);
-    expect(result.actions).toContainEqual(expect.objectContaining({ kind: "ADD_ROW", result: "blocked" }));
+    expect(result.actions).toContainEqual(
+      expect.objectContaining({ kind: "ADD_ROW", result: "blocked" }),
+    );
     expect(result.context.educationRows.size).toBe(0);
     expect(clicks).toEqual([]);
   });

@@ -15,7 +15,9 @@ function mount() {
       <input id="v1" type="radio" value="B" checked style="opacity:0;position:absolute"><label for="v1"> 비대상 </label>
     </div></div></div></div></section></form>`;
   const snapshot = collectFieldsSnapshot(document);
-  const field = snapshot.request.sections.flatMap((section) => section.fields)[0]!;
+  const field = snapshot.request.sections.flatMap(
+    (section) => section.fields,
+  )[0]!;
   const analysis: FieldsAnalyzeResponse = {
     snapshotId: snapshot.request.snapshotId,
     mode: "GENERIC",
@@ -27,14 +29,21 @@ function mount() {
         mappingStatus: "LLM_SUGGESTED",
         interactionStatus: "READY",
         autofillPolicy: "ALLOWED",
-        valueBinding: { type: "DIRECT", profileFieldKey: "veteran.veteran.veteranStatus" },
+        valueBinding: {
+          type: "DIRECT",
+          profileFieldKey: "veteran.veteran.veteranStatus",
+        },
         writePlan: { command: "CHECK_RADIO" },
       },
     ],
   };
   const profile = createEmptyProfile();
   profile.veteran.veteranStatus = "veteran-status:eligible";
-  const [item] = buildReviewPlan({ analysis, profile, registry: snapshot.registry }).items;
+  const [item] = buildReviewPlan({
+    analysis,
+    profile,
+    registry: snapshot.registry,
+  }).items;
   return { item: item!, registry: snapshot.registry };
 }
 
@@ -57,7 +66,9 @@ it("replaces a site-preselected dropdown choice with the profile choice", () => 
     <label>장애여부 <select id="d"><option>대상</option><option selected>비대상</option></select></label>
   </section></form>`;
   const snapshot = collectFieldsSnapshot(document);
-  const field = snapshot.request.sections.flatMap((section) => section.fields)[0]!;
+  const field = snapshot.request.sections.flatMap(
+    (section) => section.fields,
+  )[0]!;
   const profile = createEmptyProfile();
   profile.disability.disabilityStatus = "disability-status:eligible";
   const [item] = buildReviewPlan({

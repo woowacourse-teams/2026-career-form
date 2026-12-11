@@ -50,7 +50,9 @@ describe("date target approval", () => {
       status: "resolved",
       value,
     });
-    expect(validateDateTargetValue(result.approval, value).status).toBe("valid");
+    expect(validateDateTargetValue(result.approval, value).status).toBe(
+      "valid",
+    );
     expect(validateDateTargetValue(result.approval, value + "0").status).toBe(
       "invalid",
     );

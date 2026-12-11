@@ -96,7 +96,10 @@ describe("a search whose query the page binds to the target", () => {
   });
 
   it("accepts the mirrored exact value when the page closes its own search layer", async () => {
-    const test = queryBoundSearch({ revertOnClose: false, closesOnSearch: true });
+    const test = queryBoundSearch({
+      revertOnClose: false,
+      closesOnSearch: true,
+    });
     expect(await test.run()).toMatchObject({
       status: "selected",
       effect: "value-observed",

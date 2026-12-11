@@ -59,8 +59,12 @@ async function analyze(
                 profileFieldKey: start ? (mapped ? START_KEY : null) : END_KEY,
                 confidence: 0.95,
                 categoryConfirmed: true,
-                ...(!start || mapped ? { autofillPolicy: "ALLOWED" as const } : {}),
-                ...(start && inferred ? { inference: "PAIRED_DATE" as const } : {}),
+                ...(!start || mapped
+                  ? { autofillPolicy: "ALLOWED" as const }
+                  : {}),
+                ...(start && inferred
+                  ? { inference: "PAIRED_DATE" as const }
+                  : {}),
                 ...(start && (!planned || !mapped)
                   ? { interactionStatus: "BLOCKED" as const }
                   : {
@@ -79,7 +83,9 @@ async function analyze(
   );
   expect(startId).not.toBe("");
   return {
-    field: result.analysis.fields.find((field) => field.candidateId === startId),
+    field: result.analysis.fields.find(
+      (field) => field.candidateId === startId,
+    ),
     grade: genericGradeFor(result, startId),
     sent: sent!,
   };
@@ -106,14 +112,18 @@ describe("backend paired start-date inference", () => {
   });
 
   it("does not infer locally when the backend abstains", async () => {
-    expect((await analyze(pair, { mapped: false })).field)
-      .toMatchObject({ matchType: "NO_MATCH" });
+    expect((await analyze(pair, { mapped: false })).field).toMatchObject({
+      matchType: "NO_MATCH",
+    });
   });
 
   it("does not borrow a partner plan when the inferred date has no plan", async () => {
     const result = await analyze(pair, { inferred: true, planned: false });
     expect(result.field).not.toHaveProperty("writePlan");
-    expect(result.grade).toEqual({ grade: "BLOCKED", reason: "WRITE_PLAN_BLOCKED" });
+    expect(result.grade).toEqual({
+      grade: "BLOCKED",
+      reason: "WRITE_PLAN_BLOCKED",
+    });
   });
 
   it("sends the shared container identity for exactly two inputs in order", async () => {
@@ -128,8 +138,9 @@ describe("backend paired start-date inference", () => {
     const { sent } = await analyze(
       `<div>${input("start")}${input("end")}${input("third")}</div>`,
     );
-    expect(sent.sections.flatMap((section) => section.fields))
-      .toSatisfy((fields: Array<{ containerId?: string }>) =>
-        fields.every((field) => field.containerId === undefined));
+    expect(sent.sections.flatMap((section) => section.fields)).toSatisfy(
+      (fields: Array<{ containerId?: string }>) =>
+        fields.every((field) => field.containerId === undefined),
+    );
   });
 });

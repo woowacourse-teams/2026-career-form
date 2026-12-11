@@ -22,8 +22,18 @@ type Render =
 
 async function runCalendar(render: Render) {
   const months = [
-    "January", "February", "March", "April", "May", "June",
-    "July", "August", "September", "October", "November", "December",
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
   ];
   document.body.innerHTML = `
     <section id="entries">
@@ -46,9 +56,14 @@ async function runCalendar(render: Render) {
   const target = document.querySelector<HTMLInputElement>("#start")!;
   const popup = document.querySelector<HTMLElement>("#picker")!;
   const replaceable = document.querySelector<HTMLElement>("#replaceable")!;
-  const rows = Array.from(document.querySelectorAll<HTMLElement>("#row-a, #row-b"));
-  document.querySelector<HTMLButtonElement>("[aria-controls]")!
-    .addEventListener("click", () => { popup.hidden = false; });
+  const rows = Array.from(
+    document.querySelectorAll<HTMLElement>("#row-a, #row-b"),
+  );
+  document
+    .querySelector<HTMLButtonElement>("[aria-controls]")!
+    .addEventListener("click", () => {
+      popup.hidden = false;
+    });
   Array.from(popup.querySelectorAll("button"))
     .find((button) => button.textContent === "March")!
     .addEventListener("click", () => {
@@ -69,8 +84,7 @@ async function runCalendar(render: Render) {
         const note = document.querySelector<HTMLInputElement>("#note")!;
         note.after(note.cloneNode(true));
       }
-      if (render === "missing")
-        document.querySelector("#note")!.remove();
+      if (render === "missing") document.querySelector("#note")!.remove();
       if (render === "insert") {
         const inserted = document.createElement("input");
         inserted.name = "new-field";
@@ -79,69 +93,74 @@ async function runCalendar(render: Render) {
     });
 
   const registry = new CandidateRegistry();
-  const items = ["start", "note", "other"].map((candidateId, index): ReviewPlanItem => {
-    const input = document.getElementById(candidateId) as HTMLInputElement;
-    const itemIndex = index === 2 ? 1 : 0;
-    const row = rows[itemIndex];
-    const profileFieldKey = index === 0
-      ? "experience.experience.availableMonth"
-      : `synthetic.notes.note${index}`;
-    const profileValue = index === 0 ? "2026-03" : `synthetic-${index}`;
-    registry.registerField({
-      kind: "field",
-      candidateId,
-      sectionId: "entries",
-      itemId: `entry-${itemIndex}`,
-      itemGroupId: "notes",
-      itemIndex,
-      isCurrentContext: () => row.isConnected && row.contains(input),
-      elements: [input],
-      optionElements: new Map(),
-      signature: createStructuralSignature([input]),
-      candidate: {
+  const items = ["start", "note", "other"].map(
+    (candidateId, index): ReviewPlanItem => {
+      const input = document.getElementById(candidateId) as HTMLInputElement;
+      const itemIndex = index === 2 ? 1 : 0;
+      const row = rows[itemIndex];
+      const profileFieldKey =
+        index === 0
+          ? "experience.experience.availableMonth"
+          : `synthetic.notes.note${index}`;
+      const profileValue = index === 0 ? "2026-03" : `synthetic-${index}`;
+      registry.registerField({
+        kind: "field",
         candidateId,
-        element: "input",
-        control: "text",
-        visibility: "visible",
-        domId: input.id,
-        domName: input.name,
-      },
-    });
-    return {
-      candidateId,
-      fieldLabel: "Synthetic field",
-      currentValue: "",
-      profileValue,
-      previewValue: profileValue,
-      profileFieldKey,
-      profileEntryId: `profile-${itemIndex}`,
-      itemIndex,
-      status: "available",
-      selected: true,
-      disabled: false,
-      revealed: false,
-      reason: "",
-      analysis: {
+        sectionId: "entries",
+        itemId: `entry-${itemIndex}`,
+        itemGroupId: "notes",
+        itemIndex,
+        isCurrentContext: () => row.isConnected && row.contains(input),
+        elements: [input],
+        optionElements: new Map(),
+        signature: createStructuralSignature([input]),
+        candidate: {
+          candidateId,
+          element: "input",
+          control: "text",
+          visibility: "visible",
+          domId: input.id,
+          domName: input.name,
+        },
+      });
+      return {
         candidateId,
-        matchType: "MATCH",
-        mappingStatus: "LLM_SUGGESTED",
-        autofillPolicy: "ALLOWED",
-        interactionStatus: "READY",
-        valueBinding: { type: "DIRECT", profileFieldKey },
-        writePlan: { command: index === 0 ? "SELECT_DATE" : "SET_TEXT" },
-      },
-      ...(index === 0 ? {
-        calendarApproval: createCalendarApproval({
-          target,
-          originalDate: "2026-03-01",
-          targetYearMonth: "2026-03",
-          profileFieldKey,
-          profileEntryId: `profile-${itemIndex}`,
-          itemIndex,
-        }),
-      } : {}),
-    };
-  });
+        fieldLabel: "Synthetic field",
+        currentValue: "",
+        profileValue,
+        previewValue: profileValue,
+        profileFieldKey,
+        profileEntryId: `profile-${itemIndex}`,
+        itemIndex,
+        status: "available",
+        selected: true,
+        disabled: false,
+        revealed: false,
+        reason: "",
+        analysis: {
+          candidateId,
+          matchType: "MATCH",
+          mappingStatus: "LLM_SUGGESTED",
+          autofillPolicy: "ALLOWED",
+          interactionStatus: "READY",
+          valueBinding: { type: "DIRECT", profileFieldKey },
+          writePlan: { command: index === 0 ? "SELECT_DATE" : "SET_TEXT" },
+        },
+        ...(index === 0
+          ? {
+              calendarApproval: createCalendarApproval({
+                target,
+                originalDate: "2026-03-01",
+                targetYearMonth: "2026-03",
+                profileFieldKey,
+                profileEntryId: `profile-${itemIndex}`,
+                itemIndex,
+              }),
+            }
+          : {}),
+      };
+    },
+  );
   registry.setFieldItemCount("entries", rows.length, "notes");
   registry.setFieldItemElements("entries", rows, "notes");
   const visited: string[] = [];
@@ -150,7 +169,9 @@ async function runCalendar(render: Render) {
     registry,
     approvedCandidateIds: new Set(items.map((item) => item.candidateId)),
     document,
-    beforeWrite: async (item) => { visited.push(item.candidateId); },
+    beforeWrite: async (item) => {
+      visited.push(item.candidateId);
+    },
   });
   return { results, visited, popup, registry };
 }
@@ -158,19 +179,32 @@ async function runCalendar(render: Render) {
 describe("calendar render safety", () => {
   it("recovers a replacement inside the same indexed repeat row", async () => {
     const { results, visited, registry } = await runCalendar("same");
-    expect(results.map((result) => result.code)).toEqual(["WRITTEN", "WRITTEN", "WRITTEN"]);
+    expect(results.map((result) => result.code)).toEqual([
+      "WRITTEN",
+      "WRITTEN",
+      "WRITTEN",
+    ]);
     expect(visited).toEqual(["start", "note", "other"]);
-    expect(document.querySelector<HTMLInputElement>("#note")!.value).toBe("synthetic-1");
+    expect(document.querySelector<HTMLInputElement>("#note")!.value).toBe(
+      "synthetic-1",
+    );
     const lookup = registry.lookupField("note");
     expect(lookup.status).toBe("ready");
-    expect("handle" in lookup && lookup.handle.elements[0])
-      .toBe(document.querySelector("#note"));
+    expect("handle" in lookup && lookup.handle.elements[0]).toBe(
+      document.querySelector("#note"),
+    );
   });
 
   it("allows an inserted distinct control without losing old state checks", async () => {
     const { results } = await runCalendar("insert");
-    expect(results.map((result) => result.code)).toEqual(["WRITTEN", "WRITTEN", "WRITTEN"]);
-    expect(document.querySelector<HTMLInputElement>("[name='new-field']")!.value).toBe("");
+    expect(results.map((result) => result.code)).toEqual([
+      "WRITTEN",
+      "WRITTEN",
+      "WRITTEN",
+    ]);
+    expect(
+      document.querySelector<HTMLInputElement>("[name='new-field']")!.value,
+    ).toBe("");
   });
 
   it("keeps writing later fields when a failed calendar changed nothing", async () => {
@@ -179,13 +213,23 @@ describe("calendar render safety", () => {
       status: "skipped",
       code: "RETAINED_VALUE_UNCONFIRMED",
     });
-    expect(results.slice(1).map((result) => result.code)).toEqual(["WRITTEN", "WRITTEN"]);
+    expect(results.slice(1).map((result) => result.code)).toEqual([
+      "WRITTEN",
+      "WRITTEN",
+    ]);
     expect(visited).toEqual(["start", "note", "other"]);
     expect(document.querySelector<HTMLInputElement>("#start")!.value).toBe("");
     expect(popup.hidden).toBe(true);
   });
 
-  it.each(["value", "checked", "ambiguous", "missing", "open", "wrong-target"] as const)(
+  it.each([
+    "value",
+    "checked",
+    "ambiguous",
+    "missing",
+    "open",
+    "wrong-target",
+  ] as const)(
     "keeps later writes blocked for a %s mutation",
     async (render) => {
       const { results, visited, popup } = await runCalendar(render);
@@ -194,15 +238,27 @@ describe("calendar render safety", () => {
         code: "RETAINED_VALUE_UNCONFIRMED",
       });
       expect(results.slice(1)).toEqual([
-        expect.objectContaining({ code: "STALE_TARGET", failureCode: "FIELD_CHANGED" }),
-        expect.objectContaining({ code: "STALE_TARGET", failureCode: "FIELD_CHANGED" }),
+        expect.objectContaining({
+          code: "STALE_TARGET",
+          failureCode: "FIELD_CHANGED",
+        }),
+        expect.objectContaining({
+          code: "STALE_TARGET",
+          failureCode: "FIELD_CHANGED",
+        }),
       ]);
       expect(visited).toEqual(["start"]);
-      expect(document.querySelector<HTMLInputElement>("#other")!.value).toBe("");
+      expect(document.querySelector<HTMLInputElement>("#other")!.value).toBe(
+        "",
+      );
       if (render === "value")
-        expect(document.querySelector<HTMLInputElement>("#note")!.value).toBe("foreign");
+        expect(document.querySelector<HTMLInputElement>("#note")!.value).toBe(
+          "foreign",
+        );
       if (render === "checked")
-        expect(document.querySelector<HTMLInputElement>("#flag")!.checked).toBe(true);
+        expect(document.querySelector<HTMLInputElement>("#flag")!.checked).toBe(
+          true,
+        );
       if (render === "open") expect(popup.hidden).toBe(false);
     },
   );

@@ -46,7 +46,7 @@ it("writes university year-month values through the site formatter and preserves
     ...(s.items ?? []).flatMap((i) => i.fields),
   ]);
   const analysis: FieldsAnalyzeResponse = {
-executionPolicy: fixturePolicy("sk"),
+    executionPolicy: fixturePolicy("sk"),
     snapshotId: collected.request.snapshotId,
     mode: "ADAPTER",
     analysisStatus: "COMPLETE",

@@ -116,14 +116,23 @@ export function matchCompositeMilitaryOption(
   );
   if (status === "military-status:served" && typeWord && namesServiceType)
     matches = matches.filter((option) => typeWord.test(compact(option)));
-  const rankWord = rank && (ENLISTED_RANKS.has(rank) || /^(병장|상병|일병|이병)$/.test(rank))
-    ? /현역.*\(병\)|현역병/
-    : rank && /^(하사|중사|상사|원사|부사관)$/.test(rank)
-      ? /현역.*\(부사관\)/
-      : rank && /^(소위|중위|대위|소령|중령|대령|준장|소장|중장|대장|장교)$/.test(rank)
-        ? /현역.*\(장교\)/ : undefined;
-  if (status === "military-status:served" && rankWord && namesServiceType &&
-      (!serviceType || serviceType === "현역" || serviceType === "현역병"))
+  const rankWord =
+    rank && (ENLISTED_RANKS.has(rank) || /^(병장|상병|일병|이병)$/.test(rank))
+      ? /현역.*\(병\)|현역병/
+      : rank && /^(하사|중사|상사|원사|부사관)$/.test(rank)
+        ? /현역.*\(부사관\)/
+        : rank &&
+            /^(소위|중위|대위|소령|중령|대령|준장|소장|중장|대장|장교)$/.test(
+              rank,
+            )
+          ? /현역.*\(장교\)/
+          : undefined;
+  if (
+    status === "military-status:served" &&
+    rankWord &&
+    namesServiceType &&
+    (!serviceType || serviceType === "현역" || serviceType === "현역병")
+  )
     matches = matches.filter((option) => rankWord.test(compact(option)));
   if (matches.length === 1) return { status: "unique", option: matches[0] };
   if (matches.length === 0) return { status: "none" };

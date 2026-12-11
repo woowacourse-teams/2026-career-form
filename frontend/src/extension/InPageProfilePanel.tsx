@@ -45,10 +45,11 @@ export function InPageProfilePanel({
   track = trackExtensionEvent,
   readPanelShortcut = readShortcutFromBackground,
 }: InPageProfilePanelProps) {
-  const mode = useSyncExternalStore(
+  const { mode, run, resultReady } = useSyncExternalStore(
     controller.subscribe,
     controller.getSnapshot,
   );
+  const hidden = mode !== "autofill";
   const apiClient = useMemo(
     () => injectedApiClient ?? new RuntimeAnalysisApiClient(),
     [injectedApiClient],
@@ -58,7 +59,8 @@ export function InPageProfilePanel({
     [injectedRepository],
   );
 
-  useEffect(() => () => controller.showProfile(), [controller]);
+  // The result lives in this mounted tree only; closing the panel drops it.
+  useEffect(() => () => controller.reset(), [controller]);
 
   return (
     <App
@@ -70,15 +72,22 @@ export function InPageProfilePanel({
       logoUrl={logoUrl}
       openOptions={openOptions}
       closePanel={() => {
-        controller.showProfile();
+        controller.reset();
         closePanel();
       }}
       openAutofill={async () => controller.startAutofill()}
       returnToProfile={controller.showProfile}
+      resumeAutofill={
+        resultReady && hidden ? controller.resumeResult : undefined
+      }
+      autofillHidden={hidden}
       autofillView={
-        mode === "autofill" ? (
+        !hidden || resultReady ? (
           <AutofillOverlay
+            key={run}
             returnInHeader
+            hidden={hidden}
+            onResultReady={controller.setResultReady}
             apiClient={apiClient}
             repository={repository}
             pageDocument={pageDocument}

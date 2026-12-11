@@ -26,11 +26,7 @@ const MAIN = "a7149b19bd06a284";
 const BRANCH = "40af3d57bb5bb5b0";
 
 /** Search item bound to a real catalog entry, approved exactly as production does. */
-function catalogItem(
-  entryId: string,
-  fieldKey = SCHOOL_KEY,
-  suffix = "name",
-) {
+function catalogItem(entryId: string, fieldKey = SCHOOL_KEY, suffix = "name") {
   const entry = CATALOG.find((e) => e.id === entryId);
   if (!entry) throw new Error(`catalog entry missing: ${entryId}`);
   const found = searchItem(entry.name, suffix);
@@ -172,9 +168,24 @@ it("keeps a non-major plain search on its exact query and title", async () => {
 });
 
 it.each([
-  ["소프트웨어공학과", "소프트웨어공학", ["소프트웨어공학", "소프트웨어공학과"], "소프트웨어공학과"],
-  ["소프트웨어공학과", "소프트웨어공학", ["소프트웨어공학부"], "소프트웨어공학부"],
-  ["응용소프트웨어 전공", "응용소프트웨어", ["응용소프트웨어전공"], "응용소프트웨어전공"],
+  [
+    "소프트웨어공학과",
+    "소프트웨어공학",
+    ["소프트웨어공학", "소프트웨어공학과"],
+    "소프트웨어공학과",
+  ],
+  [
+    "소프트웨어공학과",
+    "소프트웨어공학",
+    ["소프트웨어공학부"],
+    "소프트웨어공학부",
+  ],
+  [
+    "응용소프트웨어 전공",
+    "응용소프트웨어",
+    ["응용소프트웨어전공"],
+    "응용소프트웨어전공",
+  ],
 ])(
   "searches major %s as %s and commits the one matching result",
   async (profile, query, titles, committed) => {
@@ -188,11 +199,7 @@ it.each([
   },
 );
 it.each([
-  [
-    "ambiguous",
-    ["응용소프트웨어전공", "응용소프트웨어과"],
-    "SEARCH_AMBIGUOUS",
-  ],
+  ["ambiguous", ["응용소프트웨어전공", "응용소프트웨어과"], "SEARCH_AMBIGUOUS"],
   ["absent", ["전혀다른학과"], "SEARCH_NO_EXACT_MATCH"],
 ])("rejects a %s major result set", async (_, titles, code) => {
   mountMajor();

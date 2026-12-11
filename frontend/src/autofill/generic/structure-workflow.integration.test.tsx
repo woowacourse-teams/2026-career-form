@@ -11,7 +11,8 @@ import type { ReviewPlanItem } from "../review/review-plan";
 import { genericReasonText } from "./grade-reason-text";
 
 const observed = vi.hoisted(() => ({
-  planned: undefined as undefined | ((items: readonly ReviewPlanItem[]) => void),
+  planned: undefined as
+    undefined | ((items: readonly ReviewPlanItem[]) => void),
   result: undefined as undefined | (() => void),
 }));
 vi.mock("../workflow/WorkflowScreens", async (original) => {

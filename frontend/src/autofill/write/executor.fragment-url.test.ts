@@ -94,7 +94,11 @@ describe("run currency across same-document fragment changes", () => {
   it.each([
     ["enters a hash route", PAGE_URL, "#/step3"],
     ["enters a hashbang route", PAGE_URL, "#!/step3"],
-    ["leaves a hash route for an in-page fragment", `${PAGE_URL}#/step2`, "#a1"],
+    [
+      "leaves a hash route for an in-page fragment",
+      `${PAGE_URL}#/step2`,
+      "#a1",
+    ],
     ["moves between hash routes", `${PAGE_URL}#/step2`, "#/step3"],
   ])("invalidates the run when the page %s", async (_case, start, hash) => {
     const { result, input } = await writeWhileUrlChanges(start, () => {

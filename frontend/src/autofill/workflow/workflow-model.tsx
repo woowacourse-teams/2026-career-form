@@ -136,6 +136,13 @@ export interface WorkflowProps {
   unsupportedImageUrl?: string;
   writingImageUrl?: string;
   onExit(): void;
+  /**
+   * The panel keeps the workflow mounted but out of view after its result, so
+   * the result can be shown again; page marks are cleared meanwhile.
+   */
+  hidden?: boolean;
+  /** Tells the host whether this run is at its result. */
+  onResultReady?(ready: boolean): void;
 }
 
 export function pageHost(pageDocument: Document): string {

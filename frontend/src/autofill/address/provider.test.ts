@@ -62,7 +62,11 @@ describe("postcode provider", () => {
     expect(p.selections()).toBe(0);
     p.send({ type: "COMMIT", id: "run" });
     expect(p.selections()).toBe(1);
-    expect(p.messages).toContainEqual({ type: "SELECTED", id: "run", selected: expected });
+    expect(p.messages).toContainEqual({
+      type: "SELECTED",
+      id: "run",
+      selected: expected,
+    });
     p.send({ type: "COMMIT", id: "run" });
     expect(p.selections()).toBe(1);
   });

@@ -40,7 +40,8 @@ function mount(kind: "day" | "month" | "none") {
       portal.querySelectorAll<HTMLButtonElement>("[data-day]").forEach((day) =>
         day.addEventListener("click", () => {
           const year = portal.querySelector<HTMLSelectElement>(".y")!.value;
-          const month = Number(portal.querySelector<HTMLSelectElement>(".m")!.value) + 1;
+          const month =
+            Number(portal.querySelector<HTMLSelectElement>(".m")!.value) + 1;
           target.value = `${year}.${String(month).padStart(2, "0")}.${day.dataset.day!.padStart(2, "0")}`;
           close();
         }),
@@ -48,17 +49,21 @@ function mount(kind: "day" | "month" | "none") {
     } else {
       let year = 2026;
       portal.innerHTML = `${[2017, 2018, 2019].map((y) => `<button type="button" data-year="${y}">${y}</button>`).join("")}${Array.from({ length: 12 }, (_, m) => `<button type="button" data-month="${m + 1}">${m + 1}월</button>`).join("")}`;
-      portal.querySelectorAll<HTMLButtonElement>("[data-year]").forEach((button) =>
-        button.addEventListener("click", () => {
-          year = Number(button.dataset.year);
-        }),
-      );
-      portal.querySelectorAll<HTMLButtonElement>("[data-month]").forEach((button) =>
-        button.addEventListener("click", () => {
-          target.value = `${year}-${button.dataset.month!.padStart(2, "0")}`;
-          close();
-        }),
-      );
+      portal
+        .querySelectorAll<HTMLButtonElement>("[data-year]")
+        .forEach((button) =>
+          button.addEventListener("click", () => {
+            year = Number(button.dataset.year);
+          }),
+        );
+      portal
+        .querySelectorAll<HTMLButtonElement>("[data-month]")
+        .forEach((button) =>
+          button.addEventListener("click", () => {
+            target.value = `${year}-${button.dataset.month!.padStart(2, "0")}`;
+            close();
+          }),
+        );
     }
     document.body.append(portal);
     portals.push(portal);
@@ -125,7 +130,9 @@ describe("calendar whose date unit is only known after opening", () => {
     expect(target.value).toBe("2018.03.04");
     expect(portals).toHaveLength(0);
     expect(calendarValueSettled(item, registry)).toBe(true);
-    expect(document.querySelector<HTMLInputElement>("#memo")!.value).toBe("유지");
+    expect(document.querySelector<HTMLInputElement>("#memo")!.value).toBe(
+      "유지",
+    );
   });
 
   it("selects the year-month when the opened calendar is a month list", async () => {

@@ -86,7 +86,9 @@ it.each(cases)(
   "prepares and reveals $name using profile $value over the existing opposite",
   ({ name, key, value }) => {
     const { target, action } = setup(name, key, value);
-    expect(getWorkflowAdapter(document).canSelectProfileOption?.(action, value)).toBe(true);
+    expect(
+      getWorkflowAdapter(document).canSelectProfileOption?.(action, value),
+    ).toBe(true);
     expect(
       getWorkflowAdapter(document).selectReveal(
         document,
@@ -102,7 +104,9 @@ it.each(cases)(
   "writes verified $name as $value and does not repeat its change event",
   ({ name, key, value }) => {
     const { target, handle, analysis, item } = setup(name, key, value);
-    expect(getWorkflowAdapter(document).prefersProfileValue?.(handle, analysis)).toBe(true);
+    expect(
+      getWorkflowAdapter(document).prefersProfileValue?.(handle, analysis),
+    ).toBe(true);
     let changes = 0;
     target.addEventListener("change", () => changes++);
     expect(getWriteAdapter(document).tryWrite(handle, item)).toEqual({
@@ -127,9 +131,14 @@ it.each(["LLM_SUGGESTED", "UNVERIFIED"] as const)(
       "대상",
     );
     const unverified = { ...analysis, mappingStatus } as MatchedFieldAnalysis;
-    expect(getWorkflowAdapter(document).prefersProfileValue?.(handle, unverified)).not.toBe(true);
     expect(
-      getWriteAdapter(document).tryWrite(handle, { ...item, analysis: unverified }),
+      getWorkflowAdapter(document).prefersProfileValue?.(handle, unverified),
+    ).not.toBe(true);
+    expect(
+      getWriteAdapter(document).tryWrite(handle, {
+        ...item,
+        analysis: unverified,
+      }),
     ).toEqual({ handled: true, written: false });
     expect(target.checked).toBe(false);
   },
@@ -161,7 +170,11 @@ it.each(cases)(
   ({ name, key, value }) => {
     const { target, action } = setup(name, key, value);
     expect(
-      getWorkflowAdapter(document).canSelectProfileOption?.(action, value, "contact.contact.email"),
+      getWorkflowAdapter(document).canSelectProfileOption?.(
+        action,
+        value,
+        "contact.contact.email",
+      ),
     ).toBe(false);
     expect(
       getWorkflowAdapter(document).selectReveal(

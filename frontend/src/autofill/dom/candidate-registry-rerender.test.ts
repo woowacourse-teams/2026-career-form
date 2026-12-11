@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { CandidateRegistry, createStructuralSignature } from "./candidate-registry";
+import {
+  CandidateRegistry,
+  createStructuralSignature,
+} from "./candidate-registry";
 
 afterEach(() => document.body.replaceChildren());
 
@@ -58,8 +61,16 @@ describe("strict native replacement identity", () => {
   });
 
   it.each([
-    "row-order", "row-count", "row-replaced", "label", "kind",
-    "name", "value", "ambiguous", "group", "row-kind",
+    "row-order",
+    "row-count",
+    "row-replaced",
+    "label",
+    "kind",
+    "name",
+    "value",
+    "ambiguous",
+    "group",
+    "row-kind",
   ] as const)(
     "blocks %s changes without retargeting an approved row",
     (change) => {
@@ -67,13 +78,16 @@ describe("strict native replacement identity", () => {
       controls[0].replaceWith(replacement);
       if (change === "row-order") rows[1].after(rows[0]);
       if (change === "row-count") rows[1].after(rows[1].cloneNode(true));
-      if (change === "row-replaced") rows[0].replaceWith(rows[0].cloneNode(true));
+      if (change === "row-replaced")
+        rows[0].replaceWith(rows[0].cloneNode(true));
       if (change === "label") replacement.parentElement!.prepend("Different ");
       if (change === "kind") replacement.type = "number";
       if (change === "name") replacement.name = "different";
       if (change === "value") replacement.value = "foreign";
-      if (change === "ambiguous") replacement.after(replacement.cloneNode(true));
-      if (change === "group") rows[0].setAttribute("data-item-group-id", "different");
+      if (change === "ambiguous")
+        replacement.after(replacement.cloneNode(true));
+      if (change === "group")
+        rows[0].setAttribute("data-item-group-id", "different");
       if (change === "row-kind") rows[0].querySelector("select")!.value = "b";
       expect(execution.revalidateField("field-0", true)).toBe(false);
       expect(execution.lookupField("field-0").status).toBe("stale");

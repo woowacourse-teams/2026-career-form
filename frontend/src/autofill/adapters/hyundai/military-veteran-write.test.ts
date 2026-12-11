@@ -74,14 +74,18 @@ describe("Hyundai military and veteran buttons", () => {
         spec.code,
       );
 
-      expect(getWriteAdapter(document).tryWrite(rendered.handle, item)).toEqual({
-        handled: true,
-        written: true,
-      });
-      expect(getWriteAdapter(document).tryWrite(rendered.handle, item)).toEqual({
-        handled: true,
-        written: true,
-      });
+      expect(getWriteAdapter(document).tryWrite(rendered.handle, item)).toEqual(
+        {
+          handled: true,
+          written: true,
+        },
+      );
+      expect(getWriteAdapter(document).tryWrite(rendered.handle, item)).toEqual(
+        {
+          handled: true,
+          written: true,
+        },
+      );
       expect(rendered.trigger.value).toBe(spec.display);
       expect(rendered.hidden.value).toBe(spec.code);
       expect(rendered.optionClicks()).toBe(1);

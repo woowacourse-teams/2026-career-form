@@ -64,6 +64,10 @@ interface AppProps {
   inPage?: boolean;
   logoUrl?: string;
   autofillView?: ReactNode;
+  /** The view stays mounted but out of sight, keeping a finished result. */
+  autofillHidden?: boolean;
+  /** Present while a finished result is kept: shows it again without a new run. */
+  resumeAutofill?: () => void;
   returnToProfile?: () => void;
   showPostings?: boolean;
   unreadPostings?: UnreadReader;
@@ -160,6 +164,8 @@ export function App({
   inPage = false,
   logoUrl = "/side-panel-launcher-logo.png",
   autofillView,
+  autofillHidden = false,
+  resumeAutofill,
   returnToProfile,
   showPostings = true,
   unreadPostings = unreadPostingsReader,
@@ -207,7 +213,7 @@ export function App({
   const [autofillPending, setAutofillPending] = useState(false);
   const startPending = useRef(false);
   const startButton = useRef<HTMLButtonElement>(null);
-  const autofillActive = Boolean(autofillView);
+  const autofillActive = Boolean(autofillView) && !autofillHidden;
   const previouslyActive = useRef(autofillActive);
 
   useEffect(() => {
@@ -464,13 +470,19 @@ export function App({
           </div>
         )}
       </header>
-      {autofillActive ? (
-        <main className={styles.workflowMain} aria-label="지원서 작업 화면">
+      {/* One slot for both states, so hiding the view does not remount it. */}
+      {autofillView && (
+        <main
+          className={styles.workflowMain}
+          aria-label="지원서 작업 화면"
+          hidden={!autofillActive}
+        >
           <PanelHeadingProvider value={setHeading}>
             {autofillView}
           </PanelHeadingProvider>
         </main>
-      ) : (
+      )}
+      {!autofillActive && (
         <div
           className={styles.tabPanel}
           id={`panel-tabpanel-${activeTab}`}
@@ -479,16 +491,34 @@ export function App({
         >
           {activeTab === "autofill" && (
             <div className={styles.autofillTab}>
+              {resumeAutofill && (
+                <button
+                  className={styles.startButton}
+                  type="button"
+                  onClick={resumeAutofill}
+                >
+                  방금 결과 다시 보기
+                </button>
+              )}
               <button
-                className={styles.startButton}
+                className={
+                  resumeAutofill
+                    ? `${styles.startButton} ${styles.startAgain}`
+                    : styles.startButton
+                }
                 data-autofill-start
                 ref={startButton}
                 type="button"
                 disabled={autofillPending}
                 onClick={() => void startAutofill()}
               >
-                자동 기입
+                {resumeAutofill ? "다시 자동 기입" : "자동 기입"}
               </button>
+              {resumeAutofill && (
+                <p className={styles.resumeNote}>
+                  방금 결과는 이 패널을 닫으면 사라져요.
+                </p>
+              )}
               {autofillFailed && (
                 <p className={styles.autofillError} role="alert">
                   현재 페이지에 자동 기입 화면을 열지 못했습니다. 지원서
