@@ -7,6 +7,7 @@ import type { ProfileRepository } from "../../src/profile/profile-repository";
 import { useProfileSaveTracking } from "../../src/analytics/use-profile-save-tracking";
 import { AttachmentManager, AttachmentSlotControl } from "./AttachmentManager";
 import { DeveloperSettings } from "./DeveloperSettings";
+import { ProfileBackup } from "./ProfileBackup";
 import { ProfileWorkspace } from "./ProfileWorkspace";
 import type { FieldAccessoryTarget } from "../../src/profile/components/ProfileForm";
 import { useProfileEditor } from "../../src/profile/hooks/use-profile-editor";
@@ -144,7 +145,7 @@ export function App({
     setTransferFeedback({
       kind: "status",
       message:
-        "프로필을 내보냈습니다. 첨부 파일은 내보내기에 포함되지 않습니다.",
+        "백업 파일을 저장했습니다. 첨부 파일은 백업 파일에 포함되지 않습니다.",
     });
   };
   const importProfile = async (file: File) => {
@@ -155,7 +156,7 @@ export function App({
       const saved = await editor.replaceProfile(importedProfile);
       setTransferFeedback(
         saved
-          ? { kind: "status", message: "프로필을 가져왔습니다." }
+          ? { kind: "status", message: "백업 파일로 프로필을 복원했습니다." }
           : {
               kind: "error",
               message: "프로필을 저장하지 못했습니다. 다시 시도해 주세요.",
@@ -167,7 +168,7 @@ export function App({
         message:
           error instanceof Error
             ? error.message
-            : "가져오기 파일을 읽을 수 없습니다.",
+            : "백업 파일을 읽을 수 없습니다.",
       });
     }
   };
@@ -222,36 +223,6 @@ export function App({
               </button>
             )}
           </div>
-          <button
-            className={styles.transferButton}
-            type="button"
-            onClick={exportProfile}
-          >
-            내보내기
-          </button>
-          <button
-            className={styles.transferButton}
-            type="button"
-            onClick={() => {
-              track("profile_import_clicked", { surface: "options" });
-              importInput.current?.click();
-            }}
-          >
-            가져오기
-          </button>
-          <input
-            ref={importInput}
-            className={styles.importInput}
-            type="file"
-            tabIndex={-1}
-            accept=".json,application/json"
-            aria-label="프로필 JSON 파일"
-            onChange={(event) => {
-              const file = event.currentTarget.files?.[0];
-              event.currentTarget.value = "";
-              if (file) void importProfile(file);
-            }}
-          />
         </div>
       </header>
 
@@ -299,25 +270,21 @@ export function App({
         </p>
       )}
 
-      <div className={styles.workspaceToolbar}>
-        <p
-          className={styles.storageLabel}
-          title="Chrome 로컬 저장소 · 같은 기기 사용자에게 보일 수 있음"
-        >
-          이 브라우저에 저장 (암호화 안 됨)
-        </p>
-        <div className={styles.layoutSwitch} aria-label="프로필 레이아웃 선택">
-          {(["a", "b"] as const).map((candidate) => (
-            <button
-              key={candidate}
-              type="button"
-              aria-pressed={layout === candidate}
-              onClick={() => changeLayout(candidate)}
-            >
-              {candidate === "a" ? "항목별 보기" : "전체 보기"}
-            </button>
-          ))}
-        </div>
+      <div
+        className={styles.layoutSwitch}
+        role="group"
+        aria-label="프로필 레이아웃 선택"
+      >
+        {(["a", "b"] as const).map((candidate) => (
+          <button
+            key={candidate}
+            type="button"
+            aria-pressed={layout === candidate}
+            onClick={() => changeLayout(candidate)}
+          >
+            {candidate === "a" ? "항목별 보기" : "전체 보기"}
+          </button>
+        ))}
       </div>
       {layoutSaveFailed && (
         <p className={styles.preferenceError} role="alert">
@@ -329,7 +296,18 @@ export function App({
       <ProfileWorkspace
         layout={layout}
         formProps={formProps}
-        sidebarFooter={<DeveloperSettings />}
+        sidebarFooter={
+          <>
+            <ProfileBackup
+              onSave={exportProfile}
+              onPickRestore={() =>
+                track("profile_import_clicked", { surface: "options" })
+              }
+              onRestore={(file) => void importProfile(file)}
+            />
+            <DeveloperSettings />
+          </>
+        }
         attachmentPanel={
           <AttachmentManager
             store={attachmentStore}

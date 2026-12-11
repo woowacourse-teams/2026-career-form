@@ -34,13 +34,31 @@
   line-height: 44px;
   white-space: nowrap;
 }
-.toolbar {
+/* Sidebar bottom: what the two file buttons are for, then the buttons. */
+.backup {
   display: flex;
-  align-items: center;
-  align-self: center;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 12px 11px 0;
+  border-top: 1px solid var(--color-border);
+}
+.backup h2 {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: 14px;
+  font-weight: 700;
+}
+.backup p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  line-height: 20px;
+}
+.backupActions {
+  display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  margin-left: auto;
 }
 .transferButton {
   min-height: 36px;
@@ -65,7 +83,6 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-right: 8px;
   color: var(--color-text-muted);
   font-size: 14px;
   line-height: 18px;
@@ -97,25 +114,20 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
-.workspaceToolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 20px;
-  max-width: 976px;
-  margin: 0 auto 20px;
-}
-.storageLabel {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: 14px;
-  line-height: 18px;
-  letter-spacing: -0.224px;
-}
+/* A segmented control on its own row above the workspace. */
 .layoutSwitch {
   display: flex;
-  flex-shrink: 0;
+  width: fit-content;
+  max-width: 976px;
+  margin: 0 auto 20px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-surface-muted);
+}
+@media (min-width: 1016px) {
+  .layoutSwitch {
+    margin-left: calc((100% - 976px) / 2);
+  }
 }
 .layoutSwitch button {
   min-height: 32px;

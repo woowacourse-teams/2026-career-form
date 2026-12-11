@@ -210,14 +210,14 @@ describe("options App attachments", () => {
     expect(
       within(section).getByRole("button", { name: "이력서·경력기술서 등록" }),
     ).toBeVisible();
-    fireEvent.click(screen.getByRole("button", { name: "내보내기" }));
+    fireEvent.click(screen.getByRole("button", { name: "백업 파일 저장" }));
 
     expect(download).toHaveBeenCalledTimes(1);
     expect(JSON.stringify(download.mock.calls[0])).not.toMatch(
       /attachment|pdf/i,
     );
     expect(
-      screen.getByText(/첨부 파일은 내보내기에 포함되지 않습니다/),
+      screen.getByText(/첨부 파일은 백업 파일에 포함되지 않습니다/),
     ).toBeVisible();
   });
 
