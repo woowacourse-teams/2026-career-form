@@ -15,6 +15,12 @@ class ProjectIssuePlanningTest(unittest.TestCase):
 
         self.assertEqual("await_draft", action.code)
 
+    def test_missing_draft_reason_covers_both_branches(self) -> None:
+        action = next_planning_action(ProjectIssueSnapshot(draft_matches=0))
+
+        self.assertIn("사람이 대화에서 생성을 요청했으면", action.reason)
+        self.assertIn("요청이 없으면", action.reason)
+
     def test_selects_draft_when_multiple_match(self) -> None:
         action = next_planning_action(ProjectIssueSnapshot(draft_matches=2))
 

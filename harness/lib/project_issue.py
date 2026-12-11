@@ -72,7 +72,11 @@ def _next_draft_action(snapshot: ProjectIssueSnapshot) -> PlanningAction:
     if snapshot.draft_matches == 0:
         return PlanningAction(
             code="await_draft",
-            reason="사람이 작업할 Project draft를 만들어야 합니다.",
+            reason=(
+                "일치하는 Project draft가 없습니다. 사람이 대화에서 생성을 요청했으면 "
+                "그 제목으로 draft 하나를 만들고, 요청이 없으면 사람이 draft를 "
+                "만들 때까지 기다려야 합니다."
+            ),
         )
     if snapshot.draft_matches > 1:
         return PlanningAction(

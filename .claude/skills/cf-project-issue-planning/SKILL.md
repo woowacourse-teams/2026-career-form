@@ -1,6 +1,6 @@
 ---
 name: cf-project-issue-planning
-description: 사람이 만든 GitHub Project draft issue 하나를 실행 가능한 작업 계약으로 구체화한다. 제목 보정, Issue 승격, In Progress 전환, 작업 유형 정하기, 유형별 설계 단계와 단계 검토, PRD·HLD 확정, LLD 확정, 사람의 GitHub 수정과 재개 후 검증까지 연결한다. 사용자가 "draft issue를 이슈로 승격해줘", "Project 항목을 작업 Issue로 구체화해줘", "이슈 본문과 계획을 채워줘"처럼 구현 전 기획을 요청하거나 목표, 정책, 범위와 완료 기준을 함께 결정해야 할 때 사용한다. draft 생성, 확정된 ready Issue의 구현, Sub-issue 생성에는 사용하지 않는다.
+description: GitHub Project draft issue 하나를 실행 가능한 작업 계약으로 구체화한다. 제목 보정, Issue 승격, In Progress 전환, 작업 유형 정하기, 유형별 설계 단계와 단계 검토, PRD·HLD 확정, LLD 확정, 사람의 GitHub 수정과 재개 후 검증까지 연결한다. 사용자가 "draft issue를 이슈로 승격해줘", "Project 항목을 작업 Issue로 구체화해줘", "이슈 본문과 계획을 채워줘"처럼 구현 전 기획을 요청하거나 목표, 정책, 범위와 완료 기준을 함께 결정해야 할 때 사용한다. 사람이 요청하지 않은 draft 생성, 확정된 ready Issue의 구현, Sub-issue 생성에는 사용하지 않는다.
 metadata:
   calls:
     - cf-github-project-onboarding
@@ -15,7 +15,7 @@ metadata:
 
 # Project Issue Planning
 
-사람이 만든 Project draft 하나를 실행 가능한 Issue 계약으로 만든다. 하나의 Issue는 하나의 브랜치와 하나의 PR로 끝내며 draft와 Sub-issue를 만들지 않는다.
+Project draft 하나를 실행 가능한 Issue 계약으로 만든다. draft는 사람이 만들거나, 사람이 대화에서 요청했을 때 AI가 하나 만든다. 하나의 Issue는 하나의 브랜치와 하나의 PR로 끝내며 Sub-issue를 만들지 않는다.
 
 기획은 작업 유형을 정하고, 그 유형이 요구하는 설계 단계를 하나씩 쓰고 검토한 뒤, 사람 확정을 받는 순서로 진행한다. 유형별 단계, 단계마다 적을 정보, 검토 질문, 사람 대기 지점의 정본은 `harness/policies/design-stages.md`다. 사람을 기다리는 곳은 PRD·HLD 확정과 LLD 확정 두 곳이고, 그 밖에는 사람만 아는 정보가 필요할 때만 질문한다.
 
@@ -31,7 +31,9 @@ metadata:
 1. `gh project item-list <Project 번호> --owner <owner> --format json --limit 1000`으로 항목을 읽는다.
 2. 응답의 `totalCount`와 `items` 개수를 비교한다. 일부만 조회됐으면 대상 부재를 확정하지 않고 조회가 불완전하다고 보고한다.
 3. 사용자가 지정한 제목과 정확히 일치하는 `DraftIssue`를 찾는다.
-4. 일치 항목이 없으면 사람이 draft를 만들도록 요청하고 중단한다. AI가 대신 만들지 않는다.
+4. 일치 항목이 없으면 사람이 대화에서 draft 생성을 요청했는지 확인한다.
+   - 요청했으면 사람이 지정한 제목으로 `gh project item-create <Project 번호> --owner <owner> --title '<제목>'`을 한 번 실행해 draft 하나를 만들고 항목을 다시 조회한다. 사람이 제목을 주지 않았으면 `[영역] 작업명` 형식의 제목을 알리고 만든다. 요청 하나에 draft 하나만 만든다.
+   - 요청하지 않았으면 사람이 draft를 만들도록 요청하고 중단한다. AI가 먼저 나서서 만들지 않는다.
 5. 일치 항목이 둘 이상이면 후보 제목과 Project item ID만 보여주고 사용자에게 하나를 지정받는다.
 6. 같은 제목의 repository Issue가 이미 있으면 승격을 반복하지 않고 그 Issue 번호를 사용한다.
 
