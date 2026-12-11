@@ -32,7 +32,7 @@ function plan(given = "Min Su", family = "Kim", currentValue = "") {
   const snapshot = collectFieldsSnapshot(document);
   const fields = snapshot.request.sections.flatMap((section) => section.fields);
   const analysis = validateFieldsResponse(snapshot.request, {
-    executionPolicy: fixturePolicy("greeting"),
+executionPolicy: fixturePolicy("greeting"),
     snapshotId: snapshot.request.snapshotId,
     mode: "ADAPTER",
     analysisStatus: "COMPLETE",

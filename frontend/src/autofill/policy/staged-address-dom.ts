@@ -53,7 +53,10 @@ export function stagedAddressNodes(document: Document) {
   const fields = policy.fields.map((f) =>
     one(document, `input[name="${CSS.escape(f.rawName)}"]`),
   );
-  if (fields[0] instanceof HTMLInputElement && !siteCodeControl(fields[0]))
+  if (
+    fields[0] instanceof HTMLInputElement &&
+    !siteCodeControl(fields[0])
+  )
     debugCollectionSkip(
       policy.actionId,
       "zip-companion",

@@ -213,6 +213,7 @@ export function App({
   const [autofillPending, setAutofillPending] = useState(false);
   const startPending = useRef(false);
   const startButton = useRef<HTMLButtonElement>(null);
+  const resumeButton = useRef<HTMLButtonElement>(null);
   const autofillActive = Boolean(autofillView) && !autofillHidden;
   const previouslyActive = useRef(autofillActive);
 
@@ -224,7 +225,7 @@ export function App({
 
   useEffect(() => {
     if (previouslyActive.current && !autofillActive)
-      startButton.current?.focus();
+      (resumeButton.current ?? startButton.current)?.focus();
     previouslyActive.current = autofillActive;
   }, [autofillActive]);
   const [openGroups, setOpenGroups] = useState<Set<PanelGroupId>>(
@@ -494,6 +495,7 @@ export function App({
               {resumeAutofill && (
                 <button
                   className={styles.startButton}
+                  ref={resumeButton}
                   type="button"
                   onClick={resumeAutofill}
                 >

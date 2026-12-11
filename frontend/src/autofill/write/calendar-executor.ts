@@ -436,10 +436,7 @@ async function executeProbedCalendarWrite(
       };
     return stop(item.candidateId, "CONFLICT", CONFLICT);
   }
-  if (
-    !(await mayMutate(args)) ||
-    approvedProbeTarget(item, registry) !== target
-  )
+  if (!(await mayMutate(args)) || approvedProbeTarget(item, registry) !== target)
     return stop(item.candidateId, "STALE_TARGET", STALE);
 
   let unit: "month" | "day" | undefined;
@@ -469,9 +466,7 @@ async function executeProbedCalendarWrite(
     const identity = {
       target,
       originalDate: probe.originalDate,
-      ...(probe.profileFieldKey
-        ? { profileFieldKey: probe.profileFieldKey }
-        : {}),
+      ...(probe.profileFieldKey ? { profileFieldKey: probe.profileFieldKey } : {}),
       ...(probe.profileEntryId ? { profileEntryId: probe.profileEntryId } : {}),
       ...(probe.itemIndex !== undefined ? { itemIndex: probe.itemIndex } : {}),
       repeatRow: probe.repeatRow,

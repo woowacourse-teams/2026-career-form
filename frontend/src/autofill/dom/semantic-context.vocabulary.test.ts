@@ -15,9 +15,7 @@ it("keeps enlistment and discharge date labels used by military service sections
 
 it("reads an inline parenthesized qualifier as part of the surrounding word", () => {
   expect(semanticText("전역(예정)일자")).toBe("전역예정일자");
-  expect(semanticText("복무기간 전역(예정)일자")).toBe(
-    "복무 기간 전역예정일자",
-  );
+  expect(semanticText("복무기간 전역(예정)일자")).toBe("복무 기간 전역예정일자");
 });
 
 it("does not match a one-syllable Korean term inside a longer Korean word", () => {

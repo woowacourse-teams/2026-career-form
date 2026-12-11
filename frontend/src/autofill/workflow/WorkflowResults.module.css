@@ -459,16 +459,17 @@
   padding: 0;
   list-style: none;
 }
+/* The inset, rounded row is the extension's; elsewhere rows keep a divider. */
 .summaryCategory {
   min-width: 0;
   overflow: hidden;
-  margin: 0 -10px;
-  padding: 0 10px;
-  border-radius: var(--radius-control, 8px);
+  margin: 0 calc(-1 * var(--row-inset, 0px));
+  padding: 0 var(--row-inset, 0px);
+  border-radius: var(--row-radius, 0);
   background: var(--color-surface);
 }
 .summaryCategory + .summaryCategory {
-  margin-top: 2px;
+  border-top: 1px solid var(--row-divider, var(--color-border));
 }
 .categoryHeading {
   display: flex;

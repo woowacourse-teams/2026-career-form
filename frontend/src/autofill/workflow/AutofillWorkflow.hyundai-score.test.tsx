@@ -42,7 +42,7 @@ async function fillScore(disableAfterInput: boolean) {
     },
   ];
   const apiClient: AnalysisApiClient = {
-    loadExecutionPolicy: async () => fixturePolicy("hyundai"),
+loadExecutionPolicy: async () => fixturePolicy("hyundai"),
     analyzePreparation: async (request) => ({
       snapshotId: request.snapshotId,
       mode: "ADAPTER",
@@ -50,7 +50,7 @@ async function fillScore(disableAfterInput: boolean) {
       preparationPlans: [],
     }),
     analyzeFields: async (request) => ({
-      executionPolicy: fixturePolicy("hyundai"),
+executionPolicy: fixturePolicy("hyundai"),
       snapshotId: request.snapshotId,
       mode: "ADAPTER",
       analysisStatus: "COMPLETE",

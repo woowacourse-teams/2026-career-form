@@ -33,16 +33,8 @@ function install(startText = "시작일") {
 function profile() {
   const value = createEmptyProfile();
   value.careers = [
-    {
-      id: "career-a",
-      sectionId: "career",
-      values: { startDate: "2019-04-01" },
-    },
-    {
-      id: "career-b",
-      sectionId: "career",
-      values: { startDate: "2022-11-15" },
-    },
+    { id: "career-a", sectionId: "career", values: { startDate: "2019-04-01" } },
+    { id: "career-b", sectionId: "career", values: { startDate: "2022-11-15" } },
   ];
   return value;
 }
@@ -55,9 +47,7 @@ function analysis(
     mode: "GENERIC",
     analysisStatus: "COMPLETE",
     fields: snapshot.request.sections
-      .flatMap((section) =>
-        (section.items ?? []).flatMap((item) => item.fields),
-      )
+      .flatMap((section) => (section.items ?? []).flatMap((item) => item.fields))
       .filter((candidate) => candidate.control === "button")
       .map((candidate) => ({
         candidateId: candidate.candidateId,
@@ -96,10 +86,7 @@ describe("dialog date button review-to-write route", () => {
       calendarOnly: true,
     });
 
-    expect(results.map((result) => result.status)).toEqual([
-      "written",
-      "written",
-    ]);
+    expect(results.map((result) => result.status)).toEqual(["written", "written"]);
     expect(buttons.map((button) => button.textContent)).toEqual([
       "2019-04-01",
       "2022-11-15",
@@ -122,10 +109,7 @@ describe("dialog date button review-to-write route", () => {
       document,
     });
 
-    expect(results.map((result) => result.status)).toEqual([
-      "written",
-      "written",
-    ]);
+    expect(results.map((result) => result.status)).toEqual(["written", "written"]);
   });
 
   it("ignores a list that was already open before the date was written", async () => {
@@ -148,10 +132,7 @@ describe("dialog date button review-to-write route", () => {
       document,
     });
 
-    expect(results.map((result) => result.status)).toEqual([
-      "written",
-      "written",
-    ]);
+    expect(results.map((result) => result.status)).toEqual(["written", "written"]);
   });
 
   it("ignores a list another field's control opens while the date is written", async () => {
@@ -164,13 +145,8 @@ describe("dialog date button review-to-write route", () => {
     // The page shows another field's suggestions late, while the date is written.
     new MutationObserver(() => {
       if (/\d/.test(buttons[0]!.textContent ?? ""))
-        document.querySelector<HTMLElement>("#synthetic-suggestions")!.hidden =
-          false;
-    }).observe(buttons[0]!, {
-      childList: true,
-      characterData: true,
-      subtree: true,
-    });
+        document.querySelector<HTMLElement>("#synthetic-suggestions")!.hidden = false;
+    }).observe(buttons[0]!, { childList: true, characterData: true, subtree: true });
     const snapshot = collectFieldsSnapshot(document);
     const items = buildReviewPlan({
       analysis: analysis(snapshot),
@@ -185,10 +161,7 @@ describe("dialog date button review-to-write route", () => {
       document,
     });
 
-    expect(results.map((result) => result.status)).toEqual([
-      "written",
-      "written",
-    ]);
+    expect(results.map((result) => result.status)).toEqual(["written", "written"]);
   });
 
   it("keeps a button that already shows another date as a conflict", () => {
@@ -198,9 +171,7 @@ describe("dialog date button review-to-write route", () => {
       analysis: analysis(snapshot),
       profile: profile(),
       registry: snapshot.registry,
-    }).items.filter(
-      (item) => item.analysis?.writePlan?.command === "SELECT_DATE",
-    );
+    }).items.filter((item) => item.analysis?.writePlan?.command === "SELECT_DATE");
 
     expect(items.map((item) => item.status)).toEqual(["conflict", "conflict"]);
     expect(items.every((item) => !item.selected)).toBe(true);

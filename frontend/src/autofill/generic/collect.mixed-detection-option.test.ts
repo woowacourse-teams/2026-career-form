@@ -3,10 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
-import {
-  collectFieldsSnapshot,
-  collectPreparationSnapshot,
-} from "../dom/collect";
+import { collectFieldsSnapshot, collectPreparationSnapshot } from "../dom/collect";
 
 afterEach(() => document.body.replaceChildren());
 
@@ -89,12 +86,9 @@ describe("mixedSectionDetection collection option", () => {
 
   it("skips mixed section detection in preparation collection only when asked", () => {
     document.body.innerHTML = MIXED_FORM;
-    const actionId = (
-      snapshot: ReturnType<typeof collectPreparationSnapshot>,
-    ) =>
-      snapshot.request.sections.flatMap(
-        (section) => section.actionCandidates,
-      )[0]!.candidateId;
+    const actionId = (snapshot: ReturnType<typeof collectPreparationSnapshot>) =>
+      snapshot.request.sections.flatMap((section) => section.actionCandidates)[0]!
+        .candidateId;
     const on = collectPreparationSnapshot(document);
     expect(on.mixedSectionGroup?.(actionId(on))).toBeDefined();
     const explicit = collectPreparationSnapshot(document, {

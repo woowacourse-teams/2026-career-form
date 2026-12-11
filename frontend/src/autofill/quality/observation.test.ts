@@ -144,7 +144,10 @@ describe("품질 관측의 로컬 값 검증과 비식별 보고", () => {
     },
   );
 
-  it.each([["UNSUPPORTED_FORMAT" as const], ["UNSUPPORTED_CONTROL" as const]])(
+  it.each([
+    ["UNSUPPORTED_FORMAT" as const],
+    ["UNSUPPORTED_CONTROL" as const],
+  ])(
     "프로필 값이 있지만 입력 컨트롤 검증에 실패한 항목은 %s로 기록한다",
     async (qualityReason) => {
       const reports: unknown[] = [];

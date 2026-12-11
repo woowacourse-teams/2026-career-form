@@ -42,16 +42,14 @@ function collectItems(calendar?: HTMLInputElement) {
         valueBinding: { type: "DIRECT", profileFieldKey },
         writePlan: { command: isCalendar ? "SELECT_DATE" : "SET_TEXT" },
       },
-      ...(isCalendar
-        ? {
-            calendarApproval: createCalendarApproval({
-              target: calendar!,
-              originalDate: "2026-03-01",
-              targetYearMonth: "2026-03",
-              profileFieldKey,
-            }),
-          }
-        : {}),
+      ...(isCalendar ? {
+        calendarApproval: createCalendarApproval({
+          target: calendar!,
+          originalDate: "2026-03-01",
+          targetYearMonth: "2026-03",
+          profileFieldKey,
+        }),
+      } : {}),
     };
   });
   return {
@@ -68,10 +66,8 @@ function installCalendar(replace: boolean, modal: boolean) {
       <button type="button" aria-labelledby="start" aria-controls="picker">Choose month</button>
       <div id="picker" role="dialog" hidden>
         <button type="button">2026</button>
-        ${Array.from(
-          { length: 12 },
-          (_, index) => `<button type="button">${index + 1}월</button>`,
-        ).join("")}
+        ${Array.from({ length: 12 }, (_, index) =>
+          `<button type="button">${index + 1}월</button>`).join("")}
       </div>
     </section>
     <section><label>Later note<input name="note" type="text"></label></section>`;
@@ -109,12 +105,8 @@ describe("recovery owning boundaries", () => {
         ${start}<h2>Second group</h2><label>Note<input name="note" type="text"></label>${end}`;
       const fixture = collectItems();
       expect(fixture.items).toHaveLength(3);
-      const owners = Array.from(
-        document.querySelectorAll("section, fieldset, [role='group']"),
-      );
-      const replacements = owners.map(
-        (owner) => owner.cloneNode(true) as HTMLElement,
-      );
+      const owners = Array.from(document.querySelectorAll("section, fieldset, [role='group']"));
+      const replacements = owners.map((owner) => owner.cloneNode(true) as HTMLElement);
       const visited: string[] = [];
       const results = await executeApprovedWritesAfterPageSettles({
         ...fixture,
@@ -128,22 +120,13 @@ describe("recovery owning boundaries", () => {
         },
       });
       expect(owners.every((owner) => !owner.isConnected)).toBe(true);
-      expect(document.querySelectorAll("h2")[0].textContent).toBe(
-        "Second group",
-      );
-      expect(
-        replacements.map((owner) => owner.querySelector("input")!.value),
-      ).toEqual(["", ""]);
+      expect(document.querySelectorAll("h2")[0].textContent).toBe("Second group");
+      expect(replacements.map((owner) => owner.querySelector("input")!.value))
+        .toEqual(["", ""]);
       expect(results[0]).toMatchObject({ code: "WRITTEN" });
       expect(results.slice(1)).toEqual([
-        expect.objectContaining({
-          code: "STALE_TARGET",
-          failureCode: "STRUCTURE_UNVERIFIED",
-        }),
-        expect.objectContaining({
-          code: "STALE_TARGET",
-          failureCode: "STRUCTURE_UNVERIFIED",
-        }),
+        expect.objectContaining({ code: "STALE_TARGET", failureCode: "STRUCTURE_UNVERIFIED" }),
+        expect.objectContaining({ code: "STALE_TARGET", failureCode: "STRUCTURE_UNVERIFIED" }),
       ]);
       expect(visited).toEqual(fixture.items.map((item) => item.candidateId));
     },
@@ -158,21 +141,14 @@ describe("recovery owning boundaries", () => {
       const results = await executeApprovedWritesAfterPageSettles({
         ...fixture,
         document,
-        beforeWrite: async (item) => {
-          visited.push(item.candidateId);
-        },
+        beforeWrite: async (item) => { visited.push(item.candidateId); },
       });
       expect(target.value).toBe("2026-03");
       expect(popup.hidden).toBe(true);
       expect(document.querySelector("[aria-modal='true']")).not.toBeNull();
-      expect(
-        document.querySelector<HTMLInputElement>("[name='note']")!.value,
-      ).toBe("");
+      expect(document.querySelector<HTMLInputElement>("[name='note']")!.value).toBe("");
       expect(results[0]).toMatchObject({ code: "WRITTEN" });
-      expect(results[1]).toMatchObject({
-        code: "STALE_TARGET",
-        failureCode: "FIELD_CHANGED",
-      });
+      expect(results[1]).toMatchObject({ code: "STALE_TARGET", failureCode: "FIELD_CHANGED" });
       expect(visited).toEqual([fixture.items[0].candidateId]);
     },
   );
@@ -181,32 +157,24 @@ describe("recovery owning boundaries", () => {
     { mapping: "ADAPTER_VERIFIED" as const, legacy: false },
     { mapping: "ADAPTER_VERIFIED" as const, legacy: true },
     { mapping: "LLM_SUGGESTED" as const, legacy: true },
-  ])(
-    "preserves strict month-calendar verification for $mapping / legacy=$legacy",
-    async ({ mapping, legacy }) => {
-      const { target, later } = installCalendar(true, false);
-      const fixture = collectItems(target);
-      const item = fixture.items[0];
-      item.analysis!.mappingStatus = mapping;
-      if (legacy) {
-        const lookup = fixture.registry.lookupField(item.candidateId);
-        if (!("handle" in lookup)) throw new Error("Missing calendar field");
-        fixture.registry.registerField({ ...lookup.handle, owner: "legacy" });
-      }
-      const results = await executeApprovedWritesAfterPageSettles({
-        ...fixture,
-        document,
-      });
-      expect(target.value).toBe("2026-03");
-      expect(later.isConnected).toBe(false);
-      expect(
-        document.querySelector<HTMLInputElement>("[name='note']")!.value,
-      ).toBe("");
-      expect(results[0]).toMatchObject({ code: "RETAINED_VALUE_UNCONFIRMED" });
-      expect(results[1]).toMatchObject({
-        code: "STALE_TARGET",
-        failureCode: "FIELD_CHANGED",
-      });
-    },
-  );
+  ])("preserves strict month-calendar verification for $mapping / legacy=$legacy", async ({ mapping, legacy }) => {
+    const { target, later } = installCalendar(true, false);
+    const fixture = collectItems(target);
+    const item = fixture.items[0];
+    item.analysis!.mappingStatus = mapping;
+    if (legacy) {
+      const lookup = fixture.registry.lookupField(item.candidateId);
+      if (!("handle" in lookup)) throw new Error("Missing calendar field");
+      fixture.registry.registerField({ ...lookup.handle, owner: "legacy" });
+    }
+    const results = await executeApprovedWritesAfterPageSettles({
+      ...fixture,
+      document,
+    });
+    expect(target.value).toBe("2026-03");
+    expect(later.isConnected).toBe(false);
+    expect(document.querySelector<HTMLInputElement>("[name='note']")!.value).toBe("");
+    expect(results[0]).toMatchObject({ code: "RETAINED_VALUE_UNCONFIRMED" });
+    expect(results[1]).toMatchObject({ code: "STALE_TARGET", failureCode: "FIELD_CHANGED" });
+  });
 });

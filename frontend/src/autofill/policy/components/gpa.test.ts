@@ -171,7 +171,7 @@ function reviewFixture() {
     },
   ];
   const analysis: FieldsAnalyzeResponse = {
-    executionPolicy: fixturePolicy("greeting"),
+executionPolicy: fixturePolicy("greeting"),
     snapshotId: "s",
     mode: "ADAPTER",
     analysisStatus: "COMPLETE",

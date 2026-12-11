@@ -60,10 +60,7 @@ const MAX_ACTIONS_PER_SECTION = 10;
 const MAX_FAILURES_PER_CANDIDATE = 2;
 const MAX_ITERATIONS = 200;
 const MAX_LABEL_LENGTH = 120;
-const COLLECTION_OPTIONS = {
-  mixedSectionDetection: false,
-  titleNameCues: true,
-} as const;
+const COLLECTION_OPTIONS = { mixedSectionDetection: false, titleNameCues: true } as const;
 
 export type StructureActionKind =
   "ADD_ROW" | "REVEAL_SECTION" | "SELECT_ROW_KIND";
@@ -892,7 +889,8 @@ export async function runGenericStructureLoop(
       collected.repeatableGroupState(plan.actionCandidateId),
   });
 
-  const aborted = () => signal?.aborted === true || document.URL !== initialUrl;
+  const aborted = () =>
+    signal?.aborted === true || document.URL !== initialUrl;
 
   async function addRow(
     point: Extract<Point, { kind: "ADD_ROW" }>,
@@ -976,8 +974,7 @@ export async function runGenericStructureLoop(
       document,
       ...(signal ? { signal } : {}),
       beforeMutation: async () =>
-        !aborted() &&
-        isSafeStructuralClick(action.element, document.body).allowed,
+        !aborted() && isSafeStructuralClick(action.element, document.body).allowed,
       initialSnapshot: executionSnapshot(observation.prep),
       refreshSnapshot: async () => {
         await settle();
@@ -1083,8 +1080,7 @@ export async function runGenericStructureLoop(
       document,
       ...(signal ? { signal } : {}),
       beforeMutation: async () =>
-        !aborted() &&
-        isSafeStructuralClick(action.element, document.body).allowed,
+        !aborted() && isSafeStructuralClick(action.element, document.body).allowed,
       initialSnapshot: executionSnapshot(observation.prep),
       refreshSnapshot: async () => {
         await settle();
@@ -1210,8 +1206,7 @@ export async function runGenericStructureLoop(
           const kind = kindOfEntry(entry);
           const previous =
             best < 0 ? undefined : kindOfEntry(profile.education[best]!);
-          return kind &&
-            (!previous || rank.indexOf(kind) > rank.indexOf(previous))
+          return kind && (!previous || rank.indexOf(kind) > rank.indexOf(previous))
             ? index
             : best;
         }, -1);
@@ -1261,8 +1256,9 @@ export async function runGenericStructureLoop(
           sectionId: sectionOfKind(fixedKind),
           sectionIndex: profile.education
             .slice(0, fixedIndex)
-            .filter((previous) => previous.sectionId === fixedEntry.sectionId)
-            .length,
+            .filter(
+              (previous) => previous.sectionId === fixedEntry.sectionId,
+            ).length,
           label: fixed.label,
         });
       }
@@ -1459,9 +1455,7 @@ export async function runGenericStructureLoop(
     );
     return found.filter(
       (candidate) =>
-        !found.some(
-          (other) => other !== candidate && other.contains(candidate),
-        ),
+        !found.some((other) => other !== candidate && other.contains(candidate)),
     );
   }
 
@@ -1496,28 +1490,22 @@ export async function runGenericStructureLoop(
       rows
         .flatMap((row) =>
           Array.from(
-            row.querySelectorAll<
-              HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-            >("input, textarea, select"),
+            row.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(
+              "input, textarea, select",
+            ),
           ),
         )
         .map((control) => `${control.isConnected}\u0000${control.value}`)
         .join("\u0001");
     const blocked = (reason: string) => {
-      record({
-        kind: "ADD_ROW",
-        ...(title ? { sectionTitle: title } : {}),
-        result: "blocked",
-        reason,
-      });
+      record({ kind: "ADD_ROW", ...(title ? { sectionTitle: title } : {}), result: "blocked", reason });
       return undefined;
     };
     for (let added = 0; ; added += 1) {
       const rows = sameLayoutRows(firstRow, scope);
       if (rows.length >= needed) return observation;
       if (aborted()) return undefined;
-      if (added >= MAX_ACTIONS_PER_SECTION)
-        return blocked("SECTION_ACTION_LIMIT");
+      if (added >= MAX_ACTIONS_PER_SECTION) return blocked("SECTION_ACTION_LIMIT");
       const last = rows.at(-1)!;
       // A drawn minus removes a row; it is never offered as an add control.
       const refs = actionRefs(observation).filter(
@@ -1537,9 +1525,7 @@ export async function runGenericStructureLoop(
           const heading = normalizedLabel(title);
           const labels = [
             ...(own ? [own] : []),
-            ...(heading
-              ? [{ source: "section-heading" as const, text: heading }]
-              : []),
+            ...(heading ? [{ source: "section-heading" as const, text: heading }] : []),
           ];
           return {
             candidateId: ref.candidateId,
@@ -1552,35 +1538,18 @@ export async function runGenericStructureLoop(
         },
       );
       const chosen = refs.find((ref) => ref.candidateId === chosenId);
-      if (
-        !chosen ||
-        !isSafeStructuralClick(chosen.element, document.body).allowed
-      )
-        return blocked(
-          chosenId === undefined
-            ? "INTERACTION_UNAVAILABLE"
-            : "REPEAT_ADD_ABSTAINED",
-        );
+      if (!chosen || !isSafeStructuralClick(chosen.element, document.body).allowed)
+        return blocked(chosenId === undefined ? "INTERACTION_UNAVAILABLE" : "REPEAT_ADD_ABSTAINED");
       const before = valuesOf(rows);
       chosen.element.click();
       const grown = await waitFor(() =>
-        sameLayoutRows(firstRow, scope).length === rows.length + 1
-          ? true
-          : undefined,
+        sameLayoutRows(firstRow, scope).length === rows.length + 1 ? true : undefined,
       );
       await settle();
       if (document.URL !== initialUrl) return undefined;
       if (!grown || valuesOf(rows) !== before)
-        return blocked(
-          grown ? "executor:existing-group-value-changed" : "ADD_FAILED",
-        );
-      record({
-        kind: "ADD_ROW",
-        ...(title ? { sectionTitle: title } : {}),
-        result: "done",
-        rowsBefore: rows.length,
-        rowsAfter: rows.length + 1,
-      });
+        return blocked(grown ? "executor:existing-group-value-changed" : "ADD_FAILED");
+      record({ kind: "ADD_ROW", ...(title ? { sectionTitle: title } : {}), result: "done", rowsBefore: rows.length, rowsAfter: rows.length + 1 });
       observation = await observe();
     }
   }
@@ -1594,8 +1563,7 @@ export async function runGenericStructureLoop(
     start: Observation | undefined,
   ): Promise<Observation | undefined> {
     const many = PROFILE_CATEGORIES.some(
-      ({ id }) =>
-        id !== "education" && (repeatedEntries(profile, id) ?? 0) >= 2,
+      ({ id }) => id !== "education" && (repeatedEntries(profile, id) ?? 0) >= 2,
     );
     if (!many) return start;
     let observation = start ?? (await observe());
@@ -1616,9 +1584,7 @@ export async function runGenericStructureLoop(
             category !== undefined &&
             category !== "education" &&
             (repeatedEntries(profile, category) ?? 0) >= 2 &&
-            !handled.some(
-              (row) => row === box || row.contains(box) || box.contains(row),
-            ),
+            !handled.some((row) => row === box || row.contains(box) || box.contains(row)),
         );
       if (!next) return changed ? undefined : observation;
       const { section, category, box } = next as {
@@ -1638,9 +1604,7 @@ export async function runGenericStructureLoop(
       if (grown && rows.length >= needed)
         rows
           .slice(0, needed)
-          .forEach((row, index) =>
-            context.repeatRows.set(row, { category, index }),
-          );
+          .forEach((row, index) => context.repeatRows.set(row, { category, index }));
       observation = grown ?? (await observe());
     }
   }
@@ -1650,19 +1614,12 @@ export async function runGenericStructureLoop(
    * in its listbox, so every profile education entry gets its own row.
    */
   /** Returns its observation when it changed nothing, so the loop can reuse it. */
-  async function prepareListboxEducationRows(): Promise<
-    Observation | undefined
-  > {
+  async function prepareListboxEducationRows(): Promise<Observation | undefined> {
     const wanted = profile.education
       .map((entry, index) => ({ entry, index, kind: kindOfEntry(entry) }))
       .filter(
-        (
-          item,
-        ): item is {
-          entry: (typeof profile.education)[number];
-          index: number;
-          kind: EducationRowKind;
-        } => item.kind !== undefined,
+        (item): item is { entry: (typeof profile.education)[number]; index: number; kind: EducationRowKind } =>
+          item.kind !== undefined,
       );
     if (
       wanted.length < 2 ||
@@ -1693,9 +1650,8 @@ export async function runGenericStructureLoop(
     const scope = document.body;
     const title = section.title;
     const listboxesOf = (row: Element) =>
-      Array.from(
-        row.querySelectorAll<HTMLElement>("[aria-haspopup='listbox']"),
-      ).filter((element) => !isHiddenElement(element));
+      Array.from(row.querySelectorAll<HTMLElement>("[aria-haspopup='listbox']"))
+        .filter((element) => !isHiddenElement(element));
     // Every row holds the stage control at the same place as the first row.
     const kindIndex = listboxesOf(firstRow).indexOf(firstKind);
     const kindOf = (row: Element) => listboxesOf(row)[kindIndex];
@@ -1703,9 +1659,9 @@ export async function runGenericStructureLoop(
       rows
         .flatMap((row) =>
           Array.from(
-            row.querySelectorAll<
-              HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-            >("input, textarea, select"),
+            row.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(
+              "input, textarea, select",
+            ),
           ),
         )
         .map((control) => `${control.isConnected}\u0000${control.value}`)
@@ -1720,15 +1676,14 @@ export async function runGenericStructureLoop(
     if (!grown) return;
     observation = grown;
     const rows = sameLayoutRows(firstRow, scope).slice(0, wanted.length);
-    const parent =
-      rows.length > 1
-        ? (() => {
-            let common: Element | null = rows[0]!.parentElement;
-            while (common && !rows.every((row) => common!.contains(row)))
-              common = common.parentElement;
-            return common;
-          })()
-        : rows[0]?.parentElement;
+    const parent = rows.length > 1
+      ? (() => {
+          let common: Element | null = rows[0]!.parentElement;
+          while (common && !rows.every((row) => common!.contains(row)))
+            common = common.parentElement;
+          return common;
+        })()
+      : rows[0]?.parentElement;
     if (parent) context.educationGroups.add(parent);
     const sectionCounts = new Map<string, number>();
     for (const [rowIndex, row] of rows.entries()) {
@@ -1736,18 +1691,9 @@ export async function runGenericStructureLoop(
       const kindButton = kindOf(row);
       const blockRow = (reason: string) => {
         context.blockedScopes.set(row, reason);
-        record({
-          kind: "SELECT_ROW_KIND",
-          ...(title ? { sectionTitle: title } : {}),
-          result: "blocked",
-          reason,
-          rowIndex,
-        });
+        record({ kind: "SELECT_ROW_KIND", ...(title ? { sectionTitle: title } : {}), result: "blocked", reason, rowIndex });
       };
-      if (
-        !kindButton ||
-        !isSafeStructuralClick(kindButton, document.body).allowed
-      ) {
+      if (!kindButton || !isSafeStructuralClick(kindButton, document.body).allowed) {
         blockRow("ROW_KIND_CONTROL_UNAVAILABLE");
         continue;
       }
@@ -1761,46 +1707,29 @@ export async function runGenericStructureLoop(
         const controlled = kindButton.getAttribute("aria-controls");
         const linked = controlled ? document.getElementById(controlled) : null;
         if (linked && !isHiddenElement(linked as HTMLElement)) return linked;
-        const fresh = Array.from(
-          document.querySelectorAll("[role='listbox']"),
-        ).filter(
-          (element) =>
-            !listboxesBefore.has(element) &&
-            !isHiddenElement(element as HTMLElement),
+        const fresh = Array.from(document.querySelectorAll("[role='listbox']")).filter(
+          (element) => !listboxesBefore.has(element) && !isHiddenElement(element as HTMLElement),
         );
         return fresh.length === 1 ? fresh[0] : undefined;
       });
       const close = () =>
-        kindButton.dispatchEvent(
-          new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
-        );
+        kindButton.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
       if (!listbox) {
         blockRow("ROW_KIND_OPTIONS_NOT_SHOWN");
         continue;
       }
-      const options = Array.from(
-        listbox.querySelectorAll<HTMLElement>("[role='option']"),
-      ).filter(
-        (option) =>
-          !isHiddenElement(option) && normalizedLabel(option.textContent),
+      const options = Array.from(listbox.querySelectorAll<HTMLElement>("[role='option']")).filter(
+        (option) => !isHiddenElement(option) && normalizedLabel(option.textContent),
       );
-      const texts = options.map((option) =>
-        normalizedLabel(option.textContent),
-      );
+      const texts = options.map((option) => normalizedLabel(option.textContent));
       const signature = texts.join("\u0000");
       let byTarget = rowKindOptions.get(signature);
       if (!byTarget) {
-        questions.push({
-          role: "ROW_KIND_OPTION",
-          candidates: texts.map(truncated),
-        });
+        questions.push({ role: "ROW_KIND_OPTION", candidates: texts.map(truncated) });
         try {
           byTarget = apiClient.decideInteractions
             ? await decideRowKindOptions(
-                {
-                  decideInteractions:
-                    apiClient.decideInteractions.bind(apiClient),
-                },
+                { decideInteractions: apiClient.decideInteractions.bind(apiClient) },
                 {
                   snapshotId: observation.fieldsSnapshot.request.snapshotId,
                   site: observation.prep.request.site,
@@ -1809,11 +1738,7 @@ export async function runGenericStructureLoop(
                   options: texts.map((text, index) => ({
                     optionId: String(index),
                     visibility: "visible" as const,
-                    semanticContext: {
-                      labels: [
-                        { source: "label" as const, text: truncated(text) },
-                      ],
-                    },
+                    semanticContext: { labels: [{ source: "label" as const, text: truncated(text) }] },
                   })),
                 },
               )
@@ -1824,10 +1749,7 @@ export async function runGenericStructureLoop(
         rowKindOptions.set(signature, byTarget);
       }
       const optionId = byTarget.get(TARGET_OF_ROW_KIND[item.kind]);
-      const option =
-        optionId === null || optionId === undefined
-          ? undefined
-          : options[Number(optionId)];
+      const option = optionId === null || optionId === undefined ? undefined : options[Number(optionId)];
       if (!option) {
         close();
         blockRow("ROW_KIND_OPTION_UNDECIDED");
@@ -1864,12 +1786,7 @@ export async function runGenericStructureLoop(
         label: optionText,
         kindControl: chosenButton!,
       });
-      record({
-        kind: "SELECT_ROW_KIND",
-        ...(title ? { sectionTitle: title } : {}),
-        result: "done",
-        rowIndex,
-      });
+      record({ kind: "SELECT_ROW_KIND", ...(title ? { sectionTitle: title } : {}), result: "done", rowIndex });
     }
   }
 

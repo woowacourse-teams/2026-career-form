@@ -85,14 +85,7 @@ const GENERIC_SETTLE_MS = 600;
  * closes the provider surface and accepts only the site's own callback values.
  */
 async function runGenericKakaoAddress(
-  {
-    document,
-    button,
-    expected,
-    loadCurrent,
-    signal,
-    search,
-  }: AddressExecutionOptions,
+  { document, button, expected, loadCurrent, signal, search }: AddressExecutionOptions,
   targets: GenericAddressTargets,
 ): Promise<AddressResult> {
   let stage = "validate-targets";
@@ -238,8 +231,7 @@ async function runGenericKakaoAddress(
       sameProfile: await sameProfile(),
       targetsValid: valid(),
       selectionMatches: matchesSelection(),
-      detailUnchanged:
-        !detail || detail.value === originals[originals.length - 1],
+      detailUnchanged: !detail || detail.value === originals[originals.length - 1],
     };
     const failed = Object.entries(checks)
       .filter(([, passed]) => !passed)
@@ -247,8 +239,7 @@ async function runGenericKakaoAddress(
     localWorkflowLog("address-callback-checks", { ...checks, generic: true });
     if (writtenOverProfile() || (!failed.length && !matchesProfile()))
       return restoreAfterMismatch();
-    if (failed.length)
-      return manual("주소 반영 확인 실패: " + failed.join(", "));
+    if (failed.length) return manual("주소 반영 확인 실패: " + failed.join(", "));
     stage = "settle";
     const pause = () =>
       new Promise((resolve) => setTimeout(resolve, GENERIC_POLL_MS));

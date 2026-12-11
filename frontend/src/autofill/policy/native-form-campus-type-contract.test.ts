@@ -61,10 +61,7 @@ it("still rejects an unknown derived recipe", () => {
   expect(
     validNativeForm(
       formWithCampusField(
-        campusBinding(
-          "UNIVERSITY_UNKNOWN_RECIPE",
-          "education.university.schoolName",
-        ),
+        campusBinding("UNIVERSITY_UNKNOWN_RECIPE", "education.university.schoolName"),
       ),
     ),
   ).toBe(false);

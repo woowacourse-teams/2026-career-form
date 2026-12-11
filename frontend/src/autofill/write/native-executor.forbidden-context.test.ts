@@ -76,10 +76,7 @@ describe("generic forbidden-context guard", () => {
     "still refuses a verification or search field labelled %s",
     (label) => {
       const { result, input } = run(label);
-      expect(result).toMatchObject({
-        status: "skipped",
-        code: "UNSUPPORTED_CONTROL",
-      });
+      expect(result).toMatchObject({ status: "skipped", code: "UNSUPPORTED_CONTROL" });
       expect(input.value).toBe("");
     },
   );

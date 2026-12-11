@@ -508,6 +508,10 @@ function PolicyReadyWorkflow({
       setCurrentCategory(undefined);
     }
   }, [stage, presentation]);
+  // Out of view, a field located from the result keeps no highlight.
+  useEffect(() => {
+    if (hidden) presentation.clear();
+  }, [hidden, presentation]);
 
   useEffect(() => {
     mounted.current = true;
@@ -1351,6 +1355,8 @@ function PolicyReadyWorkflow({
     const scope = preApprovedScope.current;
     if (
       stage !== "result" ||
+      // Nothing is analyzed or written while the result is out of view.
+      hidden ||
       !profile ||
       scope.size === 0 ||
       revealWatchRounds.current >= MAX_REVEAL_WATCH_ROUNDS ||
@@ -1384,7 +1390,7 @@ function PolicyReadyWorkflow({
           ]);
         })(),
     });
-  }, [stage]);
+  }, [stage, hidden]);
 
   useEffect(() => {
     if (!autoExecutePending) return;

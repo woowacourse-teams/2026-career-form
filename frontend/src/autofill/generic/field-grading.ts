@@ -1,9 +1,6 @@
 import { PROFILE_CATEGORIES } from "../../profile/field-definitions";
 import { matchDatePartOption, type DatePart } from "./date-part-options";
-import {
-  resolveChoiceOption,
-  type ChoiceContext,
-} from "../profile/choice-option";
+import { resolveChoiceOption, type ChoiceContext } from "../profile/choice-option";
 import type {
   DerivedRecipe,
   FieldCandidate,
@@ -121,12 +118,7 @@ export function matchProfileValueOption(
   options: readonly { displayName: string }[] | undefined,
   context?: ChoiceContext,
 ): string | undefined {
-  const result = resolveChoiceOption(
-    profileFieldKey,
-    profileValue,
-    options,
-    context,
-  );
+  const result = resolveChoiceOption(profileFieldKey, profileValue, options, context);
   return result.status === "unique" ? result.option.displayName : undefined;
 }
 
@@ -386,7 +378,7 @@ function isPromotableExactMatch(input: GradeFieldInput): boolean {
     !isLowerDuplicate(input) &&
     Boolean(
       input.displayName?.trim() ||
-      input.labels?.some((label) => label.text.trim()),
+        input.labels?.some((label) => label.text.trim()),
     )
   );
 }
@@ -436,23 +428,13 @@ export function gradeGenericField(input: GradeFieldInput): FieldGradeResult {
       ? { grade: "REVIEW", reason: "OPTION_VALUE_UNMATCHED" }
       : { grade: "BLOCKED", reason: "OPTION_VALUE_UNMATCHED" };
   }
-  if (
-    input.optionValueCheck &&
-    (input.control === "select" || input.control === "radio") &&
-    !input.composite
-  ) {
+  if (input.optionValueCheck && (input.control === "select" || input.control === "radio") && !input.composite) {
     const choice = resolveChoiceOption(
-      input.profileFieldKey,
-      input.optionValueCheck.profileValue,
-      input.options,
-      input.optionValueCheck.context,
+      input.profileFieldKey, input.optionValueCheck.profileValue,
+      input.options, input.optionValueCheck.context,
     );
     if (choice.status === "unique" && choice.reason === "GRADE_OTHER_OPTION")
-      return {
-        grade:
-          input.confidence >= PROMOTE_CONFIDENCE_MIN ? "REVIEW" : "BLOCKED",
-        reason: choice.reason,
-      };
+      return { grade: input.confidence >= PROMOTE_CONFIDENCE_MIN ? "REVIEW" : "BLOCKED", reason: choice.reason };
   }
   if (input.confidence >= AUTO_CONFIDENCE_MIN && hasUnpairedNamePart(input)) {
     return { grade: "REVIEW", reason: "UNPAIRED_NAME_PART" };

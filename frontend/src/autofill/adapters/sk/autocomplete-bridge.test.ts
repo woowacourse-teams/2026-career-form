@@ -722,13 +722,9 @@ it("invalidates an in-flight request on cancellation before any late result can 
     leavesSearchPending: true,
   });
   const dispatched = new Promise<void>((resolve) =>
-    document.addEventListener(
-      JQUERY_AUTOCOMPLETE_REQUEST_EVENT,
-      () => resolve(),
-      {
-        once: true,
-      },
-    ),
+    document.addEventListener(JQUERY_AUTOCOMPLETE_REQUEST_EVENT, () => resolve(), {
+      once: true,
+    }),
   );
   const confirmation = getWorkflowAdapter(document).settleStateDriver!(
     document,

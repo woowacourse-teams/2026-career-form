@@ -43,9 +43,7 @@ function setup(rows: [string, string][], detailStep = false) {
               "beforeend",
               `<p>${rows[index]![1]}</p><input placeholder="상세 주소"><button type="button" class="cancel">닫기</button><button type="button" class="ok">주소 입력</button>`,
             );
-            const detail = dialog.querySelector<HTMLInputElement>(
-              "input[placeholder='상세 주소']",
-            )!;
+            const detail = dialog.querySelector<HTMLInputElement>("input[placeholder='상세 주소']")!;
             dialog.querySelector(".ok")!.addEventListener("click", () => {
               zip.value = rows[index]![0];
               road.value = `${rows[index]![1]} ${detail.value}`.trim();

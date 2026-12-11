@@ -118,7 +118,7 @@ it("writes each language skill row and verifies its own code without inventing w
     profile,
     registry: snapshot.registry,
     analysis: {
-      executionPolicy: fixturePolicy("hyundai"),
+executionPolicy: fixturePolicy("hyundai"),
       snapshotId: snapshot.request.snapshotId,
       mode: "ADAPTER",
       analysisStatus: "COMPLETE",

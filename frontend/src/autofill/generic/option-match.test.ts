@@ -24,9 +24,7 @@ describe("matchOptionIndex", () => {
 
   it("does not match a containment-only option in the strict function", () => {
     expect(matchOptionIndex("가나", ["다라", "가나 등급", "마바"])).toBeNull();
-    expect(
-      matchOptionIndex("가나 다라 마바", ["선택", "다라 마바"]),
-    ).toBeNull();
+    expect(matchOptionIndex("가나 다라 마바", ["선택", "다라 마바"])).toBeNull();
   });
 
   it("suggests a unique containment option", () => {
@@ -40,9 +38,7 @@ describe("matchOptionIndex", () => {
 
   it("prefers a unique exact or token-set match when suggesting", () => {
     expect(suggestOptionIndex("가나", ["가나 등급", "가나"])).toBe(1);
-    expect(
-      suggestOptionIndex("가나 다라", ["다라 가나", "가나 다라 마바"]),
-    ).toBe(0);
+    expect(suggestOptionIndex("가나 다라", ["다라 가나", "가나 다라 마바"])).toBe(0);
   });
 
   it("suggests nothing for empty inputs", () => {
@@ -79,8 +75,6 @@ describe("matchOptionIndex", () => {
   });
 
   it("matches a grade option that only adds a bracketed note", () => {
-    expect(matchOptionIndex("1급", ["선택", "1급 (상급)", "2급 (중급)"])).toBe(
-      1,
-    );
+    expect(matchOptionIndex("1급", ["선택", "1급 (상급)", "2급 (중급)"])).toBe(1);
   });
 });

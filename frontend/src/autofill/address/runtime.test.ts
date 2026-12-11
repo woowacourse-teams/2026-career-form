@@ -50,11 +50,7 @@ describe("address runtime client", () => {
     await Promise.resolve();
     expect(checked).toBe(true);
     expect(p.sent).toContainEqual({ type: "COMMIT", id });
-    p.receive({
-      type: "SELECTED",
-      id,
-      selected: { address: "공개 예시", postalCode: "12345" },
-    });
+    p.receive({ type: "SELECTED", id, selected: {address: "공개 예시", postalCode: "12345"} });
     expect(await result).toBe(true);
   });
   it("cancels when validation fails or the caller aborts", async () => {

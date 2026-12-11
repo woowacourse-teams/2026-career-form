@@ -1,5 +1,9 @@
 import { PROFILE_CATEGORIES } from "../../profile/field-definitions";
-import type { FieldValues, Profile, ProfileEntry } from "../../profile/model";
+import type {
+  FieldValues,
+  Profile,
+  ProfileEntry,
+} from "../../profile/model";
 import type { ReviewPlanItem } from "../review/review-plan";
 
 export interface AppearableProfileItem {
@@ -16,9 +20,7 @@ export function profileKeyOf(item: ReviewPlanItem): string | undefined {
   const binding = item.analysis?.valueBinding;
   return (
     item.profileFieldKey ??
-    (binding && "profileFieldKey" in binding
-      ? binding.profileFieldKey
-      : undefined)
+    (binding && "profileFieldKey" in binding ? binding.profileFieldKey : undefined)
   );
 }
 
@@ -50,12 +52,7 @@ export function appearableProfileItems(
           ? ((stored as ProfileEntry[] | undefined) ?? [])
               .filter((entry) => entry.sectionId === section.id)
               .map((entry, itemIndex) => ({ values: entry.values, itemIndex }))
-          : [
-              {
-                values: (stored as FieldValues | undefined) ?? {},
-                itemIndex: 0,
-              },
-            ];
+          : [{ values: (stored as FieldValues | undefined) ?? {}, itemIndex: 0 }];
       for (const { values, itemIndex } of entries)
         for (const field of section.fields) {
           const value = values[field.id]?.trim();

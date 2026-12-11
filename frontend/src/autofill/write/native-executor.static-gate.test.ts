@@ -31,7 +31,9 @@ function register(
   return registry;
 }
 
-function adapterItem(command: "CHECK_RADIO" | "SELECT_OPTION"): ReviewPlanItem {
+function adapterItem(
+  command: "CHECK_RADIO" | "SELECT_OPTION",
+): ReviewPlanItem {
   const analysis: MatchedFieldAnalysis = {
     candidateId: "field-1",
     matchType: "MATCH",

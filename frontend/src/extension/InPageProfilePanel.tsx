@@ -88,7 +88,14 @@ export function InPageProfilePanel({
             returnInHeader
             hidden={hidden}
             onResultReady={controller.setResultReady}
-            onRestart={controller.restartAutofill}
+            onRestart={() => {
+              // Counted like the home screen's start, which it stands in for.
+              track("autofill_start_clicked", {
+                surface: "in_page_panel",
+                page_host: window.location.hostname,
+              });
+              controller.restartAutofill();
+            }}
             apiClient={apiClient}
             repository={repository}
             pageDocument={pageDocument}

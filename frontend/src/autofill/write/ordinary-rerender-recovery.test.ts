@@ -21,48 +21,46 @@ async function run(
     <label>Later<input id="later" name="later" type="text"></label>
   </section>`;
   const registry = new CandidateRegistry();
-  const items: ReviewPlanItem[] = ["trigger", "later"].map(
-    (candidateId, index) => {
-      const input = document.getElementById(candidateId) as HTMLInputElement;
-      const profileFieldKey = `synthetic.notes.${candidateId}`;
-      registry.registerField({
-        kind: "field",
+  const items: ReviewPlanItem[] = ["trigger", "later"].map((candidateId, index) => {
+    const input = document.getElementById(candidateId) as HTMLInputElement;
+    const profileFieldKey = `synthetic.notes.${candidateId}`;
+    registry.registerField({
+      kind: "field",
+      candidateId,
+      sectionId: "notes",
+      elements: [input],
+      optionElements: new Map(),
+      signature: createStructuralSignature([input]),
+      candidate: {
         candidateId,
-        sectionId: "notes",
-        elements: [input],
-        optionElements: new Map(),
-        signature: createStructuralSignature([input]),
-        candidate: {
-          candidateId,
-          element: "input",
-          control: "text",
-          visibility: "visible",
-        },
-      });
-      return {
+        element: "input",
+        control: "text",
+        visibility: "visible",
+      },
+    });
+    return {
+      candidateId,
+      fieldLabel: "Synthetic note",
+      currentValue: "",
+      profileValue: `synthetic-${index}`,
+      previewValue: `synthetic-${index}`,
+      profileFieldKey,
+      status: "available",
+      selected: true,
+      disabled: false,
+      revealed: false,
+      reason: "",
+      analysis: {
         candidateId,
-        fieldLabel: "Synthetic note",
-        currentValue: "",
-        profileValue: `synthetic-${index}`,
-        previewValue: `synthetic-${index}`,
-        profileFieldKey,
-        status: "available",
-        selected: true,
-        disabled: false,
-        revealed: false,
-        reason: "",
-        analysis: {
-          candidateId,
-          matchType: "MATCH",
-          mappingStatus: "LLM_SUGGESTED",
-          autofillPolicy: "ALLOWED",
-          interactionStatus: "READY",
-          valueBinding: { type: "DIRECT", profileFieldKey },
-          writePlan: { command: index === 0 ? "SET_TEXT" : laterCommand },
-        },
-      };
-    },
-  );
+        matchType: "MATCH",
+        mappingStatus: "LLM_SUGGESTED",
+        autofillPolicy: "ALLOWED",
+        interactionStatus: "READY",
+        valueBinding: { type: "DIRECT", profileFieldKey },
+        writePlan: { command: index === 0 ? "SET_TEXT" : laterCommand },
+      },
+    };
+  });
   const approvedCandidateIds = new Set(["trigger", "later"]);
   const results: ApprovedWriteResult[] = [];
   const visited: string[] = [];
@@ -90,8 +88,7 @@ async function run(
           const replacement = old.cloneNode(true) as HTMLInputElement;
           old.replaceWith(replacement);
           if (mutation === "value") replacement.value = "foreign";
-          if (mutation === "ambiguous")
-            replacement.after(replacement.cloneNode(true));
+          if (mutation === "ambiguous") replacement.after(replacement.cloneNode(true));
         }
         if (mutation === "open") {
           const popup = document.createElement("div");
@@ -109,11 +106,7 @@ async function run(
           effect: "stop",
         };
       }
-      return executeApprovedWrites({
-        registry,
-        items: [item],
-        approvedCandidateIds,
-      })[0]!;
+      return executeApprovedWrites({ registry, items: [item], approvedCandidateIds })[0]!;
     },
   });
   return { results, visited, written, halted };
@@ -123,15 +116,10 @@ describe("closed ordinary stop recovery", () => {
   it("visits and revalidates later items after a state-preserving render", async () => {
     const { results, visited, written, halted } = await run("replace");
     expect(halted).toBe(false);
-    expect(results.map((result) => result.code)).toEqual([
-      "STALE_TARGET",
-      "WRITTEN",
-    ]);
+    expect(results.map((result) => result.code)).toEqual(["STALE_TARGET", "WRITTEN"]);
     expect(visited).toEqual(["trigger", "later"]);
     expect(written).toEqual(["trigger", "later"]);
-    expect(document.querySelector<HTMLInputElement>("#later")!.value).toBe(
-      "synthetic-1",
-    );
+    expect(document.querySelector<HTMLInputElement>("#later")!.value).toBe("synthetic-1");
   });
 
   it.each(["value", "ambiguous", "open", "none"] as const)(
@@ -141,13 +129,9 @@ describe("closed ordinary stop recovery", () => {
       expect(halted).toBe(true);
       expect(visited).toEqual(["trigger"]);
       expect(written).toEqual(["trigger"]);
-      expect(results[1]).toMatchObject({
-        code: "STALE_TARGET",
-        failureCode: "FIELD_CHANGED",
-      });
-      expect(document.querySelector<HTMLInputElement>("#later")!.value).toBe(
-        mutation === "value" ? "foreign" : "",
-      );
+      expect(results[1]).toMatchObject({ code: "STALE_TARGET", failureCode: "FIELD_CHANGED" });
+      expect(document.querySelector<HTMLInputElement>("#later")!.value)
+        .toBe(mutation === "value" ? "foreign" : "");
     },
   );
 

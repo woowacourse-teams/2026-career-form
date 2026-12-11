@@ -81,10 +81,7 @@ describe("the result readback after the write pass ended", () => {
           mappingStatus: "LLM_SUGGESTED" as const,
           interactionStatus: "READY" as const,
           autofillPolicy: "ALLOWED" as const,
-          valueBinding: {
-            type: "DIRECT" as const,
-            profileFieldKey: item.profileFieldKey!,
-          },
+          valueBinding: { type: "DIRECT" as const, profileFieldKey: item.profileFieldKey! },
           writePlan: { command: "SEARCH_SELECTION" as const },
         },
       },
@@ -95,9 +92,7 @@ describe("the result readback after the write pass ended", () => {
 
   it("still reads our own unchanged selection as entered", () => {
     const { item, handle } = endedPass();
-    expect(
-      retainedCatalogSelection(item, handle.elements[0] as HTMLElement),
-    ).toBeUndefined();
+    expect(retainedCatalogSelection(item, handle.elements[0] as HTMLElement)).toBeUndefined();
     expect(matchesResultValue(item, "opic", "OPIc", handle)).toBe(true);
   });
 

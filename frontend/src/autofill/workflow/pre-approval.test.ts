@@ -33,11 +33,7 @@ function profile(): Profile {
     },
     veteran: { veteranStatus: "대상" },
     certifications: [
-      {
-        id: "a",
-        sectionId: "certificate",
-        values: { name: "가", grade: "1급" },
-      },
+      { id: "a", sectionId: "certificate", values: { name: "가", grade: "1급" } },
       { id: "b", sectionId: "certificate", values: { name: "나" } },
     ],
   };
@@ -47,10 +43,7 @@ describe("fields a reviewed area may reveal", () => {
   it("lists stored values of reviewed categories that no visible field covers", () => {
     const items = appearableProfileItems(profile(), [
       item({ profileFieldKey: "military.military.militaryStatus" }),
-      item({
-        profileFieldKey: "certifications.certificate.name",
-        itemIndex: 0,
-      }),
+      item({ profileFieldKey: "certifications.certificate.name", itemIndex: 0 }),
     ]);
     expect(items.map(({ key, itemIndex }) => `${key}#${itemIndex}`)).toEqual([
       "certifications.certificate.grade#0",
@@ -58,9 +51,7 @@ describe("fields a reviewed area may reveal", () => {
       "military.military.serviceStartDate#0",
       "veteran.veteran.veteranStatus#0",
     ]);
-    expect(
-      items.find(({ key }) => key.endsWith("serviceStartDate")),
-    ).toMatchObject({
+    expect(items.find(({ key }) => key.endsWith("serviceStartDate"))).toMatchObject({
       value: "2019-01-01",
     });
   });
@@ -121,10 +112,7 @@ describe("a revealed field written without a second review", () => {
   it("is a REVIEW-graded field the review included on its own", () => {
     expect(
       isPreApprovedItem(
-        revealed({
-          genericGrade: "REVIEW",
-          genericReasonCode: "NO_FIELD_CONTEXT",
-        }),
+        revealed({ genericGrade: "REVIEW", genericReasonCode: "NO_FIELD_CONTEXT" }),
         scope,
       ),
     ).toBe(true);
@@ -142,10 +130,7 @@ describe("a revealed field written without a second review", () => {
     ["a blocked field", { genericGrade: "BLOCKED" as const, selected: false }],
     ["a field that already holds a value", { currentValue: "2018-01-01" }],
     ["a disabled field", { disabled: true }],
-    [
-      "a field with no stored value",
-      { profileFieldKey: "personal.personal.nationality" },
-    ],
+    ["a field with no stored value", { profileFieldKey: "personal.personal.nationality" }],
     ["another entry of the same key", { itemIndex: 1 }],
   ])("is never %s", (_, overrides) => {
     expect(isPreApprovedItem(revealed(overrides), scope)).toBe(false);

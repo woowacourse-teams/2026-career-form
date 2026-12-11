@@ -215,18 +215,20 @@ function installDayPortal(target: HTMLInputElement, opener: HTMLElement) {
     if (!portal) return;
     const days = new Date(year, month + 1, 0).getDate();
     portal!.innerHTML = `<div class="head"><select class="y">${[2024, 2025, 2026].map((value) => `<option value="${value}"${value === year ? " selected" : ""}>${value}</option>`).join("")}</select><select class="m">${Array.from({ length: 12 }, (_, m) => `<option value="${m}"${m === month ? " selected" : ""}>${m + 1}월</option>`).join("")}</select></div><table role="grid">${Array.from({ length: days }, (_, d) => `<td><button type="button" data-day="${d + 1}">${d + 1}</button></td>`).join("")}</table>`;
-    portal!
-      .querySelector<HTMLSelectElement>(".y")!
-      .addEventListener("change", (event) => {
+    portal!.querySelector<HTMLSelectElement>(".y")!.addEventListener(
+      "change",
+      (event) => {
         year = Number((event.target as HTMLSelectElement).value);
         setTimeout(render, 10);
-      });
-    portal!
-      .querySelector<HTMLSelectElement>(".m")!
-      .addEventListener("change", (event) => {
+      },
+    );
+    portal!.querySelector<HTMLSelectElement>(".m")!.addEventListener(
+      "change",
+      (event) => {
         month = Number((event.target as HTMLSelectElement).value);
         setTimeout(render, 10);
-      });
+      },
+    );
     portal!
       .querySelectorAll<HTMLButtonElement>("[data-day]")
       .forEach((button) =>
@@ -269,26 +271,20 @@ describe("deferred generic day calendar", () => {
       if (!panel) return;
       const days = new Date(year, month + 1, 0).getDate();
       panel.innerHTML = `<div><select class="m">${Array.from({ length: 12 }, (_, m) => `<option value="${m}"${m === month ? " selected" : ""}>${m + 1}월</option>`).join("")}</select><select class="y">${[2018, 2019, 2026].map((value) => `<option value="${value}"${value === year ? " selected" : ""}>${value}</option>`).join("")}</select><button type="button" aria-label="Go to previous month"></button><button type="button" aria-label="Go to next month"></button></div><div role="grid">${Array.from({ length: days }, (_, d) => `<div role="gridcell"><button type="button" role="gridcell">${d + 1}</button></div>`).join("")}</div>`;
-      panel
-        .querySelector<HTMLSelectElement>(".y")!
-        .addEventListener("change", (event) => {
-          year = Number((event.target as HTMLSelectElement).value);
-          render();
-        });
-      panel
-        .querySelector<HTMLSelectElement>(".m")!
-        .addEventListener("change", (event) => {
-          month = Number((event.target as HTMLSelectElement).value);
-          render();
-        });
-      panel
-        .querySelectorAll<HTMLButtonElement>("[role=grid] button")
-        .forEach((button) =>
-          button.addEventListener("click", () => {
-            target.value = `${year}.${String(month + 1).padStart(2, "0")}.${button.textContent!.padStart(2, "0")}`;
-            close();
-          }),
-        );
+      panel.querySelector<HTMLSelectElement>(".y")!.addEventListener("change", (event) => {
+        year = Number((event.target as HTMLSelectElement).value);
+        render();
+      });
+      panel.querySelector<HTMLSelectElement>(".m")!.addEventListener("change", (event) => {
+        month = Number((event.target as HTMLSelectElement).value);
+        render();
+      });
+      panel.querySelectorAll<HTMLButtonElement>("[role=grid] button").forEach((button) =>
+        button.addEventListener("click", () => {
+          target.value = `${year}.${String(month + 1).padStart(2, "0")}.${button.textContent!.padStart(2, "0")}`;
+          close();
+        }),
+      );
     };
     // Escape is ignored; only the opener toggles the popover.
     opener.addEventListener("click", () => {
@@ -351,9 +347,7 @@ describe("deferred generic day calendar", () => {
   });
 
   it("approves and selects the exact day through a portal grid mounted on click", async () => {
-    const target = dayField(
-      `<button type="button" aria-label="날짜 선택"></button>`,
-    );
+    const target = dayField(`<button type="button" aria-label="날짜 선택"></button>`);
     const opener = document.querySelector<HTMLButtonElement>(".field button")!;
     const picker = installDayPortal(target, opener);
 
@@ -388,9 +382,7 @@ describe("deferred generic day calendar", () => {
   });
 
   it("closes the day calendar it opened when the target year is not offered", async () => {
-    const target = dayField(
-      `<button type="button" aria-label="날짜 선택"></button>`,
-    );
+    const target = dayField(`<button type="button" aria-label="날짜 선택"></button>`);
     const opener = document.querySelector<HTMLButtonElement>(".field button")!;
     const picker = installDayPortal(target, opener);
 

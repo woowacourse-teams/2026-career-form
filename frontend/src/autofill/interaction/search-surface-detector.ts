@@ -144,7 +144,8 @@ export function observeSearchSurfaces(
         fieldName(),
         surfaceName,
         session.args.genericPopupRecovery === true,
-      ) && /검색|조회|search|lookup/i.test(surfaceName)
+      ) &&
+      /검색|조회|search|lookup/i.test(surfaceName)
     );
   }
 
@@ -176,7 +177,8 @@ export function observeSearchSurfaces(
         fieldName(),
         surfaceName,
         session.args.genericPopupRecovery === true,
-      ) && /검색|search|lookup/i.test(surfaceName)
+      ) &&
+      /검색|search|lookup/i.test(surfaceName)
     );
   }
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { TrackEvent } from "../../src/analytics/events";
 import { trackExtensionEvent } from "../../src/analytics/extension-tracker";
@@ -10,7 +10,10 @@ import { DeveloperSettings } from "./DeveloperSettings";
 import { ProfileBackup } from "./ProfileBackup";
 import { ResumeFill } from "./ResumeFill";
 import { ResumeImport } from "../../src/profile/resume-import/ResumeImport";
-import type { ResumeText } from "../../src/profile/resume-import/resume-file";
+import {
+  RESUME_FILE_ACCEPT,
+  type ResumeText,
+} from "../../src/profile/resume-import/resume-file";
 import type { ResumeDraftResult } from "../../src/profile/resume-import/resume-import-client";
 import { ProfileWorkspace } from "./ProfileWorkspace";
 import type { FieldAccessoryTarget } from "../../src/profile/components/ProfileForm";
@@ -110,6 +113,7 @@ export function App({
   } | null>(null);
   const [resume, setResume] = useState<{ file: File; id: number }>();
   const [resumeSavedCount, setResumeSavedCount] = useState<number>();
+  const resumeInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     repository
@@ -147,6 +151,7 @@ export function App({
   };
   const exportProfile = () => {
     track("profile_export_clicked", { surface: "options" });
+    setResumeSavedCount(undefined);
     injectedDownloadProfile(
       "career-form-profile-v1.json",
       serializeProfileExport(editor.profile),
@@ -159,6 +164,7 @@ export function App({
   };
   const importProfile = async (file: File) => {
     try {
+      setResumeSavedCount(undefined);
       const importedProfile = parseProfileImport(await file.text());
       if (!confirmImport("현재 프로필 전체를 덮어씁니다. 계속할까요?")) return;
 
@@ -181,6 +187,8 @@ export function App({
       });
     }
   };
+  // Opens the OS file dialog from the click; the input outlives the import view.
+  const pickResume = () => resumeInput.current?.click();
   // A pending edit is saved first, so the import merges into the latest profile.
   const startResumeImport = async (file: File) => {
     setTransferFeedback(null);
@@ -293,6 +301,19 @@ export function App({
         </p>
       )}
 
+      <input
+        ref={resumeInput}
+        type="file"
+        accept={RESUME_FILE_ACCEPT}
+        hidden
+        tabIndex={-1}
+        aria-label="이력서 파일"
+        onChange={(event) => {
+          const file = event.currentTarget.files?.[0];
+          event.currentTarget.value = "";
+          if (file) void startResumeImport(file);
+        }}
+      />
       {resumeSavedCount !== undefined && (
         <p
           className={styles.transferStatus}
@@ -312,7 +333,7 @@ export function App({
             analytics={{ track, properties: { surface: "options" } }}
             readText={readResumeText}
             requestDraft={requestResumeDraft}
-            onPickFile={() => setResume(undefined)}
+            onPickFile={pickResume}
             onClose={() => setResume(undefined)}
             onSaved={(_, count) => {
               void editor.reloadLatest().then(() => {
@@ -352,7 +373,7 @@ export function App({
             formProps={formProps}
             sidebarFooter={
               <>
-                <ResumeFill onFile={(file) => void startResumeImport(file)} />
+                <ResumeFill onPick={pickResume} />
                 <ProfileBackup
                   onSave={exportProfile}
                   onPickRestore={() =>

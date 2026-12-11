@@ -84,7 +84,7 @@ function response(
   fields: FieldsAnalyzeResponse["fields"],
 ): FieldsAnalyzeResponse {
   return {
-    executionPolicy: fixturePolicy("hyundai"),
+executionPolicy: fixturePolicy("hyundai"),
     snapshotId,
     mode: "ADAPTER",
     analysisStatus: "COMPLETE",

@@ -1,10 +1,7 @@
-import { useRef } from "react";
-import { RESUME_FILE_ACCEPT } from "../../src/profile/resume-import/resume-file";
 import styles from "./App.module.css";
 
-/** Starts a resume import: one line on what it does and the file dialog. */
-export function ResumeFill({ onFile }: { onFile: (file: File) => void }) {
-  const input = useRef<HTMLInputElement>(null);
+/** Starts a resume import: one line on what it does and the button for it. */
+export function ResumeFill({ onPick }: { onPick: () => void }) {
   return (
     <section className={styles.backup} aria-labelledby="resume-fill-title">
       <h2 id="resume-fill-title">이력서로 채우기</h2>
@@ -16,24 +13,11 @@ export function ResumeFill({ onFile }: { onFile: (file: File) => void }) {
         <button
           className={styles.transferButton}
           type="button"
-          onClick={() => input.current?.click()}
+          onClick={onPick}
         >
           이력서로 채우기
         </button>
       </div>
-      <input
-        ref={input}
-        type="file"
-        accept={RESUME_FILE_ACCEPT}
-        hidden
-        tabIndex={-1}
-        aria-label="이력서 파일"
-        onChange={(event) => {
-          const file = event.currentTarget.files?.[0];
-          event.currentTarget.value = "";
-          if (file) onFile(file);
-        }}
-      />
     </section>
   );
 }

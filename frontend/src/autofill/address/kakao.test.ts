@@ -22,32 +22,21 @@ describe("policy-driven first Kakao result", () => {
     document.body.innerHTML = `<ul>${row()}</ul><div class="paging_post">현재페이지1 / 1</div>`;
   });
   it("chooses the first road button, not the lot-number or English button", () => {
-    expect(findKakaoResult(document, expected)).toBe(
-      document.querySelector("button.link_post"),
-    );
+    expect(findKakaoResult(document, expected)).toBe(document.querySelector("button.link_post"));
   });
   it("keeps the first result when later rows match too", () => {
     document.querySelector("ul")!.insertAdjacentHTML("beforeend", row());
-    expect(findKakaoResult(document, expected)).toBe(
-      document.querySelector("button.link_post"),
-    );
+    expect(findKakaoResult(document, expected)).toBe(document.querySelector("button.link_post"));
   });
   it("rejects inconsistent postcode metadata", () => {
     document.querySelector(".txt_postcode")!.textContent = "00000";
     expect(findKakaoResult(document, expected)).toBeUndefined();
   });
-  it.each([
-    "다른 주소",
-    expected.address + " (101호)",
-    expected.address + "-1",
-  ])("does not use profile text as a selection filter: %s", (address) => {
-    expect(
-      findKakaoResult(document, { ...expected, address, postalCode: "00000" }),
-    ).toBe(document.querySelector("button.link_post"));
+  it.each(["다른 주소", expected.address + " (101호)", expected.address + "-1"])("does not use profile text as a selection filter: %s", address => {
+    expect(findKakaoResult(document, {...expected, address, postalCode: "00000"})).toBe(document.querySelector("button.link_post"));
   });
   it("rejects a disabled first result without choosing a later button", () => {
-    document.querySelector<HTMLButtonElement>("button.link_post")!.disabled =
-      true;
+    document.querySelector<HTMLButtonElement>("button.link_post")!.disabled = true;
     expect(findKakaoResult(document, expected)).toBeUndefined();
   });
   it("does not choose results from a later page", () => {

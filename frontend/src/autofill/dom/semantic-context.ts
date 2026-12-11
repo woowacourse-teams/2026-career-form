@@ -1,11 +1,6 @@
 import { cachedDomRead } from "./read-pass";
 import {
-  definitionListLabelOf,
-  unassociatedLabelOf,
-  fixedTextChunks,
-  formText,
-  structuralLabelOf,
-  structuralRow,
+  definitionListLabelOf, unassociatedLabelOf, fixedTextChunks, formText, structuralLabelOf, structuralRow,
 } from "./metadata";
 import { pageTitleMatcher } from "./page-title";
 import { isTrustedId, trustedLabels } from "./trusted-id";
@@ -249,11 +244,7 @@ export function pageTitleHeadingMatcher(
   const namesPage = pageTitleMatcher(document);
   return (text) => {
     const term = formText(text);
-    return (
-      term !== undefined &&
-      !formTerms.has(term.toLowerCase()) &&
-      namesPage(term)
-    );
+    return term !== undefined && !formTerms.has(term.toLowerCase()) && namesPage(term);
   };
 }
 
@@ -274,10 +265,8 @@ function standaloneIndexOf(text: string, term: string): number {
   ) {
     if (
       !glued ||
-      !(
-        glued.test(text[index - 1] ?? "") ||
-        glued.test(text[index + term.length] ?? "")
-      )
+      !(glued.test(text[index - 1] ?? "") ||
+        glued.test(text[index + term.length] ?? ""))
     )
       return index;
   }
@@ -319,13 +308,13 @@ function staticText(element: Element | null): string | undefined {
   if (!element || element.matches("input, select, textarea, [contenteditable]"))
     return undefined;
   return cachedDomRead(element, "semantic-static-text", () => {
-    const clone = element.cloneNode(true) as Element;
-    clone
-      .querySelectorAll(
-        "input, select, textarea, option, script, style, [contenteditable], [hidden], [aria-hidden='true']",
-      )
-      .forEach((child) => child.remove());
-    return semanticText(clone.textContent);
+  const clone = element.cloneNode(true) as Element;
+  clone
+    .querySelectorAll(
+      "input, select, textarea, option, script, style, [contenteditable], [hidden], [aria-hidden='true']",
+    )
+    .forEach((child) => child.remove());
+  return semanticText(clone.textContent);
   });
 }
 
@@ -349,14 +338,14 @@ const WRAPPED_HEADING =
 
 function uniqueHeadingText(container: Element): string | undefined {
   return cachedDomRead(container, "semantic-heading", () => {
-    const headings = [
-      ...container.querySelectorAll(DIRECT_HEADING),
-      ...container.querySelectorAll(WRAPPED_HEADING),
-    ]
-      .map(staticText)
-      .filter((text): text is string => Boolean(text));
-    const unique = [...new Set(headings)];
-    return unique.length === 1 ? unique[0] : undefined;
+  const headings = [
+    ...container.querySelectorAll(DIRECT_HEADING),
+    ...container.querySelectorAll(WRAPPED_HEADING),
+  ]
+    .map(staticText)
+    .filter((text): text is string => Boolean(text));
+  const unique = [...new Set(headings)];
+  return unique.length === 1 ? unique[0] : undefined;
   });
 }
 
@@ -425,9 +414,9 @@ interface ContextOptions {
   titleNameCues?: boolean;
 }
 
-const NAME_CUE_SOURCES: ReadonlySet<
-  NonNullable<SemanticContext["labels"]>[number]["source"]
-> = new Set(["label", "aria-label", "aria-labelledby", "placeholder"]);
+const NAME_CUE_SOURCES: ReadonlySet<NonNullable<SemanticContext["labels"]>[number]["source"]> = new Set([
+  "label", "aria-label", "aria-labelledby", "placeholder",
+]);
 
 function genericContextLabels(
   element: HTMLElement,
@@ -437,40 +426,26 @@ function genericContextLabels(
   titleNameCues = false,
 ): NonNullable<SemanticContext["labels"]> {
   const labels: NonNullable<SemanticContext["labels"]> = [];
-  const add = (
-    source: NonNullable<SemanticContext["labels"]>[number]["source"],
-    value?: string | null,
-  ) => {
+  const add = (source: NonNullable<SemanticContext["labels"]>[number]["source"], value?: string | null) => {
     const text = formText(value);
-    if (
-      text &&
-      labels.length < 8 &&
-      !labels.some((label) => label.source === source && label.text === text)
-    )
+    if (text && labels.length < 8 &&
+      !labels.some((label) => label.source === source && label.text === text))
       labels.push({ source, text });
   };
-  const textOf = (node: Element | null) =>
-    node ? formText(fixedTextChunks(node).join(" ")) : undefined;
+  const textOf = (node: Element | null) => node
+    ? formText(fixedTextChunks(node).join(" "))
+    : undefined;
   const linked = (attribute: string) => {
     const root = element.getRootNode() as Document | ShadowRoot;
     const ids = element.getAttribute(attribute)?.trim().split(/\s+/) ?? [];
     if (ids.length > 8) return undefined;
-    return formText(
-      ids
-        .filter((id) => isTrustedId(root, id))
-        .map((id) => textOf(root.getElementById(id)))
-        .filter(Boolean)
-        .join(" "),
-    );
+    return formText(ids.filter((id) => isTrustedId(root, id))
+      .map((id) => textOf(root.getElementById(id))).filter(Boolean).join(" "));
   };
-  const choice =
-    element instanceof HTMLInputElement &&
+  const choice = element instanceof HTMLInputElement &&
     ["radio", "checkbox"].includes(element.type);
-  const question = group
-    ? structuralLabelOf(group)
-    : choice
-      ? undefined
-      : structuralLabelOf([element]);
+  const question = group ? structuralLabelOf(group)
+    : choice ? undefined : structuralLabelOf([element]);
   if (group) {
     add("label", question?.label);
     add("description", question?.description);
@@ -479,17 +454,9 @@ function genericContextLabels(
   add("aria-label", element.getAttribute("aria-label"));
   if ("labels" in element && !group) {
     const trusted = trustedLabels(element as HTMLInputElement);
-    const owned = trusted.length
-      ? trusted
-      : [unassociatedLabelOf(element, recoverBrokenLabels)];
-    add(
-      "label",
-      owned
-        .filter((label): label is HTMLLabelElement => Boolean(label))
-        .map(textOf)
-        .filter(Boolean)
-        .join(" "),
-    );
+    const owned = trusted.length ? trusted : [unassociatedLabelOf(element, recoverBrokenLabels)];
+    add("label", owned.filter((label): label is HTMLLabelElement => Boolean(label))
+      .map(textOf).filter(Boolean).join(" "));
   }
   add("label", definitionListLabelOf(element, true));
   if (!group) {
@@ -499,35 +466,19 @@ function genericContextLabels(
   add("placeholder", element.getAttribute("placeholder"));
   // A control with no other name cue falls back to its title text, reusing the
   // existing label source so the shared API contract stays unchanged.
-  if (
-    titleNameCues &&
-    !group &&
-    !labels.some((label) => NAME_CUE_SOURCES.has(label.source))
-  )
+  if (titleNameCues && !group && !labels.some((label) => NAME_CUE_SOURCES.has(label.source)))
     add("label", element.getAttribute("title"));
-  add(
-    "legend",
-    textOf(
-      element.closest("fieldset")?.querySelector(":scope > legend") ?? null,
-    ),
-  );
+  add("legend", textOf(element.closest("fieldset")?.querySelector(":scope > legend") ?? null));
   const row = structuralRow(element);
   // A job posting title above the form names the page, not a section.
   // Read the page once per collection pass, not once per field.
-  const namesPage = cachedDomRead(
-    element.ownerDocument,
-    "page-title-heading",
-    () => pageTitleHeadingMatcher(element.ownerDocument),
-  );
+  const namesPage = cachedDomRead(element.ownerDocument, "page-title-heading", () =>
+    pageTitleHeadingMatcher(element.ownerDocument));
   let current = element.parentElement;
   for (let depth = 0; current && depth < 8; depth += 1) {
-    const headings = [
-      ...current.querySelectorAll(`${DIRECT_HEADING}, ${WRAPPED_HEADING}`),
-    ].filter(
-      (heading) =>
-        heading.parentElement === current ||
-        !heading.parentElement?.querySelector("input, select, textarea"),
-    );
+    const headings = [...current.querySelectorAll(`${DIRECT_HEADING}, ${WRAPPED_HEADING}`)]
+      .filter((heading) => heading.parentElement === current ||
+        !heading.parentElement?.querySelector("input, select, textarea"));
     const texts = [...new Set(headings.map(textOf).filter(Boolean))];
     if (texts.length === 1) {
       // Nothing above the page's own name is a narrower section.
@@ -547,13 +498,7 @@ export function collectSemanticContext(
   options: ContextOptions = {},
 ): SemanticContext {
   const labels = options.generic
-    ? genericContextLabels(
-        element,
-        section,
-        options.group,
-        options.recoverBrokenLabels,
-        options.titleNameCues,
-      )
+    ? genericContextLabels(element, section, options.group, options.recoverBrokenLabels, options.titleNameCues)
     : contextLabels(element, section);
   const context: SemanticContext = labels.length ? { labels } : {};
   if (

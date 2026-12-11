@@ -146,11 +146,9 @@ export function captureSearchFollowUp(
               baseline.get(control) !== state(control) &&
               (!settleHidden || visible(control)),
           );
-          const hiddenPending =
-            settleHidden &&
-            currentControls.some(
-              (control) => !baseline.has(control) && !visible(control),
-            );
+          const hiddenPending = settleHidden && currentControls.some(
+            (control) => !baseline.has(control) && !visible(control),
+          );
           const signature = JSON.stringify(currentControls.map(state));
           if (signature !== last) {
             last = signature;
@@ -178,22 +176,18 @@ export function captureSearchFollowUp(
         const changedNow = controls(scope).filter(
           (control) =>
             baseline.get(control) !== state(control) &&
-            (!settleHidden || visible(control)),
+              (!settleHidden || visible(control)),
         );
-        const hiddenPending =
-          settleHidden &&
-          controls(scope).some(
-            (control) => !baseline.has(control) && !visible(control),
-          );
+        const hiddenPending = settleHidden && controls(scope).some(
+          (control) => !baseline.has(control) && !visible(control),
+        );
         if (expected.length || changedNow.length || hiddenPending) {
           // Local QA: control shapes only, never values.
           const shape = (control: SearchFollowUpControl) =>
             `${control.tagName.toLowerCase()}${control.disabled ? ":disabled" : ""}${visible(control) ? "" : ":hidden"}${control instanceof HTMLSelectElement ? `:${control.options.length}opt` : ""}${ready(control) ? ":ready" : ""}`;
           localWorkflowLog("followup-pending", {
             expected: expected.map(shape).join(","),
-            expectedChanged: expected.filter((control) =>
-              changedNow.includes(control),
-            ).length,
+            expectedChanged: expected.filter((control) => changedNow.includes(control)).length,
             changed: changedNow.map(shape).join(","),
           });
           throw new SearchFailure("result_pending");

@@ -32,7 +32,10 @@ function controlStructure(control: NativeFieldElement): string {
     );
     ancestors.push([identity, peers.indexOf(node), peers.length]);
   }
-  return JSON.stringify([nodeIdentity(control), ancestors]);
+  return JSON.stringify([
+    nodeIdentity(control),
+    ancestors,
+  ]);
 }
 
 export function controlIdentity(control: NativeFieldElement): string {

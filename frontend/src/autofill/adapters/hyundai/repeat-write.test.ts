@@ -93,7 +93,7 @@ it("adds two Hyundai certificate rows, writes three distinct entries, and does n
       snapshot,
       plan: buildReviewPlan({
         analysis: {
-          executionPolicy: fixturePolicy("hyundai"),
+executionPolicy: fixturePolicy("hyundai"),
           snapshotId: snapshot.request.snapshotId,
           mode: "ADAPTER",
           analysisStatus: "COMPLETE",

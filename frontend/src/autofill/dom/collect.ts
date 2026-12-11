@@ -676,7 +676,9 @@ function collectFieldsSnapshotInternal(
                     ? { optionId, displayName, placeholder: true as const }
                     : { optionId, displayName };
                 })
-                .filter((option): option is OptionCandidate => Boolean(option));
+                .filter(
+                  (option): option is OptionCandidate => Boolean(option),
+                );
               candidate = {
                 ...baseCandidate(
                   first,
@@ -1373,7 +1375,7 @@ function collectPreparationSnapshotInternal(
         semanticContext: collectActionSemanticContext(element, container, {
           generic: companyId === "generic",
         }),
-        ...(labelOf(element) || (generic && iconGlyphLabel(element))
+        ...((labelOf(element) || (generic && iconGlyphLabel(element)))
           ? {
               displayName:
                 labelOf(element) || (generic ? iconGlyphLabel(element) : ""),

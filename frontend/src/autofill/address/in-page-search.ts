@@ -1,8 +1,4 @@
-import {
-  addressWithoutRoadReference,
-  normalizeAddress,
-  type AddressIdentity,
-} from "./match";
+import { addressWithoutRoadReference, normalizeAddress, type AddressIdentity } from "./match";
 
 /**
  * A site's own address search: a same-origin dialog with one query box and a
@@ -15,10 +11,7 @@ const CLOSE_WAIT_MS = 2_000;
 
 function shown(element: Element): boolean {
   for (let node: Element | null = element; node; node = node.parentElement) {
-    if (
-      node.hasAttribute("hidden") ||
-      node.getAttribute("aria-hidden") === "true"
-    )
+    if (node.hasAttribute("hidden") || node.getAttribute("aria-hidden") === "true")
       return false;
     const style = node.ownerDocument.defaultView?.getComputedStyle(node);
     if (style && (style.display === "none" || style.visibility === "hidden"))
@@ -33,9 +26,7 @@ function text(element: Element): string {
 
 export function visibleDialogs(document: Document): Element[] {
   return Array.from(
-    document.querySelectorAll(
-      "[role='dialog'], [aria-modal='true'], dialog[open]",
-    ),
+    document.querySelectorAll("[role='dialog'], [aria-modal='true'], dialog[open]"),
   ).filter(shown);
 }
 
@@ -68,8 +59,7 @@ async function until<T>(
   const deadline = Date.now() + ms;
   for (;;) {
     const value = read();
-    if (value !== undefined || signal.aborted || Date.now() >= deadline)
-      return value;
+    if (value !== undefined || signal.aborted || Date.now() >= deadline) return value;
     await new Promise((resolve) => setTimeout(resolve, POLL_MS));
   }
 }
@@ -80,9 +70,7 @@ function compact(value: string): string {
 
 function close(dialog: Element): void {
   if (!dialog.isConnected || !shown(dialog)) return;
-  dialog.dispatchEvent(
-    new KeyboardEvent("keydown", { key: "Escape", bubbles: true }),
-  );
+  dialog.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
 }
 
 /**
@@ -104,21 +92,18 @@ export async function selectInPageAddress(
   const box = queryBox(dialog);
   if (!box) return fail();
   const road = addressWithoutRoadReference(expected.address);
-  Object.getOwnPropertyDescriptor(
-    HTMLInputElement.prototype,
-    "value",
-  )!.set!.call(box, road);
+  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+    box,
+    road,
+  );
   box.dispatchEvent(new Event("input", { bubbles: true }));
   box.dispatchEvent(new Event("change", { bubbles: true }));
   const submits = Array.from(dialog.querySelectorAll("button")).filter(
-    (button) =>
-      /^(검색|조회|찾기|search)$/i.test(text(button)) && shown(button),
+    (button) => /^(검색|조회|찾기|search)$/i.test(text(button)) && shown(button),
   );
   if (submits.length === 1) submits[0]!.click();
   else if (submits.length === 0)
-    box.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "Enter", bubbles: true }),
-    );
+    box.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
   else return fail();
   const postal = new RegExp(`(?<!\\d)${expected.postalCode}(?!\\d)`);
   const rowText = (row: Element) => {
@@ -146,9 +131,8 @@ export async function selectInPageAddress(
           .filter((element) => element.children.length === 0)
           .some(
             (element) =>
-              compact(
-                addressWithoutRoadReference(element.textContent ?? ""),
-              ) === compact(road),
+              compact(addressWithoutRoadReference(element.textContent ?? "")) ===
+              compact(road),
           ),
       );
       return exact.length === 1 ? exact : found;
@@ -156,7 +140,8 @@ export async function selectInPageAddress(
     RESULT_WAIT_MS,
     signal,
   );
-  if (!match || match.length !== 1 || !(await maySelect())) return fail();
+  if (!match || match.length !== 1 || !(await maySelect()))
+    return fail();
   const row = match[0]!;
   // The road line is the innermost element that holds the road address; a row
   // may also list the lot-number address.
@@ -171,10 +156,7 @@ export async function selectInPageAddress(
     ? text(roadLine).replace(postal, " ").trim()
     : normalizeAddress(rowText(row).replace(postal, " "));
   const inner = row.querySelectorAll("button, a");
-  (inner.length === 1
-    ? (inner[0] as HTMLElement)
-    : (row as HTMLElement)
-  ).click();
+  (inner.length === 1 ? (inner[0] as HTMLElement) : (row as HTMLElement)).click();
   const gone = () => !dialog.isConnected || !shown(dialog);
   const detailBox = await until(
     () => {
@@ -203,16 +185,14 @@ export async function selectInPageAddress(
     );
     if (confirms.length !== 1 || !(await maySelect())) return fail();
     detail = normalizeAddress(expected.detail ?? "");
-    Object.getOwnPropertyDescriptor(
-      HTMLInputElement.prototype,
-      "value",
-    )!.set!.call(detailBox, detail);
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(
+      detailBox,
+      detail,
+    );
     detailBox.dispatchEvent(new Event("input", { bubbles: true }));
     detailBox.dispatchEvent(new Event("change", { bubbles: true }));
     confirms[0]!.click();
-    if (
-      !(await until(() => (gone() ? true : undefined), CLOSE_WAIT_MS, signal))
-    )
+    if (!(await until(() => (gone() ? true : undefined), CLOSE_WAIT_MS, signal)))
       return fail();
   }
   return {

@@ -54,12 +54,7 @@ describe("generic Kakao address targets without a site policy", () => {
       loadCurrent: async () => expected,
       signal: new AbortController().signal,
       search: async (actual, maySelect, signal, selected) => {
-        const done = await siteCallback(false)(
-          actual,
-          maySelect,
-          signal,
-          selected,
-        );
+        const done = await siteCallback(false)(actual, maySelect, signal, selected);
         // The site finalizes its own form state a moment after the callback.
         setTimeout(() => {
           targets.detail.value = "";

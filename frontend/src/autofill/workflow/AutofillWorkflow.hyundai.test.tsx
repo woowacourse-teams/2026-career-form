@@ -97,7 +97,7 @@ function fieldResponse(request: FieldsAnalyzeRequest): FieldsAnalyzeResponse {
       : [];
   });
   return {
-    executionPolicy: fixturePolicy("hyundai"),
+executionPolicy: fixturePolicy("hyundai"),
     snapshotId: request.snapshotId,
     mode: "ADAPTER" as const,
     analysisStatus: "COMPLETE" as const,
@@ -206,7 +206,7 @@ it("refreshes between write passes to fill Hyundai language, exam and dependent 
   ];
   let fieldCalls = 0;
   const apiClient: AnalysisApiClient = {
-    loadExecutionPolicy: async () => fixturePolicy("hyundai"),
+loadExecutionPolicy: async () => fixturePolicy("hyundai"),
     analyzePreparation: async (request) => ({
       snapshotId: request.snapshotId,
       mode: "ADAPTER",

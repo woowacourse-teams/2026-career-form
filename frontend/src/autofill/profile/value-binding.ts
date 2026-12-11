@@ -303,17 +303,12 @@ const ALIAS_LOOKUP_FIELDS: ReadonlySet<string> = new Set([
 ]);
 
 /** The fixed choice of this field shown under this label, if any. */
-function standardValueIdForLabel(
-  key: string,
-  label: string,
-): string | undefined {
+function standardValueIdForLabel(key: string, label: string): string | undefined {
   const [categoryId, sectionId, fieldId] = key.split(".");
   const choice = PROFILE_CATEGORIES.find(({ id }) => id === categoryId)
     ?.sections.find(({ id }) => id === sectionId)
     ?.fields.find(({ id }) => id === fieldId)
-    ?.options?.find(
-      (option) => typeof option !== "string" && option.label === label,
-    );
+    ?.options?.find((option) => typeof option !== "string" && option.label === label);
   return choice && typeof choice !== "string" ? choice.value : undefined;
 }
 

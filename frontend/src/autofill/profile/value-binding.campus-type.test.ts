@@ -62,10 +62,7 @@ describe("UNIVERSITY_CAMPUS_TYPE", () => {
   });
 
   it.each([
-    [
-      "manual identity",
-      { status: "manual", originalText: "한양대학교" } as const,
-    ],
+    ["manual identity", { status: "manual", originalText: "한양대학교" } as const],
     ["no identity (shared school name)", undefined],
     ["unknown catalog id", selected("university:kess:0:unknown")],
     ["stale catalog version", selected(BRANCH_ID, "2000-01-01")],

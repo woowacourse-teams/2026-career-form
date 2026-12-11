@@ -44,23 +44,16 @@ function sharedColumnLabels(target: HTMLInputElement): string[] {
   const row = genericRowFor(target);
   const parent = row?.parentElement;
   if (!row || !parent) return [];
-  const rows = genericRows(parent).filter(
-    (peer) => peer.parentElement === parent,
-  );
+  const rows = genericRows(parent).filter((peer) => peer.parentElement === parent);
   const assignments = assignRepeatGroups(
     parent,
     rows,
-    (peer) =>
-      [peer.id, ...peer.classList]
-        .filter(
-          (name) =>
-            /(?:^|[-_])item$/i.test(name) &&
-            !/^form-item(?:-group)?$/i.test(name),
-        )
-        .sort((left, right) => right.length - left.length)[0]
-        ?.replace(/[-_]?item$/i, "")
-        .replace(/[^a-z0-9가-힣]/gi, "")
-        .toLowerCase(),
+    (peer) => [peer.id, ...peer.classList]
+      .filter((name) => /(?:^|[-_])item$/i.test(name) && !/^form-item(?:-group)?$/i.test(name))
+      .sort((left, right) => right.length - left.length)[0]
+      ?.replace(/[-_]?item$/i, "")
+      .replace(/[^a-z0-9가-힣]/gi, "")
+      .toLowerCase(),
     "calendar",
   );
   const own = assignments.find((assignment) => assignment.row === row);
@@ -73,9 +66,7 @@ function sharedColumnLabels(target: HTMLInputElement): string[] {
   const selector =
     "input:not([type='hidden']):not([type='button']):not([type='submit']):not([type='reset']), select, textarea";
   const describe = (peer: Element) => {
-    const controls = Array.from(
-      peer.querySelectorAll<HTMLInputElement>(selector),
-    );
+    const controls = Array.from(peer.querySelectorAll<HTMLInputElement>(selector));
     const shape = JSON.stringify(
       controls.map((control) => {
         const path: string[] = [];
@@ -113,10 +104,7 @@ function sharedColumnLabels(target: HTMLInputElement): string[] {
       !(control instanceof HTMLInputElement) ||
       control === target ||
       (control.id &&
-        !isTrustedId(
-          control.getRootNode() as Document | ShadowRoot,
-          control.id,
-        ))
+        !isTrustedId(control.getRootNode() as Document | ShadowRoot, control.id))
     )
       return [];
     return labelsOf(control);
@@ -145,9 +133,7 @@ export function calendarUnitEvidence(
   target: HTMLInputElement,
 ): CalendarUnitObservation | undefined {
   const ownLabels = labelsOf(target);
-  const columnLabels = ownLabels.length
-    ? ownLabels
-    : sharedColumnLabels(target);
+  const columnLabels = ownLabels.length ? ownLabels : sharedColumnLabels(target);
   // A field named only by its placeholder words (not a YYYY/MM/DD notation)
   // carries that name as its label.
   const namingPlaceholder =
@@ -181,9 +167,7 @@ export function calendarUnitEvidence(
   if (units.size > 1) return { unit: "conflict" };
   if (units.size === 0) {
     const observed = observedUnits.get(target);
-    return observed
-      ? { unit: observed, unitEvidence: "unconfirmed" }
-      : undefined;
+    return observed ? { unit: observed, unitEvidence: "unconfirmed" } : undefined;
   }
   const unit = units.has("day") ? "day" : "month";
   if (!hasUnitLabel || (!day && !month && length === null))

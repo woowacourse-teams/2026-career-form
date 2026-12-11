@@ -18,11 +18,7 @@ function installPicker({
     <button id="date" type="button" aria-haspopup="dialog">${text}</button></section>`;
   const button = document.querySelector<HTMLButtonElement>("#date")!;
   const dialog = attachSteppedPicker(button, options);
-  return {
-    button,
-    dialog,
-    memo: document.querySelector<HTMLInputElement>("#memo")!,
-  };
+  return { button, dialog, memo: document.querySelector<HTMLInputElement>("#memo")! };
 }
 
 describe("isDialogDateButton", () => {
@@ -86,14 +82,7 @@ describe("executeDialogDateSelection", () => {
     });
     let top = 5_000;
     button.getBoundingClientRect = () =>
-      ({
-        top,
-        bottom: top + 30,
-        left: 10,
-        right: 110,
-        width: 100,
-        height: 30,
-      }) as DOMRect;
+      ({ top, bottom: top + 30, left: 10, right: 110, width: 100, height: 30 }) as DOMRect;
     const scrolled: number[] = [];
     button.scrollIntoView = () => {
       scrolled.push(top);

@@ -35,8 +35,7 @@ export function genericControlledRegions(
   });
 }
 
-type FillableControl =
-  HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+type FillableControl = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
 /** Visible, enabled form controls a user could fill, outside any open popup. */
 export function fillableControls(document: Document): Set<FillableControl> {
@@ -52,9 +51,7 @@ export function fillableControls(document: Document): Set<FillableControl> {
           )
         ) &&
         !control.disabled &&
-        !control.closest(
-          "dialog[open], [role='dialog'], [aria-modal='true']",
-        ) &&
+        !control.closest("dialog[open], [role='dialog'], [aria-modal='true']") &&
         isVisibleWriteElement(control),
     ),
   );

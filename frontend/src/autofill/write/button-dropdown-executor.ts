@@ -196,7 +196,7 @@ export async function executeButtonDropdownWrite({
       ? captureDropdownProbe(
           dropdown.trigger.ownerDocument,
           rememberedCalendarRoots(dropdown.trigger.ownerDocument),
-          rememberedCalendarOpeners(dropdown.trigger.ownerDocument),
+    rememberedCalendarOpeners(dropdown.trigger.ownerDocument),
         )
       : opening;
     try {

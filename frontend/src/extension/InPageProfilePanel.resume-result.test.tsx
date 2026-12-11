@@ -38,6 +38,7 @@ function setup(pageValue = "existing@example.test") {
   const apiClient = createApiClient();
   const controller = createProfilePanelController();
   const closePanel = vi.fn();
+  const track = vi.fn();
   const view = render(
     <InPageProfilePanel
       pageDocument={document}
@@ -47,10 +48,10 @@ function setup(pageValue = "existing@example.test") {
       closePanel={closePanel}
       openOptions={() => {}}
       logoUrl="/logo.png"
-      track={vi.fn()}
+      track={track}
     />,
   );
-  return { apiClient, controller, closePanel, view };
+  return { apiClient, controller, closePanel, view, track };
 }
 const result = () =>
   screen.findByRole("tab", { name: /확인 필요/ }, { timeout: 5_000 });
@@ -74,6 +75,8 @@ it("돌아간 뒤 방금 결과를 분석 없이 다시 보이고 페이지 표�
     name: "방금 결과 다시 보기",
   });
   expect(screen.getByRole("button", { name: "다시 자동 기입" })).toBeVisible();
+  // Focus returns to the first of the two, the way back to the result.
+  expect(resume).toHaveFocus();
   expect(
     screen.getByText("방금 결과는 이 패널을 닫으면 사라져요."),
   ).toBeVisible();
@@ -157,10 +160,13 @@ it("다시 보면 나가기 전에 체크한 구역 확인이 그대로다", asy
 });
 
 it("결과 화면의 다시 자동 기입도 처음부터 새로 실행한다", async () => {
-  const { apiClient, controller } = setup();
+  const { apiClient, controller, track } = setup();
   start();
   await result();
   start("다시 자동 기입");
+  expect(
+    track.mock.calls.filter(([event]) => event === "autofill_start_clicked"),
+  ).toHaveLength(2);
   await waitFor(() => expect(apiClient.analyzeFields).toHaveBeenCalledTimes(2));
   await result();
   expect(controller.getSnapshot()).toMatchObject({

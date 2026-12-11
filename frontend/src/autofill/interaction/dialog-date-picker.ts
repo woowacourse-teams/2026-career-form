@@ -9,16 +9,13 @@ import { isDisplayed } from "./day-calendar-surface";
 
 const DATE_CUE =
   /생년월일|년월|연월|날짜|일자|(?:시작|종료|취득|만료|입학|졸업|입사|퇴사|발급|발행|응시|전역|입대|복무)일|\bdate\b/i;
-const FILLED_DATE =
-  /\d{4}\s*[.\-/년]\s*\d{1,2}|\d{1,2}\s*[.\-/월]\s*\d{1,2}\s*[.\-/,]\s*\d{4}/;
+const FILLED_DATE = /\d{4}\s*[.\-/년]\s*\d{1,2}|\d{1,2}\s*[.\-/월]\s*\d{1,2}\s*[.\-/,]\s*\d{4}/;
 
 function text(element: Element): string {
   return element.textContent?.replace(/\s+/g, " ").trim() ?? "";
 }
 
-export function isDialogDateButton(
-  element: Element,
-): element is HTMLButtonElement {
+export function isDialogDateButton(element: Element): element is HTMLButtonElement {
   if (
     !(element instanceof HTMLButtonElement) ||
     element.type !== "button" ||
@@ -43,11 +40,7 @@ export interface DialogDateParts {
 export function dialogDateParts(value: string): DialogDateParts | undefined {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
   if (!match) return undefined;
-  const [year, month, day] = match.slice(1).map(Number) as [
-    number,
-    number,
-    number,
-  ];
+  const [year, month, day] = match.slice(1).map(Number) as [number, number, number];
   const date = new Date(Date.UTC(year, month - 1, day));
   return date.getUTCFullYear() === year &&
     date.getUTCMonth() === month - 1 &&
@@ -62,9 +55,7 @@ function numbers(value: string): number[] {
 
 function sameNumbers(found: number[], expected: number[]): boolean {
   const sorted = [...expected].sort((a, b) => a - b);
-  return (
-    found.length === sorted.length && found.every((n, i) => n === sorted[i])
-  );
+  return found.length === sorted.length && found.every((n, i) => n === sorted[i]);
 }
 
 export function dialogDateShown(
@@ -109,7 +100,8 @@ export function dialogDateApprovalValid(approval: DialogDateApproval): boolean {
 }
 
 export type DialogDateExecutionResult =
-  { status: "completed" } | { status: "needs-verification"; reason: string };
+  | { status: "completed" }
+  | { status: "needs-verification"; reason: string };
 
 export interface DialogDateTimings {
   /** How long to wait for the dialog to open or change level. */
@@ -169,29 +161,20 @@ interface Level {
 }
 
 function readLevel(popup: HTMLElement): Level | undefined {
-  const buttons = Array.from(
-    popup.querySelectorAll<HTMLButtonElement>("button"),
-  );
+  const buttons = Array.from(popup.querySelectorAll<HTMLButtonElement>("button"));
   const navigation = buttons.filter((button) => !text(button));
   if (navigation.length !== 2) return undefined;
   const [previous, next] = navigation as [HTMLButtonElement, HTMLButtonElement];
   const labelled = buttons.filter((button) => text(button));
   const years = labelled.filter((button) => /^\d{4}$/.test(text(button)));
   const months = labelled.filter(
-    (button) =>
-      !/^\d+$/.test(text(button)) && monthOf(text(button)) !== undefined,
+    (button) => !/^\d+$/.test(text(button)) && monthOf(text(button)) !== undefined,
   );
   const days = labelled.filter((button) => /^\d{1,2}$/.test(text(button)));
   const pick = (kind: Level["kind"], cells: HTMLButtonElement[]) => {
     const rest = labelled.filter((button) => !cells.includes(button));
     if (rest.length > 1) return undefined;
-    return {
-      kind,
-      cells,
-      ...(rest[0] ? { header: rest[0] } : {}),
-      previous,
-      next,
-    };
+    return { kind, cells, ...(rest[0] ? { header: rest[0] } : {}), previous, next };
   };
   if (days.length >= 28) return pick("days", days);
   if (months.length === 12) return pick("months", months);
@@ -206,9 +189,7 @@ function headerYear(level: Level): number | undefined {
 
 function headerMonth(level: Level): number | undefined {
   if (!level.header) return undefined;
-  const rest = text(level.header)
-    .replace(/\d{4}\s*년?/, " ")
-    .trim();
+  const rest = text(level.header).replace(/\d{4}\s*년?/, " ").trim();
   const korean = /(\d{1,2})\s*월/.exec(rest);
   if (korean) return monthOf(`${korean[1]}월`);
   const plain = rest.match(/\d{1,2}/g);
@@ -216,13 +197,8 @@ function headerMonth(level: Level): number | undefined {
   return parseCalendarMonth(rest.replace(/[^A-Za-z]/g, ""));
 }
 
-function dayCell(
-  level: Level,
-  parts: DialogDateParts,
-): HTMLButtonElement | undefined {
-  const labelled = level.cells.filter((cell) =>
-    cell.getAttribute("aria-label"),
-  );
+function dayCell(level: Level, parts: DialogDateParts): HTMLButtonElement | undefined {
+  const labelled = level.cells.filter((cell) => cell.getAttribute("aria-label"));
   if (labelled.length === level.cells.length) {
     const matches = labelled.filter((cell) => {
       const label = cell.getAttribute("aria-label")!;
@@ -238,9 +214,7 @@ function dayCell(
   }
   if (headerYear(level) !== parts.year || headerMonth(level) !== parts.month)
     return undefined;
-  const matches = level.cells.filter(
-    (cell) => text(cell) === String(parts.day),
-  );
+  const matches = level.cells.filter((cell) => text(cell) === String(parts.day));
   return matches.length === 1 ? matches[0] : undefined;
 }
 
@@ -251,11 +225,8 @@ type Choice =
 function nextChoice(level: Level, parts: DialogDateParts): Choice {
   if (level.kind === "years") {
     const shown = level.cells.map((cell) => Number(text(cell)));
-    const exact = level.cells.filter(
-      (cell) => Number(text(cell)) === parts.year,
-    );
-    if (exact.length === 1)
-      return { kind: "click", element: exact[0]!, final: false };
+    const exact = level.cells.filter((cell) => Number(text(cell)) === parts.year);
+    if (exact.length === 1) return { kind: "click", element: exact[0]!, final: false };
     if (exact.length > 1) return { kind: "fail", reason: "year_ambiguous" };
     return {
       kind: "click",
@@ -265,15 +236,12 @@ function nextChoice(level: Level, parts: DialogDateParts): Choice {
   }
   if (level.kind === "months") {
     const year = headerYear(level);
-    if (year === undefined)
-      return { kind: "fail", reason: "month_level_year_unknown" };
+    if (year === undefined) return { kind: "fail", reason: "month_level_year_unknown" };
     if (year !== parts.year)
       return level.header
         ? { kind: "click", element: level.header, final: false }
         : { kind: "fail", reason: "month_level_year_mismatch" };
-    const exact = level.cells.filter(
-      (cell) => monthOf(text(cell)) === parts.month,
-    );
+    const exact = level.cells.filter((cell) => monthOf(text(cell)) === parts.month);
     return exact.length === 1
       ? { kind: "click", element: exact[0]!, final: false }
       : { kind: "fail", reason: "month_cell_unmatched" };
@@ -342,13 +310,7 @@ export async function executeDialogDateSelection({
     target.scrollIntoView?.({ block: "center", inline: "nearest" });
   target.click();
   let popup: HTMLElement | undefined;
-  if (
-    !(await waitUntil(
-      () => !!(popup = openPopup(target)),
-      timings.stepWaitMs,
-      signal,
-    ))
-  )
+  if (!(await waitUntil(() => !!(popup = openPopup(target)), timings.stepWaitMs, signal)))
     return { status: "needs-verification", reason: "dialog_not_opened" };
   const fail = (reason: string): DialogDateExecutionResult => {
     closeDialog(target, popup);
@@ -361,8 +323,7 @@ export async function executeDialogDateSelection({
     const choice = nextChoice(level, parts);
     if (choice.kind === "fail") return fail(choice.reason);
     const before = signature(popup!);
-    const leavesMonths =
-      level.kind === "months" && choice.element !== level.header;
+    const leavesMonths = level.kind === "months" && choice.element !== level.header;
     choice.element.click();
     if (choice.final || leavesMonths) {
       const settled = await waitUntil(

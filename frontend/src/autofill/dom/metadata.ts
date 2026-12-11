@@ -10,64 +10,33 @@ const LABEL_BOUNDARY_SELECTOR =
 const EDITABLE = "[contenteditable]:not([contenteditable='false' i])";
 const FIELD_CONTROLS = `input:not([type='hidden']), select, textarea, ${EDITABLE}`;
 const INTERACTIVE = [
-  FIELD_CONTROLS,
-  "button",
-  "a[href]",
-  "[tabindex]",
-  "[aria-haspopup]",
-  "[aria-expanded]",
-  ...[
-    "button",
-    "checkbox",
-    "combobox",
-    "listbox",
-    "menu",
-    "menuitem",
-    "option",
-    "radio",
-    "searchbox",
-    "slider",
-    "spinbutton",
-    "switch",
-    "tab",
-    "textbox",
-    "treeitem",
-  ].map((role) => `[role='${role}']`),
+  FIELD_CONTROLS, "button", "a[href]", "[tabindex]", "[aria-haspopup]", "[aria-expanded]",
+  ...["button", "checkbox", "combobox", "listbox", "menu", "menuitem", "option",
+    "radio", "searchbox", "slider", "spinbutton", "switch", "tab", "textbox", "treeitem"]
+    .map((role) => `[role='${role}']`),
 ].join(", ");
-const STRUCTURAL_STOP =
-  "form, body, fieldset, section, table, [role='group'], [role='region']";
+const STRUCTURAL_STOP = "form, body, fieldset, section, table, [role='group'], [role='region']";
 const ROW_STOP = "tr, dl, [data-repeatable-group], [data-repeater-item]";
 
 /** Normalized fixed form prose, not a vocabulary projection or a current value. */
 export function formText(value: string | null | undefined): string | undefined {
-  const text = value
-    ?.normalize("NFKC")
-    .replace(/[\p{Cc}\p{Cf}]/gu, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return text
-    ? Array.from(text).slice(0, MAX_METADATA_LENGTH).join("").trim()
-    : undefined;
+  const text = value?.normalize("NFKC")
+    .replace(/[\p{Cc}\p{Cf}]/gu, " ").replace(/\s+/g, " ").trim();
+  return text ? Array.from(text).slice(0, MAX_METADATA_LENGTH).join("").trim() : undefined;
 }
 
 function hiddenTextNode(element: Element): boolean {
   const style = displayState(element);
-  return (
-    element.matches("[hidden], [aria-hidden='true'], [inert]") ||
-    style.display === "none" ||
-    style.visibility === "hidden"
-  );
+  return element.matches("[hidden], [aria-hidden='true'], [inert]") ||
+    style.display === "none" || style.visibility === "hidden";
 }
 
 function interactiveTextNode(element: Element): boolean {
   if (element.matches(INTERACTIVE)) return true;
   return cachedDomRead(element, "label-pointer", () => {
     const view = element.ownerDocument.defaultView;
-    return (
-      view?.getComputedStyle(element).cursor === "pointer" &&
-      (!element.parentElement ||
-        view.getComputedStyle(element.parentElement).cursor !== "pointer")
-    );
+    return view?.getComputedStyle(element).cursor === "pointer" &&
+      (!element.parentElement || view.getComputedStyle(element.parentElement).cursor !== "pointer");
   });
 }
 
@@ -78,17 +47,9 @@ export function fixedTextChunks(
   /** The root is the control's own <label>: clicking it only focuses the control. */
   explicitLabel = false,
 ): string[] {
-  for (
-    let ancestor: Element | null = root;
-    ancestor;
-    ancestor = ancestor.parentElement
-  ) {
-    if (
-      hiddenTextNode(ancestor) ||
-      ancestor.matches(EDITABLE) ||
-      (ancestor !== root && interactiveTextNode(ancestor))
-    )
-      return [];
+  for (let ancestor: Element | null = root; ancestor; ancestor = ancestor.parentElement) {
+    if (hiddenTextNode(ancestor) || ancestor.matches(EDITABLE) ||
+      (ancestor !== root && interactiveTextNode(ancestor))) return [];
   }
   const chunks: string[] = [];
   let current = "";
@@ -102,22 +63,13 @@ export function fixedTextChunks(
       current += node.textContent ?? "";
       return;
     }
-    if (
-      !(node instanceof Element) ||
+    if (!(node instanceof Element) ||
       node.matches("script, style, template, noscript, svg, option") ||
-      hiddenTextNode(node)
-    )
-      return;
-    if (
-      interactiveTextNode(node) &&
+      hiddenTextNode(node)) return;
+    if (interactiveTextNode(node) &&
       !(node === root && choiceWrapper && !node.matches(INTERACTIVE)) &&
-      !(node === root && explicitLabel && node instanceof HTMLLabelElement)
-    )
-      return;
-    const block =
-      /^(ADDRESS|ARTICLE|ASIDE|BLOCKQUOTE|DD|DIV|DT|FIGCAPTION|FOOTER|H[1-6]|HEADER|LEGEND|LI|OL|P|PRE|TD|TH|UL|BR)$/.test(
-        node.tagName,
-      );
+      !(node === root && explicitLabel && node instanceof HTMLLabelElement)) return;
+    const block = /^(ADDRESS|ARTICLE|ASIDE|BLOCKQUOTE|DD|DIV|DT|FIGCAPTION|FOOTER|H[1-6]|HEADER|LEGEND|LI|OL|P|PRE|TD|TH|UL|BR)$/.test(node.tagName);
     if (block) flush();
     node.childNodes.forEach(walk);
     if (block) flush();
@@ -128,22 +80,16 @@ export function fixedTextChunks(
 }
 
 function activeControls(scope: Element, target: Element): HTMLElement[] {
-  return Array.from(scope.querySelectorAll<HTMLElement>(FIELD_CONTROLS)).filter(
-    (control) => !inExcludedBranch(control, scope, target),
-  );
+  return Array.from(scope.querySelectorAll<HTMLElement>(FIELD_CONTROLS))
+    .filter((control) => !inExcludedBranch(control, scope, target));
 }
 
 export function structuralRow(element: Element): Element | undefined {
   return cachedDomRead(element, "label-row", () => {
     const document = element.ownerDocument;
-    const rows = cachedDomRead(document, "label-rows", () =>
-      genericRows(document.body),
-    );
-    return (
-      rows.find((row) => row === element || row.contains(element)) ??
-      element.closest(ROW_STOP) ??
-      undefined
-    );
+    const rows = cachedDomRead(document, "label-rows", () => genericRows(document.body));
+    return rows.find((row) => row === element || row.contains(element)) ??
+      element.closest(ROW_STOP) ?? undefined;
   });
 }
 
@@ -153,65 +99,34 @@ export interface StructuralLabel {
 }
 
 /** Only preceding, control-free sibling text inside this question and row. */
-export function structuralLabelOf(
-  controls: readonly HTMLElement[],
-): StructuralLabel | undefined {
+export function structuralLabelOf(controls: readonly HTMLElement[]): StructuralLabel | undefined {
   const target = controls[0];
   if (!target) return undefined;
   const row = structuralRow(target);
-  if (controls.some((control) => structuralRow(control) !== row))
-    return undefined;
+  if (controls.some((control) => structuralRow(control) !== row)) return undefined;
   let node: Element | null = target;
-  while (node && !controls.every((control) => node!.contains(control)))
-    node = node.parentElement;
+  while (node && !controls.every((control) => node!.contains(control))) node = node.parentElement;
   for (let depth = 0; node && depth < 10; depth += 1) {
     if (node === row || node.matches(ROW_STOP)) break;
     const parent: Element | null = node.parentElement;
     if (!parent || parent.matches(STRUCTURAL_STOP)) break;
-    if (
-      activeControls(parent, target).some(
-        (control) =>
-          !controls.includes(control) &&
-          (control.matches("input, select, textarea") ||
-            node!.contains(control)),
-      )
-    )
-      break;
-    for (
-      let sibling = node.previousElementSibling;
-      sibling;
-      sibling = sibling.previousElementSibling
-    ) {
-      if (
-        hiddenTextNode(sibling) ||
-        interactiveTextNode(sibling) ||
-        sibling.querySelector("input, select, textarea")
-      )
-        continue;
+    if (activeControls(parent, target).some((control) => !controls.includes(control) &&
+      (control.matches("input, select, textarea") || node!.contains(control)))) break;
+    for (let sibling = node.previousElementSibling; sibling; sibling = sibling.previousElementSibling) {
+      if (hiddenTextNode(sibling) || interactiveTextNode(sibling) ||
+        sibling.querySelector("input, select, textarea")) continue;
       const labels = [
         ...(sibling instanceof HTMLLabelElement ? [sibling] : []),
         ...sibling.querySelectorAll<HTMLLabelElement>("label[for]"),
       ];
-      if (
-        labels.some(
-          (label) =>
-            label.htmlFor &&
-            (!isTrustedId(
-              label.getRootNode() as Document | ShadowRoot,
-              label.htmlFor,
-            ) ||
-              (label.control !== null && !controls.includes(label.control))),
-        )
-      )
-        continue;
+      if (labels.some((label) => label.htmlFor &&
+        (!isTrustedId(label.getRootNode() as Document | ShadowRoot, label.htmlFor) ||
+          (label.control !== null && !controls.includes(label.control))))) continue;
       const [label, ...description] = fixedTextChunks(sibling);
-      if (label)
-        return {
-          label,
-          ...(description.length
-            ? { description: formText(description.join(" ")) }
-            : {}),
-        };
+      if (label) return {
+        label,
+        ...(description.length ? { description: formText(description.join(" ")) } : {}),
+      };
     }
     node = parent;
   }
@@ -232,19 +147,10 @@ function shownThroughLabel(control: Element, scope: Element): boolean {
     control.hasAttribute("hidden")
   )
     return false;
-  for (
-    let node = control.parentElement;
-    node && node !== scope;
-    node = node.parentElement
-  )
-    if (node.hasAttribute("hidden") || displayState(node).display === "none")
-      return false;
+  for (let node = control.parentElement; node && node !== scope; node = node.parentElement)
+    if (node.hasAttribute("hidden") || displayState(node).display === "none") return false;
   return Array.from(control.labels ?? []).some((label) => {
-    for (
-      let node: Element | null = label;
-      node && node !== scope;
-      node = node.parentElement
-    )
+    for (let node: Element | null = label; node && node !== scope; node = node.parentElement)
       if (hiddenTextNode(node)) return false;
     return true;
   });
@@ -253,14 +159,11 @@ function shownThroughLabel(control: Element, scope: Element): boolean {
 function radioGroupControls(scope: Element, target: Element): HTMLElement[] {
   return Array.from(scope.querySelectorAll<HTMLElement>(FIELD_CONTROLS)).filter(
     (control) =>
-      !inExcludedBranch(control, scope, target) ||
-      shownThroughLabel(control, scope),
+      !inExcludedBranch(control, scope, target) || shownThroughLabel(control, scope),
   );
 }
 
-export function unnamedRadioGroupOf(
-  radio: HTMLInputElement,
-): HTMLInputElement[] {
+export function unnamedRadioGroupOf(radio: HTMLInputElement): HTMLInputElement[] {
   const row = structuralRow(radio);
   let node: Element = radio;
   for (let depth = 0; depth < 10; depth += 1) {
@@ -268,21 +171,11 @@ export function unnamedRadioGroupOf(
     const parent: Element | null = node.parentElement;
     if (!parent || parent.matches(STRUCTURAL_STOP)) break;
     const controls = radioGroupControls(parent, radio);
-    if (
-      !controls.every(
-        (control): control is HTMLInputElement =>
-          control instanceof HTMLInputElement &&
-          control.type === "radio" &&
-          !control.name &&
-          structuralRow(control) === row,
-      )
-    )
-      break;
-    if (
-      controls.length > 1 &&
-      (structuralLabelOf(controls) || distinctlyLabelled(controls))
-    )
-      return controls;
+    if (!controls.every((control): control is HTMLInputElement =>
+      control instanceof HTMLInputElement && control.type === "radio" &&
+      !control.name && structuralRow(control) === row)) break;
+    if (controls.length > 1 &&
+      (structuralLabelOf(controls) || distinctlyLabelled(controls))) return controls;
     node = parent;
   }
   return [radio];
@@ -290,18 +183,9 @@ export function unnamedRadioGroupOf(
 
 /** Choice pairs that only ever answer one question together. */
 const OPPOSITE_CHOICES: readonly (readonly string[])[] = [
-  ["내국인", "외국인"],
-  ["남", "여"],
-  ["남자", "여자"],
-  ["남성", "여성"],
-  ["대상", "비대상"],
-  ["해당", "비해당"],
-  ["예", "아니오"],
-  ["예", "아니요"],
-  ["네", "아니오"],
-  ["네", "아니요"],
-  ["주간", "야간"],
-  ["있음", "없음"],
+  ["내국인", "외국인"], ["남", "여"], ["남자", "여자"], ["남성", "여성"],
+  ["대상", "비대상"], ["해당", "비해당"], ["예", "아니오"], ["예", "아니요"],
+  ["네", "아니오"], ["네", "아니요"], ["주간", "야간"], ["있음", "없음"],
   ["yes", "no"],
 ];
 
@@ -314,13 +198,9 @@ function distinctlyLabelled(radios: readonly HTMLInputElement[]): boolean {
   const names = radios.map((radio) =>
     radio.labels?.length === 1
       ? (formText(radio.labels[0]!.textContent ?? "") ?? "").toLowerCase()
-      : "",
-  );
-  return OPPOSITE_CHOICES.some(
-    (pair) =>
-      pair.length === names.length &&
-      pair.every((choice) => names.includes(choice)),
-  );
+      : "");
+  return OPPOSITE_CHOICES.some((pair) =>
+    pair.length === names.length && pair.every((choice) => names.includes(choice)));
 }
 
 /** The nearest single-choice wrapper owns the option, not the group question. */
@@ -329,13 +209,8 @@ function choiceLabelOf(input: HTMLInputElement): string | undefined {
   let node: Element = input;
   for (let depth = 0; depth < 4; depth += 1) {
     const parent: Element | null = node.parentElement;
-    if (
-      !parent ||
-      parent === row ||
-      parent.matches(`${STRUCTURAL_STOP}, ${ROW_STOP}`) ||
-      activeControls(parent, input).some((control) => control !== input)
-    )
-      return undefined;
+    if (!parent || parent === row || parent.matches(`${STRUCTURAL_STOP}, ${ROW_STOP}`) ||
+      activeControls(parent, input).some((control) => control !== input)) return undefined;
     const text = formText(fixedTextChunks(parent, true).join(" "));
     if (text) return text;
     node = parent;
@@ -360,32 +235,21 @@ function genericLabelOf(element: HTMLElement): string | undefined {
 
 function uncheckedGenericLabelOf(element: HTMLElement): string | undefined {
   const root = element.getRootNode() as Document | ShadowRoot;
-  const labelled = formText(
-    (element.getAttribute("aria-labelledby")?.trim().split(/\s+/) ?? [])
-      .filter((id) => isTrustedId(root, id))
-      .flatMap((id) => {
-        const label = root.getElementById(id);
-        return label ? fixedTextChunks(label) : [];
-      })
-      .join(" "),
-  );
+  const labelled = formText((element.getAttribute("aria-labelledby")?.trim().split(/\s+/) ?? [])
+    .filter((id) => isTrustedId(root, id))
+    .flatMap((id) => {
+      const label = root.getElementById(id);
+      return label ? fixedTextChunks(label) : [];
+    }).join(" "));
   if (labelled) return labelled;
   const aria = formText(element.getAttribute("aria-label"));
   if (aria) return aria;
-  if (
-    element instanceof HTMLInputElement ||
-    element instanceof HTMLSelectElement ||
-    element instanceof HTMLTextAreaElement
-  ) {
+  if (element instanceof HTMLInputElement || element instanceof HTMLSelectElement ||
+    element instanceof HTMLTextAreaElement) {
     const label = trustedLabels(element)[0] ?? unassociatedLabelOf(element);
-    const explicit = label
-      ? formText(fixedTextChunks(label, false, true).join(" "))
-      : undefined;
+    const explicit = label ? formText(fixedTextChunks(label, false, true).join(" ")) : undefined;
     if (explicit) return explicit;
-    if (
-      element instanceof HTMLInputElement &&
-      ["radio", "checkbox"].includes(element.type)
-    ) {
+    if (element instanceof HTMLInputElement && ["radio", "checkbox"].includes(element.type)) {
       const choice = choiceLabelOf(element);
       if (choice) return choice;
     } else {
@@ -397,9 +261,7 @@ function uncheckedGenericLabelOf(element: HTMLElement): string | undefined {
     const placeholder = formText(element.getAttribute("placeholder"));
     if (placeholder) return placeholder;
     if (element instanceof HTMLSelectElement) {
-      return element.options[0]?.value === ""
-        ? formText(element.options[0].textContent)
-        : undefined;
+      return element.options[0]?.value === "" ? formText(element.options[0].textContent) : undefined;
     }
     return undefined;
   }
@@ -430,15 +292,13 @@ export function unassociatedLabelOf(
       ),
     ).filter((control) => !inExcludedBranch(control, group!, element));
     const single = controls.length === 1 && controls[0] === element;
-    if (
-      !single &&
-      (!generic ||
-        controls.length < 2 ||
-        controls.length > 3 ||
-        !controls.includes(element) ||
-        !controls.every((control) => control instanceof HTMLSelectElement))
-    )
-      return undefined;
+    if (!single && (
+      !generic ||
+      controls.length < 2 ||
+      controls.length > 3 ||
+      !controls.includes(element) ||
+      !controls.every((control) => control instanceof HTMLSelectElement)
+    )) return undefined;
     if (generic && controls.some((control) => structuralRow(control) !== row))
       return undefined;
     const labels = Array.from(
@@ -460,32 +320,20 @@ export function unassociatedLabelOf(
           if (!label.htmlFor || group.querySelectorAll("label").length !== 1)
             return undefined;
           const branches = Array.from(group.children).filter((child) =>
-            controls.some(
-              (control) => child === control || child.contains(control),
-            ),
-          );
-          if (
-            branches.length > 1 &&
-            branches.some((branch) => !(branch instanceof HTMLSelectElement))
-          )
+            controls.some((control) => child === control || child.contains(control)));
+          if (branches.length > 1 &&
+            branches.some((branch) => !(branch instanceof HTMLSelectElement)))
             return undefined;
           const boundary = "fieldset, section, [role='group']";
-          if (
-            controls.some(
-              (control) =>
-                control.closest(boundary) !== label.closest(boundary),
-            )
-          )
+          if (controls.some((control) =>
+            control.closest(boundary) !== label.closest(boundary)))
             return undefined;
         }
       }
       return label;
     }
-    if (
-      group.matches("form, fieldset, section") ||
-      (generic && (group === row || group.matches("[role='group']")))
-    )
-      break;
+    if (group.matches("form, fieldset, section") ||
+      (generic && (group === row || group.matches("[role='group']")))) break;
   }
   return undefined;
 }
@@ -506,7 +354,10 @@ function inExcludedBranch(
     node = node.parentElement
   ) {
     if (node.contains(target)) return false;
-    if (node.hasAttribute("hidden") || displayState(node).display === "none")
+    if (
+      node.hasAttribute("hidden") ||
+      displayState(node).display === "none"
+    )
       return true;
   }
   return false;
@@ -557,13 +408,9 @@ export function definitionListLabelOf(
     : metadata(nearestTerm.textContent);
 }
 
-export function labelOf(
-  element: HTMLElement,
-  generic = false,
-): string | undefined {
+export function labelOf(element: HTMLElement, generic = false): string | undefined {
   return cachedDomRead(element, generic ? "generic-label" : "label", () =>
-    generic ? genericLabelOf(element) : uncachedLabelOf(element),
-  );
+    generic ? genericLabelOf(element) : uncachedLabelOf(element));
 }
 
 function uncachedLabelOf(element: HTMLElement): string | undefined {

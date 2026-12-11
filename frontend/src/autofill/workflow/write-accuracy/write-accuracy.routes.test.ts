@@ -1,12 +1,7 @@
 import { afterEach, expect, it } from "vitest";
 import { resolveDocumentCompany } from "../../adapters/company";
 import { installExecutionPolicy } from "../execution-policy";
-import {
-  loadSnapshot,
-  loadTruth,
-  manifest,
-  measurementEntries,
-} from "./fixtures";
+import { loadSnapshot, loadTruth, manifest, measurementEntries } from "./fixtures";
 import { assertManifestRoutes, isMeasured } from "./manifest";
 import { aggregateAccuracy, checkSnapshotRoute } from "./runner";
 

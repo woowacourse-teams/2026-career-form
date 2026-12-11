@@ -148,9 +148,7 @@ function profileOptions(
   numeric = false,
 ): HTMLElement[] {
   const matches = (handle.candidate.options ?? [])
-    .filter((option) =>
-      sameOptionName(option.displayName, profileValue, numeric),
-    )
+    .filter((option) => sameOptionName(option.displayName, profileValue, numeric))
     .map((option) => handle.optionElements.get(option.optionId))
     .filter((option): option is HTMLElement => Boolean(option))
     // Generic only: adapters may target native options hidden behind styling.
@@ -415,7 +413,10 @@ function visibleExactComboboxOption(
 ): boolean {
   const matches = Array.from(
     listbox.querySelectorAll<HTMLElement>("[role='option']"),
-  ).filter((entry) => sameOptionName(entry.textContent ?? "", value, numeric));
+  ).filter(
+    (entry) =>
+      sameOptionName(entry.textContent ?? "", value, numeric),
+  );
   return (
     snapshottedComboboxOption(option, listbox) &&
     matches.length === 1 &&
@@ -600,20 +601,17 @@ function hasGenericConflict(
       item.currentValue !== "" &&
       others.length === 1 &&
       (others[0].value === item.currentValue ||
-        (others[0].labels?.[0]?.textContent ?? "").trim() === item.currentValue)
+        (others[0].labels?.[0]?.textContent ?? "").trim() ===
+          item.currentValue)
     )
   );
 }
 
-function nativeChoiceValue(
-  item: ReviewPlanItem,
-  handle: FieldCandidateHandle,
-): string {
+function nativeChoiceValue(item: ReviewPlanItem, handle: FieldCandidateHandle): string {
   const value = item.profileValue ?? "";
   if (
     item.analysis?.mappingStatus !== "LLM_SUGGESTED" ||
-    (handle.candidate.control !== "select" &&
-      handle.candidate.control !== "radio")
+    (handle.candidate.control !== "select" && handle.candidate.control !== "radio")
   )
     return value;
   // Catalog identity can distinguish equal labels; its approved evidence is
@@ -674,12 +672,8 @@ function writeGeneric(
   writtenTargets.delete(handle);
   if (!value && (command === "SELECT_OPTION" || command === "CHECK_RADIO"))
     return {
-      written: false,
-      reason: UNSAFE,
-      code: "UNSUPPORTED_CONTROL",
-      ...(command === "SELECT_OPTION"
-        ? { failureCode: "OPTION_UNMATCHED" as const }
-        : {}),
+      written: false, reason: UNSAFE, code: "UNSUPPORTED_CONTROL",
+      ...(command === "SELECT_OPTION" ? { failureCode: "OPTION_UNMATCHED" as const } : {}),
     };
   if (strict && hasGenericConflict(item, handle)) {
     return { written: false, reason: CONFLICT, code: "CONFLICT" };
@@ -752,7 +746,9 @@ function writeGeneric(
       // reduced to its shape (digits → 9, letters → a) so no value leaks.
       localWorkflowLog("option-unmatched", {
         key: item.analysis?.valueBinding?.profileFieldKey ?? "",
-        valueShape: value.replace(/[0-9]/g, "9").replace(/[A-Za-z가-힣]/g, "a"),
+        valueShape: value
+          .replace(/[0-9]/g, "9")
+          .replace(/[A-Za-z가-힣]/g, "a"),
         options: (handle.candidate.options ?? [])
           .map((option) => option.displayName)
           .join(" | ")
@@ -1087,16 +1083,16 @@ function resultForItem(
               reason: outcome.reason,
             }
           : {
-              ...skipped(
-                item.candidateId,
-                outcomeForWriteCode(outcome.code ?? "UNSUPPORTED_CONTROL"),
-                outcome.code ?? "UNSUPPORTED_CONTROL",
-                outcome.reason,
-              ),
-              ...(outcome.failureCode
-                ? { failureCode: outcome.failureCode }
-                : {}),
-            }
+            ...skipped(
+              item.candidateId,
+              outcomeForWriteCode(outcome.code ?? "UNSUPPORTED_CONTROL"),
+              outcome.code ?? "UNSUPPORTED_CONTROL",
+              outcome.reason,
+            ),
+            ...(outcome.failureCode
+              ? { failureCode: outcome.failureCode }
+              : {}),
+          }
         : {
             candidateId: item.candidateId,
             status: "skipped",
@@ -1179,8 +1175,8 @@ function retainedGenericValue(
 ): boolean {
   if (!catalogChoiceIsCurrent(item, handle)) return false;
   if (
-    (item.analysis?.valueBinding?.profileFieldKey ??
-      item.analysis?.profileFieldKey) === "contact.contact.email" &&
+    (item.analysis?.valueBinding?.profileFieldKey ?? item.analysis?.profileFieldKey) ===
+      "contact.contact.email" &&
     isSplitEmailPair(handle)
   )
     return splitEmailRetained(handle, item.profileValue ?? "");

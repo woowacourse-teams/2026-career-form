@@ -28,7 +28,7 @@ function analysis(request: FieldsAnalyzeRequest): FieldsAnalyzeResponse {
       section.items?.flatMap((item) => item.fields) ?? section.fields,
   );
   return {
-    executionPolicy: fixturePolicy("sk"),
+executionPolicy: fixturePolicy("sk"),
     snapshotId: request.snapshotId,
     mode: "ADAPTER",
     analysisStatus: "COMPLETE",
@@ -100,7 +100,7 @@ it("skips only the exam row whose language selection fails", async () => {
     },
   ];
   const apiClient: AnalysisApiClient = {
-    loadExecutionPolicy: async () => fixturePolicy("sk"),
+loadExecutionPolicy: async () => fixturePolicy("sk"),
     analyzePreparation: async (request) => ({
       snapshotId: request.snapshotId,
       mode: "ADAPTER",

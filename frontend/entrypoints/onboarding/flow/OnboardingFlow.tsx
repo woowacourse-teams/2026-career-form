@@ -87,6 +87,8 @@ export function OnboardingFlow({
 
   function go(next: OnboardingStep) {
     moved.current = true;
+    // An import left open does not come back, and resend its file, on return.
+    setResume(undefined);
     setStep(next);
     void stepStore.write(next);
     window.scrollTo?.({ top: 0, behavior: "instant" });

@@ -23,10 +23,7 @@ import { localWorkflowLog } from "../debug/local-workflow";
 import { displayedDayCalendarRoots, isDisplayed } from "./day-calendar-surface";
 export { CALENDAR_MAX_ROLE_REQUESTS } from "../api/calendar-role-contract";
 import type { InteractionDecisionProvider } from "../api/interaction-types";
-import {
-  captureControlState,
-  correspondingControls,
-} from "../dom/write-target";
+import { captureControlState, correspondingControls } from "../dom/write-target";
 
 export const CALENDAR_FIELD_TIMEOUT_MS = 15_000;
 export const CALENDAR_MAX_ACTIVATIONS = 8;
