@@ -22,10 +22,11 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-function setup() {
-  // The saved email differs from the page's, so one field stays to check.
+function setup(pageValue = "existing@example.test") {
+  // A saved email that differs from the page's stays to check; an empty
+  // field is written and lands under 입력 완료.
   document.body.innerHTML = `<form><section><h3>지원 정보</h3>
-    <label>이메일<input name="email" value="existing@example.test"></label>
+    <label>이메일<input name="email" value="${pageValue}"></label>
   </section></form>`;
   vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
     function (this: HTMLElement) {
@@ -136,4 +137,35 @@ it("패널을 닫으면 결과를 버리고 저장소에 남기지 않는다", a
   view.unmount();
   expect(document.querySelectorAll(MARK)).toHaveLength(0);
   expect(setItem).not.toHaveBeenCalled();
+});
+
+it("다시 보면 나가기 전에 체크한 구역 확인이 그대로다", async () => {
+  setup("");
+  start();
+  await result();
+  fireEvent.click(screen.getByRole("tab", { name: /입력 완료/ }));
+  const box = () => screen.getByRole("checkbox", { name: /확인했어요$/ });
+  fireEvent.click(box());
+  expect(box()).toBeChecked();
+  back();
+  fireEvent.click(
+    await screen.findByRole("button", { name: "방금 결과 다시 보기" }),
+  );
+  await result();
+  expect(box()).toBeChecked();
+  expect(screen.getByText("1 / 1개 구역 확인")).toBeVisible();
+});
+
+it("결과 화면의 다시 자동 기입도 처음부터 새로 실행한다", async () => {
+  const { apiClient, controller } = setup();
+  start();
+  await result();
+  start("다시 자동 기입");
+  await waitFor(() => expect(apiClient.analyzeFields).toHaveBeenCalledTimes(2));
+  await result();
+  expect(controller.getSnapshot()).toMatchObject({
+    mode: "autofill",
+    run: 2,
+    resultReady: true,
+  });
 });

@@ -15,6 +15,8 @@ export interface ProfilePanelController {
   startAutofill(): void;
   /** Leaves the workflow; a ready result is kept for `resumeResult`. */
   showProfile(): void;
+  /** From the result screen: a fresh run in place of the one on screen. */
+  restartAutofill(): void;
   /** Shows the kept result again without running autofill. */
   resumeResult(): void;
   setResultReady(ready: boolean): void;
@@ -53,6 +55,8 @@ export function createProfilePanelController(): ProfilePanelController {
       if (state.mode === "autofill") return;
       update({ mode: "autofill", run: state.run + 1, resultReady: false });
     },
+    restartAutofill: () =>
+      update({ mode: "autofill", run: state.run + 1, resultReady: false }),
     showProfile: () => update({ mode: "profile" }),
     resumeResult: () => {
       if (state.resultReady) update({ mode: "autofill" });

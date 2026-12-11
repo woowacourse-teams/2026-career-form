@@ -22,6 +22,8 @@ interface AutofillOverlayProps {
   /** Kept mounted but out of view, so its result can be shown again. */
   hidden?: boolean;
   onResultReady?(ready: boolean): void;
+  /** Present where the host can start a fresh run from the result screen. */
+  onRestart?(): void;
 }
 
 export function AutofillOverlay({
@@ -36,6 +38,7 @@ export function AutofillOverlay({
   writingImageUrl,
   hidden = false,
   onResultReady,
+  onRestart,
 }: AutofillOverlayProps) {
   const apiClient = useMemo(
     () => injectedApiClient ?? new RuntimeAnalysisApiClient(),
@@ -87,6 +90,7 @@ export function AutofillOverlay({
           writingImageUrl={writingImageUrl}
           hidden={hidden}
           onResultReady={onResultReady}
+          onRestart={onRestart}
           onExit={onClose}
         />
       </div>

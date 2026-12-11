@@ -98,6 +98,7 @@ interface WorkflowScreensProps {
   attachments?: readonly { fileName: string; fieldLabel: string }[];
   onLocateAttachments?(): boolean;
   onExit(): void;
+  onRestart?(): void;
   manualRevealedLabels?: readonly string[];
   /** Generic path only: rows the extension saved with their own save button. */
   /** Rows the extension registered with the site's row save button. */
@@ -248,6 +249,7 @@ export function WorkflowScreens({
   writingImageUrl,
   unsupportedKind,
   onExit,
+  onRestart,
   onLocate,
   onLocateSection,
   attachments,
@@ -728,6 +730,15 @@ export function WorkflowScreens({
             >
               돌아가기
             </button>
+            {onRestart && (
+              <button
+                className={styles.grayButton}
+                type="button"
+                onClick={onRestart}
+              >
+                다시 자동 기입
+              </button>
+            )}
           </div>
         )}
       </div>

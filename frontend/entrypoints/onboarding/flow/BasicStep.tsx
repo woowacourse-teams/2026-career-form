@@ -187,7 +187,8 @@ export function BasicStep({
             </ScenePlayer>
             <p className={styles.sm}>
               PDF, Markdown, TXT 파일을 고르면 이름, 학력, 경력을 읽어 프로필을
-              채워요. 저장하기 전에 내용을 확인할 수 있어요.
+              채워요. 글자를 읽을 수 없는 스캔한 PDF는 가져올 수 없어요.
+              저장하기 전에 내용을 확인할 수 있어요.
             </p>
             <button
               type="button"

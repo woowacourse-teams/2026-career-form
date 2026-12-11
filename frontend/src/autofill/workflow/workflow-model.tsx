@@ -143,6 +143,8 @@ export interface WorkflowProps {
   hidden?: boolean;
   /** Tells the host whether this run is at its result. */
   onResultReady?(ready: boolean): void;
+  /** Starts a fresh run from the result screen; without it no button is shown. */
+  onRestart?(): void;
 }
 
 export function pageHost(pageDocument: Document): string {

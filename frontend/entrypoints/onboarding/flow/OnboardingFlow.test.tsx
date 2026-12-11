@@ -135,6 +135,7 @@ it("이름 단계는 이력서 가져오기를 카드 밖 안내에서 그림과
     }),
   ).toBeVisible();
   expect(guide).toHaveTextContent("PDF, Markdown, TXT");
+  expect(guide).toHaveTextContent("스캔한 PDF는 가져올 수 없어요");
   expect(
     within(guide).getByRole("button", { name: "이력서 파일로 가져오기" }),
   ).toBeVisible();

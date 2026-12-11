@@ -235,6 +235,7 @@ function PolicyReadyWorkflow({
   addressSearch = runtimeAddressSearch,
   hidden = false,
   onResultReady,
+  onRestart,
   onRetry,
 }: WorkflowProps & { onRetry(): void }) {
   const companyId = resolveDocumentCompany(pageDocument);
@@ -1510,6 +1511,7 @@ function PolicyReadyWorkflow({
           : undefined
       }
       onExit={onExit}
+      onRestart={onRestart}
       exitInToolbar={exitInToolbar}
       currentCategory={currentCategory}
       operatedCategories={operatedCategories}

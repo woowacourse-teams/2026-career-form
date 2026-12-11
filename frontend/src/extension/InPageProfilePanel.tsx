@@ -88,6 +88,7 @@ export function InPageProfilePanel({
             returnInHeader
             hidden={hidden}
             onResultReady={controller.setResultReady}
+            onRestart={controller.restartAutofill}
             apiClient={apiClient}
             repository={repository}
             pageDocument={pageDocument}

@@ -73,6 +73,18 @@ describe("profile panel controller", () => {
     expect(controller.getSnapshot()).toBe(active);
   });
 
+  it("restarts from the result screen with a new run", () => {
+    const controller = createProfilePanelController();
+    controller.startAutofill();
+    controller.setResultReady(true);
+    controller.restartAutofill();
+    expect(controller.getSnapshot()).toEqual({
+      mode: "autofill",
+      run: 2,
+      resultReady: false,
+    });
+  });
+
   it("forgets the result when the panel closes", () => {
     const controller = createProfilePanelController();
     controller.startAutofill();
