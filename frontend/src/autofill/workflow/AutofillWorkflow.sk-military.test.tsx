@@ -98,7 +98,7 @@ function revealPlan(
 }
 function fieldResponse(request: FieldsAnalyzeRequest): FieldsAnalyzeResponse {
   return {
-executionPolicy: fixturePolicy("sk"),
+    executionPolicy: fixturePolicy("sk"),
     snapshotId: request.snapshotId,
     mode: "ADAPTER",
     analysisStatus: "COMPLETE",
@@ -299,7 +299,7 @@ async function setup(
   let fieldAnalysisCalls = 0;
   const preparationRequests: PreparationAnalyzeRequest[] = [];
   const apiClient: AnalysisApiClient = {
-loadExecutionPolicy: async () => fixturePolicy("sk"),
+    loadExecutionPolicy: async () => fixturePolicy("sk"),
     analyzePreparation: async (request) => {
       preparationCalls += 1;
       preparationRequests.push(request);

@@ -141,7 +141,10 @@ describe("LG AI Research sanitized application form structure", () => {
           {
             candidateId: emailId.candidateId,
             matchType: "MATCH",
-            valueBinding: { type: "DIRECT", profileFieldKey: "contact.contact.email" },
+            valueBinding: {
+              type: "DIRECT",
+              profileFieldKey: "contact.contact.email",
+            },
             autofillPolicy: "ALLOWED",
             mappingStatus: "LLM_SUGGESTED",
             interactionStatus: "READY",

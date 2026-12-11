@@ -230,9 +230,9 @@ it("does not complete a field whose only filled control is a hidden duplicate", 
   expect(resultFieldState(registry, document, "field")?.value).toBe("");
 });
 
-
 it("reads a visible control after it becomes disabled", () => {
-  document.body.innerHTML = '<label>점수<input id="point" value="900" /></label>';
+  document.body.innerHTML =
+    '<label>점수<input id="point" value="900" /></label>';
   const input = document.querySelector("input")!;
   const registry = new CandidateRegistry();
   registry.registerField({

@@ -218,7 +218,10 @@ export async function runAddressAnalysis({
   // line may be absent only when the form offers no editable text field that
   // could hold it (checked below together with the single trigger scope).
   const genericRequired: readonly number[] = [1];
-  const genericFieldIsUsable = (field: (typeof genericAddressFields)[number], index: number) => {
+  const genericFieldIsUsable = (
+    field: (typeof genericAddressFields)[number],
+    index: number,
+  ) => {
     if (!field) return false;
     const mapping = mappingFor(field.candidateId);
     return (
@@ -242,7 +245,11 @@ export async function runAddressAnalysis({
     (genericAddressFields[0] === undefined ||
       genericFieldIsUsable(genericAddressFields[0], 0)) &&
     (genericAddressFields[2] === undefined
-      ? !hasEditableDetailCandidate(snapshot, genericAddressFields, pageDocument)
+      ? !hasEditableDetailCandidate(
+          snapshot,
+          genericAddressFields,
+          pageDocument,
+        )
       : genericFieldIsUsable(genericAddressFields[2], 2));
   const genericDetailAbsent =
     genericAddressPermitted && genericAddressFields[2] === undefined;
@@ -294,39 +301,37 @@ export async function runAddressAnalysis({
   const permitted =
     (analysis.mode === "ADAPTER" &&
       addressNames.length === 3 &&
-    addressNames.every((name, index) => {
-      const candidates = fields.filter(
-        (field) => field.domId === name || field.domName === name,
-      );
-      if (candidates.length !== 1) return false;
-      const candidate = candidates[0];
-      const mapping = analysis.fields.find(
-        (field) => field.candidateId === candidate.candidateId,
-      );
-      return (
-        (candidate.domId ?? candidate.domName) === name &&
-        candidate.domName === name &&
-        candidate.element === "input" &&
-        candidate.control === "text" &&
-        candidate.visibility === "visible" &&
-        !candidate.disabled &&
-        !candidate.inert &&
-        !!candidate.readonly === index < 2 &&
-        mapping?.matchType === "MATCH" &&
-        mapping.mappingStatus === "ADAPTER_VERIFIED" &&
-        mapping.valueBinding?.type === "DIRECT" &&
-        mapping.valueBinding.profileFieldKey === keys[index]
-      );
-    })) ||
+      addressNames.every((name, index) => {
+        const candidates = fields.filter(
+          (field) => field.domId === name || field.domName === name,
+        );
+        if (candidates.length !== 1) return false;
+        const candidate = candidates[0];
+        const mapping = analysis.fields.find(
+          (field) => field.candidateId === candidate.candidateId,
+        );
+        return (
+          (candidate.domId ?? candidate.domName) === name &&
+          candidate.domName === name &&
+          candidate.element === "input" &&
+          candidate.control === "text" &&
+          candidate.visibility === "visible" &&
+          !candidate.disabled &&
+          !candidate.inert &&
+          !!candidate.readonly === index < 2 &&
+          mapping?.matchType === "MATCH" &&
+          mapping.mappingStatus === "ADAPTER_VERIFIED" &&
+          mapping.valueBinding?.type === "DIRECT" &&
+          mapping.valueBinding.profileFieldKey === keys[index]
+        );
+      })) ||
     genericAddressPermitted;
   const effectiveAddressNames = genericAddressPermitted
     ? genericAddressFields.flatMap((field) =>
         field ? [field.domName ?? field.domId ?? ""] : [],
       )
     : addressNames;
-  const effectiveRunner = genericAddressPermitted
-    ? runKakaoAddress
-    : runner;
+  const effectiveRunner = genericAddressPermitted ? runKakaoAddress : runner;
   if (genericAddressPermitted && !run.button) {
     // Generic pages have no trigger selector: accept exactly one search-style
     // trigger inside the first address control's own row.
@@ -359,7 +364,9 @@ export async function runAddressAnalysis({
     // Only address controls may share the trigger's scope, so a school or
     // certificate search elsewhere in the section is never taken for it.
     const addressElements = new Set(
-      genericAddressFields.map((field) => resolveElement(field)).filter(Boolean),
+      genericAddressFields
+        .map((field) => resolveElement(field))
+        .filter(Boolean),
     );
     const ownsOnlyAddress = (scope: Element) =>
       Array.from(
@@ -417,7 +424,9 @@ export async function runAddressAnalysis({
     hasTask: !!run.task,
   });
   const genericAddressIds = genericAddressPermitted
-    ? genericAddressFields.flatMap((field) => (field ? [field.candidateId] : []))
+    ? genericAddressFields.flatMap((field) =>
+        field ? [field.candidateId] : [],
+      )
     : [];
   if (!run.button || !effectiveRunner)
     return adapter.addressRequiresSearch || genericAddressPermitted
@@ -433,9 +442,7 @@ export async function runAddressAnalysis({
         field ? [{ field, index }] : [],
       )
     : addressNames.map((name, index) => ({
-        field: fields.find(
-          (field) => (field.domId ?? field.domName) === name,
-        )!,
+        field: fields.find((field) => (field.domId ?? field.domName) === name)!,
         index,
       }));
   const addressTargets = permitted
@@ -574,7 +581,9 @@ export async function runAddressAnalysis({
  */
 function hasEditableDetailCandidate(
   snapshot: ReturnType<typeof collectFieldsSnapshot>,
-  addressFields: readonly ({ candidateId: string; domId?: string; domName?: string } | undefined)[],
+  addressFields: readonly (
+    { candidateId: string; domId?: string; domName?: string } | undefined
+  )[],
   pageDocument?: Document,
 ): boolean {
   const road = addressFields[1];

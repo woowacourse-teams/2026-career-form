@@ -160,7 +160,11 @@ describe("result date values the site redisplays", () => {
 
   it("keeps exact comparison for a field that is not a date", () => {
     expect(
-      matchesResultValue(item("contact.contact.phoneNumber"), "010-1234", "0101234"),
+      matchesResultValue(
+        item("contact.contact.phoneNumber"),
+        "010-1234",
+        "0101234",
+      ),
     ).toBe(false);
   });
 });

@@ -109,7 +109,7 @@ async function run(
     completedGenericStateDrivers: { current: new Map() },
     deferredDriverGroups: { current: new Set() },
     apiClient: {
-loadExecutionPolicy: async () => fixturePolicy("greeting"),
+      loadExecutionPolicy: async () => fixturePolicy("greeting"),
       analyzePreparation: async () => {
         throw new Error("unexpected");
       },
@@ -118,7 +118,7 @@ loadExecutionPolicy: async () => fixturePolicy("greeting"),
         if (mode === "url-analysis") history.replaceState(null, "", "/changed");
         if (mode === "abort") controller.abort();
         return {
-executionPolicy: fixturePolicy("greeting"),
+          executionPolicy: fixturePolicy("greeting"),
           snapshotId: request.snapshotId,
           mode: "ADAPTER",
           analysisStatus: "COMPLETE",

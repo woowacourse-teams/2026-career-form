@@ -63,14 +63,14 @@ it.each([
       completedGenericStateDrivers: { current: new Map() },
       deferredDriverGroups: { current: new Set() },
       apiClient: {
-loadExecutionPolicy: async () => fixturePolicy("greeting"),
+        loadExecutionPolicy: async () => fixturePolicy("greeting"),
         analyzePreparation: async () => {
           throw Error("unexpected prep");
         },
         analyzeFields: async (request) => {
           analyses++;
           return validateFieldsResponse(request, {
-executionPolicy: fixturePolicy("greeting"),
+            executionPolicy: fixturePolicy("greeting"),
             snapshotId: request.snapshotId,
             mode: "ADAPTER",
             analysisStatus: "COMPLETE",

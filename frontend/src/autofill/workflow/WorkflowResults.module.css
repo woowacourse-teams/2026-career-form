@@ -462,10 +462,13 @@
 .summaryCategory {
   min-width: 0;
   overflow: hidden;
+  margin: 0 -10px;
+  padding: 0 10px;
+  border-radius: var(--radius-control, 8px);
   background: var(--color-surface);
 }
 .summaryCategory + .summaryCategory {
-  border-top: 1px solid var(--color-border);
+  margin-top: 2px;
 }
 .categoryHeading {
   display: flex;
@@ -486,36 +489,6 @@
   font-size: 14px;
   font-weight: 400;
   color: var(--color-text-muted);
-}
-.confirmReview:focus-visible {
-  outline: none;
-  box-shadow:
-    0 0 0 2px #fff,
-    0 0 0 4px var(--color-action);
-}
-.confirmReview {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 8px;
-  width: 100%;
-  min-height: 38px;
-  padding: 8px 0;
-  border: 0;
-  background: var(--color-surface);
-  color: var(--color-action-strong);
-  font: inherit;
-  font-size: 14px;
-  letter-spacing: -0.224px;
-  cursor: pointer;
-}
-.confirmReview:hover {
-  background: var(--color-accent-soft);
-}
-.confirmReview[aria-pressed="true"] {
-  background: var(--color-success-soft);
-  color: var(--color-success);
-  font-weight: 650;
 }
 .completedFootnote {
   padding: 20px 0 0;
@@ -563,13 +536,28 @@
 .categoryLocate:disabled {
   cursor: default;
 }
+/* A rounded tint inside the row, in the extension's soft blue. */
 .summaryCategory:has(.categoryLocate:not(:disabled)):hover {
-  background: var(--color-accent-soft);
+  background: var(--color-soft, var(--color-accent-soft));
 }
+/* Above the row-wide locate target, so each keeps its own click. */
 .toggleSummary,
-.confirmReview {
+.sectionCheck {
   position: relative;
   z-index: 2;
+}
+.sectionCheck {
+  flex: none;
+  align-self: center;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--color-success);
+  cursor: pointer;
+}
+.sectionCheck:focus-visible {
+  outline: 2px solid var(--color-action);
+  outline-offset: 2px;
 }
 .toggleSummary {
   display: flex;

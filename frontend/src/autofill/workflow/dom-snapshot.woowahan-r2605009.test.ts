@@ -90,8 +90,9 @@ describe("우아한형제들 R2605009 지원서 평가 fixture", () => {
       fields.filter(
         (field) =>
           field.control === "radio" &&
-          (field.options ?? []).map((option) => option.displayName).join("/") ===
-            "대상/비대상",
+          (field.options ?? [])
+            .map((option) => option.displayName)
+            .join("/") === "대상/비대상",
       ),
     ).toHaveLength(2);
     expect(labels).toEqual(

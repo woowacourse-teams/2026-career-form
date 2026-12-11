@@ -1,7 +1,10 @@
 import { expect, it, vi } from "vitest";
 
 vi.mock("../address/kakao-executor", () => ({
-  runKakaoAddress: vi.fn(async () => ({ status: "manual" as const, reason: "mocked" })),
+  runKakaoAddress: vi.fn(async () => ({
+    status: "manual" as const,
+    reason: "mocked",
+  })),
 }));
 import { createEmptyProfile } from "../../profile/model";
 import type { WorkflowAdapter } from "../adapters/workflow";
@@ -226,8 +229,26 @@ it("runs the vendor address executor for a generic page with two visible fields"
   button.setAttribute("aria-label", "검색");
   document.body.append(button);
   const rows = [
-    { candidateId: "f1", domName: "roadAddress", element: "input", control: "text", visibility: "visible", readonly: true, disabled: false, inert: false },
-    { candidateId: "f2", domName: "detailAddress", element: "input", control: "text", visibility: "visible", readonly: false, disabled: false, inert: false },
+    {
+      candidateId: "f1",
+      domName: "roadAddress",
+      element: "input",
+      control: "text",
+      visibility: "visible",
+      readonly: true,
+      disabled: false,
+      inert: false,
+    },
+    {
+      candidateId: "f2",
+      domName: "detailAddress",
+      element: "input",
+      control: "text",
+      visibility: "visible",
+      readonly: false,
+      disabled: false,
+      inert: false,
+    },
   ];
   const inputs = rows.map((row) => {
     const input = document.createElement("input");
@@ -292,10 +313,39 @@ function detailLessGeneric(
   if (iconOnly) button.innerHTML = "<svg></svg>";
   else button.textContent = "우편번호 찾기";
   const rows = [
-    { candidateId: "f0", domName: "zip", element: "input", control: "text", visibility: "visible", readonly: true, disabled: false, inert: false },
-    { candidateId: "f1", domName: "road", element: "input", control: "text", visibility: "visible", readonly: true, disabled: false, inert: false },
+    {
+      candidateId: "f0",
+      domName: "zip",
+      element: "input",
+      control: "text",
+      visibility: "visible",
+      readonly: true,
+      disabled: false,
+      inert: false,
+    },
+    {
+      candidateId: "f1",
+      domName: "road",
+      element: "input",
+      control: "text",
+      visibility: "visible",
+      readonly: true,
+      disabled: false,
+      inert: false,
+    },
     ...(extraEditable
-      ? [{ candidateId: "f2", domName: "unmapped", element: "input", control: "text", visibility: "visible", readonly: false, disabled: false, inert: false }]
+      ? [
+          {
+            candidateId: "f2",
+            domName: "unmapped",
+            element: "input",
+            control: "text",
+            visibility: "visible",
+            readonly: false,
+            disabled: false,
+            inert: false,
+          },
+        ]
       : []),
   ];
   const inputs = rows.map((row) => {
@@ -436,7 +486,8 @@ it("removes only the address fields when the page controls carry no name or id",
   const { runKakaoAddress } = await import("../address/kakao-executor");
   vi.mocked(runKakaoAddress).mockClear();
   const { snapshot, analysis } = detailLessGeneric(false);
-  for (const field of snapshot.request.sections[0]!.fields) delete field.domName;
+  for (const field of snapshot.request.sections[0]!.fields)
+    delete field.domName;
   snapshot.request.sections[0]!.fields.push({
     candidateId: "phone",
     element: "input",
@@ -447,7 +498,10 @@ it("removes only the address fields when the page controls carry no name or id",
     candidateId: "phone",
     matchType: "MATCH",
     mappingStatus: "LLM_SUGGESTED",
-    valueBinding: { type: "DIRECT", profileFieldKey: "contact.contact.phoneNumber" },
+    valueBinding: {
+      type: "DIRECT",
+      profileFieldKey: "contact.contact.phoneNumber",
+    },
   } as unknown as (typeof analysis.fields)[number]);
 
   const result = await runAddressAnalysis({
