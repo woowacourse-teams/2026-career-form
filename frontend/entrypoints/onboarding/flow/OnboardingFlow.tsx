@@ -13,6 +13,7 @@ import type { ProfileRepository } from "../../../src/profile/profile-repository"
 import logo from "../../../site/landing/assets/logo.webp";
 import { AlertsGuideStep } from "./AlertsGuideStep";
 import { BasicStep } from "./BasicStep";
+import { PrivacyStep } from "./PrivacyStep";
 import { ProgressRail } from "./ProgressRail";
 import { RolesStep } from "./RolesStep";
 import { UsageStep } from "./UsageStep";
@@ -33,7 +34,7 @@ export interface OnboardingFlowProps {
   requestResumeDraft?: (text: string) => Promise<ResumeDraftResult>;
 }
 
-/** The five first-install steps in one line, resumed from the stored step. */
+/** The six first-install steps in one line, resumed from the stored step. */
 export function OnboardingFlow({
   repository,
   pushClient,
@@ -63,7 +64,8 @@ export function OnboardingFlow({
   useEffect(() => {
     let active = true;
     void stepStore.read().then((stored) => {
-      if (active) setStep(stored ?? "name");
+      // A first install starts at the privacy step; a stored step resumes.
+      if (active) setStep(stored ?? ONBOARDING_STEPS[0]);
     });
     return () => {
       active = false;
@@ -171,7 +173,9 @@ export function OnboardingFlow({
       <main id="main" className={styles.wrap}>
         <ProgressRail step={step} disabled={busy} onSelect={select} />
         <div ref={content}>
-          {step === "name" && resume ? (
+          {step === "privacy" ? (
+            <PrivacyStep heading={heading} onNext={next} />
+          ) : step === "name" && resume ? (
             <div className={styles.stage}>
               <section className={styles.card}>
                 <ResumeImport

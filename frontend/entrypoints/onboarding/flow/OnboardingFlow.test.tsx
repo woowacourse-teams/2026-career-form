@@ -30,7 +30,8 @@ function renderFlow(
   } = {},
 ) {
   const repository = options.repository ?? createRepository();
-  const steps = createStepMemory(options.step);
+  // Most cases start past the privacy step; `step: undefined` is a first install.
+  const steps = createStepMemory("step" in options ? options.step : "name");
   const track = options.track ?? vi.fn();
   const onOpenProfile = vi.fn();
   const onOpenPostings = vi.fn();
@@ -58,7 +59,27 @@ const current = () =>
     .getAllByRole("listitem")
     .find((item) => item.getAttribute("aria-current") === "step");
 
-it("선택 화면 없이 이름 입력으로 시작하고 다섯 단계를 진행 바에 보인다", async () => {
+it("처음 설치하면 개인정보 안내부터 보이고 다음을 누르면 이름 입력으로 간다", async () => {
+  const { steps, track } = renderFlow({ step: undefined });
+  expect(
+    await screen.findByRole("heading", {
+      level: 1,
+      name: "내 정보가 어디에 있는지 먼저 알려드려요",
+    }),
+  ).toBeVisible();
+  expect(current()).toHaveTextContent("개인정보");
+  expect(within(rail()).getByText("1 / 6")).toBeInTheDocument();
+  expect(track).toHaveBeenCalledWith("onboarding_step_viewed", {
+    surface: "extension_onboarding",
+    step: "privacy",
+  });
+  expect(screen.queryByRole("button", { name: "이전" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "다음" }));
+  expect(await screen.findByLabelText("성")).toBeVisible();
+  expect(steps.written).toEqual(["name"]);
+});
+
+it("이름 입력 단계에서 여섯 단계를 진행 바에 보인다", async () => {
   renderFlow();
   expect(
     await screen.findByRole("heading", {
@@ -70,9 +91,13 @@ it("선택 화면 없이 이름 입력으로 시작하고 다섯 단계를 진�
     within(rail())
       .getAllByRole("listitem")
       .map((item) => item.textContent),
-  ).toEqual(["1이름", "2이메일", "3직무 선택", "4알림 안내", "5사용법"]);
+  ).toEqual(
+    ["이름", "3이메일", "4직무 선택", "5알림 안내", "6사용법"].flatMap(
+      (label, index) => (index === 0 ? ["개인정보", "2이름"] : [label]),
+    ),
+  );
   expect(current()).toHaveTextContent("이름");
-  expect(within(rail()).getByText("1 / 5")).toBeInTheDocument();
+  expect(within(rail()).getByText("2 / 6")).toBeInTheDocument();
   expect(screen.queryByText("등록 묶음")).toBeNull();
   expect(screen.queryByText("설치 완료")).toBeNull();
 });
@@ -140,14 +165,20 @@ it("이전 버튼으로 앞 단계로 돌아간다", async () => {
   await screen.findByLabelText("이메일");
   fireEvent.click(screen.getByRole("button", { name: "이전" }));
   expect(await screen.findByLabelText("성")).toBeVisible();
-  expect(screen.queryByRole("button", { name: "이전" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "이전" }));
+  expect(
+    await screen.findByRole("heading", {
+      level: 1,
+      name: "내 정보가 어디에 있는지 먼저 알려드려요",
+    }),
+  ).toBeVisible();
 });
 
 it("저장해 둔 단계에서 다시 시작한다", async () => {
   renderFlow({ step: "alerts" });
   await waitFor(() => expect(current()).toHaveTextContent("알림 안내"));
   expect(screen.queryByLabelText("성")).toBeNull();
-  expect(within(rail()).getByText("4 / 5")).toBeInTheDocument();
+  expect(within(rail()).getByText("5 / 6")).toBeInTheDocument();
 });
 
 it("단계에 들어갈 때마다 단계 이름을 기록한다", async () => {
@@ -178,7 +209,7 @@ it("진행 바의 단계를 누르면 입력을 저장한 뒤 그 단계로 간�
   fireEvent.change(await screen.findByLabelText("성"), {
     target: { value: "김" },
   });
-  fireEvent.click(screen.getByRole("button", { name: "4단계 알림 안내" }));
+  fireEvent.click(screen.getByRole("button", { name: "5단계 알림 안내" }));
   expect(
     await screen.findByRole("heading", {
       level: 1,
@@ -188,12 +219,12 @@ it("진행 바의 단계를 누르면 입력을 저장한 뒤 그 단계로 간�
   expect(current()).toHaveTextContent("알림 안내");
   expect((await repository.load()).personal.koreanFamilyName).toBe("김");
   expect(steps.written).toEqual(["alerts"]);
-  fireEvent.click(screen.getByRole("button", { name: "1단계 이름, 완료" }));
+  fireEvent.click(screen.getByRole("button", { name: "2단계 이름, 완료" }));
   expect(await screen.findByLabelText("성")).toHaveValue("김");
   expect(track).not.toHaveBeenCalledWith("onboarding_completed", {
     surface: "extension_onboarding",
   });
-  fireEvent.click(screen.getByRole("button", { name: "5단계 사용법" }));
+  fireEvent.click(screen.getByRole("button", { name: "6단계 사용법" }));
   await screen.findByRole("heading", {
     level: 1,
     name: "이제 지원서에서 써 보세요",
@@ -276,7 +307,7 @@ it("없어진 Greeting 단계에 머물던 사용자는 사용법에서 이어 �
     }),
   ).toBeVisible();
   expect(current()).toHaveTextContent("사용법");
-  expect(within(rail()).getByText("5 / 5")).toBeInTheDocument();
+  expect(within(rail()).getByText("6 / 6")).toBeInTheDocument();
 });
 
 // The bar is pinned by CSS (measured in a real browser); here every step must
@@ -299,7 +330,7 @@ it("모든 단계가 이전과 다음을 화면 아래의 같은 이동 막대�
 
   await screen.findByLabelText("성");
   expect(bar()).toHaveAccessibleName("단계 이동");
-  expect(moves()).toEqual(["다음"]);
+  expect(moves()).toEqual(["이전", "다음"]);
   expect(
     within(bar()).getByRole<HTMLButtonElement>("button", { name: "다음" }).form,
   ).not.toBeNull();

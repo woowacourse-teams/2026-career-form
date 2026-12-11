@@ -560,3 +560,155 @@
     transition: none !important;
   }
 }
+
+/* Privacy scene: what stays in the browser and what crosses to the server. */
+.privacy {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: 8px;
+  padding: 18px;
+  border: 1px solid #d2e7f2;
+  border-radius: 20px;
+  background: #eaf6fd;
+}
+.pvBox {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 14px;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 10px 22px -14px rgb(17 58 92 / 35%);
+  font-size: 13px;
+  color: #2e4a5d;
+}
+.pvBox b {
+  font-size: 14px;
+  color: #13293a;
+}
+.pvBox ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pvBox li {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #d6f0fd;
+  font-weight: 700;
+  color: #13527e;
+}
+.pvBox small {
+  font-size: 12px;
+  font-weight: 700;
+  color: #24724f;
+}
+.pvBox p {
+  margin: 0;
+  font-weight: 700;
+  color: #13527e;
+}
+.pvBox[data-side="server"] {
+  justify-content: center;
+  text-align: center;
+}
+.pvLane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 132px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.pvLane::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  border-top: 2px dashed #a6cde2;
+}
+.pvPacket,
+.pvIdle,
+.pvKept {
+  position: relative;
+  padding: 5px 10px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.pvPacket {
+  background: #1d6fa5;
+  color: #ffffff;
+  animation: pvTravel 2.4s ease-in-out both;
+}
+.pvIdle {
+  background: #ffffff;
+  color: #506a7d;
+}
+.pvKept {
+  background: #eaf5ee;
+  color: #24724f;
+}
+/* The resume text reaches the server and is not kept there. */
+.privacy[data-chapter="2"] .pvPacket {
+  animation-name: pvTravelFade;
+}
+@keyframes pvTravel {
+  from {
+    transform: translateX(-46%);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  to {
+    transform: translateX(46%);
+    opacity: 1;
+  }
+}
+@keyframes pvTravelFade {
+  from {
+    transform: translateX(-46%);
+    opacity: 0;
+  }
+  25% {
+    opacity: 1;
+  }
+  75% {
+    transform: translateX(46%);
+    opacity: 1;
+  }
+  to {
+    transform: translateX(46%);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pvPacket {
+    animation: none;
+  }
+}
+@media (max-width: 720px) {
+  .privacy {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pvLane {
+    min-height: 72px;
+  }
+  .pvLane::before {
+    top: 0;
+    bottom: 0;
+    left: 50%;
+    right: auto;
+    border-top: 0;
+    border-left: 2px dashed #a6cde2;
+  }
+}
