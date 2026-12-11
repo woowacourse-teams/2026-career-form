@@ -577,6 +577,13 @@
   line-height: 1;
   cursor: pointer;
 }
+.startButton {
+  gap: 8px;
+}
+.startButton img {
+  width: 22px;
+  height: 22px;
+}
 .startButton:hover:not(:disabled) {
   background: var(--color-brand-hover);
 }

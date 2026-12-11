@@ -37,17 +37,27 @@ const ready = () =>
     expect(screen.getByRole("button", { name: "알림 끄기" })).toBeEnabled(),
   );
 
-it("기본은 모든 직무의 공고 받기이고 고르지 않으면 전체를 받는다고 알린다", async () => {
+it("직무 고르기가 먼저 열려 있고 고르지 않으면 전체를 받는다고 알린다", async () => {
   const { client } = renderStep();
   expect(
     screen.getByRole("heading", { level: 1, name: "어떤 공고를 받을까요?" }),
   ).toBeVisible();
   await ready();
-  expect(all()).toHaveAttribute("aria-pressed", "true");
-  expect(pick()).toHaveAttribute("aria-pressed", "false");
-  expect(all()).toHaveTextContent("직무를 고르지 않으면 모든 공고를 받아요.");
+  // The picker leads and is open on arrival; nothing chosen means every posting.
+  expect(pick()).toHaveAttribute("aria-pressed", "true");
+  expect(all()).toHaveAttribute("aria-pressed", "false");
+  expect(
+    pick().compareDocumentPosition(all()) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(await screen.findByRole("button", { name: "백엔드" })).toBeVisible();
+  expect(pick()).toHaveTextContent("고르지 않으면 모든 공고를 받아요.");
+  expect(summary()).toHaveTextContent(
+    "고른 직무가 없어요. 이대로 두면 모든 공고를 받아요.",
+  );
+  expect(client.setRoles).not.toHaveBeenCalled();
+  fireEvent.click(all());
   expect(summary()).toHaveTextContent("지금 설정: 모든 공고를 받아요.");
-  expect(client.categories).not.toHaveBeenCalled();
+  expect(screen.queryByRole("button", { name: "백엔드" })).toBeNull();
 });
 
 it("직무를 골라 받기를 누르면 분류를 불러와 고른 직무를 바로 저장한다", async () => {
@@ -148,10 +158,19 @@ it("이미 직무를 골랐으면 골라 받기로 열리고 모든 직무를 �
 });
 
 it("직무 분류를 불러오지 못하면 이유와 다시 시도를 보인다", async () => {
-  const { client } = renderStep();
+  // The picker is open on arrival, so the first request already fails.
+  const client = createPushClient(registeredState);
   client.categories.mockResolvedValue({ categories: null, error: "NETWORK" });
+  render(
+    <RolesStep
+      client={client}
+      track={vi.fn()}
+      heading={createRef<HTMLHeadingElement>()}
+      onBack={vi.fn()}
+      onNext={vi.fn()}
+    />,
+  );
   await ready();
-  fireEvent.click(pick());
   expect(
     await screen.findByText("직무 분류를 불러오지 못했어요"),
   ).toBeVisible();

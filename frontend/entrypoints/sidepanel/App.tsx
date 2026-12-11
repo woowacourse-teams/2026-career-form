@@ -63,6 +63,8 @@ interface AppProps {
   openAutofill?: () => Promise<void>;
   inPage?: boolean;
   logoUrl?: string;
+  /** The sparkle on the 자동 기입 button; surfaces without the file omit it. */
+  sparkleUrl?: string;
   autofillView?: ReactNode;
   /** The view stays mounted but out of sight, keeping a finished result. */
   autofillHidden?: boolean;
@@ -165,6 +167,7 @@ export function App({
   openAutofill = openAutofillOverlay,
   inPage = false,
   logoUrl = "/side-panel-launcher-logo.png",
+  sparkleUrl,
   autofillView,
   autofillHidden = false,
   resumeAutofill,
@@ -532,6 +535,7 @@ export function App({
                 disabled={autofillPending}
                 onClick={() => void startAutofill()}
               >
+                {sparkleUrl && <img src={sparkleUrl} alt="" />}
                 {resumeAutofill ? "다시 자동 기입" : "자동 기입"}
               </button>
               <p className={styles.resumeNote}>

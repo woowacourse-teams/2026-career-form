@@ -141,8 +141,8 @@ export function RolesStep({
   const [picking, setPicking] = useState<boolean>();
   const { state, busy } = push;
   const count = state?.roles.length ?? 0;
-  // Someone who already chose roles lands on the picker.
-  const pick = picking ?? count > 0;
+  // The picker is open on arrival; with nothing chosen every posting comes.
+  const pick = picking ?? true;
   const off = state !== undefined && !state.enabled;
   // Alerts that are on need no badge; only the states the user must notice do.
   const status = off
@@ -189,30 +189,30 @@ export function RolesStep({
         <div className={styles.opts}>
           <button
             type="button"
-            className={pick ? styles.opt : `${styles.opt} ${styles.on}`}
-            aria-pressed={!pick}
-            onClick={() => void receiveAll()}
-          >
-            <span>
-              <b>모든 직무의 공고 받기</b>
-              <small>
-                기본값이에요. 직무를 고르지 않으면 모든 공고를 받아요.
-              </small>
-            </span>
-          </button>
-          <button
-            type="button"
             className={pick ? `${styles.opt} ${styles.on}` : styles.opt}
             aria-pressed={pick}
             onClick={() => setPicking(true)}
           >
             <span>
               <b>직무를 골라 받기</b>
-              <small>고른 직무의 공고만 받아요.</small>
+              <small>
+                고른 직무의 공고만 받아요. 고르지 않으면 모든 공고를 받아요.
+              </small>
+            </span>
+          </button>
+          {pick && <RolePicker client={client} push={push} track={track} />}
+          <button
+            type="button"
+            className={pick ? styles.opt : `${styles.opt} ${styles.on}`}
+            aria-pressed={!pick}
+            onClick={() => void receiveAll()}
+          >
+            <span>
+              <b>모든 직무의 공고 받기</b>
+              <small>고른 직무를 비우고 모든 공고를 받아요.</small>
             </span>
           </button>
         </div>
-        {pick && <RolePicker client={client} push={push} track={track} />}
         <p className={styles.note} role="status" data-testid="role-summary">
           {summary}
         </p>

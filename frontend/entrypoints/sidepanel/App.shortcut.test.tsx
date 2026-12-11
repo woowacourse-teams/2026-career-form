@@ -137,3 +137,20 @@ describe("panel shortcut hint", () => {
     expect(screen.queryByRole("button", { name: "프로필 관리" })).toBeNull();
   });
 });
+
+it("반짝이 그림을 받으면 자동 기입 버튼 글자 앞에 붙이고, 없으면 그리지 않는다", async () => {
+  const first = render(<App repository={repository()} />);
+  expect(
+    (await screen.findByRole("button", { name: "자동 기입" })).querySelector(
+      "img",
+    ),
+  ).toBeNull();
+  first.unmount();
+  render(<App repository={repository()} sparkleUrl="/autofill-sparkle.webp" />);
+  // Decorative: the button keeps its name.
+  expect(
+    (await screen.findByRole("button", { name: "자동 기입" })).querySelector(
+      "img",
+    ),
+  ).toHaveAttribute("src", "/autofill-sparkle.webp");
+});

@@ -18,6 +18,7 @@ interface InPageProfilePanelProps {
   closePanel(): void;
   openOptions(): Promise<void> | void;
   logoUrl: string;
+  sparkleUrl?: string;
   unsupportedImageUrl?: string;
   writingImageUrl?: string;
   pageDocument: Document;
@@ -37,6 +38,7 @@ export function InPageProfilePanel({
   closePanel,
   openOptions,
   logoUrl,
+  sparkleUrl,
   unsupportedImageUrl,
   writingImageUrl,
   pageDocument,
@@ -74,6 +76,7 @@ export function InPageProfilePanel({
       readPanelShortcut={readPanelShortcut}
       repository={repository}
       logoUrl={logoUrl}
+      sparkleUrl={sparkleUrl}
       openOptions={openOptions}
       closePanel={() => {
         controller.reset();

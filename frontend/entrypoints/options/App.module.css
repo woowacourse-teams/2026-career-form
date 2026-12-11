@@ -213,7 +213,7 @@
   outline: none;
 }
 .categorySearch input::placeholder {
-  color: var(--color-text-muted);
+  color: var(--color-placeholder);
   opacity: 1;
 }
 .navGroup {
@@ -244,9 +244,12 @@
   text-align: left;
   cursor: pointer;
 }
-.categoryNav button:hover,
-.categoryNav button[aria-current="page"] {
+.categoryNav button:hover {
   background: var(--color-surface);
+}
+/* The open category is filled, so it reads apart from a hovered one. */
+.categoryNav button[aria-current="page"] {
+  background: var(--color-soft);
 }
 .navLabel {
   font-size: 14px;
@@ -272,8 +275,10 @@
   min-width: 0;
   box-sizing: border-box;
   padding: 40px;
+  border: 1px solid var(--color-border);
   border-radius: 18px;
   background: var(--color-surface);
+  box-shadow: var(--shadow-surface);
 }
 .sectionHeading {
   display: flex;

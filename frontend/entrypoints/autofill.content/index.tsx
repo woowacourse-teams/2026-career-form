@@ -60,6 +60,7 @@ export default defineContentScript({
                 controller={controller}
                 pageDocument={document}
                 logoUrl={`chrome-extension://${browser.runtime.id}/side-panel-launcher-logo.png`}
+                sparkleUrl={`chrome-extension://${browser.runtime.id}/autofill-sparkle.webp`}
                 unsupportedImageUrl={`chrome-extension://${browser.runtime.id}/unsupported-capybara.jpg`}
                 writingImageUrl={`chrome-extension://${browser.runtime.id}/capybara-writing.png`}
                 closePanel={closeProfilePanel}

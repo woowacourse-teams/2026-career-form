@@ -57,6 +57,11 @@
   --radius-control: 12px !important;
   --radius-card: 20px !important;
   --radius-pill: 999px !important;
+  /* Example text in an empty field: lighter than typed text on purpose. */
+  --color-placeholder: #93a8b6 !important;
+  /* White cards lift off the pale page. */
+  --shadow-surface:
+    0 1px 2px rgb(17 58 92 / 8%), 0 10px 24px -18px rgb(17 58 92 / 35%) !important;
   /* The one action of a panel screen spans the panel. */
   --action-width: 100% !important;
   --action-height: 48px !important;
