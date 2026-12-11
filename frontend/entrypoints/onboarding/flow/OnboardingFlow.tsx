@@ -213,6 +213,8 @@ export function OnboardingFlow({
             />
           ) : step === "alerts" ? (
             <AlertsGuideStep
+              client={pushClient}
+              track={track}
               heading={heading}
               onBack={() => back?.()}
               onNext={next}

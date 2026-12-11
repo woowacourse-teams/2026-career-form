@@ -1,5 +1,8 @@
 import { useState, type RefObject } from "react";
+import type { TrackEvent } from "../../../src/analytics/events";
+import type { PushClient } from "../../../src/job-postings/push-client";
 import logo from "../../../site/landing/assets/logo.webp";
+import { AlertTest } from "./AlertTest";
 import { StepBar } from "./StepBar";
 import styles from "./Flow.module.css";
 
@@ -64,10 +67,14 @@ function Figure({ index }: { index: number }) {
 
 /** Step 4: how alerts are used, three guides the side list jumps between. */
 export function AlertsGuideStep({
+  client,
+  track,
   heading,
   onBack,
   onNext,
 }: {
+  client: PushClient;
+  track: TrackEvent;
   heading: RefObject<HTMLHeadingElement | null>;
   onBack: () => void;
   onNext: () => void;
@@ -113,6 +120,7 @@ export function AlertsGuideStep({
             </p>
           </div>
         </div>
+        <AlertTest client={client} track={track} />
       </section>
       <StepBar>
         <button

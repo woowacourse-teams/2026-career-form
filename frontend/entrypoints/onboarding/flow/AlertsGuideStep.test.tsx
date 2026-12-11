@@ -1,20 +1,34 @@
 import { createRef } from "react";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { expect, it, vi } from "vitest";
+import type { PushStateView } from "../../../src/job-postings/push-messages";
 import { AlertsGuideStep } from "./AlertsGuideStep";
+import { createPushClient, registeredState } from "./test-support";
 
-function renderStep() {
+function renderStep(state: PushStateView = registeredState) {
+  const client = createPushClient(state);
+  const track = vi.fn();
   const onBack = vi.fn();
   const onNext = vi.fn();
   render(
     <AlertsGuideStep
+      client={client}
+      track={track}
       heading={createRef<HTMLHeadingElement>()}
       onBack={onBack}
       onNext={onNext}
     />,
   );
-  return { onBack, onNext };
+  return { client, track, onBack, onNext };
 }
+const testButton = () =>
+  screen.findByRole("button", { name: "테스트 알림 보내기" });
 const title = () => screen.getByRole("heading", { level: 1 });
 const guide = () => screen.getByRole("list", { name: "알림 안내 단계" });
 const item = (name: RegExp) => within(guide()).getByRole("button", { name });
@@ -77,4 +91,49 @@ it("다음으로 세 단계를 지나면 다음 온보딩 단계로 넘어가고
   fireEvent.click(item(/새 공고 알림/));
   fireEvent.click(screen.getByRole("button", { name: "이전" }));
   expect(onBack).toHaveBeenCalledTimes(1);
+});
+
+it("테스트 알림을 보내고 보였는지 응답을 기록한다", async () => {
+  const { client, track } = renderStep();
+  expect(
+    screen.getByText(
+      "테스트 알림은 이 컴퓨터 화면 구석에 Chrome 알림으로 떠요.",
+    ),
+  ).toBeVisible();
+  await waitFor(async () => expect(await testButton()).toBeEnabled());
+  fireEvent.click(await testButton());
+  await waitFor(() => expect(client.test).toHaveBeenCalledTimes(1));
+  expect(track).toHaveBeenCalledWith("notification_test_sent", {
+    surface: "extension_onboarding",
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "보였어요" }));
+  await waitFor(() =>
+    expect(client.record).toHaveBeenCalledWith("seen", "test"),
+  );
+  expect(track).toHaveBeenCalledWith("notification_visibility_answered", {
+    surface: "extension_onboarding",
+    answer: "seen",
+  });
+  expect(await screen.findByText("알림 표시가 확인됐어요.")).toBeVisible();
+});
+
+it("알림이 안 보였다고 답하면 확인할 설정과 다시 테스트를 보인다", async () => {
+  renderStep();
+  await waitFor(async () => expect(await testButton()).toBeEnabled());
+  fireEvent.click(await testButton());
+  fireEvent.click(await screen.findByRole("button", { name: "안 보였어요" }));
+  expect(await screen.findByText("알림이 보이지 않을 때")).toBeVisible();
+  expect(screen.getByRole("button", { name: "다시 테스트" })).toBeVisible();
+});
+
+it("알림이 꺼져 있으면 테스트 대신 다시 켜는 곳을 알린다", async () => {
+  renderStep({ ...registeredState, enabled: false });
+  expect(
+    await screen.findByText(
+      "알림이 꺼져 있어요. 직무 선택 단계에서 다시 켤 수 있어요.",
+    ),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: "테스트 알림 보내기" }),
+  ).toBeNull();
 });

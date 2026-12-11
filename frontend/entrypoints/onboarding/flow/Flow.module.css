@@ -631,6 +631,14 @@
   font-weight: 600;
   color: var(--strong);
 }
+/* The alerts guide's own test, set off from the guide above it. */
+.try {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
 .ask {
   display: flex;
   align-items: center;
