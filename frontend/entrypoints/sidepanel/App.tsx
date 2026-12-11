@@ -26,13 +26,6 @@ import {
   PanelHeadingProvider,
   type PanelHeading,
 } from "../../src/autofill/workflow/panel-heading";
-import { ImportSourceChoice } from "../../src/profile/resume-import/ImportSourceChoice";
-import { ResumeImport } from "../../src/profile/resume-import/ResumeImport";
-import {
-  RESUME_FILE_ACCEPT,
-  type ResumeText,
-} from "../../src/profile/resume-import/resume-file";
-import type { ResumeDraftResult } from "../../src/profile/resume-import/resume-import-client";
 import {
   savedPostingsReader,
   type SavedPostingsReader,
@@ -49,7 +42,8 @@ import { usePushState } from "../../src/job-postings/use-push-state";
 import styles from "./App.module.css";
 import panelCss from "./App.module.css?inline";
 import { DeadlinePostingList, useDeadlinePostings } from "./DeadlinePostings";
-import { PanelSettingsMenu } from "./PanelSettingsMenu";
+import { ProfileManagementButton } from "./ProfileManagementButton";
+import { closeLabel, usePanelShortcut } from "./panel-shortcut-hint";
 import {
   guidanceFor,
   PostingsEmptyGuidance,
@@ -69,8 +63,6 @@ interface AppProps {
   openAutofill?: () => Promise<void>;
   inPage?: boolean;
   logoUrl?: string;
-  /** Resume import failure image; the in-page panel needs its extension URL. */
-  unsupportedImageUrl?: string;
   autofillView?: ReactNode;
   returnToProfile?: () => void;
   showPostings?: boolean;
@@ -81,9 +73,6 @@ interface AppProps {
   now?: () => number;
   /** The in-page panel shrinks to its tabs' content; other surfaces keep their height. */
   fitContent?: boolean;
-  /** Resume import seams for tests; production uses the bundled reader and API relay. */
-  readResumeText?: (file: File) => Promise<ResumeText>;
-  requestResumeDraft?: (text: string) => Promise<ResumeDraftResult>;
   /** Only the in-page panel, which the shortcut opens, passes this. */
   readPanelShortcut?: () => Promise<string | undefined>;
 }
@@ -170,7 +159,6 @@ export function App({
   openAutofill = openAutofillOverlay,
   inPage = false,
   logoUrl = "/side-panel-launcher-logo.png",
-  unsupportedImageUrl,
   autofillView,
   returnToProfile,
   showPostings = true,
@@ -179,8 +167,6 @@ export function App({
   pushClient = defaultPushClient,
   now = Date.now,
   fitContent = false,
-  readResumeText,
-  requestResumeDraft,
   readPanelShortcut,
 }: AppProps) {
   const repository = useMemo(
@@ -193,14 +179,8 @@ export function App({
   const deadlinePostings = useDeadlinePostings(savedPostings, now);
   const push = usePushState(pushClient);
   const profileLoadGeneration = useRef(0);
-  const [importActive, setImportActive] = useState(false);
-  const [importSource, setImportSource] = useState<"choice" | "resume">(
-    "choice",
-  );
-  const [resumeFile, setResumeFile] = useState<{ file: File; id: number }>();
-  const resumeInput = useRef<HTMLInputElement>(null);
+  const shortcut = usePanelShortcut(readPanelShortcut);
   const [heading, setHeading] = useState<PanelHeading>({});
-  const [importSavedCount, setImportSavedCount] = useState<number>();
   const [loadStatus, setLoadStatus] = useState<LoadStatus>("loading");
   const [query, setQuery] = useState("");
   const [revealed, setRevealed] = useState<Set<string>>(() => new Set());
@@ -232,7 +212,6 @@ export function App({
 
   useEffect(() => {
     if (!autofillActive) return;
-    setImportActive(false);
     // Leaving the workflow returns focus to the start button on this tab.
     setSelectedTab("autofill");
   }, [autofillActive]);
@@ -307,29 +286,6 @@ export function App({
     }
   };
 
-  const openImport = () => {
-    setImportSavedCount(undefined);
-    setImportSource("choice");
-    setImportActive(true);
-  };
-  // Opens the OS file dialog straight from the click; there is no in-panel picker.
-  const pickResume = () => resumeInput.current?.click();
-  const startResumeImport = (file: File | undefined) => {
-    if (!file) return;
-    setImportSavedCount(undefined);
-    setResumeFile((current) => ({ file, id: (current?.id ?? 0) + 1 }));
-    setImportSource("resume");
-    setImportActive(true);
-  };
-  const finishImport = (saved: Profile, count: number) => {
-    ++profileLoadGeneration.current;
-    setProfile(saved);
-    setLoadStatus("ready");
-    setImportActive(false);
-    setImportSavedCount(count);
-    setSelectedTab("profile");
-  };
-
   const startAutofill = async () => {
     if (startPending.current) return;
     track("autofill_start_clicked", analyticsProperties);
@@ -348,7 +304,7 @@ export function App({
     }
   };
 
-  const homeView = !autofillActive && !importActive;
+  const homeView = !autofillActive;
   const tabs: readonly { id: PanelTabId; label: string }[] = [
     { id: "autofill", label: "자동 기입" },
     ...(showPostings ? [{ id: "postings" as const, label: "마감 공고" }] : []),
@@ -385,43 +341,29 @@ export function App({
       data-panel-fit={fitContent ? "content" : undefined}
     >
       <style>{panelCss}</style>
-      <input
-        ref={resumeInput}
-        type="file"
-        accept={RESUME_FILE_ACCEPT}
-        hidden
-        tabIndex={-1}
-        aria-label="이력서 파일 선택"
-        onChange={(event) => {
-          const input = event.currentTarget;
-          startResumeImport(input.files?.[0]);
-          // The same file can be picked again after a failure.
-          input.value = "";
-        }}
-      />
       <header className={`${styles.header} ${styles.homeHeader}`}>
         <div className={styles.brandRow}>
           <div className={styles.brandIdentity}>
             <img
               className={styles.brandMark}
               src={logoUrl}
-              alt="커리어폼"
+              alt=""
               width={28}
               height={28}
             />
+            <span className={styles.brandName}>Career Form</span>
           </div>
           <div className={styles.headerActions}>
             {homeView && (
-              <PanelSettingsMenu
-                onImport={openImport}
-                onManageProfile={() => void openProfileManagement()}
-                readPanelShortcut={readPanelShortcut}
+              <ProfileManagementButton
+                onClick={() => void openProfileManagement()}
               />
             )}
             <button
               className={styles.closeButton}
               type="button"
               aria-label="닫기"
+              title={closeLabel(shortcut)}
               onClick={closePanel}
             >
               <svg
@@ -484,19 +426,6 @@ export function App({
                 프로필 관리 화면을 열지 못했습니다. 다시 시도해 주세요.
               </p>
             )}
-            {importSavedCount !== undefined && (
-              <section
-                role="status"
-                aria-label="가져오기 결과"
-                className={styles.importResult}
-              >
-                <strong>프로필에 {importSavedCount}개를 저장했어요</strong>
-                <p>
-                  다른 지원서에서 자동 기입을 누르면 방금 저장한 정보로 채울 수
-                  있어요
-                </p>
-              </section>
-            )}
           </>
         ) : (
           <div className={styles.titleRow}>
@@ -526,28 +455,8 @@ export function App({
                 </svg>
               </button>
             )}
-            {importActive && !autofillActive && (
-              <button
-                type="button"
-                className={styles.returnButton}
-                aria-label="돌아가기"
-                onClick={() => setImportActive(false)}
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  aria-hidden="true"
-                >
-                  <path d="m15 6-6 6 6 6" />
-                </svg>
-              </button>
-            )}
             <h1 aria-label={heading.titleLabel}>
-              {heading.title ??
-                (autofillActive ? "자동 기입" : "프로필 가져오기")}
+              {heading.title ?? "자동 기입"}
             </h1>
             {heading.step && (
               <span className={styles.stepCount}>{heading.step}</span>
@@ -555,28 +464,7 @@ export function App({
           </div>
         )}
       </header>
-      {importActive && !autofillActive ? (
-        <main className={styles.main} aria-label="프로필 가져오기 화면">
-          <PanelHeadingProvider value={setHeading}>
-            {importSource === "resume" && resumeFile ? (
-              <ResumeImport
-                key={resumeFile.id}
-                file={resumeFile.file}
-                analytics={{ track, properties: analyticsProperties }}
-                repository={repository}
-                readText={readResumeText}
-                requestDraft={requestResumeDraft}
-                unsupportedImageUrl={unsupportedImageUrl}
-                onPickFile={pickResume}
-                onClose={() => setImportActive(false)}
-                onSaved={finishImport}
-              />
-            ) : (
-              <ImportSourceChoice onResume={pickResume} />
-            )}
-          </PanelHeadingProvider>
-        </main>
-      ) : autofillActive ? (
+      {autofillActive ? (
         <main className={styles.workflowMain} aria-label="지원서 작업 화면">
           <PanelHeadingProvider value={setHeading}>
             {autofillView}

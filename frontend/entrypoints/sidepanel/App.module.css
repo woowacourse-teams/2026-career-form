@@ -39,24 +39,12 @@
 .brandIdentity {
   gap: 10px;
 }
-.shortcutHint {
-  margin: 10px 0 0;
-  color: var(--panel-secondary);
-  font-size: 14px;
-  line-height: 18px;
-  letter-spacing: -0.224px;
-  overflow-wrap: anywhere;
-}
-.shortcutHint kbd {
-  margin-right: 1px;
-  border: 1px solid var(--color-border-strong);
-  border-radius: 5px;
-  padding: 1px 5px;
+.brandName {
   color: var(--color-text-strong);
-  background: var(--color-surface-muted);
-  font-family: inherit;
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
 }
 .brandMark {
   display: block;
@@ -410,25 +398,6 @@
   min-height: 0;
   overflow: hidden;
 }
-.importResult {
-  display: grid;
-  gap: 4px;
-  margin-bottom: 16px;
-  padding: 12px 14px;
-  border-radius: var(--radius-card);
-  color: var(--color-success);
-  background: var(--color-success-soft);
-}
-.importResult strong {
-  font-size: 14px;
-}
-.importResult p {
-  margin: 0;
-  color: var(--panel-secondary);
-  font-size: 14px;
-  line-height: 18px;
-  letter-spacing: -0.224px;
-}
 
 /* Unread server postings count beside the postings entry. */
 .unreadBadge {
@@ -455,10 +424,6 @@
   /* style.css lets the host grow from auto; its 1px borders take the last 2px. */
   height: auto;
   max-height: calc(100dvh - 102px);
-}
-/* The open settings menu must not be clipped by a short panel. */
-.fitContent:has(.settingsMenu) {
-  min-height: 300px;
 }
 .panel > .homeHeader {
   padding: 0;
@@ -491,7 +456,6 @@
 .closeButton:focus-visible,
 .returnButton:focus-visible,
 .settingsButton:focus-visible,
-.settingsItem:focus-visible,
 .tab:focus-visible,
 .startButton:focus-visible,
 .postingRow:focus-visible,
@@ -504,9 +468,6 @@
 .revealButton:focus-visible {
   outline: none;
   box-shadow: var(--panel-focus-ring);
-}
-.settings {
-  position: relative;
 }
 .settingsButton {
   display: grid;
@@ -524,45 +485,8 @@
   width: 17px;
   height: 17px;
 }
-.settingsButton:hover,
-.settingsButton[aria-expanded="true"] {
+.settingsButton:hover {
   background: var(--color-accent-hover);
-}
-.settingsMenu {
-  position: absolute;
-  top: calc(100% + 6px);
-  /* The close button and its gap sit right of the trigger. */
-  right: -40px;
-  z-index: 2;
-  display: grid;
-  width: 264px;
-  padding: 8px;
-  border-radius: 18px;
-  background: var(--color-surface);
-  box-shadow: 0 8px 32px rgb(0 0 0 / 16%);
-}
-.settingsItem {
-  width: 100%;
-  height: 44px;
-  border: 0;
-  border-radius: 8px;
-  padding: 0 11px;
-  color: var(--color-text);
-  background: transparent;
-  font-family: inherit;
-  font-size: 14px;
-  letter-spacing: -0.224px;
-  text-align: left;
-  cursor: pointer;
-}
-.settingsItem:hover {
-  background: var(--color-accent-hover);
-}
-.settingsMenu .shortcutHint {
-  overflow-wrap: normal;
-  margin: 8px 0 0;
-  border-top: 1px solid var(--color-border);
-  padding: 8px 11px;
 }
 .tabs {
   display: grid;
@@ -616,9 +540,6 @@
   font-variant-numeric: tabular-nums;
 }
 .homeHeader .navigationError {
-  margin: 12px 20px 0;
-}
-.homeHeader .importResult {
   margin: 12px 20px 0;
 }
 .tabPanel {

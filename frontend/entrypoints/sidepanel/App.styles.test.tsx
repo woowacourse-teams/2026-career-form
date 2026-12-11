@@ -96,7 +96,10 @@ it("keeps panel layout and logo constrained without fetched entry CSS", async ()
       />,
     );
     await screen.findByRole("tablist");
-    const logo = screen.getByRole("img", { name: "커리어폼" });
+    // The name beside it labels the brand, so the mark itself is decorative.
+    const logo = screen.getByText("Career Form").previousElementSibling!;
+    expect(logo.tagName).toBe("IMG");
+    expect(logo).toHaveAttribute("alt", "");
     expect(logo).toHaveAttribute("width", "28");
     expect(logo).toHaveAttribute("height", "28");
     expect(getComputedStyle(logo).width).toBe("28px");
