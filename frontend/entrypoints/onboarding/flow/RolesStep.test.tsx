@@ -144,7 +144,7 @@ it("분류의 직무를 일부만 고르면 전체가 일부 선택으로 보이
   await waitFor(() => expect(all).toHaveAttribute("aria-pressed", "true"));
 });
 
-it("이미 직무를 골랐으면 골라 받기로 열리고 모든 직무를 누르면 선택을 비운다", async () => {
+it("고른 직무가 있을 때 모든 직무를 누르면 선택을 비운다", async () => {
   const { client } = renderStep({ ...registeredState, roles: ["IT.BACKEND"] });
   const backend = await screen.findByRole("button", { name: "백엔드" });
   expect(pick()).toHaveAttribute("aria-pressed", "true");

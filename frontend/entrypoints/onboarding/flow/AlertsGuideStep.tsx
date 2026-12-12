@@ -85,20 +85,28 @@ export function AlertsGuideStep({
   onNext: () => void;
 }) {
   const [index, setIndex] = useState(0);
-  // The guides turn by themselves until the reader picks one.
+  // The guides turn by themselves until the reader picks one or moves the
+  // keyboard into the step; they wait while the pointer rests on them.
   const [auto, setAuto] = useState(true);
+  const [held, setHeld] = useState(false);
   const reduced = usePrefersReducedMotion();
   useEffect(() => {
-    if (!auto || reduced) return;
+    if (!auto || held || reduced) return;
     const timer = setTimeout(
       () => setIndex((current) => (current + 1) % guides.length),
       GUIDE_INTERVAL_MS,
     );
     return () => clearTimeout(timer);
-  }, [auto, reduced, index]);
+  }, [auto, held, reduced, index]);
   const guide = guides[index];
   return (
-    <div className={`${styles.stage} ${styles.one}`}>
+    <div
+      className={`${styles.stage} ${styles.one}`}
+      // The heading is focused by the flow on arrival, not by the reader.
+      onFocus={(event) => {
+        if (event.target !== heading.current) setAuto(false);
+      }}
+    >
       <section className={styles.card}>
         <div className={styles.hg}>
           <p className={styles.eye}>
@@ -109,7 +117,11 @@ export function AlertsGuideStep({
           </h1>
           <p className={styles.lead}>{guide.body}</p>
         </div>
-        <div className={styles.tut}>
+        <div
+          className={styles.tut}
+          onMouseEnter={() => setHeld(true)}
+          onMouseLeave={() => setHeld(false)}
+        >
           <ol className={styles.nav} aria-label="알림 안내 단계">
             {guides.map((item, i) => (
               <li key={item.label}>

@@ -116,6 +116,52 @@ it("안내를 직접 고르면 그 안내에 머문다", () => {
   }
 });
 
+it("키보드로 단계 안에 들어오면 저절로 넘어가지 않는다", () => {
+  vi.useFakeTimers();
+  try {
+    renderStep();
+    fireEvent.focus(screen.getByRole("button", { name: "다음" }));
+    act(() => void vi.advanceTimersByTime(GUIDE_INTERVAL_MS * 2));
+    expect(title()).toHaveTextContent("새 공고가 뜨면 알려드려요");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("포인터를 안내 위에 두는 동안 멈추고 떼면 다시 넘어간다", () => {
+  vi.useFakeTimers();
+  try {
+    renderStep();
+    const area = guide().parentElement!;
+    fireEvent.mouseEnter(area);
+    act(() => void vi.advanceTimersByTime(GUIDE_INTERVAL_MS * 2));
+    expect(title()).toHaveTextContent("새 공고가 뜨면 알려드려요");
+    fireEvent.mouseLeave(area);
+    act(() => void vi.advanceTimersByTime(GUIDE_INTERVAL_MS));
+    expect(title()).toHaveTextContent("마감 전에 다시 알려드려요");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("움직임 줄이기 설정이면 저절로 넘어가지 않는다", () => {
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    matches: query.includes("prefers-reduced-motion"),
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+  vi.useFakeTimers();
+  try {
+    renderStep();
+    act(() => void vi.advanceTimersByTime(GUIDE_INTERVAL_MS * 2));
+    expect(title()).toHaveTextContent("새 공고가 뜨면 알려드려요");
+  } finally {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  }
+});
+
 it("테스트 알림을 보내고 보였는지 응답을 기록한다", async () => {
   const { client, track } = renderStep();
   expect(

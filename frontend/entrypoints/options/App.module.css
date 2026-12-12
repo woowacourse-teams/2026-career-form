@@ -34,9 +34,7 @@
   line-height: 44px;
   white-space: nowrap;
 }
-/* Sidebar bottom: what the two file buttons are for, then the buttons. */
-/* Two cards in a row above the form: what each does on the left, its
-   buttons on the right. */
+/* Two cards in a row above the form: what each does, then its buttons. */
 .tools {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -44,7 +42,7 @@
   max-width: 976px;
   margin: 0 auto 20px;
 }
-.backup {
+.toolCard {
   display: flex;
   flex-direction: column;
   gap: 4px;
@@ -54,13 +52,13 @@
   background: var(--color-surface);
   box-shadow: var(--shadow-surface);
 }
-.backup h2 {
+.toolCard h2 {
   margin: 0;
   color: var(--color-text-strong);
   font-size: 14px;
   font-weight: 700;
 }
-.backup p {
+.toolCard p {
   margin: 0;
   color: var(--color-text-muted);
   font-size: 13px;
@@ -75,7 +73,7 @@
   background: var(--color-surface);
 }
 /* Buttons sit side by side under the description. */
-.backupActions {
+.toolActions {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -234,7 +232,7 @@
   outline: none;
 }
 .categorySearch input::placeholder {
-  color: var(--color-placeholder);
+  color: var(--color-placeholder, var(--color-text-muted));
   opacity: 1;
 }
 .navGroup {

@@ -553,7 +553,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: var(--panel-start-gap, 11px);
   align-self: start;
   padding: var(--panel-start-padding, 40px 20px);
 }
@@ -564,6 +564,7 @@
   /* One full-width action in the extension; a fitted pill elsewhere. */
   width: var(--action-width, fit-content);
   height: var(--action-height, 44px);
+  gap: 8px;
   border: 0;
   border-radius: var(--radius-pill, 980px);
   padding: 11px 21px;
@@ -576,9 +577,6 @@
   letter-spacing: -0.374px;
   line-height: 1;
   cursor: pointer;
-}
-.startButton {
-  gap: 8px;
 }
 .startButton img {
   width: 22px;
@@ -636,7 +634,9 @@
   height: 18px;
   color: var(--panel-secondary);
 }
+/* Shown in the extension only; the public demo keeps its bare button. */
 .resumeNote {
+  display: var(--panel-hint-display, none);
   margin: 0;
   color: var(--panel-secondary);
   font-size: 14px;

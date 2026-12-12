@@ -65,6 +65,8 @@
   --action-width: 100% !important;
   --action-height: 48px !important;
   --panel-start-padding: 24px 20px !important;
+  --panel-start-gap: 12px !important;
+  --panel-hint-display: block !important;
   /* Result rows: inset and rounded, with no line between them. */
   --row-inset: 10px !important;
   --row-radius: 12px !important;

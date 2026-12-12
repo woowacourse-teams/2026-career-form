@@ -18,10 +18,10 @@ export function ProfileBackup({
 }) {
   const input = useRef<HTMLInputElement>(null);
   return (
-    <section className={styles.backup} aria-labelledby="profile-backup-title">
+    <section className={styles.toolCard} aria-labelledby="profile-backup-title">
       <h2 id="profile-backup-title">백업</h2>
       <p>프로필을 파일로 보관했다가 다른 브라우저에서 불러와요.</p>
-      <div className={styles.backupActions}>
+      <div className={styles.toolActions}>
         <button
           className={styles.transferButton}
           type="button"

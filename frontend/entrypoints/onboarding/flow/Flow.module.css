@@ -935,8 +935,6 @@
   }
 }
 
-/* Name step: "또는" divider before the resume import button (#470). */
-
 @media (prefers-reduced-motion: reduce) {
   .btn {
     transition: none;
