@@ -24,7 +24,7 @@ it("tracks picker and export clicks without contents", async () => {
   await screen.findByRole("heading", { name: "프로필 관리" });
   const picker = vi.spyOn(screen.getByLabelText("프로필 백업 파일"), "click");
   expect(track).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "백업 파일로 복원" }));
+  fireEvent.click(screen.getByRole("button", { name: "백업 파일 불러오기" }));
   fireEvent.click(screen.getByRole("button", { name: "백업 파일 저장" }));
   expect(track.mock.calls).toEqual([
     ["profile_import_clicked", { surface: "options" }],

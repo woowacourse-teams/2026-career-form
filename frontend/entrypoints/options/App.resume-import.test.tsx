@@ -37,17 +37,19 @@ function setup() {
   return { requestResumeDraft, track, stored: () => stored };
 }
 const fileInput = () => screen.getByLabelText<HTMLInputElement>("이력서 파일");
-const pick = () => screen.getByRole("button", { name: "이력서로 채우기" });
+const pick = () => screen.getByRole("button", { name: "이력서에서 가져오기" });
 
 afterEach(() => vi.restoreAllMocks());
 
-it("이력서로 채우기를 한 줄 설명과 함께 두고 누르면 OS 파일 창을 연다", async () => {
+it("이력서에서 프로필 가져오기를 한 줄 설명과 함께 두고 누르면 OS 파일 창을 연다", async () => {
   const click = vi
     .spyOn(HTMLInputElement.prototype, "click")
     .mockImplementation(() => {});
   setup();
   await screen.findByRole("heading", { name: "프로필 관리" });
-  const group = screen.getByRole("region", { name: "이력서로 채우기" });
+  const group = screen.getByRole("region", {
+    name: "이력서에서 프로필 가져오기",
+  });
   expect(group).toHaveTextContent(
     "PDF, Markdown, TXT 이력서를 읽어 프로필을 채워요.",
   );
@@ -59,7 +61,7 @@ it("이력서로 채우기를 한 줄 설명과 함께 두고 누르면 OS 파�
   ).toBeTruthy();
   expect(fileInput()).toHaveAttribute("tabindex", "-1");
   fireEvent.click(
-    within(group).getByRole("button", { name: "이력서로 채우기" }),
+    within(group).getByRole("button", { name: "이력서에서 가져오기" }),
   );
   expect(click).toHaveBeenCalledOnce();
   expect(click.mock.instances[0]).toBe(fileInput());

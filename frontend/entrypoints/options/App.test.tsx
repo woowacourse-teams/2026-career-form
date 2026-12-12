@@ -68,7 +68,7 @@ it("keeps the hidden file input out of tab order while the visible import button
   const input = screen.getByLabelText("프로필 백업 파일");
   expect(input).toHaveAttribute("tabindex", "-1");
   const openPicker = vi.spyOn(input, "click").mockImplementation(() => {});
-  fireEvent.click(screen.getByRole("button", { name: "백업 파일로 복원" }));
+  fireEvent.click(screen.getByRole("button", { name: "백업 파일 불러오기" }));
   expect(openPicker).toHaveBeenCalledTimes(1);
 });
 
@@ -118,13 +118,13 @@ describe("options App", () => {
         backup.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
       expect(backup).toHaveTextContent(
-        "프로필을 파일로 보관했다가 다른 브라우저에서 되돌려요.",
+        "프로필을 파일로 보관했다가 다른 브라우저에서 불러와요.",
       );
       expect(
         within(backup).getByRole("button", { name: "백업 파일 저장" }),
       ).toBeVisible();
       expect(
-        within(backup).getByRole("button", { name: "백업 파일로 복원" }),
+        within(backup).getByRole("button", { name: "백업 파일 불러오기" }),
       ).toBeVisible();
       expect(screen.queryByRole("button", { name: "내보내기" })).toBeNull();
       expect(screen.queryByRole("button", { name: "가져오기" })).toBeNull();
