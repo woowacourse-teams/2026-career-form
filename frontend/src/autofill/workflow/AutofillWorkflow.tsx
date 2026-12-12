@@ -30,7 +30,6 @@ import { useWriteProgress } from "./use-write-progress";
 import { useReviewDiagnostics } from "./use-review-diagnostics";
 import { useOperatedFields } from "./use-operated-fields";
 import { resultFieldOptions, resultFieldState } from "./result-field-state";
-import { openOptionsPageFromContent } from "../../extension/navigation";
 import { emitResultDiagnostics } from "../generic/result-diagnostics";
 import {
   buildResultModel,
@@ -234,6 +233,10 @@ function PolicyReadyWorkflow({
   unsupportedImageUrl,
   writingImageUrl,
   addressSearch = runtimeAddressSearch,
+  hidden = false,
+  onResultReady,
+  onRestart,
+  onResultCounts,
   onRetry,
 }: WorkflowProps & { onRetry(): void }) {
   const companyId = resolveDocumentCompany(pageDocument);
@@ -506,6 +509,10 @@ function PolicyReadyWorkflow({
       setCurrentCategory(undefined);
     }
   }, [stage, presentation]);
+  // Out of view, a field located from the result keeps no highlight.
+  useEffect(() => {
+    if (hidden) presentation.clear();
+  }, [hidden, presentation]);
 
   useEffect(() => {
     mounted.current = true;
@@ -1349,6 +1356,8 @@ function PolicyReadyWorkflow({
     const scope = preApprovedScope.current;
     if (
       stage !== "result" ||
+      // Nothing is analyzed or written while the result is out of view.
+      hidden ||
       !profile ||
       scope.size === 0 ||
       revealWatchRounds.current >= MAX_REVEAL_WATCH_ROUNDS ||
@@ -1382,7 +1391,7 @@ function PolicyReadyWorkflow({
           ]);
         })(),
     });
-  }, [stage]);
+  }, [stage, hidden]);
 
   useEffect(() => {
     if (!autoExecutePending) return;
@@ -1406,7 +1415,11 @@ function PolicyReadyWorkflow({
   // Red borders stay until the user fills a field, the panel closes or the page changes.
   useEffect(() => () => unfilledPresentation.clear(), [unfilledPresentation]);
   useEffect(() => {
-    if (stage !== "result" || !visibleRegistry) {
+    onResultReady?.(stage === "result");
+  }, [stage, onResultReady]);
+  useEffect(() => {
+    // Out of view, the page keeps no red borders; they return with the result.
+    if (stage !== "result" || !visibleRegistry || hidden) {
       unfilledPresentation.clear();
       return;
     }
@@ -1436,7 +1449,14 @@ function PolicyReadyWorkflow({
     );
     if (generic)
       emitResultDiagnostics(model, profileGroups(model, fieldStateFor));
-  }, [stage, results, progress, visibleRegistry, analysisSummary?.mode]);
+  }, [
+    stage,
+    results,
+    progress,
+    visibleRegistry,
+    analysisSummary?.mode,
+    hidden,
+  ]);
 
   return (
     <WorkflowScreens
@@ -1465,7 +1485,6 @@ function PolicyReadyWorkflow({
       }
       profile={profile}
       optionsFor={(id) => resultFieldOptions(visibleRegistry, id)}
-      onOpenProfile={() => void openOptionsPageFromContent()}
       stage={
         stage === "review" && analysisSummary?.mode === "GENERIC"
           ? "writing"
@@ -1499,6 +1518,8 @@ function PolicyReadyWorkflow({
           : undefined
       }
       onExit={onExit}
+      onRestart={onRestart}
+      onResultCounts={onResultCounts}
       exitInToolbar={exitInToolbar}
       currentCategory={currentCategory}
       operatedCategories={operatedCategories}

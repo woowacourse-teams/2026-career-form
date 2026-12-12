@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 
 import { createApiClient } from "../autofill-demo/AutofillOverlay.test-fixtures";
@@ -8,7 +8,7 @@ import { createProfilePanelController } from "./profile-panel-controller";
 
 afterEach(() => cleanup());
 
-it("페이지 안 패널은 주입한 단축키 읽기로 안내한다", async () => {
+it("페이지 안 패널은 주입한 단축키 읽기로 닫기 버튼에서 안내한다", async () => {
   const readPanelShortcut = vi.fn(async () => "Alt+Shift+C");
   render(
     <InPageProfilePanel
@@ -28,8 +28,11 @@ it("페이지 안 패널은 주입한 단축키 읽기로 안내한다", async (
     />,
   );
 
-  fireEvent.click(screen.getByRole("button", { name: "설정" }));
-  const hint = await screen.findByText(/로 이 패널을 열고 닫을 수 있어요/);
-  expect(hint.querySelector("kbd")).toHaveTextContent("Alt+Shift+C");
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "닫기" })).toHaveAttribute(
+      "title",
+      "닫기 · Alt+Shift+C로 열고 닫을 수 있어요",
+    ),
+  );
   expect(readPanelShortcut).toHaveBeenCalled();
 });

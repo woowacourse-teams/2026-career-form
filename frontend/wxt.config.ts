@@ -135,6 +135,7 @@ export default defineConfig({
           "side-panel-launcher-logo.png",
           "unsupported-capybara.jpg",
           "capybara-writing.png",
+          "autofill-sparkle.webp",
           PANEL_FONT_PATH,
           // The in-page panel (a content script) imports these for resume PDFs.
           ...PDFJS_FILES.map((file) => file.path),

@@ -118,8 +118,7 @@ describe("website navigation", () => {
   });
   it("explains the two management buttons inside the trial panel instead of opening extension pages", () => {
     render(<SiteApp path="/try/" />);
-    fireEvent.click(screen.getByRole("button", { name: "설정" }));
-    fireEvent.click(screen.getByRole("button", { name: /프로필 관리/ }));
+    fireEvent.click(screen.getByRole("button", { name: "프로필 관리" }));
     const profile = screen.getByRole("dialog", {
       name: /프로필 관리는 설치 후에 열려요/,
     });

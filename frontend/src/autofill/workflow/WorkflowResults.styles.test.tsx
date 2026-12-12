@@ -116,8 +116,9 @@ it("lays out a plain field row with an ellipsized value and separate copy action
   expect(tag.fontSize).toBe("12px");
   expect(tag.lineHeight).toBe("16px");
   expect(tag.letterSpacing).toBe("-0.12px");
-  expect(tag.color).toBe("rgb(81, 81, 84)");
-  expect(tag.borderRadius).toBe("980px");
+  // The extension token wins; the public site keeps the literal fallback.
+  expect(tag.color).toBe("var(--color-text-secondary, #515154)");
+  expect(tag.borderRadius).toBe("var(--radius-pill, 980px)");
   expect(tag.padding).toBe("2px 8px");
   expect(view.queryByText("확인 안내")).not.toBeInTheDocument();
 });

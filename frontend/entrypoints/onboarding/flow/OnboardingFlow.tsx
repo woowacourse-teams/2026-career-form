@@ -13,6 +13,7 @@ import type { ProfileRepository } from "../../../src/profile/profile-repository"
 import logo from "../../../site/landing/assets/logo.webp";
 import { AlertsGuideStep } from "./AlertsGuideStep";
 import { BasicStep } from "./BasicStep";
+import { PrivacyStep } from "./PrivacyStep";
 import { ProgressRail } from "./ProgressRail";
 import { RolesStep } from "./RolesStep";
 import { UsageStep } from "./UsageStep";
@@ -33,7 +34,7 @@ export interface OnboardingFlowProps {
   requestResumeDraft?: (text: string) => Promise<ResumeDraftResult>;
 }
 
-/** The five first-install steps in one line, resumed from the stored step. */
+/** The six first-install steps in one line, resumed from the stored step. */
 export function OnboardingFlow({
   repository,
   pushClient,
@@ -63,7 +64,8 @@ export function OnboardingFlow({
   useEffect(() => {
     let active = true;
     void stepStore.read().then((stored) => {
-      if (active) setStep(stored ?? "name");
+      // A first install starts at the privacy step; a stored step resumes.
+      if (active) setStep(stored ?? ONBOARDING_STEPS[0]);
     });
     return () => {
       active = false;
@@ -85,6 +87,8 @@ export function OnboardingFlow({
 
   function go(next: OnboardingStep) {
     moved.current = true;
+    // An import left open does not come back, and resend its file, on return.
+    setResume(undefined);
     setStep(next);
     void stepStore.write(next);
     window.scrollTo?.({ top: 0, behavior: "instant" });
@@ -133,6 +137,14 @@ export function OnboardingFlow({
       go(following);
     });
   };
+  // The rail jumps anywhere; a pending edit is saved first, like 이전 and 다음.
+  const select = (target: OnboardingStep) => {
+    if (target === step) return;
+    void leave(() => {
+      if (target === "usage") track("onboarding_completed", { surface });
+      go(target);
+    });
+  };
   const pickResume = () => resumeInput.current?.click();
   return (
     <div className={styles.flow}>
@@ -159,20 +171,14 @@ export function OnboardingFlow({
           <img src={logo} alt="" />
           Career Form
         </span>
-        <button
-          type="button"
-          className={styles.lnk}
-          disabled={busy}
-          onClick={() => void leave(onOpenProfile)}
-        >
-          전체 프로필 편집
-        </button>
       </header>
       <main id="main" className={styles.wrap}>
-        <ProgressRail step={step} />
+        <ProgressRail step={step} disabled={busy} onSelect={select} />
         <div ref={content}>
-          {step === "name" && resume ? (
-            <div className={styles.stage}>
+          {step === "privacy" ? (
+            <PrivacyStep heading={heading} onNext={next} />
+          ) : step === "name" && resume ? (
+            <div className={`${styles.stage} ${styles.one}`}>
               <section className={styles.card}>
                 <ResumeImport
                   key={resume.id}
@@ -199,7 +205,6 @@ export function OnboardingFlow({
               updateSingle={editor.updateSingle}
               heading={heading}
               busy={busy}
-              saved={editor.saveStatus === "saved"}
               onBack={back}
               onNext={next}
               onImportResume={pickResume}
@@ -214,6 +219,8 @@ export function OnboardingFlow({
             />
           ) : step === "alerts" ? (
             <AlertsGuideStep
+              client={pushClient}
+              track={track}
               heading={heading}
               onBack={() => back?.()}
               onNext={next}

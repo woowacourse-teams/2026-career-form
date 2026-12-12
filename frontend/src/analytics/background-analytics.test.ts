@@ -531,6 +531,7 @@ describe("role count property", () => {
 
 describe("onboarding step property", () => {
   it.each([
+    [{ step: "privacy" }, { step: "privacy" }],
     [{ step: "name" }, { step: "name" }],
     [{ step: "usage" }, { step: "usage" }],
     [{ step: "phone" }, {}],

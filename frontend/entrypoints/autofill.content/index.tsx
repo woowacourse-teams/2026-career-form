@@ -36,7 +36,7 @@ export default defineContentScript({
     const closeProfilePanel = () => {
       panelOpen = false;
       const closingGeneration = ++openGeneration;
-      controller.showProfile();
+      controller.reset();
       void profilePanelPromise?.then((ui) =>
         ctx.setTimeout(() => {
           if (closingGeneration !== openGeneration) return;
@@ -60,6 +60,7 @@ export default defineContentScript({
                 controller={controller}
                 pageDocument={document}
                 logoUrl={`chrome-extension://${browser.runtime.id}/side-panel-launcher-logo.png`}
+                sparkleUrl={`chrome-extension://${browser.runtime.id}/autofill-sparkle.webp`}
                 unsupportedImageUrl={`chrome-extension://${browser.runtime.id}/unsupported-capybara.jpg`}
                 writingImageUrl={`chrome-extension://${browser.runtime.id}/capybara-writing.png`}
                 closePanel={closeProfilePanel}
@@ -125,7 +126,7 @@ export default defineContentScript({
     ctx.onInvalidated(() => {
       invalidated = true;
       ++openGeneration;
-      controller.showProfile();
+      controller.reset();
       void profilePanelPromise?.then((ui) => ui.remove());
       browser.runtime.onMessage.removeListener(receiveMessage);
     });

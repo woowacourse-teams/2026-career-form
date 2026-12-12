@@ -52,7 +52,7 @@
 }
 
 .readinessRow > span {
-  color: #515154;
+  color: var(--color-text-secondary);
 }
 
 .readinessRow strong {
@@ -73,7 +73,7 @@
 .progress {
   overflow: hidden;
   height: 8px;
-  border-radius: 980px;
+  border-radius: var(--radius-pill);
   background: var(--color-accent-soft);
 }
 
@@ -106,9 +106,10 @@
 .primaryButton {
   height: 44px;
   padding: 11px 21px;
-  border-radius: 980px;
+  border-radius: var(--radius-pill);
   color: var(--color-on-brand);
   background: var(--color-brand);
+  box-shadow: var(--shadow-button-primary, none);
   font-size: 17px;
   letter-spacing: -0.374px;
   line-height: 1;

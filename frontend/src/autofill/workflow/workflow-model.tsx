@@ -136,6 +136,17 @@ export interface WorkflowProps {
   unsupportedImageUrl?: string;
   writingImageUrl?: string;
   onExit(): void;
+  /**
+   * The panel keeps the workflow mounted but out of view after its result, so
+   * the result can be shown again; page marks are cleared meanwhile.
+   */
+  hidden?: boolean;
+  /** Tells the host whether this run is at its result. */
+  onResultReady?(ready: boolean): void;
+  /** Starts a fresh run from the result screen; without it no button is shown. */
+  onRestart?(): void;
+  /** Reports the result's field counts, for a summary the host shows. */
+  onResultCounts?(counts: { completed: number; pending: number }): void;
 }
 
 export function pageHost(pageDocument: Document): string {

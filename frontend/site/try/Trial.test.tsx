@@ -26,14 +26,12 @@ async function open(guide: (typeof openers)[number]) {
   if (guide === "postings")
     fireEvent.click(screen.getByRole("tab", { name: /마감 공고/ }));
   const opener = screen.getByRole("button", {
-    name: guide === "profile" ? "설정" : /공고 관리/,
+    name: guide === "profile" ? "프로필 관리" : /공고 관리/,
   });
   opener.focus();
-  fireEvent.click(opener);
-  if (guide === "profile")
-    await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "프로필 관리" }));
-    });
+  await act(async () => {
+    fireEvent.click(opener);
+  });
   return opener;
 }
 
