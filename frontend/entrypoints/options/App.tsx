@@ -345,6 +345,17 @@ export function App({
         </main>
       ) : (
         <>
+          {/* Above the form, so filling from a resume and the backup need no scroll. */}
+          <div className={styles.tools}>
+            <ResumeFill onPick={pickResume} />
+            <ProfileBackup
+              onSave={exportProfile}
+              onPickRestore={() =>
+                track("profile_import_clicked", { surface: "options" })
+              }
+              onRestore={(file) => void importProfile(file)}
+            />
+          </div>
           <div
             className={styles.layoutSwitch}
             role="group"
@@ -371,19 +382,7 @@ export function App({
           <ProfileWorkspace
             layout={layout}
             formProps={formProps}
-            sidebarFooter={
-              <>
-                <ResumeFill onPick={pickResume} />
-                <ProfileBackup
-                  onSave={exportProfile}
-                  onPickRestore={() =>
-                    track("profile_import_clicked", { surface: "options" })
-                  }
-                  onRestore={(file) => void importProfile(file)}
-                />
-                <DeveloperSettings />
-              </>
-            }
+            sidebarFooter={<DeveloperSettings />}
             attachmentPanel={
               <AttachmentManager
                 store={attachmentStore}

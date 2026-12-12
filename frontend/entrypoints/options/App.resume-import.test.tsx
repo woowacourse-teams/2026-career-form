@@ -49,8 +49,14 @@ it("이력서로 채우기를 한 줄 설명과 함께 두고 누르면 OS 파�
   await screen.findByRole("heading", { name: "프로필 관리" });
   const group = screen.getByRole("region", { name: "이력서로 채우기" });
   expect(group).toHaveTextContent(
-    "PDF, Markdown, TXT 이력서를 읽어 프로필을 채워요. 저장하기 전에 내용을 확인할 수 있어요.",
+    "PDF, Markdown, TXT 이력서를 읽어 프로필을 채워요.",
   );
+  // Above the form, so it needs no scroll.
+  const main = screen.getByRole("main");
+  expect(main).not.toContainElement(group);
+  expect(
+    group.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
   expect(fileInput()).toHaveAttribute("tabindex", "-1");
   fireEvent.click(
     within(group).getByRole("button", { name: "이력서로 채우기" }),

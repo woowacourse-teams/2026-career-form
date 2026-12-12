@@ -19,10 +19,7 @@ export function ProfileBackup({
   return (
     <section className={styles.backup} aria-labelledby="profile-backup-title">
       <h2 id="profile-backup-title">백업</h2>
-      <p>
-        프로필을 파일로 보관해 두었다가 다른 브라우저나 기기에서 그대로 되돌릴
-        수 있어요.
-      </p>
+      <p>프로필을 파일로 보관했다가 다른 브라우저에서 되돌려요.</p>
       <div className={styles.backupActions}>
         <button
           className={styles.transferButton}

@@ -35,13 +35,29 @@
   white-space: nowrap;
 }
 /* Sidebar bottom: what the two file buttons are for, then the buttons. */
+/* Two cards in a row above the form: what each does on the left, its
+   buttons on the right. */
+.tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  max-width: 976px;
+  margin: 0 auto 20px;
+}
 .backup {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 12px;
-  padding: 12px 11px 0;
-  border-top: 1px solid var(--color-border);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  padding: 14px 18px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-surface);
+}
+.backup h2,
+.backup p {
+  grid-column: 1;
 }
 .backup h2 {
   margin: 0;
@@ -52,8 +68,8 @@
 .backup p {
   margin: 0;
   color: var(--color-text-muted);
-  font-size: 14px;
-  line-height: 20px;
+  font-size: 13px;
+  line-height: 19px;
 }
 /* The resume import takes the workspace's place while it runs. */
 .resumeImport {
@@ -64,9 +80,16 @@
   background: var(--color-surface);
 }
 .backupActions {
+  grid-column: 2;
+  grid-row: 1 / span 2;
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: 8px;
+}
+@media (max-width: 860px) {
+  .tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 .transferButton {
   min-height: 36px;

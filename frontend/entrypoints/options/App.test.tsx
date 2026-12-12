@@ -106,15 +106,19 @@ describe("options App", () => {
   });
 
   it.each(["항목별 보기", "전체 보기"])(
-    "explains the backup pair and keeps it at the bottom in %s",
+    "explains the backup pair and keeps it above the form in %s",
     async (view) => {
       render(<App repository={createRepository()} />);
       await screen.findByRole("heading", { name: "프로필 관리" });
       fireEvent.click(screen.getByRole("button", { name: view }));
       const backup = screen.getByRole("region", { name: "백업" });
-      expect(screen.getByRole("main")).toContainElement(backup);
+      const main = screen.getByRole("main");
+      expect(main).not.toContainElement(backup);
+      expect(
+        backup.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
       expect(backup).toHaveTextContent(
-        "프로필을 파일로 보관해 두었다가 다른 브라우저나 기기에서 그대로 되돌릴 수 있어요.",
+        "프로필을 파일로 보관했다가 다른 브라우저에서 되돌려요.",
       );
       expect(
         within(backup).getByRole("button", { name: "백업 파일 저장" }),
