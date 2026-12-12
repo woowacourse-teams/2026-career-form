@@ -2,7 +2,7 @@ import styles from "./Scene.module.css";
 
 // Milliseconds per chapter: where the profile lives, what autofill sends,
 // what a resume import sends.
-export const PRIVACY_PHASES = [3200, 3800, 3800] as const;
+export const PRIVACY_PHASES = [1800, 2200, 2200] as const;
 // Shown without playback when motion is reduced.
 export const PRIVACY_STILL = 1;
 

@@ -2,7 +2,7 @@ import styles from "./Scene.module.css";
 
 // Milliseconds per phase: every posting, picking a role, the filtered list,
 // the alert.
-export const ROLES_PHASES = [1500, 1200, 1500, 2600] as const;
+export const ROLES_PHASES = [1000, 900, 1000, 1800] as const;
 // Shown without playback when motion is reduced.
 export const ROLES_STILL = 3;
 

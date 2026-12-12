@@ -1,7 +1,7 @@
 import styles from "./Scene.module.css";
 
 // Milliseconds per phase: the empty form, pressing 자동 기입, each field, the result.
-export const FORM_PHASES = [1400, 700, 800, 800, 2400] as const;
+export const FORM_PHASES = [900, 600, 600, 600, 1600] as const;
 // Shown without playback when motion is reduced.
 export const FORM_STILL = 4;
 

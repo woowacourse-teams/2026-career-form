@@ -1,7 +1,7 @@
 import styles from "./Scene.module.css";
 
 // Milliseconds per phase: the file, reading it, three rows filling, the result.
-export const RESUME_PHASES = [1400, 1200, 700, 700, 700, 2400] as const;
+export const RESUME_PHASES = [900, 800, 500, 500, 500, 1600] as const;
 // Shown without playback when motion is reduced.
 export const RESUME_STILL = 5;
 

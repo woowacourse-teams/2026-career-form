@@ -1,5 +1,6 @@
 import { createRef } from "react";
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -8,7 +9,7 @@ import {
 } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import type { PushStateView } from "../../../src/job-postings/push-messages";
-import { AlertsGuideStep } from "./AlertsGuideStep";
+import { AlertsGuideStep, GUIDE_INTERVAL_MS } from "./AlertsGuideStep";
 import { createPushClient, registeredState } from "./test-support";
 
 function renderStep(state: PushStateView = registeredState) {
@@ -77,20 +78,42 @@ it("옆의 번호나 글을 누르면 그 단계로 바로 이동한다", () => 
   expect(title()).toHaveTextContent("마감 전에 다시 알려드려요");
 });
 
-it("다음으로 세 단계를 지나면 다음 온보딩 단계로 넘어가고 이전으로 되돌아간다", () => {
+it("다음은 바로 다음 온보딩 단계로, 이전은 앞 단계로 간다", () => {
   const { onBack, onNext } = renderStep();
   fireEvent.click(screen.getByRole("button", { name: "다음" }));
-  expect(title()).toHaveTextContent("마감 전에 다시 알려드려요");
-  fireEvent.click(screen.getByRole("button", { name: "다음" }));
-  expect(title()).toHaveTextContent("지원을 마치면 알림이 멈춰요");
-  expect(onNext).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole("button", { name: "다음" }));
   expect(onNext).toHaveBeenCalledTimes(1);
-  fireEvent.click(screen.getByRole("button", { name: "이전" }));
-  expect(title()).toHaveTextContent("마감 전에 다시 알려드려요");
-  fireEvent.click(item(/새 공고 알림/));
+  expect(title()).toHaveTextContent("새 공고가 뜨면 알려드려요");
   fireEvent.click(screen.getByRole("button", { name: "이전" }));
   expect(onBack).toHaveBeenCalledTimes(1);
+});
+
+it("시간이 지나면 다음 안내로 넘어가고 끝에서 처음으로 돌아온다", () => {
+  vi.useFakeTimers();
+  try {
+    renderStep();
+    const turn = () =>
+      act(() => void vi.advanceTimersByTime(GUIDE_INTERVAL_MS));
+    turn();
+    expect(title()).toHaveTextContent("마감 전에 다시 알려드려요");
+    turn();
+    expect(title()).toHaveTextContent("지원을 마치면 알림이 멈춰요");
+    turn();
+    expect(title()).toHaveTextContent("새 공고가 뜨면 알려드려요");
+  } finally {
+    vi.useRealTimers();
+  }
+});
+
+it("안내를 직접 고르면 그 안내에 머문다", () => {
+  vi.useFakeTimers();
+  try {
+    renderStep();
+    fireEvent.click(item(/지원 완료/));
+    act(() => void vi.advanceTimersByTime(GUIDE_INTERVAL_MS * 3));
+    expect(title()).toHaveTextContent("지원을 마치면 알림이 멈춰요");
+  } finally {
+    vi.useRealTimers();
+  }
 });
 
 it("테스트 알림을 보내고 보였는지 응답을 기록한다", async () => {

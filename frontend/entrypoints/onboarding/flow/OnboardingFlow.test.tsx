@@ -102,7 +102,7 @@ it("이름 입력 단계에서 여섯 단계를 진행 바에 보인다", async 
   expect(screen.queryByText("설치 완료")).toBeNull();
 });
 
-it("아래 이동 버튼은 늘 다음이고 칸이 비면 카드 안에 건너뛰는 링크가 보인다", async () => {
+it("아래 이동 버튼은 늘 다음이고 칸이 비어도 다음으로 넘어간다", async () => {
   renderFlow();
   const family = await screen.findByLabelText("성");
   expect(family).toHaveAttribute("placeholder", "예: 홍");
@@ -111,17 +111,12 @@ it("아래 이동 버튼은 늘 다음이고 칸이 비면 카드 안에 건너�
     "예: 길동",
   );
   const bar = document.querySelector<HTMLElement>("[data-step-bar]")!;
-  const skip = () =>
-    screen.queryByRole("button", { name: "나중에 입력할게요" });
-  expect(within(bar).getByRole("button", { name: "다음" })).toBeVisible();
+  // No separate way to skip: 다음 is enough with the fields empty.
   expect(screen.queryByRole("button", { name: "건너뛰기" })).toBeNull();
-  expect(skip()).toBeVisible();
-  expect(bar).not.toContainElement(skip());
-  fireEvent.change(family, { target: { value: "김" } });
-  expect(within(bar).getByRole("button", { name: "다음" })).toBeVisible();
-  expect(skip()).toBeNull();
-  fireEvent.change(family, { target: { value: "" } });
-  fireEvent.click(skip()!);
+  expect(
+    screen.queryByRole("button", { name: "나중에 입력할게요" }),
+  ).toBeNull();
+  fireEvent.click(within(bar).getByRole("button", { name: "다음" }));
   expect(await screen.findByLabelText("이메일")).toBeVisible();
 });
 
@@ -177,9 +172,6 @@ it("이름과 이메일을 기존 프로필 저장 형식으로 저장하고 직
   fireEvent.click(screen.getByRole("button", { name: "다음" }));
   const email = await screen.findByLabelText("이메일");
   expect(current()).toHaveTextContent("이메일");
-  expect(
-    screen.getByRole("button", { name: "나중에 입력할게요" }),
-  ).toBeVisible();
   fireEvent.change(email, { target: { value: "haneul@example.com" } });
   fireEvent.click(screen.getByRole("button", { name: "다음" }));
   await waitFor(() => expect(current()).toHaveTextContent("직무 선택"));
@@ -298,14 +290,12 @@ it("이메일 다음은 직무 선택, 그다음은 알림 안내로 이어진�
 
 it("알림 안내를 마치면 사용법으로 가며 완료를 기록한다", async () => {
   const { steps, track } = renderFlow({ step: "alerts" });
-  for (const title of [
-    "새 공고가 뜨면 알려드려요",
-    "마감 전에 다시 알려드려요",
-    "지원을 마치면 알림이 멈춰요",
-  ]) {
-    await screen.findByRole("heading", { level: 1, name: title });
-    fireEvent.click(screen.getByRole("button", { name: "다음" }));
-  }
+  // One 다음 leaves the step; the guides inside turn by themselves.
+  await screen.findByRole("heading", {
+    level: 1,
+    name: "새 공고가 뜨면 알려드려요",
+  });
+  fireEvent.click(screen.getByRole("button", { name: "다음" }));
   expect(
     await screen.findByRole("heading", {
       level: 1,
@@ -371,15 +361,9 @@ it("모든 단계가 이전과 다음을 화면 아래의 같은 이동 막대�
   await reach("어떤 공고를 받을까요?");
   expect(moves()).toEqual(["이전", "다음"]);
   press("다음");
-  for (const title of [
-    "새 공고가 뜨면 알려드려요",
-    "마감 전에 다시 알려드려요",
-    "지원을 마치면 알림이 멈춰요",
-  ]) {
-    await reach(title);
-    expect(moves()).toEqual(["이전", "다음"]);
-    press("다음");
-  }
+  await reach("새 공고가 뜨면 알려드려요");
+  expect(moves()).toEqual(["이전", "다음"]);
+  press("다음");
   await reach("이제 지원서에서 써 보세요");
   expect(bar()).toHaveAccessibleName("다음에 할 일");
   expect(moves()).toEqual([

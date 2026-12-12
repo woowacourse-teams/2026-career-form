@@ -46,8 +46,6 @@ export function BasicStep({
   const given = profile.personal.koreanGivenName ?? "";
   const email = profile.contact.email ?? "";
   const formId = useId();
-  const filled =
-    step === "name" ? Boolean(family.trim() || given.trim()) : !!email.trim();
   return (
     <div className={styles.stage}>
       <section className={styles.card}>
@@ -122,16 +120,6 @@ export function BasicStep({
                 />
               </label>
             </div>
-          )}
-          {!filled && (
-            <button
-              type="button"
-              className={styles.skip}
-              disabled={busy}
-              onClick={onNext}
-            >
-              나중에 입력할게요
-            </button>
           )}
         </form>
       </section>

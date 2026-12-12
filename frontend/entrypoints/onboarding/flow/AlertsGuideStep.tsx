@@ -1,4 +1,5 @@
-import { useState, type RefObject } from "react";
+import { useEffect, useState, type RefObject } from "react";
+import { usePrefersReducedMotion } from "../../../site/landing/scroll";
 import type { TrackEvent } from "../../../src/analytics/events";
 import type { PushClient } from "../../../src/job-postings/push-client";
 import logo from "../../../site/landing/assets/logo.webp";
@@ -23,6 +24,9 @@ const guides = [
     body: "지원한 공고에서 ‘지원 완료’를 누르면 남은 알림이 취소되고 지원 완료 탭으로 옮겨져요.",
   },
 ] as const;
+
+/** How long one guide stays before the next takes its place. */
+export const GUIDE_INTERVAL_MS = 4000;
 
 // Illustrations only: the company and posting are made up.
 function Figure({ index }: { index: number }) {
@@ -65,7 +69,8 @@ function Figure({ index }: { index: number }) {
   );
 }
 
-/** Step 4: how alerts are used, three guides the side list jumps between. */
+/** Step 5: how alerts are used. Three guides turn by themselves and the side
+ *  list jumps between them; 이전 and 다음 leave the step. */
 export function AlertsGuideStep({
   client,
   track,
@@ -80,6 +85,17 @@ export function AlertsGuideStep({
   onNext: () => void;
 }) {
   const [index, setIndex] = useState(0);
+  // The guides turn by themselves until the reader picks one.
+  const [auto, setAuto] = useState(true);
+  const reduced = usePrefersReducedMotion();
+  useEffect(() => {
+    if (!auto || reduced) return;
+    const timer = setTimeout(
+      () => setIndex((current) => (current + 1) % guides.length),
+      GUIDE_INTERVAL_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [auto, reduced, index]);
   const guide = guides[index];
   return (
     <div className={`${styles.stage} ${styles.one}`}>
@@ -103,7 +119,10 @@ export function AlertsGuideStep({
                     i === index ? `${styles.navb} ${styles.on}` : styles.navb
                   }
                   aria-current={i === index ? "step" : undefined}
-                  onClick={() => setIndex(i)}
+                  onClick={() => {
+                    setAuto(false);
+                    setIndex(i);
+                  }}
                 >
                   <span>0{i + 1}</span>
                   {item.label}
@@ -116,7 +135,7 @@ export function AlertsGuideStep({
               <Figure index={index} />
             </figure>
             <p className={styles.sm}>
-              예시 화면이에요. 번호나 글을 눌러도 그 단계로 이동해요.
+              예시 화면이에요. 번호나 글을 누르면 그 안내에 머물러요.
             </p>
           </div>
         </div>
@@ -126,16 +145,14 @@ export function AlertsGuideStep({
         <button
           type="button"
           className={`${styles.btn} ${styles.ghost} ${styles.back}`}
-          onClick={() => (index > 0 ? setIndex(index - 1) : onBack())}
+          onClick={onBack}
         >
           이전
         </button>
         <button
           type="button"
           className={`${styles.btn} ${styles.pri}`}
-          onClick={() =>
-            index < guides.length - 1 ? setIndex(index + 1) : onNext()
-          }
+          onClick={onNext}
         >
           다음
         </button>
