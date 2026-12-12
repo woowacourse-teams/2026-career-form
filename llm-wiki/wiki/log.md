@@ -1362,3 +1362,11 @@
 - 사람이 승인한 후보 7개를 [CF-547 bundle](../raw/issues/CF-547/manifest.md)에 기록했다. 확장 시각 체계와 fallback 규칙, 결과 다시 보기 방식, 값 없는 칸 묶음 제거, 이력서 가져오기 진입점, 온보딩 privacy 단계 계측, 사람 요청에 따른 draft 생성, 프런트엔드 검증 주의점이다.
 - [확장 프로그램 프로필·지원서 패널 UI](topics/extension-ui.md), [범용 결과 화면 분류](topics/generic-result-classification.md), [이력서 파일로 프로필 가져오기](topics/resume-file-import.md), [선택적 이용 계측](topics/usage-analytics.md), [Issue 개발 흐름](topics/issue-development-workflow.md), [로컬 검증 환경 주의점](topics/verification-environment.md)의 Current를 CF-547로 바꿨다.
 - 대화 전문, 지원 정보, 계정, 시크릿은 저장하지 않았다.
+
+## [2026-12-12] ingest | CF-547 화면 확인 뒤 바뀐 배치 반영
+
+- Approval-Digest: f06b92e3bb543937e570261b1229b959e3957c30bc7d0b9c5815110d075a31ed
+- Source-Revision: 43c7609
+- 사람이 다시 승인한 후보 11개로 [CF-547 bundle](../raw/issues/CF-547/manifest.md)을 고쳤다. 병합 전 raw이므로 같은 문서를 고쳤다. 바탕을 중립 회색으로 바꾼 것, 패널 버튼과 방금 결과 카드, 온보딩 한 카드 배치와 알림 안내 자동 넘김, 프로필 관리의 가져오기·백업 카드와 이름, 패널 안 그림의 주소 규칙을 더했다.
+- [확장 프로그램 프로필·지원서 패널 UI](topics/extension-ui.md)와 [이력서 파일로 프로필 가져오기](topics/resume-file-import.md)의 현재 상태를 맞췄다.
+- 대화 전문, 지원 정보, 계정, 시크릿은 저장하지 않았다.

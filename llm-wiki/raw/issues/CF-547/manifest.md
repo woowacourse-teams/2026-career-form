@@ -1,9 +1,9 @@
 # CF-547 Knowledge Bundle
 
 > Issue: CF-547
-> Collected: 2026-12-11
-> Approval-Digest: c9f15b25642fef62e93ab246d12126ca6c3a431e4cf2f9410a720511c7b98d8a
-> Source-Revision: c1040b69209fad75438fee027228b97518964248
+> Collected: 2026-12-12
+> Approval-Digest: f06b92e3bb543937e570261b1229b959e3957c30bc7d0b9c5815110d075a31ed
+> Source-Revision: 43c7609e96ea9158c8e129da0080b77be0fece05
 
 ## extension-ui
 
