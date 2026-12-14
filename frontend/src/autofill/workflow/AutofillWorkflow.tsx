@@ -621,6 +621,7 @@ function PolicyReadyWorkflow({
           (runtimeRules(pageDocument)?.components?.workflow
             .requireAdapterResponse ||
             resolveDocumentCompany(pageDocument) === "hplace" ||
+            resolveDocumentCompany(pageDocument) === "lotte" ||
             nativePolicyRequired(pageDocument)) &&
           analysis.mode !== "ADAPTER"
         )
@@ -879,6 +880,7 @@ function PolicyReadyWorkflow({
           ((runtimeRules(pageDocument)?.components?.workflow
             .requireAdapterResponse ||
             resolveDocumentCompany(pageDocument) === "hplace" ||
+            resolveDocumentCompany(pageDocument) === "lotte" ||
             nativePolicyRequired(pageDocument)) &&
             followUpAnalysis.mode !== "ADAPTER")
         )

@@ -52,6 +52,14 @@ import {
   settleRegistration,
   writeRegistration,
 } from "./hplace/write";
+import {
+  isLottePersonalDriver,
+  isLottePersonalHandle,
+  lottePersonalRetained,
+  lottePersonalStage,
+  prefersLotteProfileValue,
+  writeLottePersonal,
+} from "./lotte/personal-write";
 import { startLocalTiming } from "../debug/local-timing";
 import { hiddenCodeAdapters } from "../policy/hidden-code";
 import { componentWorkflowAdapter } from "../policy/components/workflow";
@@ -348,6 +356,34 @@ const hplaceWorkflowAdapter: WorkflowAdapter = {
   followUpRepeatableAction: isV1HistoryMajorAdd,
 };
 
+const lotteWorkflowAdapter: WorkflowAdapter = {
+  ...genericWorkflowAdapter,
+  prefersProfileValue: prefersLotteProfileValue,
+  isStateDriver: isLottePersonalDriver,
+  stateDriverStage: lottePersonalStage,
+  executeStateDriver: (
+    _document,
+    handle,
+    item,
+    signal,
+    report,
+    beforeMutation,
+  ) =>
+    writeLottePersonal(
+      handle,
+      item,
+      () => !signal.aborted,
+      beforeMutation,
+    ).then((result) => {
+      if (result === "option-unmatched") report?.("OPTION_UNMATCHED");
+      return result === "written";
+    }),
+  settleStateDriver: async (_document, handle, _report, context) =>
+    !!context && lottePersonalRetained(handle, context.item),
+  // One unmatched field leaves the rest of its stage to run.
+  continueAfterDriverFailure: (_item, handle) => isLottePersonalHandle(handle),
+};
+
 function resolveWorkflowAdapter(source: string | Document): WorkflowAdapter {
   if (typeof source !== "string") {
     const configured = hiddenCodeAdapters(source);
@@ -391,6 +427,8 @@ function resolveWorkflowAdapter(source: string | Document): WorkflowAdapter {
   ) {
     case "hplace":
       return hplaceWorkflowAdapter;
+    case "lotte":
+      return lotteWorkflowAdapter;
     case "components":
       return typeof source === "string"
         ? genericWorkflowAdapter

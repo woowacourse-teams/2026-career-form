@@ -21,6 +21,7 @@ public final class CompanyFormPolicy {
 
     private static final HplaceFormFingerprint HPLACE_FINGERPRINT = new HplaceFormFingerprint();
     private static final GreetingFormFingerprint GREETING_FINGERPRINT = new GreetingFormFingerprint();
+    private static final LotteFormFingerprint LOTTE_FINGERPRINT = new LotteFormFingerprint();
 
     private final List<SectionContract> sectionContracts;
     private final ExecutionPolicy executionPolicy;
@@ -152,6 +153,10 @@ public final class CompanyFormPolicy {
         return "hplace".equals(companyKey);
     }
 
+    private boolean lotte() {
+        return "lotte".equals(companyKey);
+    }
+
     /**
      * 라우팅할 때 바로 담는 실행 정책. Hplace 상세 입력 경로에만 있고 나머지는 null이며,
      * 그 경우 FieldsAnalysisService가 ExecutionPolicySource로 채운다.
@@ -168,6 +173,9 @@ public final class CompanyFormPolicy {
         if (hplace()) {
             return HPLACE_FINGERPRINT.matches(this, request);
         }
+        if (lotte()) {
+            return LOTTE_FINGERPRINT.matches(this, request);
+        }
         return preparationFingerprint.matches(request);
     }
 
@@ -178,6 +186,9 @@ public final class CompanyFormPolicy {
         }
         if (greeting()) {
             return GREETING_FINGERPRINT.matches(request);
+        }
+        if (lotte()) {
+            return LOTTE_FINGERPRINT.matches(this, request);
         }
         return fieldsFingerprint.matches(request);
     }

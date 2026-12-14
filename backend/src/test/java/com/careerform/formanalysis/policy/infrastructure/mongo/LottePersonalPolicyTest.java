@@ -148,6 +148,50 @@ class LottePersonalPolicyTest {
     }
 
     @Test
+    void thePersonalStepPreparesNothing() {
+        PreparationAnalysisRequest request = new PreparationAnalysisRequest(2, "prep",
+            new PreparationAnalysisRequest.Site(HOST, PATH),
+            List.of(new PreparationAnalysisRequest.Section(SECTION, null, null, List.of(), null)));
+
+        PreparationAnalysisResponse response = new PreparationAnalysisService(router).analyze(request);
+
+        assertThat(response.mode()).isEqualTo(PreparationAnalysisResponse.Mode.ADAPTER);
+        assertThat(response.preparationPlans()).isEmpty();
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "personal-field-in-history",
+        "unknown-name",
+        "two-sections",
+        "hidden-add"
+    })
+    void requestsOutsideOneStepAreStructureMismatches(String change) {
+        String path = PATH;
+        if (change.equals("hidden-add")) {
+            PreparationAnalysisRequest hidden = new PreparationAnalysisRequest(2, "prep",
+                new PreparationAnalysisRequest.Site(HOST, path),
+                List.of(new PreparationAnalysisRequest.Section("lotte-history", null, null,
+                    List.of(new ActionCandidate("c1", PreparationAnalysisRequest.FormElement.BUTTON,
+                        PreparationAnalysisRequest.FormControl.BUTTON, PreparationAnalysisRequest.Visibility.HIDDEN,
+                        null, "lotte.university.add", "lotte.university.add", null, null, null)), null)));
+            assertThat(router.route(hidden).kind()).isEqualTo(RouteKind.STRUCTURE_MISMATCH);
+            return;
+        }
+        List<Section> sections = switch (change) {
+            case "personal-field-in-history" -> List.of(new Section("lotte-history", null, null,
+                List.of(candidate("englishName", TEXT)), null));
+            case "unknown-name" -> List.of(new Section(SECTION, null, null,
+                List.of(candidate("englishName", TEXT), candidate("hobby", TEXT)), null));
+            default -> List.of(new Section(SECTION, null, null, List.of(candidate("englishName", TEXT)), null),
+                new Section("lotte-history", null, null, List.of(), null));
+        };
+
+        assertThat(router.route(new FieldsAnalysisRequest(2, "fields", new Site(HOST, path), sections)).kind())
+            .as(change).isEqualTo(RouteKind.STRUCTURE_MISMATCH);
+    }
+
+    @Test
     void theUniversityAddIsAnsweredWithAnAddRepeatableGroupPlan() {
         PreparationAnalysisRequest request = new PreparationAnalysisRequest(2, "prep",
             new PreparationAnalysisRequest.Site(HOST, PATH),

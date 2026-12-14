@@ -23,6 +23,7 @@ import com.careerform.formanalysis.policy.domain.CompanyFormPolicy.FieldRule;
 import com.careerform.formanalysis.policy.domain.CompanyFormPolicy.FieldStructure;
 import com.careerform.formanalysis.policy.domain.CompanyFormPolicy.FieldsFingerprint;
 import com.careerform.formanalysis.policy.domain.CompanyFormPolicy.PreparationFingerprint;
+import com.careerform.formanalysis.policy.domain.LotteFormFingerprint;
 
 /**
  * 롯데그룹 통합 채용 지원서({@code recruit.lotte.co.kr/apply/write/*})의 코드 안 정책. 저장하지 않는다.
@@ -31,8 +32,6 @@ import com.careerform.formanalysis.policy.domain.CompanyFormPolicy.PreparationFi
 public final class LotteCompanyFormPolicyFactory {
     private static final String COMPANY_KEY = "lotte";
     private static final long VERSION = 1;
-    private static final String PERSONAL_SECTION = "lotte-personal";
-    private static final String HISTORY_SECTION = "lotte-history";
     private static final String UNIVERSITY_ADD = "lotte.university.add";
     private static final List<String> ASIA_NATIONS = List.of("그루지아", "네팔", "대만", "대한민국", "라오스", "레바논",
         "말레이시아", "몰디브", "몽골", "미얀마", "바레인", "방글라데시", "베트남", "부탄", "북한", "브루나이", "사우디아라비아",
@@ -50,10 +49,10 @@ public final class LotteCompanyFormPolicyFactory {
 
     public static CompanyFormPolicy create(Predicate<String> isSupportedProfileKey) {
         List<FieldRule> rules = personalRules();
-        PreparationFingerprint preparation = new PreparationFingerprint(Set.of(HISTORY_SECTION),
+        PreparationFingerprint preparation = new PreparationFingerprint(Set.of(LotteFormFingerprint.HISTORY_SECTION),
             List.of(new ActionStructure(UNIVERSITY_ADD, PreparationAnalysisRequest.FormElement.BUTTON,
                 PreparationAnalysisRequest.FormControl.BUTTON)));
-        FieldsFingerprint fields = new FieldsFingerprint(Set.of(PERSONAL_SECTION),
+        FieldsFingerprint fields = new FieldsFingerprint(Set.of(LotteFormFingerprint.PERSONAL_SECTION),
             List.of(new FieldStructure(personal("englishName"), FormElement.INPUT, FormControl.TEXT)), false);
         List<ActionRule> actions = List.of(new ActionRule(UNIVERSITY_ADD, ActionKind.ADD, null));
         return CompanyFormPolicy.create(COMPANY_KEY, VERSION, preparation, fields, actions, rules,

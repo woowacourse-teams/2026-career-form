@@ -1,0 +1,94 @@
+import { render, screen } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import { AutofillWorkflow } from "../../workflow/AutofillWorkflow";
+import type { FieldsAnalyzeRequest } from "../../api/types";
+import type { Profile } from "../../../profile/model";
+import { resetHplacePage } from "../../workflow/test-utils/hplace.fixture";
+import {
+  lotteAnalysis,
+  lottePersonalProfile,
+  mountLottePersonal,
+} from "./lotte.test-fixtures";
+
+afterEach(resetHplacePage);
+
+const input = (id: string) => document.getElementById(id) as HTMLInputElement;
+const shown = (id: string) => {
+  const select = document.getElementById(id) as HTMLSelectElement;
+  return {
+    native: select.options[select.selectedIndex].textContent,
+    button:
+      select.parentElement!.querySelector('[role="combobox"]')!.textContent,
+  };
+};
+
+async function run(profile: Profile) {
+  const page = mountLottePersonal();
+  const analyzeFields = vi.fn(async (request: FieldsAnalyzeRequest) =>
+    lotteAnalysis(request),
+  );
+  render(
+    <AutofillWorkflow
+      pageDocument={document}
+      onExit={() => undefined}
+      repository={{ load: async () => profile }}
+      apiClient={{
+        loadExecutionPolicy: async () => undefined,
+        analyzePreparation: async (request) => ({
+          snapshotId: request.snapshotId,
+          mode: "ADAPTER",
+          analysisStatus: "COMPLETE",
+          preparationPlans: [],
+        }),
+        analyzeFields,
+      }}
+    />,
+  );
+  expect(await screen.findByText("기입 결과")).toBeVisible();
+  return page;
+}
+
+it("writes the personal step: service type first, then its details", async () => {
+  const page = await run(lottePersonalProfile());
+
+  expect(input("nmeng").value.toUpperCase()).toBe("TESTER SYNTH");
+  expect(shown("armytypecd")).toEqual({
+    native: "사병(전역(예정))",
+    button: "사병(전역(예정))",
+  });
+  expect(shown("warloadcd").native).toBe("육군");
+  expect(shown("armybranchcd").native).toBe("보병");
+  expect(shown("armyrankcd")).toEqual({ native: "병장", button: "병장" });
+  expect(input("armysta").value).toBe("20150302");
+  expect(input("armyend").value).toBe("20161201");
+  expect(input("veteransrate1").checked).toBe(true);
+  expect(input("defectyn1").checked).toBe(true);
+  expect(shown("nationcd").native).toBe("대한민국");
+  expect(input("nm").value).toBe("합성이름");
+  expect(input("sexM").checked).toBe(true);
+  expect(page.forbiddenClicks()).toBe(0);
+});
+
+it("leaves an unmatched option on its placeholder and still writes the rest", async () => {
+  const profile = lottePersonalProfile();
+  profile.military.militarySpecialty = "없는병과";
+  await run(profile);
+
+  expect(shown("armybranchcd").native).toBe("병과");
+  expect(shown("armyrankcd").native).toBe("병장");
+  expect(input("armysta").value).toBe("20150302");
+});
+
+it("writes no service detail without a service type", async () => {
+  const profile = lottePersonalProfile();
+  Object.assign(profile.military, { militaryStatus: "면제", militaryType: "" });
+  await run(profile);
+
+  expect(shown("armytypecd").native).toBe("병역여부를 선택해 주세요.");
+  expect(shown("warloadcd").native).toBe("군별");
+  expect(shown("armybranchcd").native).toBe("병과");
+  expect(shown("armyrankcd").native).toBe("계급");
+  expect(input("armysta").value).toBe("");
+  expect(input("armyend").value).toBe("");
+  expect(input("defectyn1").checked).toBe(true);
+});

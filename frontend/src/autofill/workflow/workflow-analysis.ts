@@ -482,6 +482,7 @@ export function createAnalyzeFields({
       (executionPolicy(pageDocument)?.componentPolicy?.workflow
         .requireVerifiedMapping ||
         resolveDocumentCompany(pageDocument) === "hplace" ||
+        resolveDocumentCompany(pageDocument) === "lotte" ||
         nativePolicyRequired(pageDocument)) &&
       (analysis.mode !== "ADAPTER" ||
         analysis.fields.some(
