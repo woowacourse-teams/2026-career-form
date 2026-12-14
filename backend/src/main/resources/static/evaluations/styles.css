@@ -818,3 +818,34 @@
 #cf-eval-preview .split.on .item-row{grid-template-columns:128px minmax(16px,1fr)}
 #cf-eval-preview .split.on .range-note{margin-left:140px}
 #cf-eval-preview .split #cf-side .columns>section{background:#eeefec}
+
+/* 평가 실행 창: 모델은 두 줄 카드로, 이름 규칙은 접어 두고, 등록 버튼은 아래에 고정한다. */
+#cf-eval-preview dialog#cf-source.run-dialog{width:min(760px,calc(100% - 32px));max-height:90vh;overflow:auto;padding-bottom:0}
+#cf-eval-preview .run-form .field{align-items:start;margin-bottom:22px}
+#cf-eval-preview .run-form .field>span:first-child{padding-top:8px;font-weight:600;color:#2a3440}
+#cf-eval-preview .run-form .target-box{display:flex;flex-direction:column;gap:8px;min-width:0}
+#cf-eval-preview .run-form .target-count{align-self:flex-end;font-size:12px;color:#59626b;font-variant-numeric:tabular-nums}
+#cf-eval-preview .run-form .target-count.over{color:#b5483d;font-weight:600}
+#cf-eval-preview .run-form .target-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#cf-eval-preview .run-form .target{align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid #d4d6d3;border-radius:6px;background:#f9f8f5;min-width:0}
+#cf-eval-preview .run-form .target:hover{border-color:#aab5bf}
+#cf-eval-preview .run-form .target:has(input:checked){border-color:#475f78;background:#e9eef2}
+#cf-eval-preview .run-form .target input{flex:none;margin-top:3px;accent-color:#475f78}
+#cf-eval-preview .run-form .target-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+#cf-eval-preview .run-form .target-text strong{font-size:14px;font-weight:600;color:#233447}
+#cf-eval-preview .run-form .target-sub{font-size:12px;color:#59626b;line-height:1.45;overflow-wrap:anywhere}
+#cf-eval-preview .run-form .target.exists{background:transparent;border-style:dashed}
+#cf-eval-preview .run-form .field>.target{grid-column:2}
+#cf-eval-preview .run-form .combine{padding:12px;border:1px dashed #c8ccc9;border-radius:6px;background:#f9f8f5}
+#cf-eval-preview .run-form .combine .pricing-trigger{background:#fff;white-space:nowrap}
+#cf-eval-preview .run-form input[type=number]{max-width:110px}
+#cf-eval-preview .run-form input:disabled{opacity:.6;cursor:not-allowed}
+#cf-eval-preview .naming-fold{margin:-10px 0 18px 124px;font-size:12.5px}
+#cf-eval-preview .naming-fold summary{cursor:pointer;color:#3e5874;padding:4px 0}
+#cf-eval-preview .naming-fold .naming-guide{margin:8px 0 0}
+#cf-eval-preview .naming-fold .naming-guide>strong{display:none}
+#cf-eval-preview .run-footer{position:sticky;bottom:0;display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 -24px;padding:14px 24px;border-top:1px solid #d4d6d3;background:#f5f4f0;border-radius:0 0 6px 6px}
+#cf-eval-preview .run-footer p{margin:0;font-size:12px;line-height:1.5}
+#cf-eval-preview .run-footer .run-error{color:#b5483d}
+#cf-eval-preview .run-footer .apply-pricing{flex:none;margin:0;white-space:nowrap}
+@media(max-width:640px){#cf-eval-preview .run-form .field{grid-template-columns:1fr}#cf-eval-preview .run-form .hint,#cf-eval-preview .run-form .field>.target{grid-column:1}#cf-eval-preview .run-form .target-list{grid-template-columns:1fr}#cf-eval-preview .naming-fold{margin-left:0}#cf-eval-preview .run-footer{flex-direction:column;align-items:stretch}}

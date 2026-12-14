@@ -2672,7 +2672,12 @@ async function openRun() {
   const addTarget = (value, checked) => {
     const option = element("label", undefined, "target");
     const box = Object.assign(element("input"), { type: "checkbox", value, checked });
-    option.append(box, element("span", isCombo(value) ? comboDetail(value) : value), element("span", "이미 있음", "muted target-existing"));
+    // 이름은 짧게, 그 아래에 공급자/모델(조합은 기능마다 고른 모델)을 적는다.
+    const text = element("span", undefined, "target-text");
+    const title = element("strong", isCombo(value) ? "조합" : shortName(value));
+    text.append(title, element("span", isCombo(value) ? comboDetail(value) : value, "target-sub"));
+    option.append(box, text, element("span", "이미 있음", "muted target-existing"));
+    box.addEventListener("change", syncCount);
     targets.append(option);
     return box;
   };
@@ -2695,6 +2700,7 @@ async function openRun() {
     const found = [...targets.querySelectorAll("input")].find((box) => box.value === value) ?? addTarget(value, true);
     found.checked = true;
     syncAppend();
+    found.parentElement.scrollIntoView?.({ block: "nearest" });
   });
   combine.append(addCombo);
   const repetitions = Object.assign(element("input"), { type: "number", min: "1", max: "20", value: "3" });
@@ -2703,6 +2709,15 @@ async function openRun() {
   const message = element("p", "실제 모델을 호출하며 비용이 발생합니다. 진행 중인 평가가 있으면 등록되지 않습니다.", "muted");
   const submit = element("button", "등록", "apply-pricing");
   submit.type = "submit";
+  const count = element("span", "", "target-count");
+  /** 고른 수를 보이고, 1~5개일 때만 등록할 수 있게 한다. */
+  function syncCount() {
+    const chosen = targets.querySelectorAll("input:checked").length;
+    count.textContent = `${chosen} / 5 선택`;
+    count.classList.toggle("over", chosen > 5);
+    submit.disabled = chosen < 1 || chosen > 5;
+    submit.textContent = chosen ? `모델 ${chosen}개 등록` : "등록";
+  }
   function syncAppend() {
     targets.querySelectorAll("input").forEach((box) => {
       box.disabled = append.checked && existing.has(box.value);
@@ -2714,6 +2729,7 @@ async function openRun() {
       repetitions.value = String(viewed[0].repetitions);
       prompt.value = viewed[0].versions.promptVersion ?? "";
     }
+    syncCount();
   }
   append.addEventListener("change", syncAppend);
   const appendRow = element("label", undefined, "target");
@@ -2721,15 +2737,20 @@ async function openRun() {
   if (viewed.length) form.append(field("결과를 넣을 곳", appendRow, sameCode
     ? "끄면 새 비교를 만듭니다. 이어 붙이면 데이터셋, 반복 수, 이름은 그 비교를 따릅니다."
     : "이 비교를 잰 뒤로 코드가 바뀌어 새 비교로 만듭니다. 이전 결과와는 나란히 보기로 대조합니다.", "div"));
+  const targetBox = element("div", undefined, "target-box");
+  targetBox.append(count, targets);
+  const naming = element("details", undefined, "naming-fold");
+  naming.append(element("summary", "이름 짓는 법 보기"), namingGuide(prompt));
+  const footer = element("div", undefined, "run-footer");
+  footer.append(message, submit);
   form.append(
-    field("모델", targets, providers.length
+    field("모델", targetBox, providers.length
       ? "비교할 모델을 고릅니다(최대 5개). 같은 조건으로 한 모델씩 차례로 돌고, 결과는 한 화면에 나란히 나옵니다."
       : "이 서버에 연결된 공급자가 없습니다.", "div"),
     ...(base.length > 1 ? [field("조합", combine, "기능마다 다른 모델을 골라 조합을 만들고 위 목록에 더합니다.", "div")] : []),
     field("반복 수", repetitions, "같은 입력을 몇 번 돌릴지(1~20). 전후 비교에서 흔들림과 진짜 변화를 가르려면 3 이상이 필요합니다."),
     field("실행 이름", prompt, "무엇을 바꿨는지 짧게(선택). 프롬프트 원문·코드 버전·서버 설정·날짜는 서버가 자동으로 기록합니다."),
-    namingGuide(prompt),
-    message, submit);
+    naming, footer);
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const chosen = [...targets.querySelectorAll("input:checked")].map((box) => {
@@ -2751,10 +2772,10 @@ async function openRun() {
       state.group = result.comparisonId ?? result.runId;
       state.selected = [];
       await load();
-    } catch (error) { message.textContent = error.message; } finally { submit.disabled = false; }
+    } catch (error) { message.textContent = error.message; message.classList.add("run-error"); } finally { syncCount(); }
   });
   syncAppend();
-  dialog("평가 실행", form, "criteria-dialog");
+  dialog("평가 실행", form, "criteria-dialog run-dialog");
 }
 
 const POLL_MS = 3000;
