@@ -1370,3 +1370,11 @@
 - 사람이 다시 승인한 후보 11개로 [CF-547 bundle](../raw/issues/CF-547/manifest.md)을 고쳤다. 병합 전 raw이므로 같은 문서를 고쳤다. 바탕을 중립 회색으로 바꾼 것, 패널 버튼과 방금 결과 카드, 온보딩 한 카드 배치와 알림 안내 자동 넘김, 프로필 관리의 가져오기·백업 카드와 이름, 패널 안 그림의 주소 규칙을 더했다.
 - [확장 프로그램 프로필·지원서 패널 UI](topics/extension-ui.md)와 [이력서 파일로 프로필 가져오기](topics/resume-file-import.md)의 현재 상태를 맞췄다.
 - 대화 전문, 지원 정보, 계정, 시크릿은 저장하지 않았다.
+
+## [2026-12-14] ingest | CF-552 답 캐시의 소유 위치
+
+- Approval-Digest: 905b392c485906081c6adb10b32a0ec69729575a73fad2f96ac5054e85c0b3ab
+- Source-Revision: f5efcce4
+- 사람이 승인한 후보 1개를 [CF-552 bundle](../raw/issues/CF-552/manifest.md)에 기록했다. 모듈의 호출 정책에는 앱이 존재를 몰라도 되는 호출의 뒷일만 두고, 답 캐시는 앱의 분석기 패키지에 둔다.
+- [AI 호출 계층과 공급자 요청 본문 비교](topics/ai-provider-call-layer.md)의 현재 상태를 맞췄다.
+- 대화 전문, 지원 정보, 계정, 시크릿은 저장하지 않았다.
