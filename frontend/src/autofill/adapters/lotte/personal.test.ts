@@ -79,7 +79,9 @@ describe("롯데 개인정보 수집", () => {
     showLotteHistoryStep();
 
     expect(collectFieldsSnapshot(document).request.sections).toEqual([]);
-    expect(collectPreparationSnapshot(document).request.sections).toEqual([]);
+    expect(collectPreparationSnapshot(document).request.sections).toEqual([
+      { sectionId: "lotte-history", actionCandidates: [] },
+    ]);
   });
 
   it("drops a select whose combobox is missing", () => {

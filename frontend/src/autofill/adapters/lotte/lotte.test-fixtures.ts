@@ -9,10 +9,16 @@ import sample from "./__fixtures__/personal-fields-response.json";
 
 export const lotteUrl = "https://recruit.lotte.co.kr/apply/write/22000001";
 
-const select = (id: string, options: [string, string][], selected?: string) => {
+/** 롯데 선택 칸 골격. 이력사항 행의 선택 칸은 묶음에 `name`이 있다. */
+export const customSelectHtml = (
+  id: string,
+  options: [string, string][],
+  selected?: string,
+  groupName?: string,
+) => {
   const chosen = selected ?? options[0][0];
   const label = options.find(([value]) => value === chosen)![1];
-  return `<div class="select-custom-group ui-select-custom">
+  return `<div class="select-custom-group ui-select-custom"${groupName ? ` name="${groupName}"` : ""}>
     <select id="${id}">${options
       .map(
         ([value, text]) =>
@@ -28,6 +34,8 @@ const select = (id: string, options: [string, string][], selected?: string) => {
       .join("")}</div>
   </div>`;
 };
+
+const select = customSelectHtml;
 
 const radio = (name: string, id: string, value: string, label: string) =>
   `<input type="radio" name="${name}" id="${id}" value="${value}"><label for="${id}">${label}</label>`;
@@ -97,10 +105,21 @@ export function mountLottePersonal(url = lotteUrl) {
       <button type="button" class="forbidden">미리보기</button>
       <button type="button" class="forbidden">제출하기</button>
     </div>`;
-  let forbiddenClicks = 0;
+  wireCustomSelects(document.body);
+  return { forbiddenClicks: countForbiddenClicks() };
+}
+
+/** 금지 버튼(임시저장·미리보기·제출) 클릭 수를 센다. */
+export function countForbiddenClicks(): () => number {
+  let clicks = 0;
   for (const button of document.querySelectorAll("button.forbidden"))
-    button.addEventListener("click", () => forbiddenClicks++);
-  for (const group of document.querySelectorAll(".select-custom-group")) {
+    button.addEventListener("click", () => clicks++);
+  return () => clicks;
+}
+
+/** 사이트 jQuery 동작 대신 선택 칸의 목록 클릭을 합성 스크립트로 흉내 낸다. */
+export function wireCustomSelects(root: ParentNode): void {
+  for (const group of root.querySelectorAll(".select-custom-group")) {
     const native = group.querySelector("select")!;
     const trigger =
       group.querySelector<HTMLButtonElement>('[role="combobox"]')!;
@@ -123,7 +142,6 @@ export function mountLottePersonal(url = lotteUrl) {
         native.dispatchEvent(new Event("change", { bubbles: true }));
       });
   }
-  return { forbiddenClicks: () => forbiddenClicks };
 }
 
 export function showLotteHistoryStep(): void {

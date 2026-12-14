@@ -60,6 +60,14 @@ import {
   prefersLotteProfileValue,
   writeLottePersonal,
 } from "./lotte/personal-write";
+import {
+  isLotteHistoryDriver,
+  isLotteHistoryHandle,
+  lotteHistoryRetained,
+  prefersLotteHistoryProfileValue,
+  writeLotteHistory,
+} from "./lotte/history-write";
+import { lotteProfileCount } from "./lotte/collection";
 import { startLocalTiming } from "../debug/local-timing";
 import { hiddenCodeAdapters } from "../policy/hidden-code";
 import { componentWorkflowAdapter } from "../policy/components/workflow";
@@ -356,11 +364,18 @@ const hplaceWorkflowAdapter: WorkflowAdapter = {
   followUpRepeatableAction: isV1HistoryMajorAdd,
 };
 
+// Every Lotte field is a state driver: personal fields in two stages (service
+// type, then its details), history rows in one.
 const lotteWorkflowAdapter: WorkflowAdapter = {
   ...genericWorkflowAdapter,
-  prefersProfileValue: prefersLotteProfileValue,
-  isStateDriver: isLottePersonalDriver,
-  stateDriverStage: lottePersonalStage,
+  prefersProfileValue: (handle, analysis) =>
+    prefersLotteProfileValue(handle, analysis) ||
+    prefersLotteHistoryProfileValue(handle, analysis),
+  isStateDriver: (item, name) =>
+    isLottePersonalDriver(item, name) || isLotteHistoryDriver(item, name),
+  stateDriverStage: (item, handle) =>
+    lottePersonalStage(item, handle) ??
+    (isLotteHistoryDriver(item, handle.candidate.domName) ? 1 : undefined),
   executeStateDriver: (
     _document,
     handle,
@@ -369,7 +384,7 @@ const lotteWorkflowAdapter: WorkflowAdapter = {
     report,
     beforeMutation,
   ) =>
-    writeLottePersonal(
+    (isLotteHistoryHandle(handle) ? writeLotteHistory : writeLottePersonal)(
       handle,
       item,
       () => !signal.aborted,
@@ -379,9 +394,15 @@ const lotteWorkflowAdapter: WorkflowAdapter = {
       return result === "written";
     }),
   settleStateDriver: async (_document, handle, _report, context) =>
-    !!context && lottePersonalRetained(handle, context.item),
+    !!context &&
+    (lottePersonalRetained(handle, context.item) ||
+      lotteHistoryRetained(handle, context.item)),
   // One unmatched field leaves the rest of its stage to run.
-  continueAfterDriverFailure: (_item, handle) => isLottePersonalHandle(handle),
+  continueAfterDriverFailure: (_item, handle) =>
+    isLottePersonalHandle(handle) || isLotteHistoryHandle(handle),
+  // One career or project row per profile entry.
+  repeatableProfileCount: (actionDomId, profile) =>
+    lotteProfileCount(actionDomId, profile),
 };
 
 function resolveWorkflowAdapter(source: string | Document): WorkflowAdapter {

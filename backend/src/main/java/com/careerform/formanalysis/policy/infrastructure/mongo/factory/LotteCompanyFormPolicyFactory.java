@@ -1,6 +1,7 @@
 package com.careerform.formanalysis.policy.infrastructure.mongo.factory;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -33,6 +34,10 @@ public final class LotteCompanyFormPolicyFactory {
     private static final String COMPANY_KEY = "lotte";
     private static final long VERSION = 1;
     private static final String UNIVERSITY_ADD = "lotte.university.add";
+    private static final String CAREER_ADD = "lotte.career.add";
+    private static final String PROJECT_ADD = "lotte.project.add";
+    /** 화면 안내의 최대 행 수: 경력 10개, 프로젝트 10개. */
+    private static final int MAX_ROWS = 10;
     private static final List<String> ASIA_NATIONS = List.of("그루지아", "네팔", "대만", "대한민국", "라오스", "레바논",
         "말레이시아", "몰디브", "몽골", "미얀마", "바레인", "방글라데시", "베트남", "부탄", "북한", "브루나이", "사우디아라비아",
         "스리랑카", "시리아", "싱가포르", "아랍에미리트", "아르메니아", "아제르바이잔", "아프가니스탄", "예멘", "오만", "요르단",
@@ -48,13 +53,16 @@ public final class LotteCompanyFormPolicyFactory {
     }
 
     public static CompanyFormPolicy create(Predicate<String> isSupportedProfileKey) {
-        List<FieldRule> rules = personalRules();
+        List<FieldRule> rules = new ArrayList<FieldRule>(personalRules());
+        rules.addAll(rowRules("career", careerBindings()));
+        rules.addAll(rowRules("project", projectBindings()));
+        List<String> adds = List.of(UNIVERSITY_ADD, CAREER_ADD, PROJECT_ADD);
         PreparationFingerprint preparation = new PreparationFingerprint(Set.of(LotteFormFingerprint.HISTORY_SECTION),
-            List.of(new ActionStructure(UNIVERSITY_ADD, PreparationAnalysisRequest.FormElement.BUTTON,
+            List.of(new ActionStructure(adds, PreparationAnalysisRequest.FormElement.BUTTON,
                 PreparationAnalysisRequest.FormControl.BUTTON)));
         FieldsFingerprint fields = new FieldsFingerprint(Set.of(LotteFormFingerprint.PERSONAL_SECTION),
             List.of(new FieldStructure(personal("englishName"), FormElement.INPUT, FormControl.TEXT)), false);
-        List<ActionRule> actions = List.of(new ActionRule(UNIVERSITY_ADD, ActionKind.ADD, null));
+        List<ActionRule> actions = adds.stream().map(name -> new ActionRule(name, ActionKind.ADD, null)).toList();
         return CompanyFormPolicy.create(COMPANY_KEY, VERSION, preparation, fields, actions, rules,
             isSupportedProfileKey);
     }
@@ -89,6 +97,58 @@ public final class LotteCompanyFormPolicyFactory {
         return rules;
     }
 
+    private record RowBinding(FormControl control, ValueBinding binding) {
+    }
+
+    /** 경력 행. 최종직위는 화면의 직급·직책 중 어느 쪽인지 정할 수 없어 쓰지 않는다. */
+    private static Map<String, RowBinding> careerBindings() {
+        LinkedHashMap<String, RowBinding> bindings = new LinkedHashMap<String, RowBinding>();
+        bindings.put("companyName", text("careers.career.companyName"));
+        bindings.put("employmentStatus", new RowBinding(FormControl.SELECT, new LookupBinding(
+            "careers.career.employmentStatus", Map.of("재직중", "재직", "퇴직", "퇴직"))));
+        bindings.put("startMonth", text("careers.career.startDate"));
+        bindings.put("endMonth", text("careers.career.endDate"));
+        bindings.put("terminationReason", text("careers.career.terminationReason"));
+        // 아르바이트·기타는 화면에 같은 뜻의 선택지가 없어 고르지 않는다.
+        bindings.put("employmentType", new RowBinding(FormControl.SELECT, new LookupBinding(
+            "careers.career.employmentType", Map.of("정규", "정규직", "계약", "계약직", "인턴", "인턴",
+                "파견", "파견직", "프리랜서", "프리랜서", "병역특례", "병역특례", "개인사업", "개인사업자"))));
+        bindings.put("department", text("careers.career.department"));
+        bindings.put("responsibilities", textarea("careers.career.responsibilities"));
+        return bindings;
+    }
+
+    private static Map<String, RowBinding> projectBindings() {
+        LinkedHashMap<String, RowBinding> bindings = new LinkedHashMap<String, RowBinding>();
+        bindings.put("name", text("projects.project.projectName"));
+        bindings.put("details", textarea("projects.project.activityDetails"));
+        bindings.put("organization", text("projects.project.organization"));
+        bindings.put("startMonth", text("projects.project.startDate"));
+        bindings.put("endMonth", text("projects.project.endDate"));
+        bindings.put("role", text("projects.project.role"));
+        return bindings;
+    }
+
+    /** 행 i의 칸 이름은 {@code lotte.<group>.<i>.<field>}이고 바인딩은 행과 상관없이 같다. */
+    private static List<FieldRule> rowRules(String group, Map<String, RowBinding> bindings) {
+        ArrayList<FieldRule> rules = new ArrayList<FieldRule>();
+        for (int row = 0; row < MAX_ROWS; row++) {
+            for (Map.Entry<String, RowBinding> field : bindings.entrySet()) {
+                rules.add(rule("lotte." + group + "." + row + "." + field.getKey(), field.getValue().control(),
+                    field.getValue().binding()));
+            }
+        }
+        return rules;
+    }
+
+    private static RowBinding text(String profileFieldKey) {
+        return new RowBinding(FormControl.TEXT, new DirectBinding(profileFieldKey));
+    }
+
+    private static RowBinding textarea(String profileFieldKey) {
+        return new RowBinding(FormControl.TEXTAREA, new DirectBinding(profileFieldKey));
+    }
+
     private static String personal(String key) {
         return "lotte.personal." + key;
     }
@@ -98,7 +158,8 @@ public final class LotteCompanyFormPolicyFactory {
     }
 
     private static FieldRule rule(String name, FormControl control, ValueBinding binding) {
-        FormElement element = control == FormControl.SELECT ? FormElement.SELECT : FormElement.INPUT;
+        FormElement element = control == FormControl.SELECT ? FormElement.SELECT
+            : control == FormControl.TEXTAREA ? FormElement.TEXTAREA : FormElement.INPUT;
         return new FieldRule(name, element, control, binding, false, name);
     }
 }

@@ -1,0 +1,216 @@
+{
+  "snapshotId": "fields-sample",
+  "mode": "ADAPTER",
+  "analysisStatus": "COMPLETE",
+  "fields": [
+    {
+      "candidateId": "career.companyName",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DIRECT",
+        "profileFieldKey": "careers.career.companyName"
+      },
+      "autofillPolicy": "CONDITIONAL",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    },
+    {
+      "candidateId": "career.employmentStatus",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "LOOKUP",
+        "profileFieldKey": "careers.career.employmentStatus",
+        "optionMap": {
+          "퇴직": "퇴직",
+          "재직중": "재직"
+        }
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SELECT_OPTION"
+      }
+    },
+    {
+      "candidateId": "career.startMonth",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DIRECT",
+        "profileFieldKey": "careers.career.startDate"
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    },
+    {
+      "candidateId": "career.endMonth",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DIRECT",
+        "profileFieldKey": "careers.career.endDate"
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    },
+    {
+      "candidateId": "career.terminationReason",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DIRECT",
+        "profileFieldKey": "careers.career.terminationReason"
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    },
+    {
+      "candidateId": "career.employmentType",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "LOOKUP",
+        "profileFieldKey": "careers.career.employmentType",
+        "optionMap": {
+          "병역특례": "병역특례",
+          "정규": "정규직",
+          "파견": "파견직",
+          "인턴": "인턴",
+          "계약": "계약직",
+          "프리랜서": "프리랜서",
+          "개인사업": "개인사업자"
+        }
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SELECT_OPTION"
+      }
+    },
+    {
+      "candidateId": "career.department",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DIRECT",
+        "profileFieldKey": "careers.career.department"
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    },
+    {
+      "candidateId": "career.responsibilities",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DIRECT",
+        "profileFieldKey": "careers.career.responsibilities"
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    },
+    {
+      "candidateId": "project.name",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DIRECT",
+        "profileFieldKey": "projects.project.projectName"
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    },
+    {
+      "candidateId": "project.details",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DIRECT",
+        "profileFieldKey": "projects.project.activityDetails"
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    },
+    {
+      "candidateId": "project.organization",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DIRECT",
+        "profileFieldKey": "projects.project.organization"
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    },
+    {
+      "candidateId": "project.startMonth",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DIRECT",
+        "profileFieldKey": "projects.project.startDate"
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    },
+    {
+      "candidateId": "project.endMonth",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DIRECT",
+        "profileFieldKey": "projects.project.endDate"
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    },
+    {
+      "candidateId": "project.role",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DIRECT",
+        "profileFieldKey": "projects.project.role"
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    }
+  ]
+}

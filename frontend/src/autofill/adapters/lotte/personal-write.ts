@@ -1,7 +1,7 @@
 import type { MatchedFieldAnalysis } from "../../api/types";
 import type { FieldCandidateHandle } from "../../dom/types";
 import type { ReviewPlanItem } from "../../review/review-plan";
-import { setValue, waitFor } from "../hplace/v1-basic-write";
+import { waitFor } from "../hplace/v1-basic-write";
 import {
   isLotteServiceKey,
   lotteServiceSelected,
@@ -13,6 +13,7 @@ import {
   type LottePersonalKey,
 } from "./personal-controls";
 import { writeCustomSelect, type LotteWriteResult } from "./select";
+import { lotteMutationAllowed, writeLotteText } from "./text";
 
 const commands = {
   text: "SET_TEXT",
@@ -172,12 +173,7 @@ export async function writeLottePersonal(
     !item.disabled &&
     item.candidateId === handle.candidateId &&
     ownedLottePersonalControl(handle) !== undefined;
-  try {
-    if (beforeMutation && !(await beforeMutation())) return "failed";
-  } catch {
-    return "failed";
-  }
-  if (!owned()) return "failed";
+  if (!(await lotteMutationAllowed(owned, beforeMutation))) return "failed";
   if (spec.kind === "select") {
     const result = await writeCustomSelect(control.select!, target, owned);
     return result === "written" && !lottePersonalRetained(handle, item)
@@ -193,13 +189,9 @@ export async function writeLottePersonal(
     return (await waitFor(() => radio.checked, owned)) ? "written" : "failed";
   }
   const input = control.elements[0] as HTMLInputElement;
-  if (input.maxLength >= 0 && target.length > input.maxLength) return "failed";
-  input.focus();
-  setValue(input, target);
-  for (const type of ["input", "change"])
-    input.dispatchEvent(new Event(type, { bubbles: true }));
-  input.blur();
-  return (await waitFor(() => shows(key, input.value, target), owned))
+  return (await writeLotteText(input, target, owned, (shown) =>
+    shows(key, shown, target),
+  ))
     ? "written"
     : "failed";
 }
