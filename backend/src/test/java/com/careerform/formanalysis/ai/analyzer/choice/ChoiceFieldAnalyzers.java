@@ -3,7 +3,6 @@ package com.careerform.formanalysis.ai.analyzer.choice;
 import java.util.concurrent.Semaphore;
 
 import com.careerform.ai.model.ChoiceModel;
-import com.careerform.ai.policy.ChoiceAnswerCache;
 import com.careerform.ai.policy.ConcurrencyLimitedChoiceModel;
 import com.careerform.formanalysis.common.domain.ProfileFields;
 import com.careerform.formanalysis.common.domain.SectionCategories;
