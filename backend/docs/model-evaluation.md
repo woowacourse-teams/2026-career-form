@@ -84,6 +84,10 @@ python3 scripts/evaluation_local.py reset-password
 | 변수 | `CAREER_FORM_EVALUATION_ENABLED` | true |
 | 변수 | `CAREER_FORM_EVALUATION_AUTO_RUN_ENABLED` | true (평가에 영향을 주는 머지가 배포될 때 평가 1회) |
 | 변수 | `CAREER_FORM_EVALUATION_OPENAI_ENABLED` | OpenAI와 비교할 때 true. 키는 기존 `OPENAI_API_KEY` 시크릿 |
+| 변수 | `CAREER_FORM_EVALUATION_OPENAI_DECISIONS_ENABLED` | OpenAI Decisions와 비교할 때 true. 키는 기존 `OPENAI_API_KEY` 시크릿 |
+| 변수 | `CAREER_FORM_EVALUATION_PERPLEXITY_ENABLED` | Perplexity Decider와 비교할 때 true |
+| 시크릿 | `PERPLEXITY_API_KEY` | Perplexity 키. 위 변수가 true일 때만 쓴다 |
+| 변수 | `CAREER_FORM_EVALUATION_AUTO_RUN_TARGETS` | 자동 평가 대상(쉼표로 구분한 "공급자/모델", 최대 5개). 비우면 기본 공급자 하나 |
 | 시크릿 | `CAREER_FORM_EVALUATION_PROVIDER_KEYS` | 화면에서 등록하는 공급자의 키 묶음(필요할 때만) |
 
 값을 넣거나 바꾼 뒤에는 다음 develop 머지(또는 개발 배포 워크플로 재실행) 때 반영된다.

@@ -1918,7 +1918,7 @@ const GUIDES = {
     rows: [
       ["자동 평가 조건", "AI 질문·응답, 프롬프트, 설정, 공급자 연결 코드, 데이터셋", "하나라도 바뀌면 돕니다. AI 호출 없이 가짜 모델로 판단합니다. 공급자가 같은 이름으로 모델을 바꾼 경우와 속도만 바뀐 변경은 알 수 없어 직접 돌립니다"],
       ["자동 평가 이름", "`prompt` `call` `settings` `provider` `dataset` + 커밋", "첫 평가는 `first`, 많이 바뀌면 `multi`. 반복 3회, 서비스가 쓰는 기본 공급자 하나(`CAREER_FORM_EVALUATION_AUTO_RUN_TARGETS`로 바꿈). 다른 모델과 조합은 직접 돌립니다"],
-      ["켜는 값(관리자)", "GitHub `development` Environment", "변수 `CAREER_FORM_QUALITY_ENABLED`, `CAREER_FORM_EVALUATION_ENABLED`, `CAREER_FORM_EVALUATION_AUTO_RUN_ENABLED`, `CAREER_FORM_EVALUATION_OPENAI_ENABLED`를 true로, 시크릿 `CAREER_FORM_QUALITY_PASSWORD_HASH`"],
+      ["켜는 값(관리자)", "GitHub `development` Environment", "변수 `CAREER_FORM_QUALITY_ENABLED`, `CAREER_FORM_EVALUATION_ENABLED`, `CAREER_FORM_EVALUATION_AUTO_RUN_ENABLED`, `CAREER_FORM_EVALUATION_OPENAI_ENABLED`를 true로, 시크릿 `CAREER_FORM_QUALITY_PASSWORD_HASH`. Decider는 변수 `CAREER_FORM_EVALUATION_PERPLEXITY_ENABLED`와 시크릿 `PERPLEXITY_API_KEY`, OpenAI Decisions는 변수 `CAREER_FORM_EVALUATION_OPENAI_DECISIONS_ENABLED`"],
       ["로그인", "팀 공용 비밀번호", "비밀번호 원문은 서버에 없고 해시만 있습니다"],
       ["모델 단가", "토큰 사용량 탭의 모델 단가 설정", "기본 단가가 코드에 들어 있어 따로 넣지 않아도 됩니다. 고친 값은 이 브라우저에만 저장됩니다"],
       ["운영·스테이징", "켜지 않음", "배포 설정이 평가 값을 넘기지 않습니다"],
