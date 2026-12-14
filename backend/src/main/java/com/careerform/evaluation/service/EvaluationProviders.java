@@ -93,11 +93,17 @@ public final class EvaluationProviders {
         return List.copyOf(merged.values());
     }
 
+    /** 이름으로 찾는다. 하는 일마다 다른 모델을 쓰는 조합({@link CombinationProvider})은 목록에 없고 여기서만 나온다. */
     public Optional<Provider> find(String name) {
         if (name == null) {
             return Optional.empty();
         }
-        return all().stream().filter(provider -> provider.name().equals(name)).findFirst();
+        List<Provider> providers = all();
+        if (CombinationProvider.NAME.equals(name)) {
+            boolean combinable = providers.stream().mapToInt(provider -> provider.models().size()).sum() > 1;
+            return combinable ? Optional.of(CombinationProvider.of(providers)) : Optional.empty();
+        }
+        return providers.stream().filter(provider -> provider.name().equals(name)).findFirst();
     }
 
     public Optional<Provider> defaultProvider() {

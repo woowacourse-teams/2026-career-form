@@ -187,6 +187,42 @@ class RunServiceTest {
     }
 
     @Test
+    @DisplayName("기존 비교에 없는 모델과 조합은 같은 비교에 이어 붙이고, 이미 있는 모델이나 조건이 다른 실행은 거절한다")
+    void appendsToExistingComparison() {
+        RunService.Registered first = service.registerAll(
+            comparison(List.of(new RunRequest.Target("jev", "jev-latest"))), "tester");
+        service.cancel(first.runs().getFirst().id());
+        RunService.Registered again = service.registerAll(append(first.comparisonId(), 2, "jev", "jev-latest"), "tester");
+        store.claim("worker", java.time.Instant.parse("2026-12-10T00:00:00Z"), java.time.Duration.ofMinutes(1));
+        store.finish(again.runs().getFirst().id(), "worker", RunStatus.COMPLETED,
+            java.time.Instant.parse("2026-12-10T00:01:00Z"));
+
+        assertCode(append(first.comparisonId(), 2, "jev", "jev-latest"), RunRejected.Code.INVALID_TARGETS);
+        assertCode(append(first.comparisonId(), 3, "openai", "gpt-6-luna"), RunRejected.Code.COMPARISON_MISMATCH);
+        // 코드가 바뀐 뒤에는 같은 비교에 넣지 않는다. 모델 차이와 코드 차이를 구분할 수 없게 된다.
+        RunService changed = new RunService(store, catalog(), new PromptCatalog(), List.of(prompt), providers,
+            new EvaluationSettings(1000, 20, "other-code", Map.of("field-batch-size", 5)), Clock.fixed(NOW, ZoneOffset.UTC));
+        assertThatThrownBy(() -> changed.registerAll(append(first.comparisonId(), 2, "openai", "gpt-6-luna"), "tester"))
+            .isInstanceOfSatisfying(RunRejected.class,
+                rejected -> assertThat(rejected.code()).isEqualTo(RunRejected.Code.COMPARISON_MISMATCH));
+        assertCode(append("unknown", 2, "openai", "gpt-6-luna"), RunRejected.Code.UNKNOWN_RUN);
+
+        String combination = "jev/jev-latest+jev/jev-latest+openai/gpt-6-luna";
+        RunService.Registered appended =
+            service.registerAll(append(first.comparisonId(), 2, "combo", combination), "tester");
+
+        assertThat(appended.comparisonId()).isEqualTo(first.comparisonId());
+        assertThat(appended.runs()).singleElement()
+            .satisfies(run -> assertThat(run.versions().model()).isEqualTo(combination));
+        assertThat(store.comparison(first.comparisonId())).hasSize(3);
+    }
+
+    private static RunRequest append(String comparisonId, int repetitions, String provider, String model) {
+        return new RunRequest("generic-matching", 1, "tuning", repetitions, "baseline", Map.of(), null, null,
+            List.of(RunRequest.Target.of(provider, model)), comparisonId);
+    }
+
+    @Test
     @DisplayName("비교 대상은 1~5개, 중복 없이, 모두 유효해야 하고 하나라도 틀리면 아무것도 등록하지 않는다")
     void validatesComparisonTargets() {
         assertCode(comparison(List.of()), RunRejected.Code.INVALID_TARGETS);

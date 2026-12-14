@@ -25,6 +25,7 @@ import lombok.RequiredArgsConstructor;
 import com.careerform.evaluation.domain.CaseCall;
 import com.careerform.evaluation.domain.DatasetInspection;
 import com.careerform.evaluation.domain.DatasetNames;
+import com.careerform.evaluation.domain.DecisionGate;
 import com.careerform.evaluation.domain.EvaluationCase;
 import com.careerform.evaluation.domain.LoadedDataset;
 import com.careerform.evaluation.exception.DatasetRejected;
@@ -149,7 +150,42 @@ public final class DatasetLoader implements DatasetCatalog {
         if (cases.isEmpty()) {
             throw new DatasetRejected(Code.SCHEMA_INVALID, "cases");
         }
-        return new Inspected(new LoadedDataset(datasetId, version, sha256(manifestBytes), cases));
+        return new Inspected(new LoadedDataset(datasetId, version, sha256(manifestBytes), cases,
+            gates(manifest.path("gates").path("links"), cases)));
+    }
+
+    /** 결정이 펼치는 칸의 연결. 가리키는 결정, 칸 매핑 요청, 섹션이 데이터셋에 있어야 한다. */
+    private static List<DecisionGate> gates(JsonNode links, List<EvaluationCase> cases) {
+        List<DecisionGate> gates = new ArrayList<>();
+        for (JsonNode link : links) {
+            String decisionCaseId = text(link, "decisionCaseId");
+            String decisionId = text(link, "decisionId");
+            int order = link.path("decisionOrder").asInt();
+            boolean decided = cases.stream().filter(found -> found.caseId().equals(decisionCaseId))
+                .flatMap(found -> found.calls().stream())
+                .anyMatch(call -> call.order() == order && call.kind() == CallKind.INTERACTION_DECISION
+                    && call.expected().containsKey(decisionId));
+            List<String> cells = cells(cases, text(link, "cellsCaseId"), text(link, "sectionId"));
+            if (!decided || cells.isEmpty()) {
+                throw new DatasetRejected(Code.SCHEMA_INVALID, "gates " + decisionCaseId + "/" + decisionId);
+            }
+            gates.add(new DecisionGate(decisionCaseId, order, decisionId, text(link, "cellsCaseId"),
+                text(link, "sectionId"), link.path("cellsVisibleWithoutDecision").asBoolean(), cells));
+        }
+        return gates;
+    }
+
+    private static List<String> cells(List<EvaluationCase> cases, String caseId, String sectionId) {
+        List<String> cells = new ArrayList<>();
+        cases.stream().filter(found -> found.caseId().equals(caseId)).flatMap(found -> found.calls().stream())
+            .filter(call -> call.kind() == CallKind.GENERIC_FIELDS)
+            .forEach(call -> call.request().path("sections").forEach(section -> {
+                if (sectionId.equals(section.path("sectionId").asString(null))) {
+                    section.findValues("candidateId").stream().map(JsonNode::asString)
+                        .filter(call.expected()::containsKey).forEach(cells::add);
+                }
+            }));
+        return cells;
     }
 
     private EvaluationCase loadCase(

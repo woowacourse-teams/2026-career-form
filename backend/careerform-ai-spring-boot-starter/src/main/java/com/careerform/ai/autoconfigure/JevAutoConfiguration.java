@@ -15,6 +15,7 @@ import com.careerform.ai.jev.JevCallTracing;
 import com.careerform.ai.jev.JevChoiceModel;
 import com.careerform.ai.jev.JevClient;
 import com.careerform.ai.jev.JevSettings;
+import com.careerform.ai.jev.JevTransport;
 import com.careerform.ai.observation.ModelCallObserver;
 import com.careerform.ai.policy.RetryPolicy;
 
@@ -84,7 +85,8 @@ public class JevAutoConfiguration {
         ObjectProvider<ModelCallObserver> observer,
         ObjectProvider<JevCallTracing> tracing
     ) {
-        return new JevClient(settings, observer.getIfAvailable(() -> ModelCallObserver.NONE),
+        return new JevClient(JevTransport.http(settings), settings,
+            observer.getIfAvailable(() -> ModelCallObserver.NONE),
             tracing.getIfAvailable(() -> JevCallTracing.NONE));
     }
 

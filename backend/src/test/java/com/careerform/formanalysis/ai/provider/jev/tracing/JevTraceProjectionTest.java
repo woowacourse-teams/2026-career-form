@@ -9,8 +9,8 @@ import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import com.careerform.ai.model.ChoiceModel;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceInteractionAnalyzer;
-import com.careerform.ai.jev.JevClient;
 
 class JevTraceProjectionTest {
     private static final String SECRET = "SYNTHETIC_PRIVATE_8421";
@@ -18,7 +18,7 @@ class JevTraceProjectionTest {
     @Test
     void arbitraryInstructionsAndCriteriaAreNotCopied() {
         Map<String, Object> state = Map.of("decision_0", Map.of("role", "SEARCH_SUBMIT", "candidates", List.of()));
-        JevTraceProjection projection = JevTraceProjection.create(state, Map.of("decision_0", new JevClient.Choice(SECRET,
+        JevTraceProjection projection = JevTraceProjection.create(state, Map.of("decision_0", new ChoiceModel.Question(SECRET,
             Map.of("ABSTAIN", SECRET, SECRET, SECRET))));
         assertThat(projection.inputs().toString()).doesNotContain(SECRET).contains("UNRECOGNIZED_INSTRUCTION");
     }
@@ -27,7 +27,7 @@ class JevTraceProjectionTest {
     void oversizedInputsProduceBoundedMetadataOnlyProjection() {
         Map<String, Object> state = Map.of("decision_0", Map.of("label", SECRET.repeat(10000)));
         JevTraceProjection projection = JevTraceProjection.create(state,
-            Map.of("decision_0", new JevClient.Choice(SECRET, Map.of("ABSTAIN", SECRET))));
+            Map.of("decision_0", new ChoiceModel.Question(SECRET, Map.of("ABSTAIN", SECRET))));
         assertThat(projection.inputs()).containsEntry("projection", "INPUT_LIMIT");
         assertThat(projection.inputs().toString().length()).isLessThan(100);
     }
@@ -41,7 +41,7 @@ class JevTraceProjectionTest {
             "candidates", List.of(Map.of("candidateId", candidate, "label", SECRET,
                 "visibility", "visible", "relationToTarget", "DIALOG_CONTROL",
                 "structure", Map.of("tag", "button", "activation", "native", "depth", 2)))));
-        Map<String, JevClient.Choice> questions = Map.of(id, new JevClient.Choice(ChoiceInteractionAnalyzer.instructions(role, id),
+        Map<String, ChoiceModel.Question> questions = Map.of(id, new ChoiceModel.Question(ChoiceInteractionAnalyzer.instructions(role, id),
             Map.of("ABSTAIN", ChoiceInteractionAnalyzer.ABSTAIN_CRITERION,
                 candidate, ChoiceInteractionAnalyzer.CANDIDATE_CRITERION)));
         JevTraceProjection projection = JevTraceProjection.create(state, questions);
@@ -64,7 +64,7 @@ class JevTraceProjectionTest {
         String candidate = "candidate_secret";
         String role = "SEARCH_SUBMIT";
         Map<String, Object> state = Map.of(id, Map.of("role", role, "candidates", List.of(Map.of("candidateId", candidate))));
-        Map<String, JevClient.Choice> questions = Map.of(id, new JevClient.Choice(ChoiceInteractionAnalyzer.instructions(role, id),
+        Map<String, ChoiceModel.Question> questions = Map.of(id, new ChoiceModel.Question(ChoiceInteractionAnalyzer.instructions(role, id),
             Map.of("ABSTAIN", ChoiceInteractionAnalyzer.ABSTAIN_CRITERION,
                 candidate, ChoiceInteractionAnalyzer.CANDIDATE_CRITERION)));
         JevTraceProjection projection = JevTraceProjection.create(state, questions);

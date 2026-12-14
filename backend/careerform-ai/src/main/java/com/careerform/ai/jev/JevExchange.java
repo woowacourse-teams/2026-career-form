@@ -1,10 +1,11 @@
 package com.careerform.ai.jev;
 
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
-import com.careerform.ai.jev.JevClient.Choice;
+import com.careerform.ai.model.ChoiceModel.Question;
 
 /** JEV와 주고받는 JSON 모양. */
 public final class JevExchange {
@@ -12,7 +13,21 @@ public final class JevExchange {
     private JevExchange() {
     }
 
-    public record Request(Object state, String model, Map<String, Choice> questions) {}
+    public record Request(Object state, String model, Map<String, ChoiceQuestion> questions) {
+
+        public static Request of(Object state, String model, Map<String, Question> questions) {
+            Map<String, ChoiceQuestion> asked = new LinkedHashMap<>();
+            questions.forEach((id, question) -> asked.put(id, ChoiceQuestion.from(question)));
+            return new Request(state, model, asked);
+        }
+    }
+
+    public record ChoiceQuestion(String type, String instructions, Map<String, String> criteria) {
+
+        private static ChoiceQuestion from(Question question) {
+            return new ChoiceQuestion("choice", question.instructions(), question.criteria());
+        }
+    }
 
     public record Response(String model, Map<String, Answer> answers, Usage usage) {}
 

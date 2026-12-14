@@ -13,20 +13,28 @@ DEFAULTS = {
     "CAREER_FORM_EVALUATION_ENABLED": "false",
     "CAREER_FORM_EVALUATION_AUTO_RUN_ENABLED": "false",
     "CAREER_FORM_EVALUATION_OPENAI_ENABLED": "false",
+    "CAREER_FORM_EVALUATION_OPENAI_DECISIONS_ENABLED": "false",
+    "CAREER_FORM_EVALUATION_PERPLEXITY_ENABLED": "false",
+    "CAREER_FORM_EVALUATION_AUTO_RUN_TARGETS": "",
     "CAREER_FORM_EVALUATION_PROVIDER_KEYS": "",
+    "PERPLEXITY_API_KEY": "",
 }
-SECRETS = {"CAREER_FORM_EVALUATION_PROVIDER_KEYS"}
+SECRETS = {"CAREER_FORM_EVALUATION_PROVIDER_KEYS", "PERPLEXITY_API_KEY"}
 SYNTHETIC = {
     "CAREER_FORM_EVALUATION_ENABLED": "true",
     "CAREER_FORM_EVALUATION_AUTO_RUN_ENABLED": "true",
     "CAREER_FORM_EVALUATION_OPENAI_ENABLED": "true",
+    "CAREER_FORM_EVALUATION_OPENAI_DECISIONS_ENABLED": "true",
+    "CAREER_FORM_EVALUATION_PERPLEXITY_ENABLED": "true",
+    "CAREER_FORM_EVALUATION_AUTO_RUN_TARGETS": "jev/jev-latest,perplexity/pplx-decider-v1.3",
     "CAREER_FORM_EVALUATION_PROVIDER_KEYS": "synthetic=synthetic-key@api.example.invalid",
+    "PERPLEXITY_API_KEY": "synthetic-perplexity-key",
 }
 
 
 class EvaluationDeploymentTest(unittest.TestCase):
     def render(self, profile, settings):
-        environment = {key: value for key, value in os.environ.items() if not key.startswith("CAREER_FORM_EVALUATION_")}
+        environment = {key: value for key, value in os.environ.items() if not key.startswith("CAREER_FORM_EVALUATION_") and key not in DEFAULTS}
         environment.update({"BACKEND_IMAGE": IMAGE, "BACKEND_PORT": "18081",
             "SPRING_PROFILES_ACTIVE": profile, "SPRING_MONGODB_URI": "mongodb://synthetic.invalid/evaluation",
             "OPENAI_API_KEY": "synthetic-openai-key", **settings})
@@ -59,7 +67,9 @@ class EvaluationDeploymentTest(unittest.TestCase):
             self.assertNotIn(key, str(workflow["jobs"]["build"]))
         for filename in ("deploy-staging.yml", "deploy-production.yml"):
             with self.subTest(filename=filename):
-                self.assertNotIn("CAREER_FORM_EVALUATION_", (ROOT / ".github/workflows" / filename).read_text())
+                text = (ROOT / ".github/workflows" / filename).read_text()
+                self.assertNotIn("CAREER_FORM_EVALUATION_", text)
+                self.assertNotIn("PERPLEXITY_API_KEY", text)
 
     def test_development_image_carries_its_commit_and_adapter_digest(self):
         workflow = yaml.load((ROOT / ".github/workflows/deploy-development.yml").read_text(), Loader=yaml.BaseLoader)
@@ -84,6 +94,7 @@ class EvaluationDeploymentTest(unittest.TestCase):
     def test_deploy_script_does_not_require_evaluation_settings(self):
         script = (ROOT / "infra/scripts/deploy.sh").read_text(encoding="utf-8")
         self.assertNotIn("CAREER_FORM_EVALUATION_", script)
+        self.assertNotIn("PERPLEXITY_API_KEY", script)
         self.assertNotIn("CAREER_FORM_COMMIT", script)
 
 

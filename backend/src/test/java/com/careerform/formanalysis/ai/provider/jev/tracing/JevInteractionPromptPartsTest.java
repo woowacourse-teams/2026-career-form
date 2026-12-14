@@ -12,6 +12,7 @@ import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import com.careerform.ai.model.ChoiceModel;
 import com.careerform.ai.model.PromptSource;
 import com.careerform.formanalysis.generic.interaction.application.port.InteractionAnalyzer.Batch;
 import com.careerform.formanalysis.generic.interaction.application.port.InteractionAnalyzer.Candidate;
@@ -45,7 +46,7 @@ class JevInteractionPromptPartsTest {
             }
         }
         JevClient client = mock(JevClient.class);
-        ArgumentCaptor<Map<String, JevClient.Choice>> questions = ArgumentCaptor.captor();
+        ArgumentCaptor<Map<String, ChoiceModel.Question>> questions = ArgumentCaptor.captor();
         when(client.choose(any(), questions.capture())).thenReturn(Map.of());
         ChoiceInteractionAnalyzer analyzer = new ChoiceInteractionAnalyzer(new JevChoiceModel(client));
 

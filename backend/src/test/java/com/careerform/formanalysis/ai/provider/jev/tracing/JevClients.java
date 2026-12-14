@@ -5,6 +5,7 @@ import java.util.Optional;
 
 import com.careerform.ai.jev.JevClient;
 import com.careerform.ai.jev.JevSettings;
+import com.careerform.ai.jev.JevTransport;
 import com.careerform.ai.policy.RetryPolicy;
 import com.careerform.formanalysis.ai.provider.LocalModelCallLog;
 import com.careerform.formanalysis.ai.provider.ModelCallMetricsObserver;
@@ -38,6 +39,7 @@ public final class JevClients {
             RetryPolicy.exponential(rateLimitRetries, Duration.ofMillis(500)), null, null);
         ModelCallMetricsObserver observer =
             new ModelCallMetricsObserver(Optional.ofNullable(metrics), Optional.ofNullable(localDiagnostics));
-        return new JevClient(settings, observer, new JevCallTracer(traces, tracingEnabled, model, minConfidence));
+        return new JevClient(JevTransport.http(settings), settings, observer,
+            new JevCallTracer(traces, tracingEnabled, model, minConfidence));
     }
 }

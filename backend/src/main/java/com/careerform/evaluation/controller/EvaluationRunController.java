@@ -47,6 +47,7 @@ import com.careerform.evaluation.domain.PromptSnapshot;
 import com.careerform.evaluation.domain.CallResultRecord;
 import com.careerform.evaluation.service.EvaluationProviders;
 import com.careerform.evaluation.domain.EvaluationRun;
+import com.careerform.evaluation.domain.EvaluationSettings;
 import com.careerform.evaluation.service.EvaluationSeedRecords;
 import com.careerform.evaluation.service.ItemReport;
 import com.careerform.evaluation.service.ItemReport.Item;
@@ -81,6 +82,7 @@ public final class EvaluationRunController {
     private final EvaluationProviders providers;
     private final RunDeletionService deletions;
     private final boolean recordDeleteEnabled;
+    private final String codeVersion;
     private final RunReporter reporter = new RunReporter();
     private final Map<String, Optional<LoadedDataset>> loaded = new ConcurrentHashMap<>();
     private final JsonMapper json = JsonMapper.builder().build();
@@ -94,9 +96,11 @@ public final class EvaluationRunController {
         ResourceSource resources,
         EvaluationProviders providers,
         RunDeletionService deletions,
+        EvaluationSettings settings,
         @Value("${career-form.evaluation.record-delete-enabled:false}") boolean recordDeleteEnabled
     ) {
         this.deletions = deletions;
+        this.codeVersion = settings.codeVersion();
         this.recordDeleteEnabled = recordDeleteEnabled;
         this.runs = runs;
         this.store = store;
@@ -164,7 +168,7 @@ public final class EvaluationRunController {
     @GetMapping("/capabilities")
     public Map<String, Object> capabilities() {
         return Map.of("recordDelete", true, "recordDeletePassword", !recordDeleteEnabled,
-            "baselineOrder", EvaluationSeedRecords.names());
+            "baselineOrder", EvaluationSeedRecords.names(), "codeVersion", codeVersion);
     }
 
     /**
@@ -292,7 +296,8 @@ public final class EvaluationRunController {
         Map<String, String> sites = new HashMap<>();
         dataset(run).ifPresent(dataset -> dataset.cases().forEach(c -> sites.put(c.caseId(), c.siteId())));
         return new RunView(run, reporter.report(run, results.list(run.id()),
-            record -> truth.get(record.caseId() + "/" + record.order()), sites::get));
+            record -> truth.get(record.caseId() + "/" + record.order()), sites::get,
+            dataset(run).map(LoadedDataset::gates).orElse(List.of())));
     }
 
     /** 실행 때의 데이터셋 정답표(사례/순서별). 데이터셋을 읽을 수 없거나 해시가 다르면 비어 있다. */

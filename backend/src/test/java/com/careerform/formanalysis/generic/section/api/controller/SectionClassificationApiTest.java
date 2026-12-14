@@ -6,29 +6,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.lang.reflect.Field;
-import java.net.Authenticator;
-import java.net.CookieHandler;
-import java.net.ProxySelector;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpHeaders;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.net.http.WebSocket;
-import java.nio.ByteBuffer;
-import java.nio.charset.StandardCharsets;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
-import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.Executor;
-import java.util.concurrent.Flow;
-
-import javax.net.ssl.SSLContext;
-import javax.net.ssl.SSLParameters;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -50,6 +31,7 @@ import com.careerform.formanalysis.common.domain.SectionCategories;
 import com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.policy.application.routing.GreetingDomainEvidence;
 import com.careerform.ai.jev.JevClient;
+import com.careerform.ai.jev.JevTransport;
 
 @SpringBootTest(properties = {
     "spring.mongodb.uri=mongodb://localhost/career-form-test",
@@ -77,12 +59,12 @@ class SectionClassificationApiTest {
     @Autowired
     private SectionCategories categories;
 
-    private CapturingHttpClient http;
+    private CapturingTransport http;
 
     @BeforeEach
     void captureJevHttp() throws Exception {
-        http = new CapturingHttpClient();
-        Field field = JevClient.class.getDeclaredField("http");
+        http = new CapturingTransport();
+        Field field = JevClient.class.getDeclaredField("transport");
         field.setAccessible(true);
         field.set(jevClient, http);
     }
@@ -240,7 +222,7 @@ class SectionClassificationApiTest {
         }
     }
 
-    private static final class CapturingHttpClient extends HttpClient {
+    private static final class CapturingTransport implements JevTransport {
         private final List<String> bodies = new ArrayList<>();
         private int status = 503;
         private String reply = "{}";
@@ -254,56 +236,10 @@ class SectionClassificationApiTest {
             return bodies;
         }
 
-        @Override public Optional<CookieHandler> cookieHandler() { return Optional.empty(); }
-        @Override public Optional<Duration> connectTimeout() { return Optional.empty(); }
-        @Override public Redirect followRedirects() { return Redirect.NEVER; }
-        @Override public Optional<ProxySelector> proxy() { return Optional.empty(); }
-        @Override public SSLContext sslContext() { throw new UnsupportedOperationException(); }
-        @Override public SSLParameters sslParameters() { throw new UnsupportedOperationException(); }
-        @Override public Optional<Authenticator> authenticator() { return Optional.empty(); }
-        @Override public Version version() { return Version.HTTP_1_1; }
-        @Override public Optional<Executor> executor() { return Optional.empty(); }
-        @Override public <T> HttpResponse<T> send(HttpRequest request, HttpResponse.BodyHandler<T> handler) {
-            throw new UnsupportedOperationException();
-        }
-        @SuppressWarnings("unchecked")
-        @Override public <T> CompletableFuture<HttpResponse<T>> sendAsync(HttpRequest request,
-            HttpResponse.BodyHandler<T> handler) {
-            bodies.add(bodyOf(request));
-            return CompletableFuture.completedFuture(response(request, (T) reply, status));
-        }
-        @Override public <T> CompletableFuture<HttpResponse<T>> sendAsync(HttpRequest request,
-            HttpResponse.BodyHandler<T> handler, HttpResponse.PushPromiseHandler<T> pushPromiseHandler) {
-            throw new UnsupportedOperationException();
-        }
-        @Override public WebSocket.Builder newWebSocketBuilder() { throw new UnsupportedOperationException(); }
-
-        private static String bodyOf(HttpRequest request) {
-            var collected = new java.io.ByteArrayOutputStream();
-            request.bodyPublisher().orElseThrow().subscribe(new Flow.Subscriber<>() {
-                @Override public void onSubscribe(Flow.Subscription subscription) { subscription.request(Long.MAX_VALUE); }
-                @Override public void onNext(ByteBuffer item) {
-                    byte[] bytes = new byte[item.remaining()];
-                    item.get(bytes);
-                    collected.writeBytes(bytes);
-                }
-                @Override public void onError(Throwable throwable) { throw new IllegalStateException(throwable); }
-                @Override public void onComplete() { }
-            });
-            return collected.toString(StandardCharsets.UTF_8);
-        }
-
-        private static <T> HttpResponse<T> response(HttpRequest request, T body, int status) {
-            return new HttpResponse<>() {
-                @Override public int statusCode() { return status; }
-                @Override public HttpRequest request() { return request; }
-                @Override public Optional<HttpResponse<T>> previousResponse() { return Optional.empty(); }
-                @Override public HttpHeaders headers() { return HttpHeaders.of(Map.of(), (a, b) -> true); }
-                @Override public T body() { return body; }
-                @Override public Optional<javax.net.ssl.SSLSession> sslSession() { return Optional.empty(); }
-                @Override public URI uri() { return request.uri(); }
-                @Override public Version version() { return Version.HTTP_1_1; }
-            };
+        @Override
+        public Reply send(String body) {
+            bodies.add(body);
+            return Reply.of(status, reply);
         }
     }
 }

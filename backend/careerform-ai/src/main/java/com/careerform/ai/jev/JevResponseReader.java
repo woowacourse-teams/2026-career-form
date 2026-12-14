@@ -7,8 +7,8 @@ import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
-import com.careerform.ai.jev.JevClient.Choice;
-import com.careerform.ai.jev.JevClient.Judgement;
+import com.careerform.ai.model.ChoiceModel.Judgement;
+import com.careerform.ai.model.ChoiceModel.Question;
 import com.careerform.ai.jev.JevExchange.Answer;
 import com.careerform.ai.jev.JevExchange.Response;
 import com.careerform.ai.model.AnalysisFailedException;
@@ -30,7 +30,7 @@ public final class JevResponseReader {
     }
 
     /** 모델 이름, 질문 전체에 대한 답, 0 이상의 토큰 사용량이 모두 있어야 한다. */
-    public static boolean validEnvelope(Response output, Map<String, Choice> questions) {
+    public static boolean validEnvelope(Response output, Map<String, Question> questions) {
         return output.model() != null
             && !output.model().isBlank()
             && output.answers() != null
@@ -43,7 +43,7 @@ public final class JevResponseReader {
     }
 
     /** 고른 선택지와 확률 목록이 질문의 선택지와 맞고 모든 값이 0~1 사이여야 한다. 확률 합은 따로 본다. */
-    private static boolean validAnswer(Answer answer, Choice question) {
+    private static boolean validAnswer(Answer answer, Question question) {
         return answer != null
             && "choice".equals(answer.type())
             && answer.choice() != null
@@ -67,9 +67,9 @@ public final class JevResponseReader {
         return Double.isFinite(value) && value >= 0 && value <= 1;
     }
 
-    public Map<String, String> select(Response output, Map<String, Choice> questions) {
+    public Map<String, String> select(Response output, Map<String, Question> questions) {
         Map<String, String> selected = new LinkedHashMap<>();
-        for (Map.Entry<String, Choice> entry : questions.entrySet()) {
+        for (Map.Entry<String, Question> entry : questions.entrySet()) {
             Answer answer = output.answers().get(entry.getKey());
             if (!validAnswer(answer, entry.getValue()) || !sumsToOne(probabilitySum(answer), CHOOSE_PROBABILITY_SUM_TOLERANCE)) {
                 throw JevClient.unavailable();
@@ -97,9 +97,9 @@ public final class JevResponseReader {
         return uniqueWinner && answer.confidence() >= minConfidence ? answer.choice() : JevClient.ABSTAIN;
     }
 
-    public static Map<String, Judgement> judgements(Response output, Map<String, Choice> questions) {
+    public static Map<String, Judgement> judgements(Response output, Map<String, Question> questions) {
         Map<String, Judgement> judgements = new LinkedHashMap<>();
-        for (Map.Entry<String, Choice> entry : questions.entrySet()) {
+        for (Map.Entry<String, Question> entry : questions.entrySet()) {
             Answer answer = output.answers().get(entry.getKey());
             if (!validAnswer(answer, entry.getValue())) {
                 throw invalid("ANSWER");
