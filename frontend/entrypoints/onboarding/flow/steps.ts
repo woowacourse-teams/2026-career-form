@@ -7,6 +7,7 @@ import {
 export { ONBOARDING_STEPS, type OnboardingStep };
 
 export const STEP_LABELS: Record<OnboardingStep, string> = {
+  privacy: "개인정보",
   name: "이름",
   email: "이메일",
   roles: "직무 선택",

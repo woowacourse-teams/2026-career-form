@@ -4,7 +4,7 @@
  * to this root, so theme.css and extension-theme.css stay untouched.
  */
 .flow {
-  --page: #f2faff;
+  --page: #f6f7f9;
   --surface: #ffffff;
   --soft: #eaf6fd;
   --tint: #d6f0fd;
@@ -21,10 +21,8 @@
   --ok-soft: #eaf5ee;
   --ok-line: #b9dcc7;
   --danger: #b3261e;
-  --clay:
-    0 34px 60px -28px rgb(17 58 92 / 35%),
-    0 10px 22px -12px rgb(17 58 92 / 18%), inset 0 2px 0 rgb(255 255 255 / 90%),
-    inset 0 -8px 16px rgb(140 196 228 / 22%);
+  /* A light lift; the card's line does most of the separating. */
+  --clay: 0 1px 2px rgb(17 58 92 / 6%), 0 12px 28px -20px rgb(17 58 92 / 20%);
 
   min-height: 100vh;
   display: flex;
@@ -71,7 +69,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 0 max(20px, calc((100% - 1120px) / 2));
-  background: rgb(242 250 255 / 92%);
+  background: var(--surface);
   border-bottom: 1px solid var(--line);
 }
 .logo {
@@ -88,15 +86,24 @@
   height: 32px;
   border-radius: 10px;
 }
-.lnk {
+/* A step's low-weight way out, inside the card under its fields. */
+.skip {
+  align-self: flex-start;
   min-height: 44px;
-  padding: 0 8px;
+  padding: 0 4px;
   border: 0;
   background: transparent;
+  font: inherit;
   font-size: 14px;
   font-weight: 600;
-  color: var(--sub);
+  color: var(--action-strong);
+  text-decoration: underline;
+  text-underline-offset: 3px;
   cursor: pointer;
+}
+.skip:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 
 /* Progress rail */
@@ -122,13 +129,37 @@
 .rail li {
   position: relative;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
+  justify-content: center;
   font-size: 13px;
   font-weight: 600;
   color: var(--sub);
   text-align: center;
+}
+.railStep {
+  /* Above the connector line drawn behind the dots. */
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.railStep:hover:not(:disabled) .dot {
+  border-color: var(--action);
+}
+.railStep:hover:not(:disabled) {
+  color: var(--strong);
+}
+.railStep:disabled {
+  cursor: wait;
 }
 .rail li + li::before {
   content: "";
@@ -145,8 +176,6 @@
   background: var(--action);
 }
 .dot {
-  position: relative;
-  z-index: 1;
   width: 32px;
   height: 32px;
   display: grid;
@@ -170,15 +199,11 @@
 .done .dot {
   border-color: var(--action);
   background: var(--action);
-  font-size: 0;
+  color: #fff;
 }
-.done .dot::after {
-  content: "";
-  width: 7px;
-  height: 12px;
-  border: solid #fff;
-  border-width: 0 2.5px 2.5px 0;
-  transform: translateY(-1px) rotate(45deg);
+/* The check is an SVG centred by the dot's grid, not a rotated border. */
+.done .dot svg {
+  display: block;
 }
 
 /* Layout */
@@ -187,17 +212,21 @@
   width: 100%;
   max-width: 1088px;
   margin: 0 auto;
-  /* The bottom leaves room for the floating step bar. */
-  padding: 32px 24px 152px;
+  padding: 32px 24px 48px;
   display: flex;
   flex-direction: column;
   gap: 28px;
 }
+/* One card per step: the question on the left, its picture on the right, the
+   moves in the last row. Both halves share the card, so they share a height. */
 .stage {
   display: grid;
-  grid-template-columns: minmax(0, 600px) minmax(0, 1fr);
-  gap: 40px;
-  align-items: start;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: stretch;
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  background: var(--surface);
+  box-shadow: var(--clay);
 }
 .one {
   grid-template-columns: minmax(0, 1fr);
@@ -222,9 +251,6 @@
   gap: 20px;
   min-width: 0;
   padding: 32px;
-  border-radius: 26px;
-  background: var(--surface);
-  box-shadow: var(--clay);
 }
 .hg {
   display: flex;
@@ -295,8 +321,9 @@
   color: var(--strong);
   font-size: 17px;
 }
+/* Example text: clearly lighter than a typed value. */
 .fld input::placeholder {
-  color: #647a88;
+  color: #a9b8c3;
 }
 .foot {
   display: flex;
@@ -328,6 +355,26 @@
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.08s ease;
+}
+/* Every button answers the pointer: a tint on hover, a small press on click. */
+.btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+.pri:hover:not(:disabled) {
+  background: var(--action-strong);
+}
+.pri:active:not(:disabled) {
+  box-shadow: inset 0 1px 0 rgb(0 0 0 / 18%);
+}
+.soft:hover:not(:disabled) {
+  background: #c2e7fb;
+}
+.ghost:hover:not(:disabled) {
+  background: var(--soft);
 }
 .btn:disabled {
   opacity: 0.55;
@@ -337,8 +384,8 @@
   background: var(--action);
   color: #fff;
   box-shadow:
-    0 10px 20px -10px rgb(17 58 92 / 70%),
-    inset 0 -3px 0 rgb(0 0 0 / 15%);
+    0 4px 10px -6px rgb(17 58 92 / 40%),
+    inset 0 -2px 0 rgb(0 0 0 / 12%);
 }
 .soft {
   background: var(--tint);
@@ -374,46 +421,40 @@
 
 /* Coach: character with a speech bubble */
 .coach {
+  position: relative;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
+  justify-content: center;
   min-width: 0;
-  padding-top: 8px;
+  padding: 32px;
+  border-left: 1px solid var(--line);
 }
+/* The character sits at the end of the first line, inside the card. */
 .art {
-  width: 150px;
-  height: 160px;
-  margin-left: 16px;
+  position: absolute;
+  top: 20px;
+  right: 28px;
+  width: 64px;
+  height: 68px;
   object-fit: contain;
-  object-position: left bottom;
+  object-position: center bottom;
 }
 .flip {
   transform: scaleX(-1);
 }
 .bub {
-  position: relative;
-  max-width: 400px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 18px 20px;
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  background: var(--surface);
+  gap: 12px;
+  width: 100%;
   font-size: 15px;
 }
-.bub::before {
-  content: "";
-  position: absolute;
-  top: -9px;
-  left: 64px;
-  width: 16px;
-  height: 16px;
-  border: solid var(--line);
-  border-width: 1px 0 0 1px;
-  background: var(--surface);
-  transform: rotate(45deg);
+/* The first line is as tall as the character beside it and stays clear of it. */
+.bub > b:first-child {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  padding-right: 76px;
 }
 .bub b {
   color: var(--strong);
@@ -440,40 +481,6 @@
 }
 
 /* Sample application rows and window */
-.rows {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-}
-.row {
-  display: grid;
-  grid-template-columns: 76px minmax(0, 1fr);
-  gap: 10px;
-  align-items: center;
-  font-size: 13px;
-  color: var(--sub);
-}
-.row b {
-  min-height: 34px;
-  display: flex;
-  align-items: center;
-  padding: 0 10px;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: var(--surface);
-  font-weight: 600;
-  color: var(--strong);
-  white-space: nowrap;
-}
-.ok b {
-  border-color: var(--ok-line);
-  background: var(--ok-soft);
-}
-.hot b {
-  border-color: var(--action);
-  box-shadow: 0 0 0 3px rgb(29 111 165 / 20%);
-}
 
 /* Role selection */
 .pill {
@@ -603,6 +610,14 @@
   font-size: 14px;
   font-weight: 600;
   color: var(--strong);
+}
+/* The alerts guide's own test, set off from the guide above it. */
+.try {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
 }
 .ask {
   display: flex;
@@ -786,13 +801,13 @@
     height: 56px;
   }
   .wrap {
-    padding: 20px 16px 112px;
+    padding: 20px 16px 32px;
     gap: 20px;
   }
   .cap {
     display: block;
   }
-  .rail li span + span {
+  .railStep span + span {
     display: none;
   }
   .dot {
@@ -803,7 +818,9 @@
   .rail li + li::before {
     top: 11px;
   }
-  .stage,
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .duo,
   .tut {
     grid-template-columns: minmax(0, 1fr);
@@ -823,19 +840,19 @@
     flex: 1;
   }
   .coach {
-    flex-direction: row;
-    align-items: flex-end;
-    gap: 4px;
-    padding: 0;
+    padding: 22px 18px;
+    border-top: 1px solid var(--line);
+    border-left: 0;
   }
   .art {
-    flex: none;
-    width: 60px;
-    height: 70px;
-    margin: 0;
+    top: 12px;
+    right: 16px;
+    width: 52px;
+    height: 56px;
   }
-  .bub::before {
-    display: none;
+  .bub > b:first-child {
+    min-height: 44px;
+    padding-right: 64px;
   }
 
   .grp {
@@ -875,34 +892,18 @@
     border-color 0.25s ease,
     background-color 0.25s ease;
 }
-/* Step moves in a white dock floating above the bottom of the window
-   (StepBar): 이전 and 다음 keep one place on every step, on the edges of the
-   content column, lifted off the window edge so they stay in sight. */
+/* Step moves are the last row of the step's card (StepBar): 이전 on the left
+   edge, the other moves on the right. */
 .bar {
-  position: fixed;
-  right: 0;
-  bottom: calc(clamp(16px, 4vh, 40px) + env(safe-area-inset-bottom));
-  left: 0;
-  z-index: 10;
-  padding: 0 24px;
-  /* Only the dock takes clicks, not the gutters beside it. */
-  pointer-events: none;
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--line);
 }
 .barIn {
-  max-width: 1040px;
-  margin: 0 auto;
-  padding: 12px;
+  padding: 16px 32px;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 10px;
-  border: 1px solid var(--line);
-  border-radius: 24px;
-  background: var(--surface);
-  box-shadow:
-    0 20px 44px -20px rgb(17 58 92 / 45%),
-    0 6px 14px -8px rgb(17 58 92 / 20%);
-  pointer-events: auto;
 }
 .back {
   margin-right: auto;
@@ -917,21 +918,13 @@
   .wideScene {
     grid-template-columns: minmax(0, 1fr);
   }
-  .bar {
-    bottom: calc(12px + env(safe-area-inset-bottom));
-    padding: 0 16px;
-  }
   .barIn {
-    padding: 8px;
-    border-radius: 20px;
+    padding: 12px 18px;
   }
 }
 /* Step 6 on a narrow window: its third move takes a row above, so 이전 and
    the main action stay where 이전 and 다음 are on the other steps. */
 @media (max-width: 600px) {
-  .wrap {
-    padding-bottom: 168px;
-  }
   .barIn {
     flex-wrap: wrap;
     row-gap: 8px;
@@ -942,22 +935,8 @@
   }
 }
 
-/* Name step: "또는" divider before the resume import button (#470). */
-.or {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 0;
-  color: var(--sub);
-  font-size: 14px;
-}
-.or::before,
-.or::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--line);
-}
-.fromFile {
-  align-self: flex-start;
+@media (prefers-reduced-motion: reduce) {
+  .btn {
+    transition: none;
+  }
 }

@@ -222,11 +222,11 @@
 .textButton,
 .grayButton {
   min-height: 44px;
-  border-radius: 980px;
+  border-radius: var(--radius-pill, 980px);
   padding: 11px 21px;
   font: inherit;
   font-size: 17px;
-  font-weight: 400;
+  font-weight: var(--weight-button, 400);
   letter-spacing: -0.374px;
   line-height: 1;
   cursor: pointer;
@@ -234,10 +234,13 @@
 
 .primary {
   justify-self: center;
-  width: fit-content;
+  /* One full-width action in the extension; a fitted pill elsewhere. */
+  width: var(--action-width, fit-content);
+  min-height: var(--action-height, 44px);
   border: 0;
   color: var(--color-on-brand);
   background: var(--color-brand);
+  box-shadow: var(--shadow-button-primary, none);
 }
 
 .primary:hover:not(:disabled) {
@@ -259,6 +262,7 @@
   z-index: 3;
   display: flex;
   justify-content: center;
+  gap: 8px;
   margin: 0 -20px -20px;
   border-top: 1px solid var(--color-border);
   padding: 11px 20px 20px;
@@ -283,15 +287,19 @@
   background: var(--color-accent-soft);
 }
 
-/* Outline pill for the single action of an informational screen. */
+/* The single action of an informational screen: a soft secondary button in
+   the extension, the former outline pill where the tokens are not defined. */
 .grayButton {
-  border: 1px solid var(--color-action-strong);
+  width: var(--action-width, auto);
+  border: 1px solid var(--color-soft, var(--color-action-strong));
   color: var(--color-action-strong);
-  background: transparent;
+  background: var(--color-soft, transparent);
+  box-shadow: var(--shadow-button-soft, none);
 }
 
 .grayButton:hover:not(:disabled) {
-  background: var(--color-accent-hover);
+  border-color: var(--color-soft-hover, var(--color-action-strong));
+  background: var(--color-soft-hover, var(--color-accent-hover));
 }
 
 .primary:focus-visible,
@@ -559,6 +567,7 @@
   border-color: var(--color-action-strong);
   color: var(--color-on-brand);
   background: var(--color-brand);
+  box-shadow: var(--shadow-button-primary, none);
 }
 
 .exceptionCard p {
@@ -618,7 +627,7 @@
   place-items: center;
   border-radius: 50%;
   /* DESIGN.md secondary text; the theme has no token for it. */
-  color: #515154;
+  color: var(--color-text-secondary, #515154);
   background: var(--color-surface-muted);
 }
 

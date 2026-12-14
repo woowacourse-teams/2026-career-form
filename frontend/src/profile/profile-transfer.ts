@@ -179,7 +179,7 @@ export function parseProfileImport(json: string): Profile {
     return parseProfileEnvelope(JSON.parse(json));
   } catch (error) {
     if (error instanceof SyntaxError) {
-      throw new Error("가져오기 파일을 읽을 수 없습니다.");
+      throw new Error("백업 파일을 읽을 수 없습니다.");
     }
     throw error;
   }

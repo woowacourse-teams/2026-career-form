@@ -2,9 +2,8 @@ import type { ReactNode } from "react";
 import styles from "./Flow.module.css";
 
 /**
- * A step's moves, pinned to the bottom of the window, so 이전 and 다음 keep
- * one place on every step however tall or wide the card is. 이전 holds the
- * left end of the content column and the other moves line up on the right.
+ * A step's moves, the last row of the step's card, so they never cover its
+ * content. 이전 holds the left end and the other moves line up on the right.
  */
 export function StepBar({
   label = "단계 이동",

@@ -1,3 +1,4 @@
+import { PanelHeadingProvider } from "./panel-heading";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import styles from "../../autofill-demo/AutofillDemo.module.css";
@@ -249,5 +250,31 @@ describe("WorkflowError", () => {
     expect(description()).toHaveTextContent(
       "복사 버튼으로 직접 입력할 수 있어요.",
     );
+  });
+
+  it("in a panel, whose title row goes back, leaves 다시 시도 alone", () => {
+    const onBack = vi.fn();
+    render(
+      <PanelHeadingProvider value={() => undefined}>
+        <WorkflowError
+          kind="unknown"
+          developerMode={false}
+          onRetry={vi.fn()}
+          onBack={onBack}
+        />
+      </PanelHeadingProvider>,
+    );
+    expect(
+      screen.getAllByRole("button").map((button) => button.textContent),
+    ).toEqual(["다시 시도"]);
+  });
+
+  it("in a panel keeps 돌아가기 when there is nothing to retry", () => {
+    render(
+      <PanelHeadingProvider value={() => undefined}>
+        <WorkflowError kind="unknown" developerMode={false} onBack={vi.fn()} />
+      </PanelHeadingProvider>,
+    );
+    expect(screen.getByRole("button", { name: "돌아가기" })).toBeVisible();
   });
 });

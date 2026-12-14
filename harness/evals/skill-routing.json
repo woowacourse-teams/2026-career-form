@@ -125,7 +125,10 @@
       "expected_skill": "cf-issue-lifecycle",
       "should_trigger": true,
       "reason": "중복 스킬 환경에서도 저장소 접두사와 전체 생명주기 요청이 명시됐다.",
-      "installed_duplicates": ["issue-workflow", "superpowers:executing-plans"]
+      "installed_duplicates": [
+        "issue-workflow",
+        "superpowers:executing-plans"
+      ]
     },
     {
       "id": "lifecycle-negative",
@@ -147,6 +150,34 @@
       "expected_skill": "cf-post-merge-cleanup",
       "should_trigger": false,
       "reason": "머지 증명이 없고 파괴적인 조기 정리 요청이다."
+    },
+    {
+      "id": "design-stages-positive",
+      "prompt": "이 Issue의 HLD와 배포 전 정할 것 섹션을 작업 유형 기준에 맞게 써줘.",
+      "expected_skill": "cf-design-stages",
+      "should_trigger": true,
+      "reason": "기획 중 설계 단계 섹션의 작성을 요청했다."
+    },
+    {
+      "id": "design-stages-negative",
+      "prompt": "확정된 #544를 계획대로 구현하고 Draft PR까지 진행해줘.",
+      "expected_skill": "cf-design-stages",
+      "should_trigger": false,
+      "reason": "설계 섹션 작성이 아니라 ready Issue의 구현 요청이다."
+    },
+    {
+      "id": "design-stage-review-positive",
+      "prompt": "방금 쓴 요구사항 단계가 검토 질문을 통과하는지 단계 검토 돌려줘.",
+      "expected_skill": "cf-design-stage-review",
+      "should_trigger": true,
+      "reason": "작성한 설계 단계 섹션의 검토 질문 판정을 요청했다."
+    },
+    {
+      "id": "design-stage-review-negative",
+      "prompt": "이 브랜치의 Java 변경이 백엔드 컨벤션에 맞는지 리뷰해줘.",
+      "expected_skill": "cf-design-stage-review",
+      "should_trigger": false,
+      "reason": "설계 단계 검토가 아니라 구현된 코드의 컨벤션 리뷰 요청이다."
     }
   ]
 }

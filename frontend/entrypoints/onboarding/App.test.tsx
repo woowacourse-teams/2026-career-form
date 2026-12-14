@@ -25,12 +25,12 @@ function renderApp(track = vi.fn()) {
   return track;
 }
 
-it("설치 뒤 열린 온보딩은 선택 화면 없이 이름 입력으로 시작하고 최초 진입을 기록한다", async () => {
+it("설치 뒤 열린 온보딩은 선택 화면 없이 개인정보 안내로 시작하고 최초 진입을 기록한다", async () => {
   const track = renderApp();
   expect(
     await screen.findByRole("heading", {
       level: 1,
-      name: "이름부터 알려 주세요",
+      name: "내 정보가 어디에 있는지 먼저 알려드려요",
     }),
   ).toBeVisible();
   expect(screen.queryByText("설치 완료")).toBeNull();

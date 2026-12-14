@@ -97,6 +97,24 @@ class SkillInventoryTest(unittest.TestCase):
 
         self.assertTrue(result.is_valid, result.errors)
 
+    def test_accepts_repository_owned_design_stage_skills(self) -> None:
+        for name in ("cf-design-stages", "cf-design-stage-review"):
+            with tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                skill = root / name
+                skill.mkdir()
+                (skill / "SKILL.md").write_text(
+                    "---\n"
+                    f"name: {name}\n"
+                    "description: 설계 단계를 작성하거나 검토한다.\n"
+                    "---\n",
+                    encoding="utf-8",
+                )
+
+                result = validate_skill_inventory(root)
+
+            self.assertTrue(result.is_valid, (name, result.errors))
+
     def test_accepts_repository_owned_live_autofill_evaluation_skill(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)

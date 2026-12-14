@@ -144,7 +144,7 @@ describe("profile JSON transfer", () => {
 
   it("rejects malformed JSON", () => {
     expect(() => parseProfileImport("{")).toThrow(
-      "가져오기 파일을 읽을 수 없습니다.",
+      "백업 파일을 읽을 수 없습니다.",
     );
   });
 

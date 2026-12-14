@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore, useState } from "react";
 
 import { browser } from "wxt/browser";
 
@@ -18,6 +18,7 @@ interface InPageProfilePanelProps {
   closePanel(): void;
   openOptions(): Promise<void> | void;
   logoUrl: string;
+  sparkleUrl?: string;
   unsupportedImageUrl?: string;
   writingImageUrl?: string;
   pageDocument: Document;
@@ -37,6 +38,7 @@ export function InPageProfilePanel({
   closePanel,
   openOptions,
   logoUrl,
+  sparkleUrl,
   unsupportedImageUrl,
   writingImageUrl,
   pageDocument,
@@ -45,10 +47,15 @@ export function InPageProfilePanel({
   track = trackExtensionEvent,
   readPanelShortcut = readShortcutFromBackground,
 }: InPageProfilePanelProps) {
-  const mode = useSyncExternalStore(
+  const { mode, run, resultReady } = useSyncExternalStore(
     controller.subscribe,
     controller.getSnapshot,
   );
+  const hidden = mode !== "autofill";
+  const [resultCounts, setResultCounts] = useState<{
+    completed: number;
+    pending: number;
+  }>();
   const apiClient = useMemo(
     () => injectedApiClient ?? new RuntimeAnalysisApiClient(),
     [injectedApiClient],
@@ -58,7 +65,8 @@ export function InPageProfilePanel({
     [injectedRepository],
   );
 
-  useEffect(() => () => controller.showProfile(), [controller]);
+  // The result lives in this mounted tree only; closing the panel drops it.
+  useEffect(() => () => controller.reset(), [controller]);
 
   return (
     <App
@@ -68,18 +76,35 @@ export function InPageProfilePanel({
       readPanelShortcut={readPanelShortcut}
       repository={repository}
       logoUrl={logoUrl}
-      unsupportedImageUrl={unsupportedImageUrl}
+      sparkleUrl={sparkleUrl}
       openOptions={openOptions}
       closePanel={() => {
-        controller.showProfile();
+        controller.reset();
         closePanel();
       }}
       openAutofill={async () => controller.startAutofill()}
       returnToProfile={controller.showProfile}
+      resumeAutofill={
+        resultReady && hidden ? controller.resumeResult : undefined
+      }
+      resultCounts={resultCounts}
+      autofillHidden={hidden}
       autofillView={
-        mode === "autofill" ? (
+        !hidden || resultReady ? (
           <AutofillOverlay
+            key={run}
             returnInHeader
+            hidden={hidden}
+            onResultReady={controller.setResultReady}
+            onResultCounts={setResultCounts}
+            onRestart={() => {
+              // Counted like the home screen's start, which it stands in for.
+              track("autofill_start_clicked", {
+                surface: "in_page_panel",
+                page_host: window.location.hostname,
+              });
+              controller.restartAutofill();
+            }}
             apiClient={apiClient}
             repository={repository}
             pageDocument={pageDocument}

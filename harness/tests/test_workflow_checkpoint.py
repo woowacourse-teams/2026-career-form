@@ -446,6 +446,7 @@ class WorkflowCheckpointTest(unittest.TestCase):
                 issue_number=34,
                 branch="CF-34",
                 head="start-head",
+                schema_version=3,
             )
             checkpoint = complete_stage(
                 checkpoint,

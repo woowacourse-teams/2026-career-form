@@ -151,7 +151,7 @@ describe("generic autofill without a review screen", () => {
     expect(
       pending.queryByLabelText("저장된 정보와 연결하지 못했습니다."),
     ).not.toBeInTheDocument();
-    expect(screen.getByText("프로필에 없는 항목")).toBeInTheDocument();
+    expect(screen.queryByText("프로필에 없는 항목")).toBeNull();
   });
 
   it("writes items to check too when the developer toggle is on", async () => {

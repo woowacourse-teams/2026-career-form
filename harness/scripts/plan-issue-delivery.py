@@ -17,13 +17,24 @@ from harness.lib.issue_delivery import (
     next_delivery_action,
 )
 from harness.lib.workflow_checkpoint import (
+    SCHEMA_VERSION,
     CheckpointError,
     WorkflowCheckpoint,
     git_is_clean,
+    git_output,
     git_value,
     load_checkpoint,
     stage_checkpoint,
 )
+from harness.lib.verification_base import (
+    VerificationBaseError,
+    resolve_verification_base,
+)
+
+
+BACKEND_PATHSPEC = ":(top)backend"
+JAVA_SUFFIX = ".java"
+WIKI_DIRECTORY = "llm-wiki/"
 
 
 def main() -> int:
@@ -78,6 +89,11 @@ def _observation(
         plan_exists=_plan_exists(checkpoint, cwd),
         understanding_report_matches=_understanding_report_matches(checkpoint, cwd),
         worktree_clean=git_is_clean(cwd),
+        java_changed=_java_changed(checkpoint, cwd),
+        code_changed_since_verification=_code_changed_since_verification(
+            checkpoint,
+            cwd,
+        ),
         pull_request_number=pull_request_number,
         pull_request_head=pull_request_head,
     )
@@ -102,8 +118,14 @@ def _understanding_report_matches(
     checkpoint: WorkflowCheckpoint,
     cwd: Path,
 ) -> bool:
+    # schema 4는 이해 확인 결과를 result_check 단계의 근거로 남긴다.
+    stage = (
+        "result_check"
+        if checkpoint.schema_version >= SCHEMA_VERSION
+        else "understanding"
+    )
     try:
-        understanding = stage_checkpoint(checkpoint, "understanding")
+        understanding = stage_checkpoint(checkpoint, stage)
     except CheckpointError:
         return False
     values = dict(understanding.evidence)
@@ -120,6 +142,76 @@ def _understanding_report_matches(
     except OSError:
         return False
     return recorded.resolve() == expected.resolve() and actual_digest == digest
+
+
+def _java_changed(checkpoint: WorkflowCheckpoint, cwd: Path) -> bool:
+    """기준 브랜치 이후 backend 아래 Java 파일이 바뀌었는지 본다."""
+    if _verified_head(checkpoint) is None:
+        return False
+    try:
+        # 로컬 worktree의 브랜치 설정만 쓰도록 CI 환경변수를 넘기지 않는다.
+        base = resolve_verification_base(cwd, environment={})
+    except VerificationBaseError as error:
+        raise DeliveryError(str(error)) from error
+    changed = _changed_paths(cwd, f"{base}...HEAD", BACKEND_PATHSPEC)
+    return any(name.endswith(JAVA_SUFFIX) for name in changed)
+
+
+def _code_changed_since_verification(
+    checkpoint: WorkflowCheckpoint,
+    cwd: Path,
+) -> bool:
+    """검증한 HEAD 뒤에 llm-wiki 밖의 파일이 바뀌었는지 본다."""
+    verified_head = _verified_head(checkpoint)
+    if verified_head is None:
+        return False
+    try:
+        changed = (
+            *_changed_paths(cwd, f"{verified_head}..HEAD"),
+            *_changed_paths(cwd, "HEAD"),
+            *_untracked_paths(cwd),
+        )
+    except CheckpointError:
+        # 검증한 커밋을 찾을 수 없으면 검증 근거를 믿지 않는다.
+        return True
+    return any(not name.startswith(WIKI_DIRECTORY) for name in changed)
+
+
+def _untracked_paths(cwd: Path) -> tuple[str, ...]:
+    output = git_output(
+        cwd,
+        "ls-files",
+        "--others",
+        "--exclude-standard",
+        "--full-name",
+        "-z",
+        ":(top)",
+    )
+    return tuple(name for name in output.split("\0") if name)
+
+
+def _verified_head(checkpoint: WorkflowCheckpoint) -> str | None:
+    if checkpoint.schema_version < SCHEMA_VERSION:
+        return None
+    try:
+        verification = stage_checkpoint(checkpoint, "verification")
+    except CheckpointError:
+        return None
+    return verification.completed_head if verification.status == "completed" else None
+
+
+def _changed_paths(cwd: Path, revisions: str, *pathspec: str) -> tuple[str, ...]:
+    output = git_output(
+        cwd,
+        "diff",
+        "--name-only",
+        "--no-renames",
+        "-z",
+        revisions,
+        "--",
+        *pathspec,
+    )
+    return tuple(name for name in output.split("\0") if name)
 
 
 def _git_metadata_path(cwd: Path, value: str) -> Path:

@@ -92,7 +92,7 @@ const SHAPES = {
 const OVERLAY = "[data-career-form-unfilled-highlight]";
 
 describe.each(Object.entries(SHAPES))("generic page with %s", (_name, html) => {
-  it("lists unlinked blocked fields in the gray group and marks only pending ones", async () => {
+  it("lists no unlinked blocked fields and marks only pending ones", async () => {
     document.body.innerHTML = html;
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(
       function (this: HTMLElement) {
@@ -117,15 +117,8 @@ describe.each(Object.entries(SHAPES))("generic page with %s", (_name, html) => {
     // Only email (differs from the page) is pending; memo and note have no
     // saved value.
     expect(screen.getByLabelText("확인 필요 1개")).toBeVisible();
-    const details = [...document.querySelectorAll("details")].filter((node) =>
-      node.querySelector("summary")?.textContent?.includes("프로필"),
-    );
-    expect(details).toHaveLength(1);
-    expect(details[0].open).toBe(false);
-    expect(details[0].querySelector("summary strong")).toHaveTextContent("2");
-    expect(
-      [...details[0].querySelectorAll("li")].map((li) => li.textContent),
-    ).toEqual(["메모", "비고"]);
+    expect(document.querySelector("details")).toBeNull();
+    expect(screen.queryByText(/프로필에 없는 항목|프로필 미입력/)).toBeNull();
     await waitFor(() =>
       expect(document.querySelectorAll(OVERLAY)).toHaveLength(1),
     );
@@ -136,7 +129,7 @@ describe.each(Object.entries(SHAPES))("generic page with %s", (_name, html) => {
 });
 
 describe("generic result diagnostics", () => {
-  it("logs counts equal to the numbers on screen", async () => {
+  it("logs tab counts equal to the numbers on screen and keeps the group counts", async () => {
     vi.stubEnv("DEV", true);
     vi.stubEnv("VITE_LOCAL_WORKFLOW_DIAGNOSTICS", "1");
     vi.stubEnv("VITE_API_BASE_URL", "http://localhost:8080");
@@ -161,14 +154,6 @@ describe("generic result diagnostics", () => {
           .querySelector(`[data-state=${state}]`)!
           .getAttribute("data-count"),
       );
-    const group = (title: string) =>
-      Number(
-        [...document.querySelectorAll("details")]
-          .find((node) =>
-            node.querySelector("summary")?.textContent?.includes(title),
-          )
-          ?.querySelector("summary strong")?.textContent ?? 0,
-      );
     const prefix = "[CareerForm] 결과 진단:";
     const logged = await waitFor(() => {
       const line = info.mock.calls
@@ -177,12 +162,13 @@ describe("generic result diagnostics", () => {
       expect(line).toBeDefined();
       return JSON.parse(line!.slice(prefix.length));
     });
+    // The groups are no longer on screen; the log keeps their counts.
     expect(logged).toEqual({
       completed: tab("completed"),
       pending: tab("pending"),
-      notInProfile: group("프로필에 없는 항목"),
-      profileUnset: group("프로필 미입력"),
+      notInProfile: 2,
+      profileUnset: 0,
     });
-    expect(logged).toMatchObject({ pending: 1, notInProfile: 2 });
+    expect(logged).toMatchObject({ pending: 1 });
   });
 });

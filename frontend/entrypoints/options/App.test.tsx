@@ -65,15 +65,15 @@ it("keeps the hidden file input out of tab order while the visible import button
   await act(async () => {
     render(<App repository={createRepository()} />);
   });
-  const input = screen.getByLabelText("프로필 JSON 파일");
+  const input = screen.getByLabelText("프로필 백업 파일");
   expect(input).toHaveAttribute("tabindex", "-1");
   const openPicker = vi.spyOn(input, "click").mockImplementation(() => {});
-  fireEvent.click(screen.getByRole("button", { name: "가져오기" }));
+  fireEvent.click(screen.getByRole("button", { name: "백업 파일 불러오기" }));
   expect(openPicker).toHaveBeenCalledTimes(1);
 });
 
 describe("options App", () => {
-  it("puts the category count, save state and transfer buttons in the title row", async () => {
+  it("puts the category count and save state beside the title and nothing else", async () => {
     const repository = createRepository();
     repository.load = vi.fn(async () => ({
       ...createEmptyProfile(),
@@ -86,10 +86,50 @@ describe("options App", () => {
 
     expect(titleRow.getByText(`2/${PROFILE_CATEGORIES.length}`)).toBeVisible();
     expect(titleRow.getByRole("status")).toHaveTextContent("자동 저장");
-    expect(titleRow.getByRole("button", { name: "내보내기" })).toBeVisible();
-    expect(titleRow.getByRole("button", { name: "가져오기" })).toBeVisible();
-    expect(screen.getByText("이 브라우저에 저장 (암호화 안 됨)")).toBeVisible();
+    expect(titleRow.queryByRole("button")).toBeNull();
+    expect(screen.queryByText(/암호화 안 됨/)).toBeNull();
   });
+
+  it("puts the view switch on its own row between the title and the workspace", async () => {
+    render(<App repository={createRepository()} />);
+    const heading = await screen.findByRole("heading", { name: "프로필 관리" });
+    const header = heading.closest("header") as HTMLElement;
+    const group = screen.getByRole("group", { name: "프로필 레이아웃 선택" });
+    const main = screen.getByRole("main");
+    expect(header).not.toContainElement(group);
+    expect(
+      header.compareDocumentPosition(group) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      group.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it.each(["항목별 보기", "전체 보기"])(
+    "explains the backup pair and keeps it above the form in %s",
+    async (view) => {
+      render(<App repository={createRepository()} />);
+      await screen.findByRole("heading", { name: "프로필 관리" });
+      fireEvent.click(screen.getByRole("button", { name: view }));
+      const backup = screen.getByRole("region", { name: "백업" });
+      const main = screen.getByRole("main");
+      expect(main).not.toContainElement(backup);
+      expect(
+        backup.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(backup).toHaveTextContent(
+        "프로필을 파일로 보관했다가 다른 브라우저에서 불러와요.",
+      );
+      expect(
+        within(backup).getByRole("button", { name: "백업 파일 저장" }),
+      ).toBeVisible();
+      expect(
+        within(backup).getByRole("button", { name: "백업 파일 불러오기" }),
+      ).toBeVisible();
+      expect(screen.queryByRole("button", { name: "내보내기" })).toBeNull();
+      expect(screen.queryByRole("button", { name: "가져오기" })).toBeNull();
+    },
+  );
 
   it("shows no explanatory sentences on the profile page", async () => {
     render(<App repository={createRepository()} />);
@@ -319,7 +359,7 @@ describe("options App", () => {
     render(<App repository={repository} downloadProfile={downloadProfile} />);
     await screen.findByRole("heading", { name: "프로필 관리" });
 
-    fireEvent.click(screen.getByRole("button", { name: "내보내기" }));
+    fireEvent.click(screen.getByRole("button", { name: "백업 파일 저장" }));
 
     expect(downloadProfile).toHaveBeenCalledWith(
       "career-form-profile-v1.json",
@@ -343,7 +383,7 @@ describe("options App", () => {
     render(<App repository={repository} confirmImport={confirmImport} />);
     await screen.findByRole("heading", { name: "프로필 관리" });
 
-    fireEvent.change(screen.getByLabelText("프로필 JSON 파일"), {
+    fireEvent.change(screen.getByLabelText("프로필 백업 파일"), {
       target: {
         files: [
           createJsonFile(
@@ -360,7 +400,7 @@ describe("options App", () => {
       "현재 프로필 전체를 덮어씁니다. 계속할까요?",
     );
     expect(
-      await screen.findByText("프로필을 가져왔습니다."),
+      await screen.findByText("백업 파일로 프로필을 복원했습니다."),
     ).toBeInTheDocument();
   });
 
@@ -374,12 +414,12 @@ describe("options App", () => {
     render(<App repository={repository} confirmImport={confirmImport} />);
     await screen.findByRole("heading", { name: "프로필 관리" });
 
-    fireEvent.change(screen.getByLabelText("프로필 JSON 파일"), {
+    fireEvent.change(screen.getByLabelText("프로필 백업 파일"), {
       target: { files: [createJsonFile("{")] },
     });
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "가져오기 파일을 읽을 수 없습니다.",
+      "백업 파일을 읽을 수 없습니다.",
     );
     expect(confirmImport).not.toHaveBeenCalled();
     expect(repository.save).not.toHaveBeenCalled();
@@ -396,7 +436,7 @@ describe("options App", () => {
     render(<App repository={repository} confirmImport={confirmImport} />);
     await screen.findByRole("heading", { name: "프로필 관리" });
 
-    fireEvent.change(screen.getByLabelText("프로필 JSON 파일"), {
+    fireEvent.change(screen.getByLabelText("프로필 백업 파일"), {
       target: {
         files: [
           createJsonFile(

@@ -1,5 +1,9 @@
-import { useState, type RefObject } from "react";
+import { useEffect, useState, type RefObject } from "react";
+import { usePrefersReducedMotion } from "../../../site/landing/scroll";
+import type { TrackEvent } from "../../../src/analytics/events";
+import type { PushClient } from "../../../src/job-postings/push-client";
 import logo from "../../../site/landing/assets/logo.webp";
+import { AlertTest } from "./AlertTest";
 import { StepBar } from "./StepBar";
 import styles from "./Flow.module.css";
 
@@ -20,6 +24,9 @@ const guides = [
     body: "지원한 공고에서 ‘지원 완료’를 누르면 남은 알림이 취소되고 지원 완료 탭으로 옮겨져요.",
   },
 ] as const;
+
+/** How long one guide stays before the next takes its place. */
+export const GUIDE_INTERVAL_MS = 4000;
 
 // Illustrations only: the company and posting are made up.
 function Figure({ index }: { index: number }) {
@@ -62,20 +69,44 @@ function Figure({ index }: { index: number }) {
   );
 }
 
-/** Step 4: how alerts are used, three guides the side list jumps between. */
+/** Step 5: how alerts are used. Three guides turn by themselves and the side
+ *  list jumps between them; 이전 and 다음 leave the step. */
 export function AlertsGuideStep({
+  client,
+  track,
   heading,
   onBack,
   onNext,
 }: {
+  client: PushClient;
+  track: TrackEvent;
   heading: RefObject<HTMLHeadingElement | null>;
   onBack: () => void;
   onNext: () => void;
 }) {
   const [index, setIndex] = useState(0);
+  // The guides turn by themselves until the reader picks one or moves the
+  // keyboard into the step; they wait while the pointer rests on them.
+  const [auto, setAuto] = useState(true);
+  const [held, setHeld] = useState(false);
+  const reduced = usePrefersReducedMotion();
+  useEffect(() => {
+    if (!auto || held || reduced) return;
+    const timer = setTimeout(
+      () => setIndex((current) => (current + 1) % guides.length),
+      GUIDE_INTERVAL_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [auto, held, reduced, index]);
   const guide = guides[index];
   return (
-    <div className={`${styles.stage} ${styles.one}`}>
+    <div
+      className={`${styles.stage} ${styles.one}`}
+      // The heading is focused by the flow on arrival, not by the reader.
+      onFocus={(event) => {
+        if (event.target !== heading.current) setAuto(false);
+      }}
+    >
       <section className={styles.card}>
         <div className={styles.hg}>
           <p className={styles.eye}>
@@ -86,7 +117,11 @@ export function AlertsGuideStep({
           </h1>
           <p className={styles.lead}>{guide.body}</p>
         </div>
-        <div className={styles.tut}>
+        <div
+          className={styles.tut}
+          onMouseEnter={() => setHeld(true)}
+          onMouseLeave={() => setHeld(false)}
+        >
           <ol className={styles.nav} aria-label="알림 안내 단계">
             {guides.map((item, i) => (
               <li key={item.label}>
@@ -96,7 +131,10 @@ export function AlertsGuideStep({
                     i === index ? `${styles.navb} ${styles.on}` : styles.navb
                   }
                   aria-current={i === index ? "step" : undefined}
-                  onClick={() => setIndex(i)}
+                  onClick={() => {
+                    setAuto(false);
+                    setIndex(i);
+                  }}
                 >
                   <span>0{i + 1}</span>
                   {item.label}
@@ -109,25 +147,24 @@ export function AlertsGuideStep({
               <Figure index={index} />
             </figure>
             <p className={styles.sm}>
-              예시 화면이에요. 번호나 글을 눌러도 그 단계로 이동해요.
+              예시 화면이에요. 번호나 글을 누르면 그 안내에 머물러요.
             </p>
           </div>
         </div>
+        <AlertTest client={client} track={track} />
       </section>
       <StepBar>
         <button
           type="button"
           className={`${styles.btn} ${styles.ghost} ${styles.back}`}
-          onClick={() => (index > 0 ? setIndex(index - 1) : onBack())}
+          onClick={onBack}
         >
           이전
         </button>
         <button
           type="button"
           className={`${styles.btn} ${styles.pri}`}
-          onClick={() =>
-            index < guides.length - 1 ? setIndex(index + 1) : onNext()
-          }
+          onClick={onNext}
         >
           다음
         </button>

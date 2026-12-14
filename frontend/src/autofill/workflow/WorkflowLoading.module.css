@@ -82,7 +82,7 @@
   width: 20px;
   height: 20px;
   /* DESIGN.md secondary text; the theme has no token for it. */
-  color: #515154;
+  color: var(--color-text-secondary, #515154);
 }
 .dot svg {
   width: 17px;
@@ -182,7 +182,7 @@
 .track {
   width: 100%;
   height: 8px;
-  border-radius: 980px;
+  border-radius: var(--radius-pill, 980px);
   background: var(--color-surface-muted);
   overflow: hidden;
 }

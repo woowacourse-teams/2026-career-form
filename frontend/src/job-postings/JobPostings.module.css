@@ -11,7 +11,7 @@
 .page button {
   min-height: 36px;
   padding: 8px 15px;
-  border-radius: 980px;
+  border-radius: var(--radius-pill, 980px);
   border: 1px solid var(--color-action-strong);
   background: transparent;
   color: var(--color-action-strong);
@@ -105,7 +105,7 @@
   width: 44px;
   height: 26px;
   margin: 0;
-  border-radius: 980px;
+  border-radius: var(--radius-pill, 980px);
   background: var(--color-field-border);
   cursor: pointer;
   transition: background-color 0.2s;
@@ -281,7 +281,7 @@
   flex-wrap: wrap;
   gap: 8px 15px;
   margin: 0;
-  color: #515154;
+  color: var(--color-text-secondary, #515154);
 }
 .rolePicker {
   display: grid;
@@ -374,7 +374,7 @@
   border: 1px solid var(--color-danger-border);
 }
 .warning {
-  color: #515154;
+  color: var(--color-text-secondary, #515154);
 }
 
 /* One list card: tabs on top, a deadline-ordered table below. */
@@ -409,7 +409,7 @@
   border-bottom: 2px solid transparent;
   border-radius: 0;
   background: transparent;
-  color: #515154;
+  color: var(--color-text-secondary, #515154);
 }
 .page .tabs button[aria-selected="true"] {
   color: var(--color-text-strong);
@@ -444,7 +444,7 @@
   gap: 8px 15px;
   min-height: 180px;
   margin: 0;
-  color: #515154;
+  color: var(--color-text-secondary, #515154);
   font-size: 17px;
   letter-spacing: -0.374px;
 }
@@ -504,7 +504,7 @@
   color: var(--color-danger-text);
 }
 .dDay[data-closed="true"] {
-  color: #515154;
+  color: var(--color-text-secondary, #515154);
   font-weight: 400;
 }
 .page .companyLink {
@@ -532,7 +532,7 @@
   text-decoration: underline;
 }
 .secondary {
-  color: #515154;
+  color: var(--color-text-secondary, #515154);
   font-size: 14px;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.224px;
@@ -552,14 +552,14 @@
   padding-right: 11px;
   border-color: transparent;
   background: transparent;
-  color: #515154;
+  color: var(--color-text-secondary, #515154);
 }
 .savedMark {
   display: inline-flex;
   align-items: center;
   min-height: 36px;
   padding: 0 15px;
-  color: #515154;
+  color: var(--color-text-secondary, #515154);
   font-size: 14px;
   letter-spacing: -0.224px;
   white-space: nowrap;

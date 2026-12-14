@@ -159,15 +159,19 @@ metric별 numerator, denominator와 rate delta로 유지한다. source의 모든
 
 기획 중 대안을 비교한 장기 결정이 제품, 아키텍처, 보안, 데이터 또는 공용 워크플로우에 영향을 주면 ADR 대상으로 판단한다. Issue 계약에는 전체 ADR 초안과 예상 Issue raw 경로를 제안하고, `cf-issue-workflow`가 작업 중 지식 후보에 보존한다. raw 작성 직전 사람 승인 뒤 `llm-wiki/raw/issues/CF-<번호>/documents/adr/`에 기록해 같은 PR에 포함한다. 일반 조사 결과나 쉽게 되돌릴 수 있는 선택에는 ADR을 강제하지 않는다. 상태 전이를 재개할 때는 선택한 Python으로 `harness/scripts/plan-project-issue.py <snapshot 파일>`을 실행해 첫 미완료 action을 확인한다.
 
-AI가 Issue 계약 초안을 GitHub에 게시하면 사람이 원격 제목과 본문을 수정하고 재개할 때까지 planning 상태로 멈춘다. 재개하면 사용자 변경을 덮어쓰지 않고 원격 계약을 검증한다. 사용자가 승인한 원격 본문의 SHA-256 digest와 ready 직전 최신 digest가 같은 경우에만 `status:ready`로 전환한다. 확정된 Issue 구현은 `cf-issue-workflow` 스킬이 이어받는다. 이 스킬도 Draft PR을 게시한 뒤 in-progress 상태에서 멈추고, 사람의 GitHub 수정과 재개 후 원격 PR을 검증한 경우에만 review 상태로 전환한다. Issue label과 Project Status의 대응, 브랜치와 PR 연결 계약은 `llm-wiki/wiki/topics/issue-development-workflow.md`에서 확인한다.
+기획은 작업 유형에 맞는 설계 단계를 거친다. 작업 유형은 서버·데이터, 제품 기능, 하네스·워크플로, 버그 수정, 문서·조사이며 사람이 지정하지 않으면 AI가 분류한다. 유형별 단계, 필수 정보, 검토 질문, 사람 대기 지점은 `harness/policies/design-stages.md`가 확정본이고 `harness/lib/design_stages.py`가 같은 표를 코드로 둔다. 단계별 작성 기준은 `cf-design-stages` 스킬의 참고 문서에 있고, 단계 검토는 `cf-design-stage-review` 스킬이 한다.
 
-전체 흐름은 `cf-issue-lifecycle`이 기획, 구현, Issue와 Draft PR의 수동 편집 대기, 사람 머지 대기와 `cf-post-merge-cleanup`을 연결한다. 재개할 때는 GitHub Issue와 PR 상태, worktree 체크포인트를 실제 Git 상태와 대조하고 첫 미완료 단계부터 진행한다. 공용 흐름은 Orca와 개인 플러그인에 의존하지 않는다.
+서버·데이터, 제품 기능, 하네스·워크플로는 1~6단계를 게시한 뒤 PRD·HLD 확정을, LLD와 배포 전 정할 것을 게시한 뒤 LLD 확정을 받는다. 버그 수정과 문서·조사는 LLD 확정 한 번이다. 승인 digest는 선택한 Python으로 `harness/scripts/digest-issue-contract.py --scope design|contract <Issue JSON>`을 실행해 계산한다.
 
-Issue와 PR 본문은 각각 선택한 `.github/ISSUE_TEMPLATE/*.yml`과 `.github/pull_request_template.md`를 원본으로 `render-template-body.py`가 OS 임시 UTF-8 Markdown 파일에 만든다. PR 템플릿의 HTML 주석 안내와 접힌 검증 기록은 유지하고 답변 표식만 실제 내용으로 바꾼다. GitHub CLI에는 `--body-file`로 전달하고 원격 본문을 다시 읽어 독립 계약 검증기로 확인한다. Draft PR 생성 시 연결 Issue의 `type:*`, `frontend-change`, `backend-change`, `infra-change`, `harness-change`만 PR에 적용하고 `status:*`는 제외한다. 생성된 원격 PR에서 기대 라벨을 다시 검증한 뒤에만 Draft PR 완료 근거를 기록한다.
+AI가 Issue 계약 초안을 GitHub에 게시하면 사람이 원격 제목과 본문을 수정하고 재개할 때까지 planning 상태로 멈춘다. 재개하면 사용자 변경을 덮어쓰지 않고 원격 계약을 검증한다. 사용자가 승인한 원격 본문의 SHA-256 digest와 ready 직전 최신 digest가 같은 경우에만 `status:ready`로 전환한다. 확정된 Issue 구현은 `cf-issue-workflow` 스킬이 이어받는다. 이 스킬은 검증과 코드 리뷰를 마치면 사람을 기다리지 않고 Draft PR을 게시하고, 결과 확인에서 한 번 멈춘다. 사람이 지식 후보를 승인하고 코드 이해 질문에 답하거나 skip하면 지식을 반영하고, 원격 PR을 검증한 경우에만 review 상태로 전환한다. Issue label과 Project Status의 대응, 브랜치와 PR 연결 계약은 `llm-wiki/wiki/topics/issue-development-workflow.md`에서 확인한다.
+
+전체 흐름은 `cf-issue-lifecycle`이 기획, 구현, 결과 확인 대기, 사람 머지 대기와 `cf-post-merge-cleanup`을 연결한다. 재개할 때는 GitHub Issue와 PR 상태, worktree 체크포인트를 실제 Git 상태와 대조하고 첫 미완료 단계부터 진행한다. 공용 흐름은 Orca와 개인 플러그인에 의존하지 않는다.
+
+Issue와 PR 본문은 각각 선택한 `.github/ISSUE_TEMPLATE/*.yml`과 `.github/pull_request_template.md`를 원본으로 `render-template-body.py`가 OS 임시 UTF-8 Markdown 파일에 만든다. PR 템플릿의 HTML 주석 안내와 접힌 검증 기록은 유지하고 답변 표식만 실제 내용으로 바꾼다. 검증 기록에는 자동 검증, 수동 검증과 함께 인수 조건별 근거, LLD와 달라진 점, 배포 전 정할 것을 적는다. 뒤의 세 항목은 `harness/lib/design_stages.py`의 기준 번호보다 큰 Issue의 PR에만 요구하고, 기준 번호 이하 Issue는 렌더러가 해당 없음으로 채운다. GitHub CLI에는 `--body-file`로 전달하고 원격 본문을 다시 읽어 독립 계약 검증기로 확인한다. Draft PR 생성 시 연결 Issue의 `type:*`, `frontend-change`, `backend-change`, `infra-change`, `harness-change`만 PR에 적용하고 `status:*`는 제외한다. 생성된 원격 PR에서 기대 라벨을 다시 검증한 뒤에만 Draft PR 완료 근거를 기록한다.
 
 ## worktree 워크플로우 체크포인트
 
-`cf-issue-workflow`는 계획 확인, 구현, 지식 판정, 검증, Draft PR 생성 전에 상태와 시작 HEAD를 기록한다. 저장 위치는 다음 명령이 반환하는 worktree 전용 Git 디렉터리이며 Git 추적 파일이 아니다.
+`cf-issue-workflow`는 계획 확인, 구현, 검증, Draft PR 생성, 결과 확인, 지식 반영 전에 상태와 시작 HEAD를 기록한다. 새 체크포인트는 schema 4이고 단계 순서는 `plan`, `implementation`, `verification`, `draft_pr`, `result_check`, `knowledge`다. 이미 진행 중이던 schema 3 체크포인트는 기존 순서 `plan`, `implementation`, `knowledge`, `verification`, `understanding`, `draft_pr`로 끝낸다. 저장 위치는 다음 명령이 반환하는 worktree 전용 Git 디렉터리이며 Git 추적 파일이 아니다.
 
 ```bash
 git rev-parse --git-path cf-workflow/checkpoint.json
@@ -180,6 +184,7 @@ git rev-parse --git-path cf-workflow/plan.md
 .venv/bin/python harness/scripts/manage-workflow-checkpoint.py --cwd . init 34
 .venv/bin/python harness/scripts/manage-workflow-checkpoint.py --cwd . resume implementation
 .venv/bin/python harness/scripts/manage-workflow-checkpoint.py --cwd . complete implementation --evidence commit=<현재 HEAD>
+.venv/bin/python harness/scripts/manage-workflow-checkpoint.py --cwd . complete verification --evidence command=<전체 검증 명령> --evidence result=passed --evidence code_review=passed --evidence backend_convention=not_applicable
 .venv/bin/python harness/scripts/manage-workflow-checkpoint.py --cwd . replace-candidates --candidate '<확정 후보>'
 .venv/bin/python harness/scripts/manage-workflow-checkpoint.py --cwd . approve-knowledge <후보 digest>
 ```
@@ -190,13 +195,15 @@ git rev-parse --git-path cf-workflow/plan.md
 .venv/bin/python harness/scripts/plan-issue-delivery.py --cwd . <snapshot 파일>
 ```
 
-체크포인트가 없거나 손상됐거나 현재 Issue와 브랜치가 다르면 자동으로 진행하지 않는다. 구현 뒤 후보 전체 또는 `No reusable knowledge`를 사람에게 한 번에 제시하고 승인 digest를 기록해야 한다. 후보가 바뀌면 승인이 무효화된다. 지식 판정 완료, 현재 HEAD의 검증 완료 근거가 없거나 worktree가 깨끗하지 않으면 PreToolUse 훅이 `gh pr create`를 차단한다. 다른 질문과 읽기 작업은 차단하지 않으며, 환경변수와 `MEMORY.md`는 완료 상태의 기준으로 사용하지 않는다.
+체크포인트가 없거나 손상됐거나 현재 Issue와 브랜치가 다르면 자동으로 진행하지 않는다. schema 4의 검증 완료 근거에는 `code_review`(`passed`, `reported`)와 `backend_convention`(`passed`, `reported`, `not_applicable`)이 필요하다. 기준 브랜치 이후 `backend/` 아래 Java 파일이 바뀌었는데 `backend_convention=not_applicable`이면 planner가 검증으로 되돌린다. 현재 HEAD의 검증 완료 근거가 없거나 worktree가 깨끗하지 않으면 PreToolUse 훅이 `gh pr create`를 차단한다.
+
+Draft PR 뒤의 결과 확인에서 후보 전체 또는 `No reusable knowledge`를 사람에게 한 번에 제시하고 승인 digest를 기록해야 한다. 후보가 바뀌면 승인이 무효화된다. 승인이 없거나 현재 HEAD가 검증한 HEAD와 다르면 `result_check`를 완료할 수 없다. `knowledge`는 결과 확인에서 승인한 후보의 digest로만 완료할 수 있고, 지식 커밋 뒤에는 전체 검증을 다시 실행한 근거가 필요하다. 결과 확인 뒤 `llm-wiki/` 밖의 파일이 바뀌면 planner가 검증으로 되돌린다. schema 3 체크포인트는 지식 판정과 코드 이해 확인이 끝나야 훅이 PR 생성을 허용한다. 다른 질문과 읽기 작업은 차단하지 않으며, 환경변수와 `MEMORY.md`는 완료 상태의 기준으로 사용하지 않는다.
 
 ## 강제 지점
 
 | 지점 | 검사 |
 |---|---|
-| Codex `PreToolUse` | 삭제, 시크릿, 마이그레이션, 배포, 장기 브랜치 수정, 지식 미확정 또는 검증되지 않은 HEAD의 PR 생성 차단 |
+| Codex `PreToolUse` | 삭제, 시크릿, 마이그레이션, 배포, 장기 브랜치 수정, 검증되지 않은 HEAD의 PR 생성 차단. schema 3 체크포인트는 지식 미확정과 이해 미확인도 차단 |
 | `commit-msg` | 커밋 type, 한글 설명, scope 미사용, Breaking Change |
 | `pre-commit` | 빠른 하네스 테스트, 스테이지된 공백 오류 |
 | `pre-push` | 전체 하네스 검증 |

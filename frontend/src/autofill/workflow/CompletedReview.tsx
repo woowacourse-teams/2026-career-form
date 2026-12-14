@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from "react";
+import { useId, useState } from "react";
 import type { WorkflowResultsProps } from "./WorkflowResults";
 import type { WriteProgress } from "./progress-model";
 import styles from "./WorkflowResults.module.css";
@@ -101,8 +101,6 @@ function CategorySummary({
   onLocateAttachments?: Props["onLocateAttachments"];
 }) {
   const contentId = useId();
-  const heading = useRef<HTMLButtonElement>(null);
-  const toggle = useRef<HTMLButtonElement>(null);
   const [collapsed, setCollapsed] = useState(false);
   const [previousConfirmed, setPreviousConfirmed] = useState(confirmed);
   const [unavailable, setUnavailable] = useState(false);
@@ -119,9 +117,17 @@ function CategorySummary({
   return (
     <li className={styles.summaryCategory} data-reviewed={confirmed}>
       <div className={styles.categoryHeading}>
+        {/* Stays in the heading, so a section can be unchecked while collapsed. */}
+        <input
+          type="checkbox"
+          className={styles.sectionCheck}
+          checked={confirmed}
+          aria-label={`${category.label} 확인했어요`}
+          title="이 구역 확인했어요"
+          onChange={onConfirm}
+        />
         <h4>
           <button
-            ref={heading}
             type="button"
             className={styles.categoryLocate}
             aria-label={
@@ -148,7 +154,6 @@ function CategorySummary({
         </h4>
         <button
           type="button"
-          ref={toggle}
           className={styles.toggleSummary}
           aria-label={`${category.label} 요약 ${collapsed ? "펼치기" : "접기"}`}
           aria-expanded={!collapsed}
@@ -184,23 +189,6 @@ function CategorySummary({
             ))}
           </ul>
         )}
-        <button
-          type="button"
-          className={styles.confirmReview}
-          aria-pressed={confirmed}
-          aria-label={`${category.label} ${confirmed ? "확인 취소" : "확인했어요"}`}
-          onClick={() => {
-            if (!confirmed)
-              (heading.current?.disabled
-                ? toggle.current
-                : heading.current
-              )?.focus({ preventScroll: true });
-            onConfirm();
-          }}
-        >
-          <span aria-hidden="true">{confirmed ? "✓" : "○"}</span>
-          {confirmed ? "확인 취소" : "이 구역 확인했어요"}
-        </button>
       </div>
     </li>
   );

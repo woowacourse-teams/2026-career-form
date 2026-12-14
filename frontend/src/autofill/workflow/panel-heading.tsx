@@ -17,6 +17,11 @@ const PanelHeadingContext = createContext<Dispatch<PanelHeading> | null>(null);
 /** The panel owns the title row; the screen rendered inside it names the step. */
 export const PanelHeadingProvider = PanelHeadingContext.Provider;
 
+/** True inside a panel, whose title row already carries the way back. */
+export function useInPanel(): boolean {
+  return useContext(PanelHeadingContext) !== null;
+}
+
 /** Publishes to the enclosing panel. Returns false on surfaces without one. */
 export function usePanelHeading({
   title,

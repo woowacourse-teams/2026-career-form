@@ -32,3 +32,21 @@ VALID_PR_BODY = f"""## 무엇이 바뀌었나요?
 
 Closes #123
 """
+
+
+RESULT_CHECK_RECORD = """### 인수 조건별 근거
+- 유형별 계약 검증: 충족, 단위 테스트
+
+### LLD와 달라진 점
+- 없음
+
+### 배포 전 정할 것
+- 되돌리는 방법: revert PR, 계획 10분, 실제 10분
+"""
+
+
+# 기준 번호보다 큰 Issue의 PR 본문이다.
+RESULT_CHECK_PR_BODY = VALID_PR_BODY.replace(
+    "\n</details>",
+    f"\n{RESULT_CHECK_RECORD}\n</details>",
+).replace("Closes #123", "Closes #900")

@@ -17,8 +17,11 @@ const selectProfileTab = () =>
 
 function resolveVars(value: string): string {
   const root = getComputedStyle(document.documentElement);
-  return value.replace(/var\((--[\w-]+)\)/g, (_, name: string) =>
-    root.getPropertyValue(name).trim(),
+  // A token the surface does not define falls back to the literal after it.
+  return value.replace(
+    /var\((--[\w-]+)(?:,\s*([^)]+))?\)/g,
+    (_, name: string, fallback?: string) =>
+      root.getPropertyValue(name).trim() || (fallback ?? ""),
   );
 }
 
@@ -93,7 +96,10 @@ it("keeps panel layout and logo constrained without fetched entry CSS", async ()
       />,
     );
     await screen.findByRole("tablist");
-    const logo = screen.getByRole("img", { name: "커리어폼" });
+    // The name beside it labels the brand, so the mark itself is decorative.
+    const logo = screen.getByText("Career Form").previousElementSibling!;
+    expect(logo.tagName).toBe("IMG");
+    expect(logo).toHaveAttribute("alt", "");
     expect(logo).toHaveAttribute("width", "28");
     expect(logo).toHaveAttribute("height", "28");
     expect(getComputedStyle(logo).width).toBe("28px");

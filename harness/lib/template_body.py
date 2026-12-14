@@ -4,6 +4,9 @@ from pathlib import Path
 
 import yaml
 
+from harness.lib.design_stages import NOT_APPLICABLE
+from harness.lib.pr_contract import RESULT_CHECK_SECTIONS, requires_result_check
+
 
 HEADING_PATTERN = re.compile(r"(?m)^## (?P<name>[^\n]+)\s*$")
 CLOSE_PATTERN = re.compile(r"(?m)^Closes #(?:[1-9][0-9]*)?\s*$")
@@ -51,8 +54,19 @@ def render_issue_form(path: Path, answers: Mapping[str, str]) -> str:
             continue
         default = attributes.get("value")
         value = answers.get(identifier, default if isinstance(default, str) else "")
+        if not value.strip() and not _is_required(item):
+            continue
+        if item.get("type") == "dropdown" and value.strip():
+            options = attributes.get("options")
+            if not isinstance(options, list) or value.strip() not in options:
+                raise ValueError(f"Issue Form 선택지가 아닙니다: {label.strip()}")
         blocks.append(f"## {label.strip()}\n\n{value.strip()}")
     return "\n\n".join(blocks).rstrip() + "\n"
+
+
+def _is_required(item: Mapping[str, object]) -> bool:
+    validations = item.get("validations")
+    return isinstance(validations, Mapping) and validations.get("required") is True
 
 
 def render_pr_template(
@@ -72,6 +86,7 @@ def render_pr_template(
             marker.group("name").strip()
             for marker in answer_markers
         )
+        answers = _with_legacy_result_check(names, answers, issue_number)
         _validate_pr_answers(names, answers)
         template_with_closing = CLOSE_PATTERN.sub(
             f"Closes #{issue_number}",
@@ -98,6 +113,22 @@ def render_pr_template(
     closing = CLOSE_PATTERN.sub(f"Closes #{issue_number}", suffix, count=1).strip()
     blocks.append(closing)
     return "\n\n".join(blocks).rstrip() + "\n"
+
+
+def _with_legacy_result_check(
+    names: tuple[str, ...],
+    answers: Mapping[str, str],
+    issue_number: int,
+) -> Mapping[str, str]:
+    """기준 번호 이하 Issue는 결과 확인 기록을 해당 없음으로 채운다."""
+    if requires_result_check(issue_number):
+        return answers
+    missing = {
+        name: NOT_APPLICABLE
+        for name in RESULT_CHECK_SECTIONS
+        if name in names and not answers.get(name, "").strip()
+    }
+    return {**answers, **missing}
 
 
 def _validate_pr_answers(

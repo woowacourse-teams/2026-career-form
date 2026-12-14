@@ -152,7 +152,7 @@
   min-height: 36px;
   padding: 8px 15px;
   border: 1px solid var(--color-action-strong);
-  border-radius: 980px;
+  border-radius: var(--radius-pill, 980px);
   color: var(--color-action-strong);
   background: transparent;
   font: inherit;
@@ -186,9 +186,10 @@
   min-height: 36px;
   padding: 8px 15px;
   border: 0;
-  border-radius: 980px;
+  border-radius: var(--radius-pill, 980px);
   color: var(--color-on-brand);
   background: var(--color-brand);
+  box-shadow: var(--shadow-button-primary, none);
   font: inherit;
   font-size: 14px;
   letter-spacing: -0.224px;

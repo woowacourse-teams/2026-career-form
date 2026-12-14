@@ -18,14 +18,22 @@ function memory(initial: Record<string, unknown> = {}) {
 }
 
 describe("온보딩 단계", () => {
-  it("이름, 이메일, 직무 선택, 알림 안내, 사용법 순서다", () => {
+  it("개인정보, 이름, 이메일, 직무 선택, 알림 안내, 사용법 순서다", () => {
     expect(ONBOARDING_STEPS.map((step) => STEP_LABELS[step])).toEqual([
+      "개인정보",
       "이름",
       "이메일",
       "직무 선택",
       "알림 안내",
       "사용법",
     ]);
+  });
+  it("개인정보 단계가 생기기 전에 저장한 위치는 그대로 읽는다", async () => {
+    for (const step of ["name", "email", "roles", "alerts", "usage"])
+      expect(
+        await createStepStore(memory({ [ONBOARDING_STEP_KEY]: step })).read(),
+      ).toBe(step);
+    expect(await createStepStore(memory({})).read()).toBeUndefined();
   });
   it("없어진 Greeting 단계에 머물던 위치는 그다음 단계인 사용법으로 읽는다", async () => {
     expect(

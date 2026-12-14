@@ -1,3 +1,4 @@
+import { useInPanel } from "./panel-heading";
 import { Fragment, type ReactNode } from "react";
 import styles from "../../autofill-demo/AutofillDemo.module.css";
 
@@ -147,6 +148,9 @@ export function WorkflowError({
 }: WorkflowErrorProps) {
   const copy = ERROR_COPY[kind];
   const showRetry = RETRYABLE.has(kind) && !!onRetry;
+  // In a panel the title row goes back, so 다시 시도 stands alone.
+  const inPanel = useInPanel();
+  const showBack = !!onBack && !(inPanel && showRetry);
   const showSummary =
     kind === "interrupted" && completedCount + manualCount > 0;
   return (
@@ -187,14 +191,14 @@ export function WorkflowError({
           </details>
         )}
       </div>
-      {(showRetry || onBack) && (
+      {(showRetry || showBack) && (
         <div className={styles.errorFooter}>
           {showRetry && (
             <button className={styles.primary} type="button" onClick={onRetry}>
               다시 시도
             </button>
           )}
-          {onBack && (
+          {showBack && (
             <button
               className={showRetry ? styles.textButton : styles.primary}
               type="button"

@@ -9,6 +9,19 @@ body:
       value: |
         실제 지원서 값, 계정 정보, 브라우저 세션 정보는 기록하지 않습니다. 비식별 처리한 구조와 검증 결과만 작성해 주세요.
         사람이 계약을 확인한 뒤에만 status:ready 라벨을 붙입니다.
+  - type: dropdown
+    id: work-type
+    attributes:
+      label: 작업 유형
+      description: 유형에 따라 거칠 설계 단계와 확정 횟수가 달라집니다. 기준은 harness/policies/design-stages.md에 있습니다.
+      options:
+        - 서버·데이터
+        - 제품 기능
+        - 하네스·워크플로
+        - 버그 수정
+        - 문서·조사
+    validations:
+      required: true
   - type: textarea
     id: background
     attributes:
@@ -46,6 +59,50 @@ body:
     validations:
       required: true
   - type: textarea
+    id: non-functional
+    attributes:
+      label: 비기능 요구사항
+      description: 항목마다 숫자와 단위를 적습니다. 맞지 않는 항목은 그 줄에 해당 없음과 이유를 적습니다. 전체가 맞지 않으면 해당 없음과 이유로 시작합니다.
+    validations:
+      required: true
+  - type: textarea
+    id: core-entities
+    attributes:
+      label: Core Entities
+      description: 객체 이름과 한 줄 뜻, 소유 컴포넌트, 개인정보 포함 여부를 적습니다. 유형에서 생략 단계면 비워 두고, 조건부 단계가 해당하지 않으면 해당 없음과 이유를 적습니다.
+  - type: textarea
+    id: api
+    attributes:
+      label: API
+      description: 호출 또는 메시지 이름, 입력, 출력, 실패 응답, 기존 계약과의 호환 여부를 적습니다. 유형에서 생략 단계면 비워 두고, 조건부 단계가 해당하지 않으면 해당 없음과 이유를 적습니다.
+  - type: textarea
+    id: hld
+    attributes:
+      label: HLD
+      description: 대표 시나리오 하나의 요청, 처리, 저장, 응답 흐름과 바뀌는 구성요소를 적습니다. 유형에서 생략 단계면 비워 두고, 조건부 단계가 해당하지 않으면 해당 없음과 이유를 적습니다.
+  - type: textarea
+    id: deep-dive
+    attributes:
+      label: Deep Dive
+      description: 중요한 곳 최대 둘의 단순한 안, 한계, 개선안, 개선안을 쓰면 잃는 것을 적습니다. 유형에서 생략 단계면 비워 두고, 조건부 단계가 해당하지 않으면 해당 없음과 이유를 적습니다.
+  - type: textarea
+    id: design-evaluation
+    attributes:
+      label: 설계 평가
+      description: 요구사항과 설계의 대조, 남은 한계, 함께 깨지는 곳과 확인 방법을 적습니다. 유형에서 생략 단계면 비워 두고, 조건부 단계가 해당하지 않으면 해당 없음과 이유를 적습니다.
+  - type: textarea
+    id: risky-operations
+    attributes:
+      label: 위험 작업
+      description: 실제 위험과 시크릿, 삭제, 마이그레이션, 배포의 사람 담당 경계를 적습니다.
+    validations:
+      required: true
+  - type: textarea
+    id: lld
+    attributes:
+      label: LLD
+      description: 커밋 단위별 파일, 먼저 만들 실패 테스트, 검증 명령, 커밋 제목을 적습니다. 유형에서 생략 단계면 비워 두고, 조건부 단계가 해당하지 않으면 해당 없음과 이유를 적습니다.
+  - type: textarea
     id: automated-validation
     attributes:
       label: 자동 검증
@@ -60,12 +117,10 @@ body:
     validations:
       required: true
   - type: textarea
-    id: risky-operations
+    id: pre-deploy
     attributes:
-      label: 위험 작업
-      description: 실제 위험과 시크릿, 삭제, 마이그레이션, 배포의 사람 담당 경계를 적습니다.
-    validations:
-      required: true
+      label: 배포 전 정할 것
+      description: 되돌리는 방법과 걸리는 시간, 볼 숫자와 배포 전 값, 되돌릴 조건을 적습니다. 유형에서 생략 단계면 비워 두고, 조건부 단계가 해당하지 않으면 해당 없음과 이유를 적습니다.
   - type: textarea
     id: references
     attributes:
