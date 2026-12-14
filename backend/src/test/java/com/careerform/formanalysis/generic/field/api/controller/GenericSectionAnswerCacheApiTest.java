@@ -20,7 +20,7 @@ import org.springframework.core.env.Environment;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
-import com.careerform.ai.policy.ChoiceAnswerCache;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceAnswerCache;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceAnalysisConfiguration;
 import com.careerform.ai.jev.JevClient;
 import com.careerform.formanalysis.generic.GenericFieldsJevHttp;

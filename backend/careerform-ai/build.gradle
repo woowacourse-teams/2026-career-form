@@ -31,7 +31,6 @@ dependencies {
     api 'org.springframework.ai:spring-ai-client-chat'
     api 'org.springframework.ai:spring-ai-openai'
     api 'io.micrometer:micrometer-core'
-    api 'com.github.ben-manes.caffeine:caffeine'
     implementation 'org.slf4j:slf4j-api'
 
     testImplementation 'org.springframework.boot:spring-boot-starter-test'

@@ -32,7 +32,6 @@ import com.careerform.ai.model.ChoiceModel;
 import com.careerform.ai.model.ChoiceModel.Judgement;
 import com.careerform.ai.model.PromptSource;
 import com.careerform.ai.model.TokenLimitExceededException;
-import com.careerform.ai.policy.ChoiceAnswerCache;
 import com.careerform.ai.policy.ConcurrencyLimitExceededException;
 import com.careerform.ai.policy.ConcurrencyLimitedChoiceModel;
 import com.careerform.ai.policy.TokenLimitSplitter;

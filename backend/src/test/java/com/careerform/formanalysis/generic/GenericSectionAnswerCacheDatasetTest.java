@@ -19,7 +19,7 @@ import com.careerform.evaluation.service.DatasetLoader;
 import com.careerform.evaluation.domain.CallKind;
 import com.careerform.ai.model.ChoiceModel;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzers;
-import com.careerform.ai.policy.ChoiceAnswerCache;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceAnswerCache;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceAnalysisConfiguration;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest;
 import com.github.benmanes.caffeine.cache.Ticker;
