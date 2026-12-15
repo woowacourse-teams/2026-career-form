@@ -17,8 +17,9 @@ import {
 
 afterEach(resetHplacePage);
 
-async function run(profile: Profile) {
+async function run(profile: Profile, before?: () => void) {
   const page = mountLotteHistory();
+  before?.();
   const fields: FieldsAnalyzeRequest[] = [];
   const preparations: PreparationAnalyzeRequest[] = [];
   render(
@@ -171,6 +172,22 @@ it("leaves the school empty when no listed school has exactly the profile name",
     getComputedStyle(document.querySelector(".ui-popup-findschool-typ05")!)
       .display,
   ).toBe("none");
+});
+
+it("writes no profile major under a school the applicant chose differently", async () => {
+  const profile = lotteUniversityProfile();
+  profile.education = [profile.education[0]];
+  const { page } = await run(profile, () => {
+    rows("univ")[0].querySelector<HTMLInputElement>(
+      '[name="univDomastic"] input[name="schnmfull"]',
+    )!.value = "다른대학교";
+  });
+
+  const [u0] = rows("univ");
+  expect(univ(u0, "schnmfull")).toBe("다른대학교");
+  expect(univ(u0, "majornmfull")).toBe("");
+  expect(page.schoolQueries()).toEqual([]);
+  expect(monthOf(u0, "entyyyymm")).toBe("201503");
 });
 
 it("leaves sections off when the profile has no career or project", async () => {

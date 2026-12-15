@@ -103,6 +103,19 @@ export function prefersLotteProfileValue(
   );
 }
 
+/** 검토: 화면 값이 프로필 값을 화면 형식(예: 8자리 날짜)으로 바꾼 것과 같으면 같은 값이다. */
+export function lottePersonalSameExistingValue(
+  handle: FieldCandidateHandle,
+  item: Pick<ReviewPlanItem, "analysis">,
+  page: string,
+  profile: string,
+): boolean {
+  const control = ownedLottePersonalControl(handle);
+  if (!control || !approved(control.key, item)) return false;
+  const target = lottePersonalTarget(control.key, profile);
+  return target !== undefined && shows(control.key, page.trim(), target);
+}
+
 export function isLottePersonalHandle(handle: FieldCandidateHandle): boolean {
   return ownedLottePersonalControl(handle) !== undefined;
 }

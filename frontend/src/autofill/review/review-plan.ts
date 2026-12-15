@@ -22,6 +22,8 @@ import {
   v1HistoryCampusUnknown,
   v1HistorySameExistingValue,
 } from "../adapters/hplace/v1-history-write";
+import { lottePersonalSameExistingValue } from "../adapters/lotte/personal-write";
+import { lotteHistorySameExistingValue } from "../adapters/lotte/history-write";
 import {
   approveComponentGpaPairs,
   type ComponentGpaApproval,
@@ -1504,6 +1506,18 @@ function itemForResolvedAnalysis(
           resolvedProfileValue.value,
         ) &&
         !v1HistorySameExistingValue(
+          lookup.handle,
+          { analysis },
+          pageValue,
+          resolvedProfileValue.value,
+        ) &&
+        !lottePersonalSameExistingValue(
+          lookup.handle,
+          { analysis },
+          pageValue,
+          resolvedProfileValue.value,
+        ) &&
+        !lotteHistorySameExistingValue(
           lookup.handle,
           { analysis },
           pageValue,

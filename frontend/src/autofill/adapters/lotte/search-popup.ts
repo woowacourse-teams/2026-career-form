@@ -1,0 +1,110 @@
+import { waitFor } from "../hplace/v1-basic-write";
+import type { LotteWriteResult } from "./select";
+import { setNativeValue } from "./text";
+
+const resultWaitMs = 5000;
+
+const text = (element: Element) =>
+  element.textContent?.replace(/\s+/g, " ").trim() ?? "";
+
+export function only<T extends Element>(
+  root: ParentNode,
+  selector: string,
+): T | undefined {
+  const found = root.querySelectorAll<T>(selector);
+  return found.length === 1 ? found[0] : undefined;
+}
+
+/** 결과 목록 하나와 그 목록에서 글자가 정확히 같아야 하는 항목. */
+export interface SearchStep {
+  list(popup: HTMLElement): Element | undefined;
+  target: string;
+}
+
+const isOpen = (popup: HTMLElement) =>
+  popup.ownerDocument.defaultView?.getComputedStyle(popup).display !== "none";
+
+const items = (list: Element | undefined) =>
+  list
+    ? Array.from(
+        list.querySelectorAll<HTMLButtonElement>(":scope > li.list > button.btn"),
+      )
+    : [];
+
+const footerButton = (popup: HTMLElement, label: string) =>
+  Array.from(
+    popup.querySelectorAll<HTMLButtonElement>("div.bttn-groups > button"),
+  ).filter((button) => text(button) === label);
+
+async function cancel(popup: HTMLElement, owned: () => boolean) {
+  footerButton(popup, "취소")[0]?.click();
+  await waitFor(() => !isOpen(popup), owned);
+}
+
+/** 지금 창에 있는 결과 항목. 다음 클릭 뒤에 새로 나타난 항목만 고르려고 기억한다. */
+const snapshot = (popup: HTMLElement) =>
+  new Set(popup.querySelectorAll("ul > li.list > button.btn"));
+
+async function pick(
+  popup: HTMLElement,
+  step: SearchStep,
+  stale: Set<Element>,
+  owned: () => boolean,
+): Promise<LotteWriteResult> {
+  const matches = () =>
+    items(step.list(popup)).filter(
+      (button) => !stale.has(button) && text(button) === step.target,
+    );
+  await waitFor(() => matches().length > 0, owned, resultWaitMs);
+  if (!owned()) return "failed";
+  const found = matches();
+  if (found.length !== 1) return found.length ? "failed" : "option-unmatched";
+  const before = snapshot(popup);
+  stale.clear();
+  before.forEach((button) => stale.add(button));
+  found[0].click();
+  return (await waitFor(() => found[0].classList.contains("on"), owned))
+    ? "written"
+    : "failed";
+}
+
+/**
+ * 롯데 검색 창(2026-12-15 측정): 행의 검색 버튼으로 창을 열고 `query`로 검색한 뒤
+ * 목록마다 항목 하나를 차례로 골라 "추가하기"를 누른다. 추가하기는 검색 버튼을 연 행의
+ * 칸을 채운다. 고르지 못하면 "취소"로 창을 닫는다. 같은 글자가 없으면
+ * option-unmatched, 둘 이상이면 실패다.
+ */
+export async function searchAndAdd(
+  popup: HTMLElement | undefined,
+  opener: HTMLButtonElement | undefined,
+  query: string,
+  steps: readonly SearchStep[],
+  added: () => boolean,
+  owned: () => boolean,
+): Promise<LotteWriteResult> {
+  if (!popup || !opener || isOpen(popup)) return "failed";
+  opener.click();
+  if (!(await waitFor(() => isOpen(popup), owned))) return "failed";
+  const input = only<HTMLInputElement>(popup, 'input[type="text"]');
+  const search = only<HTMLButtonElement>(popup, "button.search-btn");
+  const [add] = footerButton(popup, "추가하기");
+  if (!input || !search || !add) {
+    await cancel(popup, owned);
+    return "failed";
+  }
+  setNativeValue(input, query);
+  input.dispatchEvent(new Event("input", { bubbles: true }));
+  const stale = snapshot(popup);
+  search.click();
+  for (const step of steps) {
+    const result = await pick(popup, step, stale, owned);
+    if (result !== "written") {
+      await cancel(popup, owned);
+      return result;
+    }
+  }
+  add.click();
+  return (await waitFor(() => !isOpen(popup) && added(), owned))
+    ? "written"
+    : "failed";
+}
