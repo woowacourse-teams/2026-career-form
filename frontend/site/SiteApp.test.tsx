@@ -46,12 +46,22 @@ describe("website navigation", () => {
     expect(container.querySelector('iframe[src*="simulation"]')).toBeNull();
   });
   it.each(["/privacy/", "/terms/"])(
-    "identifies %s as a draft without a contact address that does not exist yet",
+    "publishes %s as a document in force, with its date and contact address",
     (path) => {
-      render(<SiteApp path={path} />);
-      expect(screen.getByText("검토용 초안 · 시행일 미정")).toBeVisible();
-      expect(screen.getByText("개설 후 기재")).toBeInTheDocument();
-      expect(screen.queryByText(/careerform@gmail\.com/)).toBeNull();
+      const { container } = render(<SiteApp path={path} />);
+      for (const leftover of [
+        "초안",
+        "미정",
+        "개설 후 기재",
+        "지정 후 기재",
+        "확인해야 합니다",
+        "확정하여",
+      ])
+        expect(container).not.toHaveTextContent(leftover);
+      expect(screen.getByText("시행일 2026년 12월 15일")).toBeVisible();
+      const main = within(screen.getByRole("main"));
+      expect(main.getByText("2026년 12월 15일")).toBeInTheDocument();
+      expect(main.getByText("contact@careerform.kr")).toBeInTheDocument();
       expect(
         screen.getByRole("navigation", { name: "문서 목차" }),
       ).toBeInTheDocument();
@@ -60,6 +70,37 @@ describe("website navigation", () => {
       ).toHaveAttribute("target", "_blank");
     },
   );
+  it("states what the privacy policy must disclose about the real extension", () => {
+    render(<SiteApp path="/privacy/" />);
+    const main = within(screen.getByRole("main"));
+    expect(
+      main.getByText("Career Form 팀 개인정보 보호 담당"),
+    ).toBeInTheDocument();
+    for (const title of [
+      /처리 목적과 항목/,
+      /서버로 보내는 정보/,
+      /보유 기간과 파기/,
+      /처리위탁/,
+      /국외 이전/,
+      /이용자의 권리/,
+    ])
+      expect(main.getByRole("heading", { name: title })).toBeInTheDocument();
+    expect(main.getByText(/PostHog/, { selector: "dd" })).toBeInTheDocument();
+    expect(main.getAllByText(/미국/, { selector: "dd" })).not.toHaveLength(0);
+    expect(
+      main.getByText(
+        /프로필 값과 지원서 입력값은 서버와 외부 AI 제공자에게 보내지 않습니다/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      main.getByText(/자동 기입을 위해 서버로 보내는 항목은 다음과 같습니다/),
+    ).toBeInTheDocument();
+    expect(
+      main.getByText(
+        /프로필은 이용자의 브라우저에만 저장되며 운영자는 이를 수집하거나 열람하지 않습니다/,
+      ),
+    ).toBeInTheDocument();
+  });
   it.each(["/", "/tech/", "/privacy/", "/terms/", "/try/", "/onboarding/"])(
     "offers the contact address from the footer of %s",
     (path) => {
