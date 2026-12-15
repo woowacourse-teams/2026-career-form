@@ -1370,3 +1370,11 @@
 - 사람이 다시 승인한 후보 11개로 [CF-547 bundle](../raw/issues/CF-547/manifest.md)을 고쳤다. 병합 전 raw이므로 같은 문서를 고쳤다. 바탕을 중립 회색으로 바꾼 것, 패널 버튼과 방금 결과 카드, 온보딩 한 카드 배치와 알림 안내 자동 넘김, 프로필 관리의 가져오기·백업 카드와 이름, 패널 안 그림의 주소 규칙을 더했다.
 - [확장 프로그램 프로필·지원서 패널 UI](topics/extension-ui.md)와 [이력서 파일로 프로필 가져오기](topics/resume-file-import.md)의 현재 상태를 맞췄다.
 - 대화 전문, 지원 정보, 계정, 시크릿은 저장하지 않았다.
+
+## [2026-12-15] ingest | CF-549 롯데그룹 통합 채용 정적 어댑터
+
+- Approval-Digest: e0962a3e32f9392e2f8898e88abed62ff57412d16b949f7930d14e108e823e3e
+- Source-Revision: f6a593c
+- 에이전트가 사람의 상시 지시에 따라 자동 승인한 후보 7개를 [CF-549 bundle](../raw/issues/CF-549/manifest.md)에 기록했다. 회사 전용 모듈 구조, 개인정보·경력·프로젝트·대학교 기입 범위, 학교 검색 창 정확 일치, 미구현 범위, 실화면 검증 상태, 테스트용 백엔드 응답이다.
+- [롯데 어댑터](topics/adapter-lotte.md)를 새로 만들고 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 Current를 CF-549로 바꿨다.
+- 대화 전문, 지원 정보, 계정, 시크릿은 저장하지 않았다.
