@@ -66,6 +66,7 @@ import {
   lotteHistoryRetained,
   lotteHistoryStage,
   prefersLotteHistoryProfileValue,
+  prepareLotteHistoryDrivers,
   writeLotteHistory,
 } from "./lotte/history-write";
 import { lotteProfileCount } from "./lotte/collection";
@@ -123,6 +124,14 @@ export interface WorkflowAdapter {
     signal: AbortSignal,
   ): Promise<boolean>;
   educationPreparationActionId?: string;
+  /**
+   * Called once per pass with every approved state driver, before any runs.
+   * A driver whose site form needs other approved values of its row in one
+   * action (a search window that adds several fields at once) reads them here.
+   */
+  prepareStateDrivers?(
+    drivers: readonly { item: ReviewPlanItem; domName: string | undefined }[],
+  ): void;
   executeStateDriver?(
     document: Document,
     handle: FieldCandidateHandle,
@@ -366,7 +375,9 @@ const hplaceWorkflowAdapter: WorkflowAdapter = {
 };
 
 // Every Lotte field is a state driver: personal fields in two stages (service
-// type, then its details), history rows in two (school, then its major).
+// type, then its details), history rows in two (school or certificate, then
+// its major or issuer). Only Lotte uses prepareStateDrivers: a certificate is
+// added with its approved issuer in one search-window action.
 const lotteWorkflowAdapter: WorkflowAdapter = {
   ...genericWorkflowAdapter,
   prefersProfileValue: (handle, analysis) =>
@@ -377,6 +388,7 @@ const lotteWorkflowAdapter: WorkflowAdapter = {
   stateDriverStage: (item, handle) =>
     lottePersonalStage(item, handle) ??
     lotteHistoryStage(item, handle.candidate.domName),
+  prepareStateDrivers: prepareLotteHistoryDrivers,
   executeStateDriver: (
     _document,
     handle,

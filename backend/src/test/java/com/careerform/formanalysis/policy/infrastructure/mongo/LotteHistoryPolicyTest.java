@@ -159,6 +159,31 @@ class LotteHistoryPolicyTest {
     }
 
     @Test
+    void everyCertificateRowMapsToItsProfileKeys() {
+        Map<String, String> expected = Map.of("name", "certifications.certificate.name",
+            "issuer", "certifications.certificate.issuer",
+            "acquisitionDate", "certifications.certificate.acquisitionDate",
+            "registrationNo", "certifications.certificate.registrationNo");
+        List<FieldCandidate> fields = new ArrayList<FieldCandidate>();
+        for (int row : List.of(0, 2)) {
+            expected.keySet().forEach(key -> fields.add(candidate(row, "certificate." + key, TEXT)));
+        }
+
+        FieldsAnalysisResponse response = analyze(fields);
+
+        Map<String, MatchedFieldAnalysis> mapped = response.fields().stream()
+            .filter(MatchedFieldAnalysis.class::isInstance).map(MatchedFieldAnalysis.class::cast)
+            .collect(Collectors.toMap(MatchedFieldAnalysis::candidateId, field -> field));
+        assertThat(mapped).hasSize(fields.size());
+        for (int row : List.of(0, 2)) {
+            expected.forEach((key, profile) -> assertThat(mapped.get(row + ".certificate." + key).valueBinding())
+                .as(key).isEqualTo(new DirectBinding(profile)));
+        }
+        assertThat(router.route(request(List.of(candidate(3, "certificate.name", TEXT)))).kind())
+            .isEqualTo(RouteKind.STRUCTURE_MISMATCH);
+    }
+
+    @Test
     void aFourthUniversityRowIsAStructureMismatch() {
         assertThat(router.route(request(List.of(candidate(3, "university.school", TEXT)))).kind())
             .isEqualTo(RouteKind.STRUCTURE_MISMATCH);
@@ -184,16 +209,17 @@ class LotteHistoryPolicyTest {
         PreparationAnalysisRequest request = new PreparationAnalysisRequest(2, "prep",
             new PreparationAnalysisRequest.Site(HOST, PATH),
             List.of(new PreparationAnalysisRequest.Section(SECTION, null, null,
-                List.of(action("c1", "lotte.career.add"), action("c2", "lotte.project.add")), null)));
+                List.of(action("c1", "lotte.career.add"), action("c2", "lotte.project.add"),
+                    action("c3", "lotte.certificate.add")), null)));
 
         PreparationAnalysisResponse response = new PreparationAnalysisService(router).analyze(request);
 
         assertThat(response.mode()).isEqualTo(PreparationAnalysisResponse.Mode.ADAPTER);
-        assertThat(response.preparationPlans()).hasSize(2).allSatisfy(plan -> assertThat(
+        assertThat(response.preparationPlans()).hasSize(3).allSatisfy(plan -> assertThat(
             ((AddRepeatableGroupPlan) plan).command()).isEqualTo(PreparationAnalysisResponse.Command.ADD_REPEATABLE_GROUP));
         assertThat(response.preparationPlans().stream()
             .map(plan -> ((AddRepeatableGroupPlan) plan).actionCandidateId()))
-            .containsExactlyInAnyOrder("c1", "c2");
+            .containsExactlyInAnyOrder("c1", "c2", "c3");
     }
 
     private FieldsAnalysisResponse analyze(List<FieldCandidate> fields) {

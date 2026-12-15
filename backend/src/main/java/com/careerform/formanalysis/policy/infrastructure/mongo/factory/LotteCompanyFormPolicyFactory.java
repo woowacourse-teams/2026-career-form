@@ -34,10 +34,12 @@ public final class LotteCompanyFormPolicyFactory {
     private static final String COMPANY_KEY = "lotte";
     private static final long VERSION = 1;
     private static final String UNIVERSITY_ADD = "lotte.university.add";
+    private static final String CERTIFICATE_ADD = "lotte.certificate.add";
     private static final String CAREER_ADD = "lotte.career.add";
     private static final String PROJECT_ADD = "lotte.project.add";
-    /** 화면 안내의 최대 행 수: 대학교 3개, 경력 10개, 프로젝트 10개. */
+    /** 화면 안내의 최대 행 수: 대학교 3개, 자격 3개, 경력 10개, 프로젝트 10개. */
     private static final int UNIVERSITY_ROWS = 3;
+    private static final int CERTIFICATE_ROWS = 3;
     private static final int CAREER_ROWS = 10;
     private static final int PROJECT_ROWS = 10;
     private static final List<String> ASIA_NATIONS = List.of("그루지아", "네팔", "대만", "대한민국", "라오스", "레바논",
@@ -57,9 +59,10 @@ public final class LotteCompanyFormPolicyFactory {
     public static CompanyFormPolicy create(Predicate<String> isSupportedProfileKey) {
         List<FieldRule> rules = new ArrayList<FieldRule>(personalRules());
         rules.addAll(rowRules("university", UNIVERSITY_ROWS, universityBindings()));
+        rules.addAll(rowRules("certificate", CERTIFICATE_ROWS, certificateBindings()));
         rules.addAll(rowRules("career", CAREER_ROWS, careerBindings()));
         rules.addAll(rowRules("project", PROJECT_ROWS, projectBindings()));
-        List<String> adds = List.of(UNIVERSITY_ADD, CAREER_ADD, PROJECT_ADD);
+        List<String> adds = List.of(UNIVERSITY_ADD, CERTIFICATE_ADD, CAREER_ADD, PROJECT_ADD);
         PreparationFingerprint preparation = new PreparationFingerprint(Set.of(LotteFormFingerprint.HISTORY_SECTION),
             List.of(new ActionStructure(adds, PreparationAnalysisRequest.FormElement.BUTTON,
                 PreparationAnalysisRequest.FormControl.BUTTON)));
@@ -121,6 +124,17 @@ public final class LotteCompanyFormPolicyFactory {
             Map.of("졸업예정", "졸업예정", "졸업", "졸업", "수료", "수료")));
         bindings.put("gpaScale", select(profile + "gpaScale",
             Map.of("4.00", "4.0 만점", "4.30", "4.3 만점", "4.50", "4.5 만점", "100.00", "100 만점")));
+        return bindings;
+    }
+
+    /** 자격 행. 자격명·발행기관은 화면의 자격 검색 창에서 함께 고른다. */
+    private static Map<String, RowBinding> certificateBindings() {
+        String profile = "certifications.certificate.";
+        LinkedHashMap<String, RowBinding> bindings = new LinkedHashMap<String, RowBinding>();
+        bindings.put("name", text(profile + "name"));
+        bindings.put("issuer", text(profile + "issuer"));
+        bindings.put("acquisitionDate", text(profile + "acquisitionDate"));
+        bindings.put("registrationNo", text(profile + "registrationNo"));
         return bindings;
     }
 

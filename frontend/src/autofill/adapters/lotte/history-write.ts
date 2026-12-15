@@ -9,6 +9,7 @@ import {
   type LotteHistoryControl,
   type RowSpec,
 } from "./history-controls";
+import { writeLotteCertificate } from "./certificate-search";
 import { writeLotteSchool } from "./school-search";
 import { writeCustomSelect, type LotteWriteResult } from "./select";
 import { lotteMutationAllowed, writeLotteText } from "./text";
@@ -36,12 +37,19 @@ function monthTarget(value: string): string | undefined {
   return match ? `${match[1]}${match[2]}` : undefined;
 }
 
+/** 프로필 날짜(YYYY-MM-DD)를 화면의 8자리 날짜로. 일자가 없으면 쓰지 않는다. */
+function dayTarget(value: string): string | undefined {
+  const match = /^(\d{4})[-.](\d{2})[-.](\d{2})$/.exec(value.trim());
+  return match ? `${match[1]}${match[2]}${match[3]}` : undefined;
+}
+
 export function lotteHistoryTarget(
   control: LotteHistoryControl,
   value: string,
 ): string | undefined {
   if (!value.trim()) return undefined;
-  return control.spec.kind === "month" ? monthTarget(value) : value;
+  if (control.spec.kind === "month") return monthTarget(value);
+  return control.spec.kind === "day" ? dayTarget(value) : value;
 }
 
 export const isLotteHistoryHandle = (handle: FieldCandidateHandle) =>
@@ -55,13 +63,38 @@ export function isLotteHistoryDriver(
   return !!spec && approved(spec, item.analysis);
 }
 
-/** 이력사항 칸은 모두 단계 드라이버다. 전공은 같은 행의 학교가 채워진 뒤(2단계)에 고른다. */
+/**
+ * 이력사항 칸은 모두 단계 드라이버다. 전공과 발행기관은 같은 행의 학교·자격명이
+ * 채워진 뒤(2단계)에 확인한다.
+ */
 export function lotteHistoryStage(
   item: ReviewPlanItem,
   name: string | undefined,
 ): number | undefined {
   if (!isLotteHistoryDriver(item, name)) return undefined;
-  return /^lotte\.university\.\d+\.major$/.test(name ?? "") ? 2 : 1;
+  return /^lotte\.(university\.\d+\.major|certificate\.\d+\.issuer)$/.test(
+    name ?? "",
+  )
+    ? 2
+    : 1;
+}
+
+/**
+ * 이번 패스에서 승인된 이력사항 드라이버의 프로필 값(칸 이름 → 값). 자격 검색 창은
+ * 자격명과 발행기관을 한 번에 골라야 해서 자격명 드라이버가 같은 행 발행기관 값을 읽는다.
+ */
+let approvedValues = new Map<string, string>();
+
+export function prepareLotteHistoryDrivers(
+  drivers: readonly { item: ReviewPlanItem; domName: string | undefined }[],
+): void {
+  approvedValues = new Map(
+    drivers.flatMap(({ item, domName }) =>
+      domName && item.profileValue && isLotteHistoryDriver(item, domName)
+        ? [[domName, item.profileValue] as const]
+        : [],
+    ),
+  );
 }
 
 /**
@@ -70,7 +103,10 @@ export function lotteHistoryStage(
  */
 const confirmedSchools = new WeakMap<HTMLFieldSetElement, string>();
 
-/** 검색 칸: 학교는 학교만, 전공은 행에 쓰인 학교를 다시 고른 뒤 전공을 고른다. */
+/**
+ * 검색 칸: 학교는 학교만, 전공은 행에 쓰인 학교를 다시 고른 뒤 전공을 고른다. 자격명은
+ * 같은 행의 승인된 발행기관과 함께 고른다. 발행기관은 혼자 고를 수 없다.
+ */
 function writeSearch(
   control: LotteHistoryControl,
   target: string,
@@ -80,6 +116,24 @@ function writeSearch(
     lotteHistoryControls(control.rowElement.ownerDocument).find(
       (c) => c.rowElement === control.rowElement && c.key === key,
     )?.valueElement;
+  if (control.group === "certificate") {
+    const name = inRow("name");
+    const issuerInput = inRow("issuer");
+    const issuer = approvedValues.get(
+      control.name.replace(/\.name$/, ".issuer"),
+    );
+    return control.key === "name" &&
+      issuer &&
+      name instanceof HTMLInputElement &&
+      issuerInput instanceof HTMLInputElement
+      ? writeLotteCertificate(
+          { row: control.rowElement, name, issuer: issuerInput },
+          target,
+          issuer,
+          owned,
+        )
+      : Promise.resolve("failed");
+  }
   const school = inRow("school");
   const major = inRow("major");
   if (

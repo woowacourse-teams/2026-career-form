@@ -10,7 +10,7 @@ export const lotteHistorySectionId = "lotte-history";
 
 export type RowSpec = {
   /** search: 읽기 전용 칸. 화면의 학교 검색 창으로만 채운다. */
-  kind: "text" | "month" | "textarea" | "select" | "search";
+  kind: "text" | "month" | "day" | "textarea" | "select" | "search";
   /** 행 안의 선택자. 선택 칸은 `div.select-custom-group`을 가리킨다. */
   selector: string;
   label: string;
@@ -32,6 +32,10 @@ const universitySearch = (field: string, label: string, profile: string) => ({
   ...spec("search", `[name="univDomastic"] input[name="${field}"]`, label, profile),
   opener: '[name="univDomastic"] button.bttn',
 });
+const certificateSearch = (field: string, label: string, profile: string) => ({
+  ...spec("search", input(field), label, profile),
+  opener: "button.bttn",
+});
 
 type RowGroup = {
   root: string;
@@ -40,12 +44,13 @@ type RowGroup = {
   /** 항목 켜기 버튼이 있는 묶음. 꺼져 있으면 숨은 행 하나만 있다. */
   toggled: boolean;
   maxRows: number;
-  profileCategory: "education" | "careers" | "projects";
+  profileCategory: "education" | "certifications" | "careers" | "projects";
   profileSection: string;
   fields: Record<string, RowSpec>;
 };
 
 const university = "education.university";
+const certificate = "certifications.certificate";
 const career = "careers.career";
 const project = "projects.project";
 
@@ -68,6 +73,20 @@ const groups = {
       gpa: spec("text", input("creditavgpoint"), "학점", `${university}.gpaScore`),
       gpaScale: spec("select", `div[name="univCommon2"] div.select-custom-group`, "기준만점", `${university}.gpaScale`),
       credits: spec("text", input("finishpoint"), "이수학점", `${university}.totalCredits`),
+    },
+  },
+  certificate: {
+    root: 'div.qualInfo div.form-field[name="license"]',
+    body: "licenseField",
+    toggled: false,
+    maxRows: 3,
+    profileCategory: "certifications",
+    profileSection: "certificate",
+    fields: {
+      name: certificateSearch("licensename", "자격증명", `${certificate}.name`),
+      issuer: certificateSearch("licenseorgnm", "발행기관", `${certificate}.issuer`),
+      acquisitionDate: spec("day", input("licensedate"), "취득일자", `${certificate}.acquisitionDate`),
+      registrationNo: spec("text", input("input_licenseno"), "등록번호", `${certificate}.registrationNo`),
     },
   },
   career: {

@@ -155,8 +155,72 @@ function wireSchoolSearch(): () => string[] {
   return () => queries;
 }
 
+const certificateRow = `
+  <fieldset class="form-field-body" name="licenseField">
+    <input name="licensecd" type="hidden">
+    <div class="form-reset"><button type="button" class="btn ui-refresh">초기화</button><button type="button" class="btn" name="addBtn">추가</button></div>
+    <input name="licensename" type="text" readonly>
+    <button type="button" class="bttn type09 style02">자격증명 검색하기</button>
+    <input name="licenseorgid" type="hidden">
+    <input name="licenseorgnm" type="text" readonly>
+    <input name="licensedate" type="text" maxlength="8">
+    <input name="input_licenseno" type="text" maxlength="20">
+  </fieldset>`;
+
+const certificatePopup = `
+  <div class="popup-container large style02 type02 ui-popup-find-certificate" style="display: none;">
+    <input type="text" name="licensenm"><button type="button" class="search-btn">검색하기</button>
+    <ul class="result-list"></ul>
+    <ul class="result-list"></ul>
+    <div class="bttn-groups"><button type="button">취소</button><button type="button">추가하기</button></div>
+  </div>`;
+
+/** 합성 자격·발행기관 목록. 둘째 자격은 발행기관이 둘이다. */
+const certificates: Record<string, string[]> = {
+  합성기사: ["합성공단"],
+  합성산업기사: ["합성공단", "다른공단"],
+};
+
+/** 사이트의 자격 검색 창 동작: 자격과 발행기관을 모두 골라야 "추가하기"가 행을 채운다. */
+function wireCertificateSearch(): void {
+  const popup = document.querySelector<HTMLElement>(".ui-popup-find-certificate")!;
+  const [names, issuers] = popup.querySelectorAll("ul");
+  let target: Element | undefined;
+  let name = "";
+  let issuer = "";
+  const close = () => {
+    popup.style.display = "none";
+    names.innerHTML = issuers.innerHTML = "";
+  };
+  document.addEventListener("click", (event) => {
+    const button = (event.target as Element).closest("button");
+    if (!button) return;
+    if (button.matches('fieldset[name="licenseField"] button.bttn')) {
+      target = button.closest("fieldset")!;
+      name = issuer = "";
+      popup.style.display = "block";
+    } else if (!popup.contains(button)) return;
+    else if (button.matches(".search-btn")) {
+      const query = popup.querySelector("input")!.value;
+      names.innerHTML = listItems(Object.keys(certificates).filter((n) => n.includes(query)));
+    } else if (names.contains(button)) {
+      for (const b of names.querySelectorAll("button")) b.classList.toggle("on", b === button);
+      name = button.textContent!;
+      issuer = "";
+      issuers.innerHTML = listItems(certificates[name]);
+    } else if (issuers.contains(button)) {
+      for (const b of issuers.querySelectorAll("button")) b.classList.toggle("on", b === button);
+      issuer = button.textContent!;
+    } else if (button.textContent === "추가하기" && name && issuer) {
+      target!.querySelector<HTMLInputElement>('input[name="licensename"]')!.value = name;
+      target!.querySelector<HTMLInputElement>('input[name="licenseorgnm"]')!.value = issuer;
+      close();
+    } else if (button.textContent === "취소") close();
+  });
+}
+
 /**
- * 실화면(2026-12-14 측정) 이력사항 단계의 대학교·경력·프로젝트 골격. 값과 문구는 합성이다.
+ * 실화면(2026-12-14 측정) 이력사항 단계의 대학교·자격·경력·프로젝트 골격. 값과 문구는 합성이다.
  * 사이트 동작을 흉내 낸다: 항목 켜기는 버튼에 `display: none`, 행에 `display: block`을
  * 달고, 행의 추가 버튼은 빈 행을 마지막 행 뒤에 붙인다.
  */
@@ -171,6 +235,9 @@ export function mountLotteHistory(url = lotteUrl) {
       <div class="ui-form-section eduInfo">
         <div class="form-field" name="univ"><h3 class="form-tit">대학교</h3>${universityRow}</div>
       </div>
+      <div class="ui-form-section qualInfo">
+        <div class="form-field" name="license"><h3 class="form-tit">자격사항</h3>${certificateRow}</div>
+      </div>
       ${rowSection("careerInfo", "경력사항", careerRow)}
       ${rowSection("projectInfo", "프로젝트", projectRow)}
     </div>
@@ -179,7 +246,8 @@ export function mountLotteHistory(url = lotteUrl) {
       <button type="button" class="forbidden">임시저장</button>
       <button type="button" class="forbidden">제출하기</button>
     </div>
-    ${schoolPopup}`;
+    ${schoolPopup}
+    ${certificatePopup}`;
   const template = new Map(
     [...document.querySelectorAll("fieldset.form-field-body")].map((row) => [
       row.getAttribute("name")!,
@@ -216,6 +284,7 @@ export function mountLotteHistory(url = lotteUrl) {
   }
   wireCustomSelects(document.body);
   const schoolQueries = wireSchoolSearch();
+  wireCertificateSearch();
   return {
     addClicks: () => addClicks,
     schoolQueries,
@@ -255,6 +324,22 @@ export function lotteUniversityProfile(): Profile {
         completionStatus: "졸업예정",
       },
     },
+  ];
+  return profile;
+}
+
+/** 자격 세 개: 발행기관이 하나, 발행기관이 둘(프로필은 그중 하나), 프로필 발행기관이 목록에 없음. */
+export function lotteCertificateProfile(): Profile {
+  const profile = createEmptyProfile();
+  const entry = (n: number, values: Record<string, string>) => ({
+    id: `certificate-${n}`,
+    sectionId: "certificate",
+    values,
+  });
+  profile.certifications = [
+    entry(1, { name: "합성기사", issuer: "합성공단", acquisitionDate: "2020-05-01", registrationNo: "SYN-0001" }),
+    entry(2, { name: "합성산업기사", issuer: "다른공단", acquisitionDate: "2021-06" }),
+    entry(3, { name: "합성기사", issuer: "없는공단" }),
   ];
   return profile;
 }

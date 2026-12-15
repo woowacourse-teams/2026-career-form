@@ -10,6 +10,7 @@ import { resetHplacePage } from "../../workflow/test-utils/hplace.fixture";
 import {
   lotteHistoryAnalysis,
   lotteHistoryPreparation,
+  lotteCertificateProfile,
   lotteHistoryProfile,
   lotteUniversityProfile,
   mountLotteHistory,
@@ -87,7 +88,12 @@ it("turns each section on, adds one row per profile entry and writes every mappe
   ]);
   expect(
     preparations[0].sections[0].actionCandidates.map((a) => a.domName),
-  ).toEqual(["lotte.university.add", "lotte.career.add", "lotte.project.add"]);
+  ).toEqual([
+    "lotte.university.add",
+    "lotte.certificate.add",
+    "lotte.career.add",
+    "lotte.project.add",
+  ]);
   const sent = fields.at(-1)!.sections[0];
   expect(sent.sectionId).toBe("lotte-history");
   expect(sent.fields.map((f) => f.domName)).toContain(
@@ -188,6 +194,29 @@ it("writes no profile major under a school the applicant chose differently", asy
   expect(univ(u0, "majornmfull")).toBe("");
   expect(page.schoolQueries()).toEqual([]);
   expect(monthOf(u0, "entyyyymm")).toBe("201503");
+});
+
+it("adds each certificate with its approved issuer and leaves one whose issuer is not listed empty", async () => {
+  const { page } = await run(lotteCertificateProfile());
+
+  expect(page.addClicks()).toEqual(["licenseField.add", "licenseField.add"]);
+  const [c0, c1, c2] = rows("licenseField");
+  expect(value(c0, "licensename")).toBe("합성기사");
+  expect(value(c0, "licenseorgnm")).toBe("합성공단");
+  expect(value(c0, "licensedate")).toBe("20200501");
+  expect(value(c0, "input_licenseno")).toBe("SYN-0001");
+  expect(value(c1, "licensename")).toBe("합성산업기사");
+  expect(value(c1, "licenseorgnm")).toBe("다른공단");
+  // 일자 없는 취득일은 8자리 날짜로 만들 수 없어 쓰지 않는다.
+  expect(value(c1, "licensedate")).toBe("");
+  // 프로필 발행기관이 목록에 없으면 다른 기관을 고르지 않고 비워 둔다.
+  expect(value(c2, "licensename")).toBe("");
+  expect(value(c2, "licenseorgnm")).toBe("");
+  expect(
+    getComputedStyle(document.querySelector(".ui-popup-find-certificate")!)
+      .display,
+  ).toBe("none");
+  expect(page.forbiddenClicks()).toBe(0);
 });
 
 it("leaves sections off when the profile has no career or project", async () => {
