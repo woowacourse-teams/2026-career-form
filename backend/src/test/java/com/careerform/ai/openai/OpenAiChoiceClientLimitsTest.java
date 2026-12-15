@@ -3,7 +3,6 @@ package com.careerform.ai.openai;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -18,7 +17,6 @@ import com.careerform.ai.observation.ModelCallObserver;
 import com.careerform.ai.openai.OpenAiChoiceModelTest.FakeTransport;
 import com.careerform.ai.openai.OpenAiChoiceSettings.Protocol;
 import com.careerform.ai.openai.OpenAiChoiceSettings.ResponseFormat;
-import com.careerform.ai.policy.RetryPolicy;
 
 @DisplayName("OpenAI 선택 클라이언트: 공식 한도만 상수로 두고 나머지는 설정으로 받는다")
 class OpenAiChoiceClientLimitsTest {
@@ -41,16 +39,16 @@ class OpenAiChoiceClientLimitsTest {
             + "\"message\":{\"role\":\"assistant\",\"content\":\"" + content + "\"}}]" + padding + "}");
     }
 
-    private static OpenAiChoiceSettings settings(RetryPolicy retry, Integer maxResponseChars) {
+    private static OpenAiChoiceSettings settings(Integer maxResponseChars) {
         return new OpenAiChoiceSettings(SYSTEM_PROMPT, Protocol.of("openai", ResponseFormat.JSON_OBJECT, null),
-            "gpt-synthetic", 0.8, retry, maxResponseChars);
+            "gpt-synthetic", 0.8, maxResponseChars);
     }
 
     @Test
     @DisplayName("요청 본문 크기는 공식 한도가 없으므로 200만 자를 넘어도 보낸다")
     void sendsLargeRequests() {
         FakeTransport transport = new FakeTransport(ok(""));
-        OpenAiChoiceClient client = new OpenAiChoiceClient(transport, settings(RetryPolicy.none(), null), delay -> { });
+        OpenAiChoiceClient client = new OpenAiChoiceClient(transport, settings(null));
 
         client.answer(Map.of("text", "x".repeat(2_000_001)), questions());
 
@@ -62,36 +60,12 @@ class OpenAiChoiceClientLimitsTest {
     void responseCapIsOptional() {
         String padding = "," + "\"pad\":\"" + "y".repeat(2_000_001) + "\"";
         OpenAiChoiceClient unlimited =
-            new OpenAiChoiceClient(new FakeTransport(ok(padding)), settings(RetryPolicy.none(), null), delay -> { });
+            new OpenAiChoiceClient(new FakeTransport(ok(padding)), settings(null));
         assertThat(unlimited.answer(Map.of(), questions())).containsKey("field_0");
 
         OpenAiChoiceClient capped =
-            new OpenAiChoiceClient(new FakeTransport(ok(padding)), settings(RetryPolicy.none(), 1000), delay -> { });
+            new OpenAiChoiceClient(new FakeTransport(ok(padding)), settings(1000));
         assertThatThrownBy(() -> capped.answer(Map.of(), questions())).isInstanceOf(AnalysisFailedException.class);
-    }
-
-    @Test
-    @DisplayName("429 재시도 횟수와 대기는 넘겨받은 정책을 따르고 횟수 상한을 두지 않는다")
-    void followsGivenRetryPolicy() throws Exception {
-        List<OpenAiTransport.Reply> replies = new ArrayList<>();
-        for (int i = 0; i < 6; i++) {
-            replies.add(RATE_LIMITED);
-        }
-        replies.add(ok(""));
-        FakeTransport transport = new FakeTransport(replies.toArray(OpenAiTransport.Reply[]::new));
-        List<Duration> delays = new ArrayList<>();
-        OpenAiChoiceClient client = new OpenAiChoiceClient(transport,
-            settings(RetryPolicy.fixed(6, Duration.ofSeconds(1)), null), delays::add);
-
-        client.answer(Map.of(), questions());
-
-        assertThat(transport.bodies).hasSize(7);
-        assertThat(delays).hasSize(6).containsOnly(Duration.ofSeconds(1));
-
-        FakeTransport once = new FakeTransport(RATE_LIMITED);
-        OpenAiChoiceClient none = new OpenAiChoiceClient(once, settings(RetryPolicy.none(), null), delay -> { });
-        assertThatThrownBy(() -> none.answer(Map.of(), questions())).isInstanceOf(AnalysisFailedException.class);
-        assertThat(once.bodies).hasSize(1);
     }
 
     @Test
@@ -111,7 +85,7 @@ class OpenAiChoiceClientLimitsTest {
             }
         };
         OpenAiChoiceClient client = new OpenAiChoiceClient(new FakeTransport(ok(""), RATE_LIMITED),
-            settings(RetryPolicy.none(), null), delay -> { }, observer);
+            settings(null), observer);
 
         client.answer(Map.of(), questions());
         assertThatThrownBy(() -> client.withModel("gpt-other").choose(Map.of(), questions()))
@@ -125,12 +99,10 @@ class OpenAiChoiceClientLimitsTest {
     }
 
     @Test
-    @DisplayName("재시도 정책이 없거나 응답 상한이 1 미만이면 만들 때 거부한다")
+    @DisplayName("응답 상한이 1 미만이면 만들 때 거부한다")
     void rejectsInvalidSettings() {
         FakeTransport transport = new FakeTransport();
-        assertThatThrownBy(() -> new OpenAiChoiceClient(transport, settings(null, null), delay -> { }))
-            .isInstanceOf(IllegalStateException.class);
-        assertThatThrownBy(() -> new OpenAiChoiceClient(transport, settings(RetryPolicy.none(), 0), delay -> { }))
+        assertThatThrownBy(() -> new OpenAiChoiceClient(transport, settings(0)))
             .isInstanceOf(IllegalStateException.class);
     }
 }

@@ -12,7 +12,10 @@ import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig.SlidingWindowType;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
+import io.github.resilience4j.common.retry.configuration.RetryConfigCustomizer;
+import io.github.resilience4j.retry.RetryRegistry;
 import io.github.resilience4j.springboot.circuitbreaker.autoconfigure.CircuitBreakerAutoConfiguration;
+import io.github.resilience4j.springboot.retry.autoconfigure.RetryAutoConfiguration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -31,12 +34,15 @@ import com.careerform.ai.model.ModelCallFailedException;
 import com.careerform.ai.model.TokenLimitExceededException;
 import com.careerform.formanalysis.ai.provider.jev.ModelCircuitFakes.Provider;
 
-@SpringBootTest(classes = JevCircuitModelTest.Config.class)
-@DisplayName("JEV 서킷과 폴백: JEV가 답하지 못하면 Decider가 답하고, 서킷이 열리면 JEV를 건너뛴다")
+@SpringBootTest(classes = JevCircuitModelTest.Config.class, properties =
+    "resilience4j.retry.configs.model.interval-bi-function="
+        + "com.careerform.formanalysis.ai.provider.jev.ModelCircuitFakes$NoWait")
+@DisplayName("JEV 재시도·서킷·폴백: 거절당하면 한 번 더 보내고, 끝내 안 되면 Decider가 답하며, 서킷이 열리면 JEV를 건너뛴다")
 class JevCircuitModelTest {
 
     @Autowired private JevCircuitModel model;
     @Autowired private CircuitBreakerRegistry circuits;
+    @Autowired private RetryRegistry retries;
     @Autowired @Qualifier("jevProvider") private Provider jev;
     @Autowired @Qualifier("deciderProvider") private Provider decider;
 
@@ -49,27 +55,60 @@ class JevCircuitModelTest {
     }
 
     @Test
-    @DisplayName("JEV가 답하면 Decider를 부르지 않는다")
+    @DisplayName("JEV가 답하면 다시 보내지도 Decider를 부르지도 않는다")
     void answersFromJev() {
         assertThat(model.answer(Map.of(), QUESTIONS).get("q").choice()).isEqualTo("A");
         assertThat(model.choose(Map.of(), QUESTIONS)).containsEntry("q", "A");
+        assertThat(jev.calls()).isEqualTo(2);
         assertThat(decider.calls()).isZero();
         assertThat(model.provider()).isEqualTo("jev");
     }
 
+    @ParameterizedTest(name = "JEV {0} 한 번 뒤 성공")
+    @DisplayName("한도 초과, 과부하, 서버 오류로 한 번 거절당하면 다시 보내 JEV가 답한다. 버튼 결정도 같다")
+    @ValueSource(ints = {429, 529, 500, 503})
+    void retriesOnceAfterRejection(int status) {
+        jev.reject(status, 1);
+        assertThat(model.answer(Map.of(), QUESTIONS).get("q").choice()).isEqualTo("A");
+        jev.reject(status, 1);
+        assertThat(model.choose(Map.of(), QUESTIONS)).containsEntry("q", "A");
+
+        assertThat(jev.calls()).isEqualTo(4);
+        assertThat(decider.calls()).isZero();
+    }
+
     @ParameterizedTest(name = "JEV {0}")
-    @DisplayName("과부하, 서버 오류, 한도 초과, 인증 실패면 Decider가 같은 질문에 답한다")
-    @ValueSource(ints = {529, 500, 503, 429, 401})
-    void fallsBackToDecider(int status) {
+    @DisplayName("다시 보내도 거절당하면 Decider가 같은 질문에 답한다. 폴백을 켠 환경에서는 한 번만 다시 보낸다")
+    @ValueSource(ints = {429, 529, 500, 503})
+    void fallsBackAfterRetry(int status) {
         jev.respond(status);
 
         assertThat(model.answer(Map.of(), QUESTIONS).get("q").choice()).isEqualTo("B");
-        assertThat(model.choose(Map.of(), QUESTIONS)).containsEntry("q", "B");
-        assertThat(decider.calls()).isEqualTo(2);
+        assertThat(jev.calls()).isEqualTo(2);
+        assertThat(decider.calls()).isEqualTo(1);
     }
 
     @Test
-    @DisplayName("요청 오류와 토큰 한도 초과는 Decider로 넘기지 않고 서킷에도 세지 않는다")
+    @DisplayName("인증 실패는 다시 보내지 않고 바로 Decider가 답한다")
+    void fallsBackWithoutRetryOnAccountFailure() {
+        jev.respond(401);
+
+        assertThat(model.choose(Map.of(), QUESTIONS)).containsEntry("q", "B");
+        assertThat(jev.calls()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("공급자가 알려 준 대기 시간이 1초를 넘으면 다시 보내지 않고 Decider가 답한다")
+    void doesNotRetryWhenProviderAsksToWaitLong() {
+        jev.respond(429);
+        jev.retryAfter(Duration.ofSeconds(2));
+
+        assertThat(model.answer(Map.of(), QUESTIONS).get("q").choice()).isEqualTo("B");
+        assertThat(jev.calls()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("요청 오류와 토큰 한도 초과는 다시 보내지도 Decider로 넘기지도 않고 서킷에도 세지 않는다")
     void keepsOurOwnFaults() {
         jev.respond(400);
         for (int count = 0; count < 10; count++) {
@@ -77,7 +116,7 @@ class JevCircuitModelTest {
                 .isInstanceOfSatisfying(ModelCallFailedException.class,
                     failure -> assertThat(failure.kind()).isEqualTo(FailureKind.BAD_REQUEST));
         }
-        jev.respond(400, "{\"error_type\":\"max_tokens_exceeded\"}");
+        jev.respondTokenLimit();
         for (int count = 0; count < 10; count++) {
             assertThatThrownBy(() -> model.answer(Map.of(), QUESTIONS)).isInstanceOf(TokenLimitExceededException.class);
         }
@@ -96,18 +135,30 @@ class JevCircuitModelTest {
             model.answer(Map.of(), QUESTIONS);
         }
 
-        assertThat(jev.calls()).isEqualTo(10);
+        assertThat(jev.calls()).isEqualTo(20);
         assertThat(circuit(JevCircuitModel.CIRCUIT).getState()).isEqualTo(CircuitBreaker.State.CLOSED);
     }
 
     @Test
-    @DisplayName("실패 5건이 쌓이면 열리고, 열린 동안 JEV를 부르지 않고 Decider가 답한다")
+    @DisplayName("서킷은 공급자에 보낸 시도 하나하나를 센다. 다시 보내 성공한 호출은 실패 1건과 성공 1건이다")
+    void countsEachAttempt() {
+        jev.reject(529, 1);
+        model.answer(Map.of(), QUESTIONS);
+
+        CircuitBreaker.Metrics metrics = circuit(JevCircuitModel.CIRCUIT).getMetrics();
+        assertThat(metrics.getNumberOfFailedCalls()).isEqualTo(1);
+        assertThat(metrics.getNumberOfSuccessfulCalls()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("실패한 시도가 5건 쌓이면 열리고, 열린 동안 JEV를 부르지 않고 Decider가 답한다")
     void opensAndSkipsJev() {
         jev.respond(529);
-        for (int count = 0; count < 5; count++) {
+        for (int count = 0; count < 3; count++) {
             model.answer(Map.of(), QUESTIONS);
         }
         assertThat(circuit(JevCircuitModel.CIRCUIT).getState()).isEqualTo(CircuitBreaker.State.OPEN);
+        assertThat(jev.calls()).isEqualTo(5);
 
         jev.respond(200);
         assertThat(model.answer(Map.of(), QUESTIONS).get("q").choice()).isEqualTo("B");
@@ -137,11 +188,11 @@ class JevCircuitModelTest {
     void failsFastWhenDeciderCircuitIsOpen() {
         jev.respond(529);
         decider.respond(503);
-        for (int count = 0; count < 5; count++) {
-            assertThatThrownBy(() -> model.answer(Map.of(), QUESTIONS))
-                .isInstanceOfSatisfying(ModelCallFailedException.class,
-                    failure -> assertThat(failure.kind()).isEqualTo(FailureKind.PROVIDER_REJECTED));
+        for (int count = 0; count < 3; count++) {
+            assertThatThrownBy(() -> model.answer(Map.of(), QUESTIONS)).isInstanceOf(ModelCallFailedException.class);
         }
+        assertThat(circuit(DeciderFallbackModel.CIRCUIT).getState()).isEqualTo(CircuitBreaker.State.OPEN);
+        assertThat(decider.calls()).isEqualTo(5);
 
         assertThatThrownBy(() -> model.choose(Map.of(), QUESTIONS))
             .isInstanceOfSatisfying(ModelCallFailedException.class,
@@ -167,13 +218,20 @@ class JevCircuitModelTest {
         assertThat(deciderConfig.getMinimumNumberOfCalls()).isEqualTo(5);
     }
 
+    @Test
+    @DisplayName("시도 횟수는 설정 파일에서 오고, 폴백을 켜면 JEV는 첫 시도와 재시도 1번이다")
+    void readsRetrySettings() {
+        assertThat(retries.retry(JevCircuitModel.CIRCUIT).getRetryConfig().getMaxAttempts()).isEqualTo(2);
+        assertThat(retries.retry(DeciderFallbackModel.CIRCUIT).getRetryConfig().getMaxAttempts()).isEqualTo(2);
+    }
+
     private CircuitBreaker circuit(String name) {
         return circuits.circuitBreaker(name);
     }
 
     @Configuration
     @EnableAspectJAutoProxy(proxyTargetClass = true)
-    @ImportAutoConfiguration(CircuitBreakerAutoConfiguration.class)
+    @ImportAutoConfiguration({CircuitBreakerAutoConfiguration.class, RetryAutoConfiguration.class})
     static class Config {
 
         @Bean
@@ -184,6 +242,11 @@ class JevCircuitModelTest {
         @Bean
         Provider deciderProvider() {
             return new Provider();
+        }
+
+        @Bean
+        RetryConfigCustomizer jevRetriesOnceWithFallback() {
+            return new FallbackConfiguration().jevRetriesOnceWithFallback();
         }
 
         @Bean

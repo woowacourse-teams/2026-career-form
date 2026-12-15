@@ -22,13 +22,12 @@ import com.careerform.ai.model.ModelCallFailedException;
 import com.careerform.ai.observation.ModelCall;
 import com.careerform.ai.observation.ModelCallObserver;
 import com.careerform.ai.observation.ModelCallRecording.Outcome;
-import com.careerform.ai.openai.OpenAiChoiceClient.Sleeper;
 import com.careerform.ai.openai.OpenAiDecisionResponseReader.Read;
 import com.careerform.ai.openai.OpenAiTransport.Reply;
-import com.careerform.ai.policy.RetryPolicy;
 
 /**
- * OpenAI Decisions API의 객관식(choice) 클라이언트. 요청 조립과 429 재시도를 맡고 시도마다 {@link ModelCall}에 알린다.
+ * OpenAI Decisions API의 객관식(choice) 클라이언트. 요청을 조립해 한 번 보내고 {@link ModelCall}에 알린다.
+ * 다시 보내는 일은 바깥의 재시도가 맡는다.
  * 응답 검증은 {@link OpenAiDecisionResponseReader}가 맡는다.
  */
 public final class OpenAiDecisionClient {
@@ -47,23 +46,17 @@ public final class OpenAiDecisionClient {
     private final OpenAiTransport transport;
     private final String model;
     private final double minConfidence;
-    private final RetryPolicy rateLimitRetry;
-    private final Sleeper sleeper;
     private final ModelCallObserver observer;
 
     public OpenAiDecisionClient(
         OpenAiTransport transport,
         String model,
         double minConfidence,
-        RetryPolicy rateLimitRetry,
-        Sleeper sleeper,
         ModelCallObserver observer
     ) {
         this.transport = transport;
         this.model = model;
         this.minConfidence = minConfidence;
-        this.rateLimitRetry = rateLimitRetry;
-        this.sleeper = sleeper;
         this.observer = observer;
     }
 
@@ -94,7 +87,7 @@ public final class OpenAiDecisionClient {
         ModelCall<Read> call = ModelCall.start(observer, PROVIDER, operation, "analysis");
         try {
             call.sending(operation);
-            Read read = readReply(call, sendWithRateLimitRetries(call, body), questions);
+            Read read = readReply(call, sendOnce(call, body), questions);
             call.succeed(() -> { });
             return read.judgements();
         }
@@ -127,17 +120,14 @@ public final class OpenAiDecisionClient {
         return JSON.writeValueAsString(new Request(model, JSON.writeValueAsString(state), asked));
     }
 
-    /** 200 응답을 받을 때까지 429에만 재시도 정책대로 다시 보낸다. */
-    private Reply sendWithRateLimitRetries(ModelCall<Read> call, String body) {
-        for (int attempt = 0; ; attempt++) {
-            Reply reply = send(call, body);
-            if (reply.status() == 200) {
-                return reply;
-            }
-            log.warn("OPENAI_DECISION_UNAVAILABLE status={} attempt={}", reply.status(), attempt + 1);
-            Optional<Duration> delay = reply.status() == 429 ? rateLimitRetry.delayBefore(attempt) : Optional.empty();
-            backOff(delay.orElseThrow(() -> rejected(reply)));
+    /** 한 번 보내고, 200이 아니면 공통 분류로 바꿔 던진다. */
+    private Reply sendOnce(ModelCall<Read> call, String body) {
+        Reply reply = send(call, body);
+        if (reply.status() != 200) {
+            log.warn("OPENAI_DECISION_UNAVAILABLE status={}", reply.status());
+            throw rejected(reply);
         }
+        return reply;
     }
 
     /** HTTP 시도 하나를 보내고 걸린 시간과 결과를 {@link ModelCall}에 알린다. */
@@ -170,16 +160,6 @@ public final class OpenAiDecisionClient {
         catch (IllegalArgumentException exception) {
             log.warn("OPENAI_DECISION_INVALID_RESPONSE reason={}", exception.getMessage());
             throw exception;
-        }
-    }
-
-    private void backOff(Duration delay) {
-        try {
-            sleeper.sleep(delay);
-        }
-        catch (InterruptedException exception) {
-            Thread.currentThread().interrupt();
-            throw new AnalysisFailedException("OpenAI Decisions 응답을 사용할 수 없습니다", exception);
         }
     }
 

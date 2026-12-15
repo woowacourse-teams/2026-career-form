@@ -1,7 +1,6 @@
 package com.careerform.formanalysis.ai.provider.jev;
 
-import java.time.Duration;
-
+import io.github.resilience4j.common.retry.configuration.RetryConfigCustomizer;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -14,7 +13,6 @@ import com.careerform.ai.perplexity.DeciderChoiceModel;
 import com.careerform.ai.perplexity.DeciderClient;
 import com.careerform.ai.perplexity.DeciderSettings;
 import com.careerform.ai.perplexity.DeciderTransport;
-import com.careerform.ai.policy.RetryPolicy;
 import com.careerform.formanalysis.ai.config.AnalysisProviderConditions.UsesJev;
 
 /**
@@ -26,7 +24,8 @@ import com.careerform.formanalysis.ai.config.AnalysisProviderConditions.UsesJev;
 @ConditionalOnProperty(prefix = "career-form.analysis.fallback", name = "enabled", havingValue = "true")
 public class FallbackConfiguration {
 
-    private static final Duration RETRY_DELAY = Duration.ofMillis(500);
+    /** 첫 시도와 재시도 1번. */
+    private static final int ATTEMPTS_WITH_FALLBACK = 2;
 
     @Bean
     public DeciderFallbackModel deciderFallbackModel(
@@ -36,10 +35,14 @@ public class FallbackConfiguration {
         @Value("${career-form.analysis.fallback.min-confidence:0.8}") double minConfidence,
         ObjectProvider<ModelCallObserver> observer
     ) {
-        RetryPolicy retry = RetryPolicy.honorRetryAfter(RetryPolicy.fixed(1, RETRY_DELAY));
         DeciderClient client = new DeciderClient(DeciderTransport.http(apiKey, timeoutMs),
-            new DeciderSettings(model, minConfidence, retry), Thread::sleep,
-            observer.getIfAvailable(() -> ModelCallObserver.NONE));
+            new DeciderSettings(model, minConfidence), observer.getIfAvailable(() -> ModelCallObserver.NONE));
         return new DeciderFallbackModel(new DeciderChoiceModel(client));
+    }
+
+    /** 폴백이 있으면 JEV에 한 번만 다시 보낸다. 더 버티는 것보다 폴백 모델에 넘기는 편이 빠르다. */
+    @Bean
+    public RetryConfigCustomizer jevRetriesOnceWithFallback() {
+        return RetryConfigCustomizer.of(JevCircuitModel.CIRCUIT, retry -> retry.maxAttempts(ATTEMPTS_WITH_FALLBACK));
     }
 }

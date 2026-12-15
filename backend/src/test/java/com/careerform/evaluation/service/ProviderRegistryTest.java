@@ -44,7 +44,9 @@ class ProviderRegistryTest {
         return new ProviderRegistry(store, policy, KEYS, Clock.fixed(NOW, ZoneOffset.UTC), (endpoint, key, timeoutMs) -> {
             sent.add(new Sent(endpoint, key, timeoutMs));
             return body -> new OpenAiTransport.Reply(500, "{}");
-        }, com.careerform.ai.observation.ModelCallObserver.NONE);
+        }, com.careerform.ai.observation.ModelCallObserver.NONE,
+        io.github.resilience4j.retry.Retry.of("evaluation", io.github.resilience4j.retry.RetryConfig.custom()
+            .maxAttempts(3).retryOnException(failure -> false).build()));
     }
 
     private static ProviderRegistrationRequest deepseek() {

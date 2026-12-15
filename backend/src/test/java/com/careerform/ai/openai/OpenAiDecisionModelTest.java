@@ -3,8 +3,6 @@ package com.careerform.ai.openai;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -22,15 +20,12 @@ import com.careerform.ai.model.ChoiceModel.Question;
 import com.careerform.ai.observation.ModelCallObserver;
 import com.careerform.ai.openai.OpenAiChoiceModelTest.FakeTransport;
 import com.careerform.ai.openai.OpenAiTransport.Reply;
-import com.careerform.ai.policy.RetryPolicy;
 
-@DisplayName("OpenAI Decisions 선택 모델: 요청 형식, 응답 검증, 재시도")
+@DisplayName("OpenAI Decisions 선택 모델: 요청 형식, 응답 검증")
 class OpenAiDecisionModelTest {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final String NAME = "personal.name";
-
-    private final List<Duration> delays = new ArrayList<>();
 
     @Test
     @DisplayName("상태는 JSON 문자열 input으로, 질문과 선택지는 배열로 보낸다")
@@ -112,16 +107,15 @@ class OpenAiDecisionModelTest {
     }
 
     @Test
-    @DisplayName("429만 정해진 횟수까지 다시 보내고 다른 실패는 다시 보내지 않는다")
-    void retriesOnlyRateLimit() {
-        FakeTransport limited = new FakeTransport(new Reply(429, "{}"), ok(answer(NAME, 0.9, 0.95, 0.05)));
-        assertThat(model(limited).answer(Map.of(), questions())).containsKey("field_0");
-        assertThat(delays).containsExactly(Duration.ofMillis(100));
+    @DisplayName("거절 응답은 한 번만 보내고 실패로 올린다. 다시 보내는 일은 바깥의 재시도가 맡는다")
+    void sendsOnceAndRaisesRejection() {
+        for (int status : List.of(429, 503, 400)) {
+            FakeTransport rejected = new FakeTransport(new Reply(status, "<html>"), ok(answer(NAME, 0.9, 0.95, 0.05)));
 
-        FakeTransport failed = new FakeTransport(new Reply(503, "<html>"));
-        assertThatThrownBy(() -> model(failed).answer(Map.of(), questions()))
-            .isInstanceOf(AnalysisFailedException.class);
-        assertThat(failed.bodies).hasSize(1);
+            assertThatThrownBy(() -> model(rejected).answer(Map.of(), questions()))
+                .isInstanceOf(AnalysisFailedException.class);
+            assertThat(rejected.bodies).hasSize(1);
+        }
     }
 
     @Test
@@ -132,8 +126,7 @@ class OpenAiDecisionModelTest {
     }
 
     private OpenAiDecisionModel model(OpenAiTransport transport) {
-        return new OpenAiDecisionModel(new OpenAiDecisionClient(transport, "gpt-6-luna", 0.8,
-            RetryPolicy.fixed(1, Duration.ofMillis(100)), delays::add, ModelCallObserver.NONE));
+        return new OpenAiDecisionModel(new OpenAiDecisionClient(transport, "gpt-6-luna", 0.8, ModelCallObserver.NONE));
     }
 
     private static Map<String, Question> questions() {

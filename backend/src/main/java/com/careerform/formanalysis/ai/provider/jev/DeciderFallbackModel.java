@@ -5,6 +5,7 @@ import java.util.Optional;
 
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
+import io.github.resilience4j.retry.annotation.Retry;
 import lombok.RequiredArgsConstructor;
 
 import com.careerform.ai.model.ChoiceModel;
@@ -13,7 +14,8 @@ import com.careerform.ai.model.ModelCallFailedException;
 import com.careerform.ai.perplexity.DeciderChoiceModel;
 
 /**
- * JEV가 답하지 못할 때 대신 묻는 Perplexity Decider. 서킷 값은 {@code resilience4j.circuitbreaker.instances.decider}다.
+ * JEV가 답하지 못할 때 대신 묻는 Perplexity Decider. 재시도와 서킷 값은 설정의
+ * {@code resilience4j.retry.instances.decider}와 {@code resilience4j.circuitbreaker.instances.decider}다.
  * 더 넘길 곳이 없으므로 실패는 그대로 올리고, 서킷이 열려 있으면 부르지 않고 실패한다.
  * {@link FallbackConfiguration}이 폴백을 켠 환경에서만 빈으로 만든다.
  */
@@ -25,13 +27,15 @@ public class DeciderFallbackModel implements ChoiceModel {
     private final DeciderChoiceModel decider;
 
     @Override
-    @CircuitBreaker(name = CIRCUIT, fallbackMethod = "answerRejected")
+    @Retry(name = CIRCUIT, fallbackMethod = "answerRejected")
+    @CircuitBreaker(name = CIRCUIT)
     public Map<String, Judgement> answer(Object state, Map<String, Question> questions) {
         return decider.answer(state, questions);
     }
 
     @Override
-    @CircuitBreaker(name = CIRCUIT, fallbackMethod = "chooseRejected")
+    @Retry(name = CIRCUIT, fallbackMethod = "chooseRejected")
+    @CircuitBreaker(name = CIRCUIT)
     public Map<String, String> choose(Object state, Map<String, Question> questions) {
         return decider.choose(state, questions);
     }

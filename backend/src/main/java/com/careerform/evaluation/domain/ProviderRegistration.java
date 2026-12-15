@@ -1,6 +1,5 @@
 package com.careerform.evaluation.domain;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.SortedMap;
@@ -26,9 +25,8 @@ public record ProviderRegistration(
     Instant updatedAt
 ) {
 
+    /** 실행 기록에 남기는 재시도 횟수. 실제 값은 설정의 {@code resilience4j.retry.instances.evaluation}이 정한다. */
     public static final int RATE_LIMIT_RETRIES = 2;
-    /** 429 지수 백오프의 첫 대기 시간. 공급자가 정한 값이 아니라 평가 실행이 정한 값이다. */
-    public static final Duration RATE_LIMIT_BACKOFF = Duration.ofMillis(500);
 
     public ProviderRegistration {
         models = List.copyOf(models);

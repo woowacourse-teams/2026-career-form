@@ -71,7 +71,7 @@ com.careerform.ai
 ├── jev/             JEV 클라이언트와 선택 모델 포트 구현
 ├── openai/          OpenAI 구조화 출력 클라이언트와 선택 모델 포트 구현
 ├── perplexity/      Perplexity Decider 클라이언트와 선택 모델 포트 구현
-├── policy/          호출 정책 (토큰 초과 반분 · 429 재시도)
+├── policy/          호출 정책 (토큰 초과 반분 · 재시도 규칙)
 ├── observation/     호출 기록 포트와 평가 실행 범위 기록
 └── autoconfigure/   클라이언트 조립
     ├── JevAutoConfiguration     career-form.ai.jev.enabled=true일 때 JEV 클라이언트 조립

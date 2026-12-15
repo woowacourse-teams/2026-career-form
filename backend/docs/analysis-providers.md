@@ -30,7 +30,7 @@ Jev 및 실제 채용 사이트의 최신 빌드 검증은 남아 있으며, Iss
 | 누구에게 | `JevChoiceModel`, `OpenAiChoiceModel`(평가 전용) | `OpenAiClient` |
 
 분석 구현과 모델 포트는 형식 이름, 포트 구현과 모델 묶음은 공급자 이름을 쓴다.
-모델 포트, 포트 구현(클라이언트), 호출 정책(토큰 초과 반분, 429 재시도)은 `com.careerform.ai` 패키지에 있고,
+모델 포트, 포트 구현(클라이언트), 호출 정책(토큰 초과 반분, 재시도 규칙)은 `com.careerform.ai` 패키지에 있고,
 답 캐시(`ChoiceAnswerCache`)는 무엇을 언제 저장할지를 분석기가 정하므로 분석기 패키지에 있다. 클라이언트 빈은
 `com.careerform.ai.autoconfigure`의 자동 구성(`JevAutoConfiguration`, `OpenAiAutoConfiguration`)이 만든다. 자동 구성은 `career-form.ai.jev.enabled`·
 `career-form.ai.openai.enabled` 스위치로만 켜지고, 앱의 `AnalysisProviderEnvironment`가 공급자 선택으로 이 스위치를
@@ -59,11 +59,9 @@ Spring AI 버전은 `backend/build.gradle`에서 정한다.
 | `CAREER_FORM_ANALYSIS_INTERACTION_DEADLINE` | `7s` | 버튼·선택 결정 요청의 전체 시한 |
 | `CAREER_FORM_ANALYSIS_FIELDS_DEADLINE` | `15s` | 칸 매핑 요청의 전체 시한. 넘기면 끝난 섹션만 돌려준다 |
 | `career-form.analysis.jev.connect-timeout-ms` (속성) | 미지정 | 연결 대기 시간(ms). 미지정이면 따로 두지 않음 |
-| `CAREER_FORM_JEV_RATE_LIMIT_RETRIES` | `2` | 429 응답 재시도 횟수 |
-| `CAREER_FORM_JEV_RATE_LIMIT_STRATEGY` | `exponential` | 429 재시도 방식: `fixed`, `linear`, `exponential`, `exponential-jitter` |
-| `CAREER_FORM_JEV_RATE_LIMIT_BACKOFF` | `500ms` | 첫 대기 시간(선형이면 증가량) |
-| `career-form.analysis.jev.rate-limit-max-backoff` (속성) | 미지정 | `exponential-jitter`의 대기 상한. 미지정이면 두지 않음 |
-| `CAREER_FORM_JEV_HONOR_RETRY_AFTER` | `false` | `true`면 429의 `Retry-After`를 먼저 따르고, 횟수는 위 설정을 따름 |
+| `CAREER_FORM_JEV_MAX_ATTEMPTS` | `3` | JEV에 보내는 최대 횟수(첫 시도 포함). 바로 돌아온 거절(429, 529, 5xx)에만 다시 보낸다. 폴백을 켜면 2 |
+| `CAREER_FORM_DECIDER_MAX_ATTEMPTS` | `2` | 폴백 모델(Decider)에 보내는 최대 횟수 |
+| `CAREER_FORM_EVALUATION_MAX_ATTEMPTS` | `3` | 평가 실행이 부르는 모델에 보내는 최대 횟수 |
 | `career-form.analysis.jev.max-response-chars` (속성) | 미지정 | 응답 본문 문자 수 상한. 미지정이면 두지 않음 |
 | `CAREER_FORM_JEV_MIN_CONFIDENCE` | `0.8` | 보류 기준, 정확도 보장 수치 아님 |
 | `CAREER_FORM_JEV_DATA_POLICY_REVIEWED` | `false` | 실제 전송 자료·보관 정책을 사람이 확인한 뒤 설정 |
@@ -85,10 +83,11 @@ SDK 재시도는 실행 설정과 무관하게 0회로 유지한다. 검색 상�
 Jev [공식 API](https://docs.typesafe.ai/api)의 Choice 요청/응답에 맞춰
 후보별 질문을 만들고, 응답 집합·선택지·확률 분포·confidence를 확인한 뒤 공통 결과로 변환한다.
 Jev 클라이언트가 상수로 거는 한도는 공식 문서에 있는 질문당 선택지 255개와 요청 본문 32 MiB뿐이다.
-질문 수 상한은 없고, 429 재시도 방식은 위 설정으로 고르며 서비스가
-`jevRateLimitRetry` 이름의 `RetryPolicy` 빈을 내면 설정 대신 그 정책을 쓴다.
+질문 수 상한은 없다. 클라이언트는 한 번만 보내고, 다시 보내는 일은 resilience4j 재시도가 맡는다
+(`resilience4j.retry.instances.jev`). 공급자가 알려 준 대기 시간이 1초 이하면 그만큼, 없으면 0.5초부터 두 배씩
+위아래 25%로 흔들어 쉰다. 서비스 경로는 어노테이션으로, 평가 경로는 같은 설정을 코드로 씌운다.
 OpenAI 선택 클라이언트도 상수는 공식 구조화 출력 한도인 스키마 전체 enum 값 1,000개만 둔다. 요청 본문 상한은
-없고, 응답 본문 상한과 429 재시도 정책은 `OpenAiChoiceSettings`로 받는다. 동적 상호작용 API의 달력
+없고, 응답 본문 상한은 `OpenAiChoiceSettings`로 받는다. 동적 상호작용 API의 달력
 요청은 별도로 wire body 16 KiB, decision당 후보 8개, 요청당 달력 후보 32개로 제한한다.
 실행당 호출 4회 상한은 서버 요청 사이의 실행 identity를 전달하지 않으므로 프론트엔드가
 소유한다. 자유 문장을 실행 명령으로 사용하지 않는다.

@@ -23,7 +23,8 @@ import com.careerform.ai.perplexity.DeciderResponseReader.Read;
 import com.careerform.ai.perplexity.DeciderTransport.Reply;
 
 /**
- * Perplexity Decisions API의 객관식(choice) 클라이언트. 요청 조립과 429 재시도를 맡고 시도마다 {@link ModelCall}에 알린다.
+ * Perplexity Decisions API의 객관식(choice) 클라이언트. 요청을 조립해 한 번 보내고 {@link ModelCall}에 알린다.
+ * 다시 보내는 일은 바깥의 재시도가 맡는다.
  * 응답 검증은 {@link DeciderResponseReader}가 맡는다. 입력 한도 초과(400)를 다른 400과 구분하는 값은 공식 문서에 없어
  * 똑같이 실패로 처리한다.
  */
@@ -38,19 +39,16 @@ public final class DeciderClient {
 
     private final DeciderTransport transport;
     private final DeciderSettings settings;
-    private final Sleeper sleeper;
     private final ModelCallObserver observer;
 
     public DeciderClient(
         DeciderTransport transport,
         DeciderSettings settings,
-        Sleeper sleeper,
         ModelCallObserver observer
     ) {
         validateConfiguration(settings);
         this.transport = transport;
         this.settings = settings;
-        this.sleeper = sleeper;
         this.observer = observer;
     }
 
@@ -69,7 +67,7 @@ public final class DeciderClient {
 
     /** 같은 전송, 설정, 관찰자로 모델 이름만 바꾼 사본. */
     public DeciderClient withModel(String nextModel) {
-        return new DeciderClient(transport, settings.withModel(nextModel), sleeper, observer);
+        return new DeciderClient(transport, settings.withModel(nextModel), observer);
     }
 
     /** 요청에 쓰는 모델 이름. */
@@ -86,7 +84,7 @@ public final class DeciderClient {
         ModelCall<Read> call = ModelCall.start(observer, PROVIDER, operation, "analysis");
         try {
             call.sending(operation);
-            Read read = readReply(call, sendWithRateLimitRetries(call, body), questions);
+            Read read = readReply(call, sendOnce(call, body), questions);
             call.succeed(() -> { });
             return read.judgements();
         }
@@ -118,19 +116,14 @@ public final class DeciderClient {
         return JSON.writeValueAsString(new Request(settings.model(), state, asked));
     }
 
-    /** 200 응답을 받을 때까지 429에만 재시도 정책대로 다시 보낸다. */
-    private Reply sendWithRateLimitRetries(ModelCall<Read> call, String body) {
-        for (int attempt = 0; ; attempt++) {
-            Reply reply = send(call, body);
-            if (reply.status() == 200) {
-                return reply;
-            }
-            log.warn("DECIDER_UNAVAILABLE status={} attempt={}", reply.status(), attempt + 1);
-            Optional<Duration> delay = reply.status() == 429
-                ? settings.rateLimitRetry().delayBefore(attempt, reply.retryAfter())
-                : Optional.empty();
-            backOff(delay.orElseThrow(() -> rejected(reply)));
+    /** 한 번 보내고, 200이 아니면 공통 분류로 바꿔 던진다. */
+    private Reply sendOnce(ModelCall<Read> call, String body) {
+        Reply reply = send(call, body);
+        if (reply.status() != 200) {
+            log.warn("DECIDER_UNAVAILABLE status={}", reply.status());
+            throw rejected(reply);
         }
+        return reply;
     }
 
     /** HTTP 시도 하나를 보내고 걸린 시간과 결과를 {@link ModelCall}에 알린다. */
@@ -166,20 +159,9 @@ public final class DeciderClient {
         }
     }
 
-    private void backOff(Duration delay) {
-        try {
-            sleeper.sleep(delay);
-        }
-        catch (InterruptedException exception) {
-            Thread.currentThread().interrupt();
-            throw new AnalysisFailedException("Perplexity 선택 응답을 사용할 수 없습니다", exception);
-        }
-    }
-
     private static void validateConfiguration(DeciderSettings settings) {
         boolean valid = settings.model() != null && !settings.model().isBlank()
-            && settings.minConfidence() >= 0 && settings.minConfidence() <= 1
-            && settings.rateLimitRetry() != null;
+            && settings.minConfidence() >= 0 && settings.minConfidence() <= 1;
         if (!valid) {
             throw new IllegalStateException("Invalid Perplexity configuration");
         }
@@ -220,10 +202,5 @@ public final class DeciderClient {
         private static ChoiceQuestion from(Question question) {
             return new ChoiceQuestion("choice", question.instructions(), new TreeMap<>(question.criteria()));
         }
-    }
-
-    @FunctionalInterface
-    public interface Sleeper {
-        void sleep(Duration delay) throws InterruptedException;
     }
 }

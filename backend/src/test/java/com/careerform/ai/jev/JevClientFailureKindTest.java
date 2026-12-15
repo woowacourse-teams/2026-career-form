@@ -24,7 +24,6 @@ import com.careerform.ai.model.ChoiceModel.Question;
 import com.careerform.ai.model.FailureKind;
 import com.careerform.ai.model.ModelCallFailedException;
 import com.careerform.ai.model.TokenLimitExceededException;
-import com.careerform.ai.policy.RetryPolicy;
 
 @DisplayName("JEV 클라이언트: 실패를 공통 분류로 올린다")
 class JevClientFailureKindTest {
@@ -112,7 +111,7 @@ class JevClientFailureKindTest {
     }
 
     private static JevClient client(JevTransport transport) {
-        JevSettings settings = new JevSettings("key", "jev-test", 1000, 0.8, true, RetryPolicy.none(), null, null);
+        JevSettings settings = new JevSettings("key", "jev-test", 1000, 0.8, true, null, null);
         return new JevClient(transport, settings, null, null);
     }
 }

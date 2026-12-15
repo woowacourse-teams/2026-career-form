@@ -30,10 +30,9 @@ import com.careerform.ai.observation.ModelCall;
 import com.careerform.ai.observation.ModelCallObserver;
 import com.careerform.ai.observation.ModelCallRecording.Outcome;
 import com.careerform.ai.observation.Timeouts;
-import com.careerform.ai.policy.RetryPolicy;
 
 /**
- * JEV typed-question API 클라이언트. 요청 조립, 응답 검증, 429 재시도, 토큰 한도 판별을 맡고 전송은 {@link JevTransport}가 맡는다.
+ * JEV typed-question API 클라이언트. 요청 조립, 응답 검증, 토큰 한도 판별을 맡고 전송은 {@link JevTransport}가 맡는다.
  * 지표와 추적은 {@link ModelCallObserver}와 {@link JevCallTracing}으로 앱에 넘긴다.
  */
 public final class JevClient {
@@ -54,14 +53,12 @@ public final class JevClient {
 
     private final String model;
     private final boolean dataPolicyReviewed;
-    private final RetryPolicy rateLimitRetry;
     private final Integer maxResponseChars;
     private final JevResponseReader reader;
     private final ModelCallObserver observer;
     private final JevTransport transport;
     private final JevCallTracing tracing;
     private final JsonMapper mapper = strictMapper();
-    private final Sleeper sleeper = Thread::sleep;
 
     public JevClient(
         JevTransport transport,
@@ -73,7 +70,6 @@ public final class JevClient {
         this.transport = transport;
         this.model = settings.model();
         this.dataPolicyReviewed = settings.dataPolicyReviewed();
-        this.rateLimitRetry = settings.rateLimitRetry();
         this.maxResponseChars = settings.maxResponseChars();
         this.reader = new JevResponseReader(settings.minConfidence());
         this.observer = observer == null ? ModelCallObserver.NONE : observer;
@@ -82,7 +78,7 @@ public final class JevClient {
 
     /**
      * 객관식 답을 그대로 받는다. 공급자의 choice·confidence·probabilities를 min-confidence 컷 없이 그대로 반환한다.
-     * 확률 합 허용 오차 0.05, 429 지수 백오프 재시도, 토큰 한도 예외는 이 경로에만 적용한다.
+     * 확률 합 허용 오차 0.05와 토큰 한도 예외는 이 경로에만 적용한다.
      */
     public Map<String, Judgement> answer(Object state, Map<String, Question> questions) {
         if (questions.isEmpty()) {
@@ -170,21 +166,25 @@ public final class JevClient {
     // ---- 전송 -------------------------------------------------------------------------------------------------
 
     /**
-     * 요청을 보내고 200 응답을 해석한다. {@code retryRateLimit}이면 429에 재시도 정책대로 다시 보낸다.
+     * 요청을 한 번 보내고 200 응답을 해석한다. 다시 보내는 일은 바깥의 재시도가 맡는다. {@code answering}이면
+     * 입력 토큰 초과(400)를 {@link TokenLimitExceededException}로 알린다.
      * {@code choose}는 응답 모양이 맞지 않으면 여기서 실패한다. {@code answer}는 모양 검사를 호출한 쪽이 한다.
      */
     private Response exchange(
         ModelCall<Response> call,
         Object state,
         Map<String, Question> questions,
-        boolean retryRateLimit
+        boolean answering
     ) {
         String body = requestBody(state, questions);
         call.sending(state.getClass().getSimpleName());
-        Reply reply = retryRateLimit
-            ? sendWithRateLimitRetries(body, call)
-            : send(body, call);
+        Reply reply = send(body, call);
         if (reply.status() != 200) {
+            String errorType = errorType(reply.body());
+            log.warn("JEV_UNAVAILABLE status={} errorType={}", reply.status(), errorType);
+            if (answering && reply.status() == 400 && TOKEN_LIMIT_ERROR.equals(errorType)) {
+                throw new TokenLimitExceededException();
+            }
             throw rejected(reply);
         }
         if (tooLarge(reply)) {
@@ -194,41 +194,10 @@ public final class JevClient {
         Usage usage = output.usage();
         call.received(output, usage == null ? null : usage.knownInputTokens(),
             usage == null ? null : usage.knownOutputTokens(), output.model());
-        if (!retryRateLimit && !reader.validEnvelope(output, questions)) {
+        if (!answering && !reader.validEnvelope(output, questions)) {
             throw unavailable();
         }
         return output;
-    }
-
-    /** 429에만 재시도 정책대로 다시 보낸다. 입력 토큰 초과(400)는 {@link TokenLimitExceededException}로 알린다. */
-    private Reply sendWithRateLimitRetries(String body, ModelCall<Response> call) {
-        for (int attempt = 0; ; attempt++) {
-            Reply reply = send(body, call);
-            if (reply.status() == 200) {
-                return reply;
-            }
-            String errorType = errorType(reply.body());
-            log.warn("JEV_UNAVAILABLE status={} errorType={} attempt={}", reply.status(), errorType, attempt + 1);
-            if (reply.status() == 400 && TOKEN_LIMIT_ERROR.equals(errorType)) {
-                throw new TokenLimitExceededException();
-            }
-            Optional<Duration> delay = reply.status() == 429
-                ? rateLimitRetry.delayBefore(attempt, reply.retryAfter())
-                : Optional.empty();
-            if (delay.isEmpty()) {
-                throw rejected(reply);
-            }
-            backOff(delay.get());
-        }
-    }
-
-    private void backOff(Duration delay) {
-        try {
-            sleeper.sleep(delay);
-        } catch (InterruptedException exception) {
-            Thread.currentThread().interrupt();
-            throw new AnalysisFailedException("Jev 분석 응답을 사용할 수 없습니다", exception);
-        }
     }
 
     /** HTTP 시도 하나를 보내고 전송 직전부터 전체 응답 수신까지의 시간을 {@link ModelCall}에 알린다. */
@@ -278,7 +247,6 @@ public final class JevClient {
             && settings.timeoutMs() >= 1
             && Double.isFinite(settings.minConfidence())
             && settings.minConfidence() >= 0 && settings.minConfidence() <= 1
-            && settings.rateLimitRetry() != null
             && (settings.connectTimeoutMs() == null || settings.connectTimeoutMs() >= 1)
             && (settings.maxResponseChars() == null || settings.maxResponseChars() >= 1);
         if (!valid) {
@@ -338,12 +306,4 @@ public final class JevClient {
     ) {
         return new ModelCallFailedException("Jev 분석 응답을 사용할 수 없습니다", kind, retryAfter, cause);
     }
-
-    // ---- 타입 -------------------------------------------------------------------------------------------------
-
-    @FunctionalInterface
-    public interface Sleeper {
-        void sleep(Duration delay) throws InterruptedException;
-    }
-
 }

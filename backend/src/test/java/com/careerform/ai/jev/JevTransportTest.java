@@ -19,7 +19,6 @@ import org.junit.jupiter.api.Test;
 
 import com.careerform.ai.jev.JevTransport.Reply;
 import com.careerform.ai.observation.Timeouts;
-import com.careerform.ai.policy.RetryPolicy;
 
 @DisplayName("JEV HTTP 전송")
 class JevTransportTest {
@@ -62,6 +61,21 @@ class JevTransportTest {
     }
 
     @Test
+    @DisplayName("retry-after-ms가 있으면 Retry-After보다 먼저 읽는다")
+    void prefersRetryAfterMillis() {
+        server.createContext("/v1/systemone", exchange -> {
+            exchange.getResponseHeaders().add("Retry-After", "3");
+            exchange.getResponseHeaders().add("retry-after-ms", "250");
+            exchange.sendResponseHeaders(429, -1);
+            exchange.close();
+        });
+
+        Reply reply = JevTransport.http(endpoint(), settings(5000, null)).send("{}");
+
+        assertThat(reply.retryAfter()).contains(Duration.ofMillis(250));
+    }
+
+    @Test
     @DisplayName("응답이 시간 안에 오지 않으면 시간 초과로 실패한다")
     void failsOnTimeout() {
         server.createContext("/v1/systemone", exchange -> { });
@@ -77,7 +91,7 @@ class JevTransportTest {
     }
 
     private static JevSettings settings(int timeoutMs, Integer connectTimeoutMs) {
-        return new JevSettings("synthetic-key", "jev-test", timeoutMs, 0.8, true, RetryPolicy.none(),
+        return new JevSettings("synthetic-key", "jev-test", timeoutMs, 0.8, true,
             connectTimeoutMs, null);
     }
 

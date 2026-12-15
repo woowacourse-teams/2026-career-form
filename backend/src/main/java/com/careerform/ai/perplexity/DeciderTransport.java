@@ -11,7 +11,7 @@ import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
-import com.careerform.ai.policy.RetryPolicy;
+import com.careerform.ai.policy.RetryAfterHeader;
 
 /** Perplexity Decisions API로 보내는 HTTP 전송 한 번. 시간 초과와 연결 실패는 예외로 알리고, 해석과 재시도는 하지 않는다. */
 @FunctionalInterface
@@ -25,9 +25,8 @@ public interface DeciderTransport {
     record Reply(int status, String body, Optional<Duration> retryAfter) {
 
         private static Reply from(HttpResponse<String> response) {
-            Optional<Duration> retryAfter = response.headers().firstValue("Retry-After")
-                .flatMap(value -> RetryPolicy.retryAfter(value, Clock.systemUTC()));
-            return new Reply(response.statusCode(), response.body(), retryAfter);
+            return new Reply(response.statusCode(), response.body(),
+                RetryAfterHeader.read(response.headers(), Clock.systemUTC()));
         }
     }
 

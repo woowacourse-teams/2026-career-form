@@ -23,7 +23,6 @@ import com.careerform.ai.model.FailureKind;
 import com.careerform.ai.model.ModelCallFailedException;
 import com.careerform.ai.observation.ModelCallObserver;
 import com.careerform.ai.perplexity.DeciderTransport.Reply;
-import com.careerform.ai.policy.RetryPolicy;
 
 @DisplayName("Perplexity Decider 클라이언트: 실패를 공통 분류로 올린다")
 class DeciderClientFailureKindTest {
@@ -90,7 +89,7 @@ class DeciderClientFailureKindTest {
     }
 
     private static DeciderClient client(DeciderTransport transport) {
-        DeciderSettings settings = new DeciderSettings("pplx-decider-v1.3", 0.8, RetryPolicy.none());
-        return new DeciderClient(transport, settings, delay -> { }, ModelCallObserver.NONE);
+        DeciderSettings settings = new DeciderSettings("pplx-decider-v1.3", 0.8);
+        return new DeciderClient(transport, settings, ModelCallObserver.NONE);
     }
 }

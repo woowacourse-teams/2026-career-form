@@ -117,10 +117,6 @@ career-form:
       timeout-ms: ${CAREER_FORM_JEV_TIMEOUT_MS:2000}
       min-confidence: ${CAREER_FORM_JEV_MIN_CONFIDENCE:0.8}
       data-policy-reviewed: ${CAREER_FORM_JEV_DATA_POLICY_REVIEWED:false}
-      rate-limit-retries: ${CAREER_FORM_JEV_RATE_LIMIT_RETRIES:2}
-      rate-limit-strategy: ${CAREER_FORM_JEV_RATE_LIMIT_STRATEGY:exponential}
-      rate-limit-backoff: ${CAREER_FORM_JEV_RATE_LIMIT_BACKOFF:500ms}
-      honor-retry-after: ${CAREER_FORM_JEV_HONOR_RETRY_AFTER:false}
       section-concurrency: ${CAREER_FORM_JEV_SECTION_CONCURRENCY:3}
       field-batch-size: ${CAREER_FORM_JEV_FIELD_BATCH_SIZE:5}
       # 범용 칸 분석에서 공급자에 보낼 내용이 같은 섹션의 답을 프로세스 안에 둔다. 배포하면 비워진다.
@@ -161,7 +157,6 @@ career-form:
       models: ${CAREER_FORM_EVALUATION_OPENAI_MODELS:gpt-6-luna}
       reasoning-effort: ${CAREER_FORM_EVALUATION_OPENAI_REASONING_EFFORT:none}
       timeout-ms: ${CAREER_FORM_EVALUATION_OPENAI_TIMEOUT_MS:30000}
-      rate-limit-retries: ${CAREER_FORM_EVALUATION_OPENAI_RATE_LIMIT_RETRIES:2}
     # 평가에서만 고를 수 있는 OpenAI Decisions API. 위 openai(Chat Completions)와 같은 키를 쓴다.
     openai-decisions:
       enabled: ${CAREER_FORM_EVALUATION_OPENAI_DECISIONS_ENABLED:false}
@@ -169,7 +164,6 @@ career-form:
       model: ${CAREER_FORM_EVALUATION_OPENAI_DECISIONS_MODEL:gpt-6-luna}
       timeout-ms: ${CAREER_FORM_EVALUATION_OPENAI_DECISIONS_TIMEOUT_MS:8000}
       min-confidence: ${CAREER_FORM_EVALUATION_OPENAI_DECISIONS_MIN_CONFIDENCE:0.8}
-      rate-limit-retries: ${CAREER_FORM_EVALUATION_OPENAI_DECISIONS_RATE_LIMIT_RETRIES:2}
     # 평가에서만 고를 수 있는 Perplexity Decider. latest 별칭은 모델이 바뀌므로 버전을 적은 이름을 쓴다.
     perplexity:
       enabled: ${CAREER_FORM_EVALUATION_PERPLEXITY_ENABLED:false}
@@ -177,7 +171,6 @@ career-form:
       models: ${CAREER_FORM_EVALUATION_PERPLEXITY_MODELS:pplx-decider-v1.3,pplx-decider-flash-v1.3}
       timeout-ms: ${CAREER_FORM_EVALUATION_PERPLEXITY_TIMEOUT_MS:8000}
       min-confidence: ${CAREER_FORM_EVALUATION_PERPLEXITY_MIN_CONFIDENCE:0.8}
-      rate-limit-retries: ${CAREER_FORM_EVALUATION_PERPLEXITY_RATE_LIMIT_RETRIES:2}
 
 logging:
   pattern:
@@ -215,6 +208,26 @@ springdoc:
 # 모델 호출 서킷. 최근 60초에 5건 이상이고 그중 절반 이상이 실패했거나 느리면 열고, 30초 뒤 실제 요청 2건으로 다시 판정한다.
 # 한도 초과(429), 요청 오류, 입력 토큰 초과는 공급자 장애가 아니라서 세지 않는다.
 resilience4j:
+  # 모델 호출 재시도. 공급자가 바로 거절한 응답(429, 529, 5xx)에만 다시 보내고 시간 초과는 다시 보내지 않는다.
+  # 공급자가 대기 시간을 알려 주면 1초 이하일 때 그만큼 쉬고, 없으면 0.5초에서 시작해 두 배씩, 위아래 25%로 흔든다.
+  # max-attempts는 첫 시도를 포함한다. 폴백을 켜면 JEV는 2(재시도 1번)가 된다.
+  retry:
+    configs:
+      model:
+        max-attempts: 3
+        retry-exception-predicate: com.careerform.ai.policy.RetryableModelFailure
+        interval-bi-function: com.careerform.ai.policy.ModelRetryInterval
+    instances:
+      jev:
+        base-config: model
+        max-attempts: ${CAREER_FORM_JEV_MAX_ATTEMPTS:3}
+      decider:
+        base-config: model
+        max-attempts: ${CAREER_FORM_DECIDER_MAX_ATTEMPTS:2}
+      # 평가 실행이 부르는 모델. 스프링 빈을 거치지 않아 코드로 같은 규칙을 씌운다.
+      evaluation:
+        base-config: model
+        max-attempts: ${CAREER_FORM_EVALUATION_MAX_ATTEMPTS:3}
   circuitbreaker:
     configs:
       model:

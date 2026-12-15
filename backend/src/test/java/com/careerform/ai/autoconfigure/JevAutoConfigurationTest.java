@@ -17,7 +17,6 @@ import com.careerform.ai.model.ChoiceModel.Question;
 import com.careerform.ai.jev.JevSettings;
 import com.careerform.ai.jev.JevTransport;
 import com.careerform.ai.observation.ModelCallObserver;
-import com.careerform.ai.policy.RetryPolicy;
 
 class JevAutoConfigurationTest {
 
@@ -93,61 +92,22 @@ class JevAutoConfigurationTest {
     }
 
     @Test
-    @DisplayName("429 재시도는 설정값의 지수 백오프를 기본으로 쓰고, 서비스가 낸 정책이 있으면 그것을 쓴다")
-    void rateLimitRetryDefaultsToExponentialAndCanBeReplaced() {
-        runner.withPropertyValues("career-form.ai.jev.enabled=true", "career-form.analysis.jev.rate-limit-retries=2",
-                "career-form.analysis.jev.rate-limit-backoff=300ms")
-            .run(context -> {
-                JevSettings settings = context.getBean(JevSettings.class);
-                assertThat(settings.rateLimitRetry().delayBefore(0)).contains(java.time.Duration.ofMillis(300));
-                assertThat(settings.rateLimitRetry().delayBefore(1)).contains(java.time.Duration.ofMillis(600));
-                assertThat(settings.rateLimitRetry().delayBefore(2)).isEmpty();
-                assertThat(settings.connectTimeoutMs()).isNull();
-                assertThat(settings.maxResponseChars()).isNull();
-            });
-        RetryPolicy fixed = RetryPolicy.fixed(1, java.time.Duration.ofSeconds(3));
+    @DisplayName("연결 대기와 응답 크기 상한은 적었을 때만 적용한다")
+    void optionalLimitsApplyOnlyWhenSet() {
+        runner.withPropertyValues("career-form.ai.jev.enabled=true").run(context -> {
+            JevSettings settings = context.getBean(JevSettings.class);
+            assertThat(settings.connectTimeoutMs()).isNull();
+            assertThat(settings.maxResponseChars()).isNull();
+        });
         runner.withPropertyValues("career-form.ai.jev.enabled=true", "career-form.analysis.jev.connect-timeout-ms=1500")
-            .withBean(JevAutoConfiguration.RATE_LIMIT_RETRY, RetryPolicy.class, () -> fixed)
-            .run(context -> {
-                JevSettings settings = context.getBean(JevSettings.class);
-                assertThat(settings.rateLimitRetry()).isSameAs(fixed);
-                assertThat(settings.connectTimeoutMs()).isEqualTo(1500);
-            });
-    }
-
-    @Test
-    @DisplayName("429 재시도 방식을 설정으로 고르고, Retry-After를 따를지도 정한다")
-    void rateLimitStrategyIsSelectable() {
-        runner.withPropertyValues("career-form.ai.jev.enabled=true", "career-form.analysis.jev.rate-limit-strategy=fixed",
-                "career-form.analysis.jev.rate-limit-backoff=200ms")
-            .run(context -> {
-                RetryPolicy retry = context.getBean(JevSettings.class).rateLimitRetry();
-                assertThat(retry.delayBefore(1)).contains(java.time.Duration.ofMillis(200));
-                assertThat(retry.delayBefore(0, java.util.Optional.of(java.time.Duration.ofSeconds(9))))
-                    .contains(java.time.Duration.ofMillis(200));
-            });
-        runner.withPropertyValues("career-form.ai.jev.enabled=true", "career-form.analysis.jev.rate-limit-strategy=linear",
-                "career-form.analysis.jev.rate-limit-backoff=200ms", "career-form.analysis.jev.honor-retry-after=true")
-            .run(context -> {
-                RetryPolicy retry = context.getBean(JevSettings.class).rateLimitRetry();
-                assertThat(retry.delayBefore(1)).contains(java.time.Duration.ofMillis(400));
-                assertThat(retry.delayBefore(0, java.util.Optional.of(java.time.Duration.ofSeconds(9))))
-                    .contains(java.time.Duration.ofSeconds(9));
-            });
-        runner.withPropertyValues("career-form.ai.jev.enabled=true",
-                "career-form.analysis.jev.rate-limit-strategy=exponential-jitter",
-                "career-form.analysis.jev.rate-limit-max-backoff=300ms")
-            .run(context -> assertThat(context.getBean(JevSettings.class).rateLimitRetry().delayBefore(1).orElseThrow())
-                .isBetween(java.time.Duration.ZERO, java.time.Duration.ofMillis(300)));
-        runner.withPropertyValues("career-form.ai.jev.enabled=true", "career-form.analysis.jev.rate-limit-strategy=random")
-            .run(context -> assertThat(context).hasFailed());
+            .run(context -> assertThat(context.getBean(JevSettings.class).connectTimeoutMs()).isEqualTo(1500));
     }
 
     @Test
     @DisplayName("서비스가 같은 타입의 빈을 직접 내면 자동 구성은 물러난다")
     void backsOffWhenTheServiceDefinesTheClient() {
         JevSettings settings =
-            new JevSettings("k", "jev-custom", 1000, 0.8, true, RetryPolicy.none(), null, null);
+            new JevSettings("k", "jev-custom", 1000, 0.8, true, null, null);
         JevClient custom = new JevClient(JevTransport.http(settings), settings, null, null);
 
         runner.withPropertyValues("career-form.ai.jev.enabled=true")

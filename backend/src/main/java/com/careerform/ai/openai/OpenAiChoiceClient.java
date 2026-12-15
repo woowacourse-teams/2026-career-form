@@ -1,6 +1,5 @@
 package com.careerform.ai.openai;
 
-import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -14,7 +13,8 @@ import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.ObjectNode;
 
-import com.careerform.ai.model.AnalysisFailedException;
+import com.careerform.ai.model.FailureKind;
+import com.careerform.ai.model.ModelCallFailedException;
 import com.careerform.ai.model.ChoiceModel;
 import com.careerform.ai.model.ChoiceModel.Judgement;
 import com.careerform.ai.model.ChoiceModel.Question;
@@ -27,7 +27,7 @@ import com.careerform.ai.openai.OpenAiChoiceSettings.ResponseFormat;
 import com.careerform.ai.openai.OpenAiTransport.Reply;
 
 /**
- * OpenAI Chat Completions(또는 같은 형식의 호환 서버) 객관식 클라이언트. 요청 조립, 429 재시도(설정의 {@code RetryPolicy}), 입력 토큰 한도
+ * OpenAI Chat Completions(또는 같은 형식의 호환 서버) 객관식 클라이언트. 요청 조립, 입력 토큰 한도
  * 판별을 맡고, HTTP 시도마다 응답시간·상태·토큰을 공급자 이름으로 {@link ModelCall}에 알린다.
  * 스키마는 {@link OpenAiChoiceSchema}가, 응답 검증은 {@link OpenAiChoiceResponseReader}가 맡는다.
  */
@@ -42,31 +42,28 @@ public final class OpenAiChoiceClient {
 
     private final OpenAiTransport transport;
     private final OpenAiChoiceSettings settings;
-    private final Sleeper sleeper;
     private final ModelCallObserver observer;
 
     /** 호출 시작·끝을 지표로 넘기지 않는다. */
-    public OpenAiChoiceClient(OpenAiTransport transport, OpenAiChoiceSettings settings, Sleeper sleeper) {
-        this(transport, settings, sleeper, ModelCallObserver.NONE);
+    public OpenAiChoiceClient(OpenAiTransport transport, OpenAiChoiceSettings settings) {
+        this(transport, settings, ModelCallObserver.NONE);
     }
 
     /** 호출마다 시작·끝을 {@code observer}에 공급자 이름과 {@code analysis}로 알린다. */
     public OpenAiChoiceClient(
         OpenAiTransport transport,
         OpenAiChoiceSettings settings,
-        Sleeper sleeper,
         ModelCallObserver observer
     ) {
         validateConfiguration(settings);
         this.transport = transport;
         this.settings = settings;
-        this.sleeper = sleeper;
         this.observer = observer == null ? ModelCallObserver.NONE : observer;
     }
 
     /** 같은 전송·설정·관찰자로 모델 이름만 바꾼 사본. */
     public OpenAiChoiceClient withModel(String nextModel) {
-        return new OpenAiChoiceClient(transport, settings.withModel(nextModel), sleeper, observer);
+        return new OpenAiChoiceClient(transport, settings.withModel(nextModel), observer);
     }
 
     public OpenAiChoiceSettings settings() {
@@ -115,48 +112,49 @@ public final class OpenAiChoiceClient {
         }
     }
 
-    /** 429에만 재시도 정책대로 다시 보내고, 200 응답을 검증해 답을 꺼낸다. 시도마다 {@link ModelCall}에 알린다. */
+    /** 한 번 보내고 200 응답을 검증해 답을 꺼낸다. 다시 보내는 일은 바깥의 재시도가 맡는다. */
     private Map<String, Judgement> exchange(
         ModelCall<Map<String, Judgement>> call,
         String body,
         Map<String, Question> questions
     ) {
-        for (int attempt = 0; ; attempt++) {
-            long started = System.nanoTime();
-            Reply reply;
-            try {
-                reply = transport.send(body);
-            }
-            catch (RuntimeException exception) {
-                call.failedToSend(System.nanoTime() - started, exception);
-                throw unavailable();
-            }
-            long duration = System.nanoTime() - started;
-            if (reply.status() == 200) {
-                call.responded(duration);
-                Read read = OpenAiChoiceResponseReader.read(reply.body(), questions, settings.maxResponseChars());
-                call.received(read.judgements(), read.inputTokens(), read.outputTokens(), read.observedModel());
-                if (read.rejection() != null) {
-                    log.warn("OPENAI_CHOICE_INVALID_RESPONSE reason={}", read.rejection());
-                    throw unavailable();
-                }
-                return read.judgements();
-            }
-            String code = errorCode(reply.body());
-            boolean tokenLimit = reply.status() == 400 && "context_length_exceeded".equals(code);
-            call.rejected(duration, reply.status(), tokenLimit ? Outcome.TOKEN_LIMIT : Outcome.HTTP_ERROR);
-            log.warn("OPENAI_CHOICE_UNAVAILABLE status={} code={} attempt={}", reply.status(), code, attempt + 1);
-            if (tokenLimit) {
-                throw new TokenLimitExceededException();
-            }
-            Optional<Duration> delay = reply.status() == 429
-                ? settings.rateLimitRetry().delayBefore(attempt)
-                : Optional.empty();
-            if (delay.isEmpty()) {
-                throw unavailable();
-            }
-            backoff(delay.get());
+        long started = System.nanoTime();
+        Reply reply;
+        try {
+            reply = transport.send(body);
         }
+        catch (RuntimeException exception) {
+            call.failedToSend(System.nanoTime() - started, exception);
+            throw failure(FailureKind.PROVIDER_UNREACHABLE, exception);
+        }
+        long duration = System.nanoTime() - started;
+        if (reply.status() == 200) {
+            call.responded(duration);
+            Read read = OpenAiChoiceResponseReader.read(reply.body(), questions, settings.maxResponseChars());
+            call.received(read.judgements(), read.inputTokens(), read.outputTokens(), read.observedModel());
+            if (read.rejection() != null) {
+                log.warn("OPENAI_CHOICE_INVALID_RESPONSE reason={}", read.rejection());
+                throw unavailable();
+            }
+            return read.judgements();
+        }
+        String code = errorCode(reply.body());
+        boolean tokenLimit = reply.status() == 400 && "context_length_exceeded".equals(code);
+        call.rejected(duration, reply.status(), tokenLimit ? Outcome.TOKEN_LIMIT : Outcome.HTTP_ERROR);
+        log.warn("OPENAI_CHOICE_UNAVAILABLE status={} code={}", reply.status(), code);
+        if (tokenLimit) {
+            throw new TokenLimitExceededException();
+        }
+        throw failure(kindOf(reply.status(), code), null);
+    }
+
+    /** 상태 코드를 공통 분류로 바꾼다. 결제 한도를 다 쓴 429는 기다려도 풀리지 않아 계정 문제로 본다. */
+    private static FailureKind kindOf(int status, String code) {
+        return switch (status) {
+            case 429 -> "insufficient_quota".equals(code) ? FailureKind.ACCOUNT : FailureKind.RATE_LIMITED;
+            case 401 -> FailureKind.ACCOUNT;
+            default -> status >= 500 ? FailureKind.PROVIDER_REJECTED : FailureKind.BAD_REQUEST;
+        };
     }
 
     private String requestBody(Object state, Map<String, Question> questions) {
@@ -191,16 +189,6 @@ public final class OpenAiChoiceClient {
         return root.toString();
     }
 
-    private void backoff(Duration delay) {
-        try {
-            sleeper.sleep(delay);
-        }
-        catch (InterruptedException exception) {
-            Thread.currentThread().interrupt();
-            throw unavailable();
-        }
-    }
-
     /** 응답 본문은 기록하지 않고 닫힌 문자 집합의 오류 코드만 진단에 쓴다. */
     private static String errorCode(String body) {
         if (body == null) {
@@ -216,19 +204,18 @@ public final class OpenAiChoiceClient {
             && settings.protocol() != null
             && settings.model() != null && !settings.model().isBlank()
             && settings.minConfidence() >= 0 && settings.minConfidence() <= 1
-            && settings.rateLimitRetry() != null
             && (settings.maxResponseChars() == null || settings.maxResponseChars() >= 1);
         if (!valid) {
             throw new IllegalStateException("Invalid OpenAI choice model configuration");
         }
     }
 
-    private static AnalysisFailedException unavailable() {
-        return new AnalysisFailedException("OpenAI 선택 응답을 사용할 수 없습니다");
+    /** 보낼 수 없는 요청이거나 쓸 수 없는 응답이다. */
+    private static ModelCallFailedException unavailable() {
+        return failure(FailureKind.BAD_REQUEST, null);
     }
 
-    @FunctionalInterface
-    public interface Sleeper {
-        void sleep(Duration delay) throws InterruptedException;
+    private static ModelCallFailedException failure(FailureKind kind, Throwable cause) {
+        return new ModelCallFailedException("OpenAI 선택 응답을 사용할 수 없습니다", kind, Optional.empty(), cause);
     }
 }

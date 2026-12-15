@@ -61,7 +61,9 @@ class ProviderRegistrationApiTest {
         new EndpointPolicy(KEYS, false, host -> List.of(InetAddress.getByName(
             Map.of("api.deepseek.com", "8.8.8.8", "evil.example.com", "9.9.9.9").get(host)))),
         KEYS, Clock.fixed(NOW, ZoneOffset.UTC), (endpoint, key, timeout) -> body -> new OpenAiTransport.Reply(500, "{}"),
-        com.careerform.ai.observation.ModelCallObserver.NONE);
+        com.careerform.ai.observation.ModelCallObserver.NONE,
+        io.github.resilience4j.retry.Retry.of("evaluation", io.github.resilience4j.retry.RetryConfig.custom()
+            .maxAttempts(3).retryOnException(failure -> false).build()));
     private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new ProviderRegistrationController(registry))
         .addFilters(QualityApiFilters.of(access)).build();
 

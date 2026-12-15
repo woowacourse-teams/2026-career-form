@@ -13,9 +13,10 @@ import org.junit.jupiter.api.Test;
 
 import com.careerform.ai.model.ChoiceModel;
 import com.careerform.ai.model.AnalysisFailedException;
+import com.careerform.ai.model.FailureKind;
+import com.careerform.ai.model.ModelCallFailedException;
 import com.careerform.ai.model.TokenLimitExceededException;
 import com.careerform.ai.observation.ModelCallRecording;
-import com.careerform.ai.policy.RetryPolicy;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -66,8 +67,7 @@ class OpenAiChoiceModelTest {
 
     private static OpenAiChoiceModel model(FakeTransport transport) {
         return new OpenAiChoiceModel(new OpenAiChoiceClient(transport,
-            OpenAiChoiceSettings.openAi(SYSTEM_PROMPT, "gpt-6-luna", "none", 0.8,
-                RetryPolicy.exponential(1, java.time.Duration.ofMillis(500))), delay -> { }));
+            OpenAiChoiceSettings.openAi(SYSTEM_PROMPT, "gpt-6-luna", "none", 0.8)));
     }
 
     @Test
@@ -189,17 +189,19 @@ class OpenAiChoiceModelTest {
     }
 
     @Test
-    @DisplayName("429는 정해진 횟수만큼 다시 보내고 시도마다 기록한다")
-    void retriesRateLimit() {
+    @DisplayName("429는 한 번만 보내고 한도 초과로 올린다. 다시 보내는 일은 바깥의 재시도가 맡는다")
+    void raisesRateLimitAfterOneAttempt() {
         var transport = new FakeTransport(new OpenAiTransport.Reply(429, "{\"error\":{\"code\":\"rate_limit_exceeded\"}}"),
             ok("{\"field_0\":{\"choice\":\"ABSTAIN\",\"confidence\":0.6}}"));
         List<ModelCallRecording.Attempt> attempts = new ArrayList<>();
 
-        var answers = ModelCallRecording.within(attempts::add, () -> model(transport).answer(Map.of(), QUESTIONS));
+        assertThatThrownBy(() -> ModelCallRecording.within(attempts::add,
+            () -> model(transport).answer(Map.of(), QUESTIONS)))
+            .isInstanceOfSatisfying(ModelCallFailedException.class,
+                failure -> assertThat(failure.kind()).isEqualTo(FailureKind.RATE_LIMITED));
 
-        assertThat(answers.get("field_0").choice()).isEqualTo(ChoiceModel.ABSTAIN);
         assertThat(attempts).extracting(ModelCallRecording.Attempt::outcome)
-            .containsExactly(ModelCallRecording.Outcome.HTTP_ERROR, ModelCallRecording.Outcome.SUCCESS);
+            .containsExactly(ModelCallRecording.Outcome.HTTP_ERROR);
         assertThat(attempts.getFirst().httpStatus()).isEqualTo(429);
     }
 
@@ -233,7 +235,7 @@ class OpenAiChoiceModelTest {
         var transport = new FakeTransport(ok("{\"field_0\":{\"choice\":\"ABSTAIN\",\"confidence\":0.4}}"));
         var protocol = new OpenAiChoiceSettings.Protocol("deepseek", OpenAiChoiceSettings.ResponseFormat.JSON_OBJECT, null);
         var model = new OpenAiChoiceModel(new OpenAiChoiceClient(transport,
-            new OpenAiChoiceSettings(SYSTEM_PROMPT, protocol, "deepseek-chat", 0.8, RetryPolicy.none(), null), delay -> { }));
+            new OpenAiChoiceSettings(SYSTEM_PROMPT, protocol, "deepseek-chat", 0.8, null)));
         List<ModelCallRecording.Attempt> attempts = new ArrayList<>();
 
         var answers = ModelCallRecording.within(attempts::add, () -> model.answer(Map.of(), QUESTIONS));

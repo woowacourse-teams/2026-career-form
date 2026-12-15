@@ -13,6 +13,7 @@ import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 
+import io.github.resilience4j.retry.Retry;
 import lombok.RequiredArgsConstructor;
 
 import com.careerform.evaluation.domain.ProviderChange.Action;
@@ -29,7 +30,7 @@ import com.careerform.ai.openai.OpenAiChoiceClient;
 import com.careerform.ai.openai.OpenAiChoiceModel;
 import com.careerform.ai.observation.ModelCallObserver;
 import com.careerform.ai.openai.OpenAiChoiceSettings;
-import com.careerform.ai.policy.RetryPolicy;
+import com.careerform.ai.policy.RetryingChoiceModel;
 import com.careerform.formanalysis.ai.provider.openai.OpenAiChoicePrompt;
 
 /**
@@ -54,6 +55,8 @@ public final class ProviderRegistry {
     private final Clock clock;
     private final TransportFactory transports;
     private final ModelCallObserver observer;
+    /** 등록한 공급자를 부를 때 거는 재시도. 서비스와 같은 규칙이다. */
+    private final Retry retry;
 
     /** 키 묶음의 이름과 그 키를 보낼 수 있는 호스트. 화면에서 고를 수 있는 키다. 키 원문은 없다. */
     public Map<String, Set<String>> keyHosts() {
@@ -103,7 +106,8 @@ public final class ProviderRegistry {
                 throw new IllegalStateException("프롬프트 기록 전용");
             }, ModelCallObserver.NONE);
             providers.add(Provider.of(registration.name(), registration.models(),
-                registration.settings(), List.of(promptOnly), name -> connect(registration, name)));
+                registration.settings(), List.of(promptOnly),
+                name -> new RetryingChoiceModel(connect(registration, name), retry)));
         }
         return providers;
     }
@@ -123,9 +127,8 @@ public final class ProviderRegistry {
     ) {
         OpenAiChoiceSettings settings = new OpenAiChoiceSettings(OpenAiChoicePrompt.SYSTEM_PROMPT,
             Protocol.of(registration.name(), registration.format(), registration.reasoningEffort()), model,
-            registration.minConfidence(), RetryPolicy.exponential(ProviderRegistration.RATE_LIMIT_RETRIES,
-                ProviderRegistration.RATE_LIMIT_BACKOFF), null);
-        return new OpenAiChoiceModel(new OpenAiChoiceClient(transport, settings, delay -> Thread.sleep(delay), observer));
+            registration.minConfidence(), null);
+        return new OpenAiChoiceModel(new OpenAiChoiceClient(transport, settings, observer));
     }
 
     private ProviderRegistration validate(ProviderRegistrationRequest input, String by) {

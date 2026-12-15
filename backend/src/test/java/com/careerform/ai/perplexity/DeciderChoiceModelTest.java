@@ -3,7 +3,6 @@ package com.careerform.ai.perplexity;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
-import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -27,16 +26,13 @@ import com.careerform.ai.model.ChoiceModel.Judgement;
 import com.careerform.ai.model.ChoiceModel.Question;
 import com.careerform.ai.observation.ModelCallObserver;
 import com.careerform.ai.perplexity.DeciderTransport.Reply;
-import com.careerform.ai.policy.RetryPolicy;
 
-@DisplayName("Perplexity Decider 선택 모델: 요청 형식, 응답 검증, 재시도")
+@DisplayName("Perplexity Decider 선택 모델: 요청 형식, 응답 검증")
 class DeciderChoiceModelTest {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final String MODEL = "pplx-decider-v1.3";
     private static final String NAME = "personal.name";
-
-    private final List<Duration> delays = new ArrayList<>();
 
     @Test
     @DisplayName("문서에 있는 필드만 담아 보낸다. 모르는 필드가 있으면 공급자가 400으로 거절한다")
@@ -151,29 +147,10 @@ class DeciderChoiceModelTest {
             .isInstanceOf(AnalysisFailedException.class);
     }
 
-    @Test
-    @DisplayName("429는 정해진 횟수만 다시 보내고, Retry-After가 있으면 그만큼 기다린다")
-    void retriesRateLimitWithinPolicy() {
-        FakeTransport transport = new FakeTransport(
-            new Reply(429, "{}", Optional.of(Duration.ofSeconds(2))),
-            new Reply(429, "{}", Optional.empty()),
-            ok(answer(NAME, 0.9, 0.95, 0.05)));
-
-        assertThat(model(transport).answer(Map.of(), questions())).containsKey("field_0");
-        assertThat(delays).containsExactly(Duration.ofSeconds(2), Duration.ofMillis(100));
-
-        FakeTransport exhausted = new FakeTransport(
-            new Reply(429, "{}", Optional.empty()), new Reply(429, "{}", Optional.empty()),
-            new Reply(429, "{}", Optional.empty()));
-        assertThatThrownBy(() -> model(exhausted).answer(Map.of(), questions()))
-            .isInstanceOf(AnalysisFailedException.class);
-        assertThat(exhausted.bodies).hasSize(3);
-    }
-
     @ParameterizedTest
-    @DisplayName("429가 아닌 실패는 다시 보내지 않는다. 504 본문은 JSON이 아닐 수 있다")
-    @ValueSource(ints = {400, 401, 404, 413, 500, 503, 504})
-    void doesNotRetryOtherFailures(int status) {
+    @DisplayName("거절 응답은 한 번만 보내고 실패로 올린다. 다시 보내는 일은 바깥의 재시도가 맡는다. 504 본문은 JSON이 아닐 수 있다")
+    @ValueSource(ints = {400, 401, 404, 413, 429, 500, 503, 504})
+    void sendsOnceAndRaisesRejection(int status) {
         FakeTransport transport = new FakeTransport(new Reply(status, "<html></html>", Optional.empty()));
 
         assertThatThrownBy(() -> model(transport).answer(Map.of(), questions()))
@@ -212,7 +189,7 @@ class DeciderChoiceModelTest {
         FakeTransport transport = new FakeTransport(
             ok(answer(NAME, 0.9, 0.95, 0.05)), new Reply(500, "{}", Optional.empty()));
         DeciderChoiceModel model = new DeciderChoiceModel(
-            new DeciderClient(transport, settings(), delays::add, observer));
+            new DeciderClient(transport, settings(), observer));
 
         model.answer(Map.of(), questions());
         assertThatThrownBy(() -> model.choose(Map.of(), questions())).isInstanceOf(AnalysisFailedException.class);
@@ -238,25 +215,23 @@ class DeciderChoiceModelTest {
     }
 
     @Test
-    @DisplayName("모델 이름이 없거나 확신도 기준이 0~1 밖이거나 재시도 정책이 없으면 만들 때 거부한다")
+    @DisplayName("모델 이름이 없거나 확신도 기준이 0~1 밖이면 만들 때 거부한다")
     void rejectsInvalidSettings() {
         for (DeciderSettings settings : List.of(
-            new DeciderSettings(" ", 0.8, RetryPolicy.none()),
-            new DeciderSettings(MODEL, 1.1, RetryPolicy.none()),
-            new DeciderSettings(MODEL, Double.NaN, RetryPolicy.none()),
-            new DeciderSettings(MODEL, 0.8, null))) {
-            assertThatThrownBy(() -> new DeciderClient(new FakeTransport(), settings, delays::add,
+            new DeciderSettings(" ", 0.8),
+            new DeciderSettings(MODEL, 1.1),
+            new DeciderSettings(MODEL, Double.NaN))) {
+            assertThatThrownBy(() -> new DeciderClient(new FakeTransport(), settings,
                 ModelCallObserver.NONE)).isInstanceOf(IllegalStateException.class);
         }
     }
 
     private DeciderChoiceModel model(DeciderTransport transport) {
-        return new DeciderChoiceModel(new DeciderClient(transport, settings(), delays::add, ModelCallObserver.NONE));
+        return new DeciderChoiceModel(new DeciderClient(transport, settings(), ModelCallObserver.NONE));
     }
 
     private static DeciderSettings settings() {
-        return new DeciderSettings(MODEL, 0.8,
-            RetryPolicy.honorRetryAfter(RetryPolicy.fixed(2, Duration.ofMillis(100))));
+        return new DeciderSettings(MODEL, 0.8);
     }
 
     private static Map<String, Question> questions() {

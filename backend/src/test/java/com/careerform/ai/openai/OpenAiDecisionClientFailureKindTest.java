@@ -20,7 +20,6 @@ import com.careerform.ai.model.FailureKind;
 import com.careerform.ai.model.ModelCallFailedException;
 import com.careerform.ai.observation.ModelCallObserver;
 import com.careerform.ai.openai.OpenAiTransport.Reply;
-import com.careerform.ai.policy.RetryPolicy;
 
 @DisplayName("OpenAI Decisions 클라이언트: 실패를 공통 분류로 올린다")
 class OpenAiDecisionClientFailureKindTest {
@@ -74,7 +73,7 @@ class OpenAiDecisionClientFailureKindTest {
     }
 
     private static OpenAiDecisionClient client(OpenAiTransport transport) {
-        return new OpenAiDecisionClient(transport, "gpt-6-luna", 0.8, RetryPolicy.none(), delay -> { },
+        return new OpenAiDecisionClient(transport, "gpt-6-luna", 0.8,
             ModelCallObserver.NONE);
     }
 }

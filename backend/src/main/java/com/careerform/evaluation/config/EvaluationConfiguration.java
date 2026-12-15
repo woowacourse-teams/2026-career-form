@@ -15,6 +15,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.slf4j.LoggerFactory;
+import io.github.resilience4j.retry.Retry;
+import io.github.resilience4j.retry.RetryRegistry;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.annotation.Bean;
@@ -30,7 +32,6 @@ import com.careerform.evaluation.config.PerplexityEvaluationConfiguration.Perple
 import com.careerform.evaluation.domain.DatasetNames;
 import com.careerform.evaluation.domain.EvaluationSettings;
 import com.careerform.evaluation.domain.LoadedDataset;
-import com.careerform.evaluation.domain.ProviderRegistration;
 import com.careerform.evaluation.repository.MongoProviderRegistrationStore;
 import com.careerform.evaluation.repository.MongoRecordNoteStore;
 import com.careerform.evaluation.repository.MongoResultStore;
@@ -64,7 +65,7 @@ import com.careerform.formanalysis.ai.analyzer.choice.ChoiceInteractionAnalyzer;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceSectionAnalyzer;
 import com.careerform.formanalysis.ai.analyzer.choice.TimeBudget;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceAnswerCache;
-import com.careerform.ai.policy.RetryPolicy;
+import com.careerform.ai.policy.RetryingChoiceModel;
 import com.careerform.ai.observation.ModelCallObserver;
 import com.careerform.ai.model.ChoiceModel;
 import com.careerform.ai.model.PromptSource;
@@ -88,6 +89,9 @@ import com.careerform.formanalysis.policy.application.routing.FormAnalysisRouter
 @EnableScheduling
 @ConditionalOnProtectedEvaluation
 public class EvaluationConfiguration {
+
+    /** 평가 실행이 부르는 모델에 거는 재시도 설정 이름({@code resilience4j.retry.instances.evaluation}). */
+    public static final String EVALUATION_RETRY = "evaluation";
 
     /** 공통 질문 문구(섹션 분류, 필드 매핑, 버튼·선택지 결정)만 내놓는 자리표시 모델. 호출하면 실패한다. */
     public static final ChoiceModel PROMPT_ONLY = new ChoiceModel() {
@@ -126,31 +130,31 @@ public class EvaluationConfiguration {
         OpenAiDecisionEvaluation openAiDecisions,
         ProviderRegistry registry,
         @Value("${career-form.analysis.jev.timeout-ms:2000}") int jevTimeoutMs,
-        @Value("${career-form.analysis.jev.rate-limit-retries:2}") int jevRetries,
         @Value("${career-form.evaluation.openai.enabled:false}") boolean openAiEnabled,
         @Value("${career-form.evaluation.openai.api-key:}") String openAiKey,
         @Value("${career-form.evaluation.openai.models:gpt-6-luna}") List<String> openAiModels,
         @Value("${career-form.evaluation.openai.reasoning-effort:none}") String reasoningEffort,
         @Value("${career-form.evaluation.openai.timeout-ms:30000}") int openAiTimeoutMs,
         @Value("${career-form.evaluation.openai.min-confidence:${career-form.analysis.jev.min-confidence:0.8}}") double openAiMinConfidence,
-        @Value("${career-form.evaluation.openai.rate-limit-retries:2}") int openAiRetries,
+        RetryRegistry retries,
         ModelCallObserver observer
     ) {
+        Retry retry = retries.retry(EVALUATION_RETRY);
+        String retryCount = String.valueOf(retry.getRetryConfig().getMaxAttempts() - 1);
         List<Provider> providers = new ArrayList<>();
         jev.ifPresent(model -> providers.add(Provider.of("jev", List.of(model.model()),
-            Map.of("timeout-ms", String.valueOf(jevTimeoutMs), "rate-limit-retries", String.valueOf(jevRetries)),
-            List.of(), ignored -> model)));
+            Map.of("timeout-ms", String.valueOf(jevTimeoutMs), "rate-limit-retries", retryCount),
+            List.of(), ignored -> new RetryingChoiceModel(model, retry))));
         if (openAiEnabled && !openAiKey.isBlank()) {
             OpenAiChoiceSettings settings = OpenAiChoiceSettings.openAi(OpenAiChoicePrompt.SYSTEM_PROMPT,
-                openAiModels.getFirst(), reasoningEffort, openAiMinConfidence,
-                RetryPolicy.exponential(openAiRetries, ProviderRegistration.RATE_LIMIT_BACKOFF));
+                openAiModels.getFirst(), reasoningEffort, openAiMinConfidence);
             OpenAiChoiceModel base = new OpenAiChoiceModel(new OpenAiChoiceClient(
-                OpenAiTransport.http(openAiKey, openAiTimeoutMs), settings, delay -> Thread.sleep(delay), observer));
+                OpenAiTransport.http(openAiKey, openAiTimeoutMs), settings, observer));
             providers.add(Provider.of("openai", openAiModels,
                 Map.of("reasoning-effort", reasoningEffort, "timeout-ms", String.valueOf(openAiTimeoutMs),
                     "min-confidence", String.valueOf(openAiMinConfidence),
-                    "rate-limit-retries", String.valueOf(openAiRetries)),
-                List.of(base), base::withModel));
+                    "rate-limit-retries", retryCount),
+                List.of(base), name -> new RetryingChoiceModel(base.withModel(name), retry)));
         }
         providers.addAll(perplexity.providers());
         providers.addAll(openAiDecisions.providers());
@@ -198,12 +202,13 @@ public class EvaluationConfiguration {
         MongoTemplate mongo,
         @Value("${career-form.evaluation.provider-keys:}") String providerKeys,
         @Value("${career-form.evaluation.providers.allow-local:false}") boolean allowLocal,
+        RetryRegistry retries,
         ModelCallObserver observer
     ) {
         ProviderKeys keys = ProviderKeys.parse(providerKeys);
         return new ProviderRegistry(new MongoProviderRegistrationStore(mongo),
             new EndpointPolicy(keys, allowLocal, EndpointPolicy.systemResolver()), keys, Clock.systemUTC(),
-            OpenAiTransport::http, observer);
+            OpenAiTransport::http, observer, retries.retry(EVALUATION_RETRY));
     }
 
     @Bean
