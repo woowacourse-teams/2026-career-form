@@ -3,7 +3,7 @@ import { waitFor } from "../hplace/v1-basic-write";
 type TextControl = HTMLInputElement | HTMLTextAreaElement;
 
 /** 사이트 스크립트가 감싼 value 대신 브라우저 원래 setter로 쓴다. */
-function setNativeValue(control: TextControl, value: string): void {
+export function setNativeValue(control: TextControl, value: string): void {
   const prototype =
     control instanceof HTMLTextAreaElement
       ? HTMLTextAreaElement.prototype

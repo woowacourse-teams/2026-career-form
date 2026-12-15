@@ -8,65 +8,108 @@ import { customSelect, selectLabel, type CustomSelect } from "./select";
 
 export const lotteHistorySectionId = "lotte-history";
 
-/** 화면 안내의 최대 행 수: 경력 10개, 프로젝트 10개. */
-export const lotteMaxRows = 10;
-
 export type RowSpec = {
-  kind: "text" | "month" | "textarea" | "select";
-  /** 행 안의 `name`. 선택 칸은 `div.select-custom-group`의 `name`이다. */
-  name: string;
+  /** search: 읽기 전용 칸. 화면의 학교 검색 창으로만 채운다. */
+  kind: "text" | "month" | "textarea" | "select" | "search";
+  /** 행 안의 선택자. 선택 칸은 `div.select-custom-group`을 가리킨다. */
+  selector: string;
   label: string;
   profile: string;
+  /** search: 행 안의 검색 버튼. 읽기 전용 칸 대신 이 버튼을 핸들로 등록한다. */
+  opener?: string;
 };
 
-/**
- * 화면에서 확인한 행 묶음. 묶음은 `div.ui-form-section.<section>`이고 행은
- * `fieldset.form-field-body[name=<body>]`이다. 꺼진 묶음은 숨은 행 하나만 있다.
- */
+const input = (name: string) => `input[type="text"][name="${name}"]`;
+const customGroup = (name: string) =>
+  `div.select-custom-group[name="${name}"]`;
+const spec = (
+  kind: RowSpec["kind"],
+  selector: string,
+  label: string,
+  profile: string,
+): RowSpec => ({ kind, selector, label, profile });
+const universitySearch = (field: string, label: string, profile: string) => ({
+  ...spec("search", `[name="univDomastic"] input[name="${field}"]`, label, profile),
+  opener: '[name="univDomastic"] button.bttn',
+});
+
+type RowGroup = {
+  root: string;
+  /** 행: `fieldset.form-field-body[name=<body>]`. */
+  body: string;
+  /** 항목 켜기 버튼이 있는 묶음. 꺼져 있으면 숨은 행 하나만 있다. */
+  toggled: boolean;
+  maxRows: number;
+  profileCategory: "education" | "careers" | "projects";
+  profileSection: string;
+  fields: Record<string, RowSpec>;
+};
+
+const university = "education.university";
+const career = "careers.career";
+const project = "projects.project";
+
+/** 화면에서 확인한 행 묶음(2026-12-14·15 측정). 행마다 같은 id가 반복돼 칸은 행 안의 선택자로 찾는다. */
 const groups = {
+  university: {
+    root: 'div.eduInfo div.form-field[name="univ"]',
+    body: "univ",
+    toggled: false,
+    maxRows: 3,
+    profileCategory: "education",
+    profileSection: "university",
+    fields: {
+      school: universitySearch("schnmfull", "학교명", `${university}.schoolName`),
+      major: universitySearch("majornmfull", "주전공", `${university}.majorName`),
+      entranceMonth: spec("month", `div[name="entyyyymm"] input[type="text"]`, "입학년월", `${university}.startDate`),
+      entranceType: spec("select", customGroup("enttypecd"), "입학여부", `${university}.transferStatus`),
+      graduationMonth: spec("month", `div[name="gradyyyymm"] input[type="text"]`, "졸업년월", `${university}.endDate`),
+      graduationType: spec("select", customGroup("gradtypecd"), "졸업여부", `${university}.completionStatus`),
+      gpa: spec("text", input("creditavgpoint"), "학점", `${university}.gpaScore`),
+      gpaScale: spec("select", `div[name="univCommon2"] div.select-custom-group`, "기준만점", `${university}.gpaScale`),
+      credits: spec("text", input("finishpoint"), "이수학점", `${university}.totalCredits`),
+    },
+  },
   career: {
-    section: "careerInfo",
+    root: "div.ui-form-section.careerInfo",
     body: "career",
+    toggled: true,
+    maxRows: 10,
+    profileCategory: "careers",
     profileSection: "career",
     fields: {
-      companyName: { kind: "text", name: "compnm", label: "회사명", profile: "careers.career.companyName" },
-      employmentStatus: { kind: "select", name: "inofficecd", label: "재직여부", profile: "careers.career.employmentStatus" },
-      startMonth: { kind: "month", name: "workstayyyymm", label: "입사년월", profile: "careers.career.startDate" },
-      endMonth: { kind: "month", name: "workendyyyymm", label: "퇴사년월", profile: "careers.career.endDate" },
-      terminationReason: { kind: "text", name: "changereason", label: "이직사유", profile: "careers.career.terminationReason" },
-      employmentType: { kind: "select", name: "hiretypecd", label: "고용형태", profile: "careers.career.employmentType" },
-      department: { kind: "text", name: "deptnm", label: "부서", profile: "careers.career.department" },
-      responsibilities: { kind: "textarea", name: "detaildesc", label: "수행업무", profile: "careers.career.responsibilities" },
+      companyName: spec("text", input("compnm"), "회사명", `${career}.companyName`),
+      employmentStatus: spec("select", customGroup("inofficecd"), "재직여부", `${career}.employmentStatus`),
+      startMonth: spec("month", input("workstayyyymm"), "입사년월", `${career}.startDate`),
+      endMonth: spec("month", input("workendyyyymm"), "퇴사년월", `${career}.endDate`),
+      terminationReason: spec("text", input("changereason"), "이직사유", `${career}.terminationReason`),
+      employmentType: spec("select", customGroup("hiretypecd"), "고용형태", `${career}.employmentType`),
+      department: spec("text", input("deptnm"), "부서", `${career}.department`),
+      responsibilities: spec("textarea", 'textarea[name="detaildesc"]', "수행업무", `${career}.responsibilities`),
     },
   },
   project: {
-    section: "projectInfo",
+    root: "div.ui-form-section.projectInfo",
     body: "project",
+    toggled: true,
+    maxRows: 10,
+    profileCategory: "projects",
     profileSection: "project",
     fields: {
-      name: { kind: "text", name: "projectnm", label: "프로젝트명", profile: "projects.project.projectName" },
-      details: { kind: "textarea", name: "performdesc", label: "프로젝트 주요내용", profile: "projects.project.activityDetails" },
-      organization: { kind: "text", name: "projectorgnm", label: "프로젝트 주관기관", profile: "projects.project.organization" },
-      startMonth: { kind: "month", name: "workstayyyymm", label: "수행기간 시작년월", profile: "projects.project.startDate" },
-      endMonth: { kind: "month", name: "workendyyyymm", label: "수행기간 종료년월", profile: "projects.project.endDate" },
-      role: { kind: "text", name: "role", label: "프로젝트 담당업무", profile: "projects.project.role" },
+      name: spec("text", input("projectnm"), "프로젝트명", `${project}.projectName`),
+      details: spec("textarea", 'textarea[name="performdesc"]', "프로젝트 주요내용", `${project}.activityDetails`),
+      organization: spec("text", input("projectorgnm"), "프로젝트 주관기관", `${project}.organization`),
+      startMonth: spec("month", input("workstayyyymm"), "수행기간 시작년월", `${project}.startDate`),
+      endMonth: spec("month", input("workendyyyymm"), "수행기간 종료년월", `${project}.endDate`),
+      role: spec("text", input("role"), "프로젝트 담당업무", `${project}.role`),
     },
   },
-} as const satisfies Record<
-  string,
-  {
-    section: string;
-    body: string;
-    profileSection: string;
-    fields: Record<string, RowSpec>;
-  }
->;
+} as const satisfies Record<string, RowGroup>;
 
 export type LotteRowGroup = keyof typeof groups;
 export const lotteRowGroups = Object.keys(groups) as LotteRowGroup[];
 
-export const lotteRowProfileSection = (group: LotteRowGroup) =>
-  groups[group].profileSection;
+export const lotteRowGroup = (group: LotteRowGroup): RowGroup => groups[group];
 
 export interface LotteHistoryControl {
   group: LotteRowGroup;
@@ -75,8 +118,12 @@ export interface LotteHistoryControl {
   /** `lotte.<group>.<row>.<key>`: 백엔드 규칙 이름과 같다. */
   name: string;
   spec: RowSpec;
-  /** 입력 하나, 또는 선택 칸의 숨은 native select. */
+  /** 행 fieldset. 검색 칸은 행 안의 검색 버튼을 쓴다. */
+  rowElement: HTMLFieldSetElement;
+  /** 입력 하나, 선택 칸의 숨은 native select, 또는 검색 칸의 검색 버튼. */
   elements: HTMLElement[];
+  /** 글자·검색 칸의 화면 값이 들어 있는 입력. */
+  valueElement?: HTMLInputElement | HTMLTextAreaElement;
   custom: HTMLButtonElement[];
   options: Map<string, HTMLElement>;
   select?: CustomSelect;
@@ -93,16 +140,16 @@ export const lotteAddName = (group: LotteRowGroup) => `lotte.${group}.add`;
 /** `lotte.<group>.<row>.<key>` 이름의 칸 명세. 행 번호가 화면 한도 밖이면 undefined. */
 export function lotteHistorySpec(name: string | undefined): RowSpec | undefined {
   const match = /^lotte\.(\w+)\.(\d+)\.(\w+)$/.exec(name ?? "");
-  if (!match || Number(match[2]) >= lotteMaxRows) return undefined;
-  const fields: Record<string, RowSpec> | undefined =
-    groups[match[1] as LotteRowGroup]?.fields;
-  return fields && Object.hasOwn(fields, match[3]) ? fields[match[3]] : undefined;
+  if (!match || !Object.hasOwn(groups, match[1])) return undefined;
+  const group: RowGroup = groups[match[1] as LotteRowGroup];
+  if (Number(match[2]) >= group.maxRows) return undefined;
+  return Object.hasOwn(group.fields, match[3])
+    ? group.fields[match[3]]
+    : undefined;
 }
 
-function section(document: Document, group: LotteRowGroup) {
-  return document.querySelector(
-    `#step2 div.ui-form-section.${groups[group].section}`,
-  );
+function rootOf(document: Document, group: LotteRowGroup) {
+  return document.querySelector(`#step2 ${groups[group].root}`);
 }
 
 /** 묶음의 항목 켜기 버튼. 켜면 사이트가 버튼에 `display: none`을 단다. */
@@ -118,15 +165,18 @@ export function lotteRows(
   document: Document,
   group: LotteRowGroup,
 ): HTMLFieldSetElement[] | undefined {
-  const root = section(document, group);
-  const enable = root && enableButton(root);
-  if (!root || !enable) return undefined;
+  const config: RowGroup = groups[group];
+  const root = rootOf(document, group);
+  if (!root) return undefined;
   const rows = Array.from(
     root.querySelectorAll<HTMLFieldSetElement>(
-      `fieldset.form-field-body[name="${groups[group].body}"]`,
+      `fieldset.form-field-body[name="${config.body}"]`,
     ),
   );
   if (!rows.length) return undefined;
+  if (!config.toggled) return rows;
+  const enable = enableButton(root);
+  if (!enable) return undefined;
   return enable.style.display === "none" ? rows : [];
 }
 
@@ -138,9 +188,9 @@ function only<T extends Element>(row: Element, selector: string): T | undefined 
 function locate(
   row: HTMLFieldSetElement,
   spec: RowSpec,
-): Pick<LotteHistoryControl, "elements" | "custom" | "options" | "select"> | undefined {
+): Pick<LotteHistoryControl, "elements" | "custom" | "options" | "select" | "valueElement"> | undefined {
   if (spec.kind === "select") {
-    const group = only(row, `div.select-custom-group[name="${spec.name}"]`);
+    const group = only(row, spec.selector);
     const native = group && only<HTMLSelectElement>(group, ":scope > select");
     const select = native && customSelect(native);
     if (!select) return undefined;
@@ -153,12 +203,23 @@ function locate(
       select,
     };
   }
-  const element =
-    spec.kind === "textarea"
-      ? only<HTMLTextAreaElement>(row, `textarea[name="${spec.name}"]`)
-      : only<HTMLInputElement>(row, `input[type="text"][name="${spec.name}"]`);
-  if (!element || element.readOnly || element.disabled) return undefined;
-  return { elements: [element], custom: [], options: new Map() };
+  const element = only<HTMLInputElement | HTMLTextAreaElement>(row, spec.selector);
+  const editable =
+    element instanceof HTMLTextAreaElement
+      ? spec.kind === "textarea"
+      : element instanceof HTMLInputElement &&
+        element.type === "text" &&
+        spec.kind !== "textarea" &&
+        element.readOnly === (spec.kind === "search");
+  if (!element || !editable || element.disabled) return undefined;
+  const opener = spec.opener && only<HTMLButtonElement>(row, spec.opener);
+  if (spec.kind === "search" && !opener) return undefined;
+  return {
+    elements: [opener || element],
+    custom: [],
+    options: new Map(),
+    valueElement: element,
+  };
 }
 
 export function lotteHistoryControls(
@@ -166,20 +227,21 @@ export function lotteHistoryControls(
 ): LotteHistoryControl[] {
   if (lotteStep(document) !== "history") return [];
   return lotteRowGroups.flatMap((group) => {
+    const config: RowGroup = groups[group];
     const rows = lotteRows(document, group);
     if (!rows) {
       debugCollectionSkip(lotteAddName(group), "control-shape", "lotte-history-rows");
       return [];
     }
-    return rows.slice(0, lotteMaxRows).flatMap((rowElement, row) =>
-      Object.entries(groups[group].fields).flatMap(([key, spec]) => {
+    return rows.slice(0, config.maxRows).flatMap((rowElement, row) =>
+      Object.entries(config.fields).flatMap(([key, spec]) => {
         const name = lotteHistoryName(group, row, key);
         const found = locate(rowElement, spec);
         if (!found) {
           debugCollectionSkip(name, "control-shape", "lotte-history-contract");
           return [];
         }
-        return [{ group, row, key, name, spec, ...found }];
+        return [{ group, row, key, name, spec, rowElement, ...found }];
       }),
     );
   });
@@ -188,7 +250,16 @@ export function lotteHistoryControls(
 export function lotteHistoryValue(control: LotteHistoryControl): string {
   return control.select
     ? selectLabel(control.select)
-    : (control.elements[0] as HTMLInputElement | HTMLTextAreaElement).value;
+    : (control.valueElement?.value ?? "");
+}
+
+/** 검색 칸의 화면 값. 핸들이 검색 버튼이라 검토 화면은 이 값을 읽는다. */
+export function lotteSearchValue(
+  handle: FieldCandidateHandle,
+): string | undefined {
+  if (handle.sectionId !== lotteHistorySectionId) return undefined;
+  const control = ownedLotteHistoryControl(handle);
+  return control?.spec.kind === "search" ? lotteHistoryValue(control) : undefined;
 }
 
 /** handle이 지금도 같은 행의 같은 칸을 가리킬 때만 그 칸을 돌려준다. */
@@ -218,7 +289,7 @@ export function ownedLotteHistoryControl(
 export interface LotteAddAction {
   group: LotteRowGroup;
   name: string;
-  /** 행이 없으면 항목 켜기, 있으면 마지막 행의 추가 버튼. */
+  /** 켜진 묶음은 마지막 행의 추가 버튼, 꺼진 묶음은 항목 켜기. */
   element: HTMLButtonElement;
   count: number;
   /** 행마다 칸 값의 요약. 행을 더한 뒤 기존 행이 바뀌지 않았는지 비교한다. */
@@ -229,7 +300,7 @@ export function lotteAddActions(document: Document): LotteAddAction[] {
   if (lotteStep(document) !== "history") return [];
   return lotteRowGroups.flatMap((group) => {
     const rows = lotteRows(document, group);
-    const root = section(document, group);
+    const root = rootOf(document, group);
     if (!rows || !root) return [];
     const last = rows.at(-1);
     const element = last

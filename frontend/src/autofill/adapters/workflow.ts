@@ -64,6 +64,7 @@ import {
   isLotteHistoryDriver,
   isLotteHistoryHandle,
   lotteHistoryRetained,
+  lotteHistoryStage,
   prefersLotteHistoryProfileValue,
   writeLotteHistory,
 } from "./lotte/history-write";
@@ -365,7 +366,7 @@ const hplaceWorkflowAdapter: WorkflowAdapter = {
 };
 
 // Every Lotte field is a state driver: personal fields in two stages (service
-// type, then its details), history rows in one.
+// type, then its details), history rows in two (school, then its major).
 const lotteWorkflowAdapter: WorkflowAdapter = {
   ...genericWorkflowAdapter,
   prefersProfileValue: (handle, analysis) =>
@@ -375,7 +376,7 @@ const lotteWorkflowAdapter: WorkflowAdapter = {
     isLottePersonalDriver(item, name) || isLotteHistoryDriver(item, name),
   stateDriverStage: (item, handle) =>
     lottePersonalStage(item, handle) ??
-    (isLotteHistoryDriver(item, handle.candidate.domName) ? 1 : undefined),
+    lotteHistoryStage(item, handle.candidate.domName),
   executeStateDriver: (
     _document,
     handle,

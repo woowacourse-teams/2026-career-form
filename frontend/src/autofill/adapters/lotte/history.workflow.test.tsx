@@ -11,6 +11,7 @@ import {
   lotteHistoryAnalysis,
   lotteHistoryPreparation,
   lotteHistoryProfile,
+  lotteUniversityProfile,
   mountLotteHistory,
 } from "./history.test-fixtures";
 
@@ -53,6 +54,17 @@ const value = (row: Element, name: string) =>
   row.querySelector<HTMLInputElement | HTMLTextAreaElement>(
     `[name="${name}"]:is(input, textarea)`,
   )!.value;
+const monthOf = (row: Element, name: string) =>
+  row.querySelector<HTMLInputElement>(`div[name="${name}"] input`)!.value;
+const univ = (row: Element, name: string) =>
+  row.querySelector<HTMLInputElement>(`[name="univDomastic"] input[name="${name}"]`)!
+    .value;
+const gpaScale = (row: Element) => {
+  const select = row.querySelector<HTMLSelectElement>(
+    'div[name="univCommon2"] select',
+  )!;
+  return select.options[select.selectedIndex].textContent;
+};
 const chosen = (row: Element, name: string) => {
   const select = row.querySelector<HTMLSelectElement>(
     `div.select-custom-group[name="${name}"] > select`,
@@ -74,7 +86,7 @@ it("turns each section on, adds one row per profile entry and writes every mappe
   ]);
   expect(
     preparations[0].sections[0].actionCandidates.map((a) => a.domName),
-  ).toEqual(["lotte.career.add", "lotte.project.add"]);
+  ).toEqual(["lotte.university.add", "lotte.career.add", "lotte.project.add"]);
   const sent = fields.at(-1)!.sections[0];
   expect(sent.sectionId).toBe("lotte-history");
   expect(sent.fields.map((f) => f.domName)).toContain(
@@ -109,6 +121,56 @@ it("turns each section on, adds one row per profile entry and writes every mappe
   expect(value(p0, "workendyyyymm")).toBe("202006");
   expect(value(p0, "role")).toBe("합성역할");
   expect(page.forbiddenClicks()).toBe(0);
+});
+
+it("adds a university row per entry and picks the exact school and major in the search window", async () => {
+  const { page } = await run(lotteUniversityProfile());
+
+  expect(page.addClicks()).toEqual(["univ.add"]);
+  const [u0, u1] = rows("univ");
+  expect(univ(u0, "schnmfull")).toBe("합성대학교");
+  expect(univ(u0, "majornmfull")).toBe("합성학과");
+  expect(monthOf(u0, "entyyyymm")).toBe("201503");
+  expect(monthOf(u0, "gradyyyymm")).toBe("201902");
+  expect(chosen(u0, "enttypecd").native).toBe("입학");
+  expect(chosen(u0, "gradtypecd")).toEqual({ native: "졸업", button: "졸업" });
+  expect(value(u0, "creditavgpoint")).toBe("3.8");
+  expect(gpaScale(u0)).toBe("4.5 만점");
+  expect(value(u0, "finishpoint")).toBe("130");
+
+  // 전공이 목록에 없으면 학교만 남기고 창을 닫는다.
+  expect(univ(u1, "schnmfull")).toBe("다른대학교");
+  expect(univ(u1, "majornmfull")).toBe("");
+  expect(chosen(u1, "enttypecd").native).toBe("편입");
+  expect(chosen(u1, "gradtypecd").native).toBe("졸업예정");
+  expect(monthOf(u1, "entyyyymm")).toBe("201903");
+  expect(monthOf(u1, "gradyyyymm")).toBe("");
+  expect(
+    getComputedStyle(document.querySelector(".ui-popup-findschool-typ05")!)
+      .display,
+  ).toBe("none");
+  expect(page.forbiddenClicks()).toBe(0);
+});
+
+it("leaves the school empty when no listed school has exactly the profile name", async () => {
+  const profile = lotteUniversityProfile();
+  profile.education = [
+    {
+      ...profile.education[0],
+      values: { ...profile.education[0].values, schoolName: "합성" },
+    },
+  ];
+  const { page } = await run(profile);
+
+  const [u0] = rows("univ");
+  expect(page.schoolQueries()).toContain("합성");
+  expect(univ(u0, "schnmfull")).toBe("");
+  expect(univ(u0, "majornmfull")).toBe("");
+  expect(monthOf(u0, "entyyyymm")).toBe("201503");
+  expect(
+    getComputedStyle(document.querySelector(".ui-popup-findschool-typ05")!)
+      .display,
+  ).toBe("none");
 });
 
 it("leaves sections off when the profile has no career or project", async () => {

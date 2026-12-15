@@ -36,8 +36,10 @@ public final class LotteCompanyFormPolicyFactory {
     private static final String UNIVERSITY_ADD = "lotte.university.add";
     private static final String CAREER_ADD = "lotte.career.add";
     private static final String PROJECT_ADD = "lotte.project.add";
-    /** 화면 안내의 최대 행 수: 경력 10개, 프로젝트 10개. */
-    private static final int MAX_ROWS = 10;
+    /** 화면 안내의 최대 행 수: 대학교 3개, 경력 10개, 프로젝트 10개. */
+    private static final int UNIVERSITY_ROWS = 3;
+    private static final int CAREER_ROWS = 10;
+    private static final int PROJECT_ROWS = 10;
     private static final List<String> ASIA_NATIONS = List.of("그루지아", "네팔", "대만", "대한민국", "라오스", "레바논",
         "말레이시아", "몰디브", "몽골", "미얀마", "바레인", "방글라데시", "베트남", "부탄", "북한", "브루나이", "사우디아라비아",
         "스리랑카", "시리아", "싱가포르", "아랍에미리트", "아르메니아", "아제르바이잔", "아프가니스탄", "예멘", "오만", "요르단",
@@ -54,8 +56,9 @@ public final class LotteCompanyFormPolicyFactory {
 
     public static CompanyFormPolicy create(Predicate<String> isSupportedProfileKey) {
         List<FieldRule> rules = new ArrayList<FieldRule>(personalRules());
-        rules.addAll(rowRules("career", careerBindings()));
-        rules.addAll(rowRules("project", projectBindings()));
+        rules.addAll(rowRules("university", UNIVERSITY_ROWS, universityBindings()));
+        rules.addAll(rowRules("career", CAREER_ROWS, careerBindings()));
+        rules.addAll(rowRules("project", PROJECT_ROWS, projectBindings()));
         List<String> adds = List.of(UNIVERSITY_ADD, CAREER_ADD, PROJECT_ADD);
         PreparationFingerprint preparation = new PreparationFingerprint(Set.of(LotteFormFingerprint.HISTORY_SECTION),
             List.of(new ActionStructure(adds, PreparationAnalysisRequest.FormElement.BUTTON,
@@ -100,19 +103,38 @@ public final class LotteCompanyFormPolicyFactory {
     private record RowBinding(FormControl control, ValueBinding binding) {
     }
 
+    /**
+     * 대학교 행. 학교명·주전공은 화면의 학교 검색 창에서 정확히 같은 이름을 고른다.
+     * 재학·중퇴·휴학은 화면의 졸업여부에 같은 뜻의 선택지가 없어 고르지 않는다.
+     */
+    private static Map<String, RowBinding> universityBindings() {
+        String profile = "education.university.";
+        LinkedHashMap<String, RowBinding> bindings = new LinkedHashMap<String, RowBinding>();
+        bindings.put("school", text(profile + "schoolName"));
+        bindings.put("major", text(profile + "majorName"));
+        bindings.put("entranceMonth", text(profile + "startDate"));
+        bindings.put("graduationMonth", text(profile + "endDate"));
+        bindings.put("gpa", text(profile + "gpaScore"));
+        bindings.put("credits", text(profile + "totalCredits"));
+        bindings.put("entranceType", select(profile + "transferStatus", Map.of("비해당", "입학", "해당", "편입")));
+        bindings.put("graduationType", select(profile + "completionStatus",
+            Map.of("졸업예정", "졸업예정", "졸업", "졸업", "수료", "수료")));
+        bindings.put("gpaScale", select(profile + "gpaScale",
+            Map.of("4.00", "4.0 만점", "4.30", "4.3 만점", "4.50", "4.5 만점", "100.00", "100 만점")));
+        return bindings;
+    }
+
     /** 경력 행. 최종직위는 화면의 직급·직책 중 어느 쪽인지 정할 수 없어 쓰지 않는다. */
     private static Map<String, RowBinding> careerBindings() {
         LinkedHashMap<String, RowBinding> bindings = new LinkedHashMap<String, RowBinding>();
         bindings.put("companyName", text("careers.career.companyName"));
-        bindings.put("employmentStatus", new RowBinding(FormControl.SELECT, new LookupBinding(
-            "careers.career.employmentStatus", Map.of("재직중", "재직", "퇴직", "퇴직"))));
+        bindings.put("employmentStatus", select("careers.career.employmentStatus", Map.of("재직중", "재직", "퇴직", "퇴직")));
         bindings.put("startMonth", text("careers.career.startDate"));
         bindings.put("endMonth", text("careers.career.endDate"));
         bindings.put("terminationReason", text("careers.career.terminationReason"));
         // 아르바이트·기타는 화면에 같은 뜻의 선택지가 없어 고르지 않는다.
-        bindings.put("employmentType", new RowBinding(FormControl.SELECT, new LookupBinding(
-            "careers.career.employmentType", Map.of("정규", "정규직", "계약", "계약직", "인턴", "인턴",
-                "파견", "파견직", "프리랜서", "프리랜서", "병역특례", "병역특례", "개인사업", "개인사업자"))));
+        bindings.put("employmentType", select("careers.career.employmentType", Map.of("정규", "정규직", "계약", "계약직",
+            "인턴", "인턴", "파견", "파견직", "프리랜서", "프리랜서", "병역특례", "병역특례", "개인사업", "개인사업자")));
         bindings.put("department", text("careers.career.department"));
         bindings.put("responsibilities", textarea("careers.career.responsibilities"));
         return bindings;
@@ -130,9 +152,9 @@ public final class LotteCompanyFormPolicyFactory {
     }
 
     /** 행 i의 칸 이름은 {@code lotte.<group>.<i>.<field>}이고 바인딩은 행과 상관없이 같다. */
-    private static List<FieldRule> rowRules(String group, Map<String, RowBinding> bindings) {
+    private static List<FieldRule> rowRules(String group, int maxRows, Map<String, RowBinding> bindings) {
         ArrayList<FieldRule> rules = new ArrayList<FieldRule>();
-        for (int row = 0; row < MAX_ROWS; row++) {
+        for (int row = 0; row < maxRows; row++) {
             for (Map.Entry<String, RowBinding> field : bindings.entrySet()) {
                 rules.add(rule("lotte." + group + "." + row + "." + field.getKey(), field.getValue().control(),
                     field.getValue().binding()));
@@ -143,6 +165,10 @@ public final class LotteCompanyFormPolicyFactory {
 
     private static RowBinding text(String profileFieldKey) {
         return new RowBinding(FormControl.TEXT, new DirectBinding(profileFieldKey));
+    }
+
+    private static RowBinding select(String profileFieldKey, Map<String, String> optionMap) {
+        return new RowBinding(FormControl.SELECT, new LookupBinding(profileFieldKey, optionMap));
     }
 
     private static RowBinding textarea(String profileFieldKey) {

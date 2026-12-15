@@ -4,6 +4,147 @@
   "analysisStatus": "COMPLETE",
   "fields": [
     {
+      "candidateId": "university.school",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DIRECT",
+        "profileFieldKey": "education.university.schoolName"
+      },
+      "autofillPolicy": "CONDITIONAL",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    },
+    {
+      "candidateId": "university.major",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DIRECT",
+        "profileFieldKey": "education.university.majorName"
+      },
+      "autofillPolicy": "CONDITIONAL",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    },
+    {
+      "candidateId": "university.entranceMonth",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DIRECT",
+        "profileFieldKey": "education.university.startDate"
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    },
+    {
+      "candidateId": "university.entranceType",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "LOOKUP",
+        "profileFieldKey": "education.university.transferStatus",
+        "optionMap": {
+          "해당": "편입",
+          "비해당": "입학"
+        }
+      },
+      "autofillPolicy": "CONDITIONAL",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SELECT_OPTION"
+      }
+    },
+    {
+      "candidateId": "university.graduationMonth",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DIRECT",
+        "profileFieldKey": "education.university.endDate"
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    },
+    {
+      "candidateId": "university.graduationType",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "LOOKUP",
+        "profileFieldKey": "education.university.completionStatus",
+        "optionMap": {
+          "졸업": "졸업",
+          "졸업예정": "졸업예정",
+          "수료": "수료"
+        }
+      },
+      "autofillPolicy": "CONDITIONAL",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SELECT_OPTION"
+      }
+    },
+    {
+      "candidateId": "university.gpa",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DIRECT",
+        "profileFieldKey": "education.university.gpaScore"
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    },
+    {
+      "candidateId": "university.gpaScale",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "LOOKUP",
+        "profileFieldKey": "education.university.gpaScale",
+        "optionMap": {
+          "4.50": "4.5 만점",
+          "100.00": "100 만점",
+          "4.30": "4.3 만점",
+          "4.00": "4.0 만점"
+        }
+      },
+      "autofillPolicy": "CONDITIONAL",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SELECT_OPTION"
+      }
+    },
+    {
+      "candidateId": "university.credits",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DIRECT",
+        "profileFieldKey": "education.university.totalCredits"
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    },
+    {
       "candidateId": "career.companyName",
       "matchType": "MATCH",
       "valueBinding": {
@@ -24,8 +165,8 @@
         "type": "LOOKUP",
         "profileFieldKey": "careers.career.employmentStatus",
         "optionMap": {
-          "퇴직": "퇴직",
-          "재직중": "재직"
+          "재직중": "재직",
+          "퇴직": "퇴직"
         }
       },
       "autofillPolicy": "ALLOWED",
@@ -84,13 +225,13 @@
         "type": "LOOKUP",
         "profileFieldKey": "careers.career.employmentType",
         "optionMap": {
-          "병역특례": "병역특례",
-          "정규": "정규직",
-          "파견": "파견직",
-          "인턴": "인턴",
-          "계약": "계약직",
+          "개인사업": "개인사업자",
           "프리랜서": "프리랜서",
-          "개인사업": "개인사업자"
+          "계약": "계약직",
+          "인턴": "인턴",
+          "파견": "파견직",
+          "정규": "정규직",
+          "병역특례": "병역특례"
         }
       },
       "autofillPolicy": "ALLOWED",

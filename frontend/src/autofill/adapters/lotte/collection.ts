@@ -23,9 +23,9 @@ import {
   lotteAddName,
   lotteHistoryControls,
   lotteHistorySectionId,
-  lotteMaxRows,
   lotteRowGroups,
-  lotteRowProfileSection,
+  lotteRowGroup,
+  type LotteRowGroup,
   lotteRows,
   ownedLotteAddAction,
   ownedLotteHistoryControl,
@@ -83,6 +83,7 @@ function historyCandidate(
     domId: control.name,
     domName: control.name,
     element: kind === "select" || kind === "textarea" ? kind : "input",
+    // 검색 칸은 읽기 전용이지만 값을 직접 쓰지 않고 화면의 검색 창으로 채운다.
     control: kind === "select" || kind === "textarea" ? kind : "text",
     displayName: label,
     visibility: "visible",
@@ -147,7 +148,7 @@ export function collectLotteFields(
       if (rows)
         registry.setFieldItemCount(
           lotteHistorySectionId,
-          Math.min(rows.length, lotteMaxRows),
+          Math.min(rows.length, lotteRowGroup(group).maxRows),
           group,
         );
     }
@@ -162,20 +163,23 @@ export function collectLotteFields(
   };
 }
 
+const addGroup = (actionDomId: string | undefined): LotteRowGroup | undefined =>
+  lotteRowGroups.find((g) => lotteAddName(g) === actionDomId);
+
 /** 행 추가 하나가 채울 프로필 항목 수. 롯데 행 추가가 아니면 undefined. */
 export function lotteProfileCount(
   actionDomId: string | undefined,
   profile: Profile,
 ): number | undefined {
-  const group = lotteRowGroups.find((g) => lotteAddName(g) === actionDomId);
+  const group = addGroup(actionDomId);
   if (!group) return undefined;
-  const category = group === "career" ? profile.careers : profile.projects;
-  return category.filter(
-    (entry) => entry.sectionId === lotteRowProfileSection(group),
+  const { profileCategory, profileSection } = lotteRowGroup(group);
+  return profile[profileCategory].filter(
+    (entry) => entry.sectionId === profileSection,
   ).length;
 }
 
-/** 개인정보 단계는 빈 섹션, 이력사항 단계는 경력·프로젝트 행 추가를 보낸다. */
+/** 개인정보 단계는 빈 섹션, 이력사항 단계는 대학교·경력·프로젝트 행 추가를 보낸다. */
 export function collectLottePreparation(
   document: Document,
   snapshotId: string,
@@ -228,6 +232,9 @@ export function collectLottePreparation(
     isSectionVisible: (id) => id === sectionId && lotteStep(document) === step,
     countRepeatableGroups: (id) => live(id)?.count,
     repeatableGroupState: (id) => live(id)?.state(),
-    repeatableGroupLimit: (id) => (names.has(id) ? lotteMaxRows : undefined),
+    repeatableGroupLimit: (id) => {
+      const group = addGroup(names.get(id));
+      return group ? lotteRowGroup(group).maxRows : undefined;
+    },
   };
 }

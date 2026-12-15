@@ -120,6 +120,50 @@ class LotteHistoryPolicyTest {
         }
     }
 
+    private static Map<String, ValueBinding> universityBindings() {
+        LinkedHashMap<String, ValueBinding> expected = new LinkedHashMap<String, ValueBinding>();
+        expected.put("school", new DirectBinding("education.university.schoolName"));
+        expected.put("major", new DirectBinding("education.university.majorName"));
+        expected.put("entranceMonth", new DirectBinding("education.university.startDate"));
+        expected.put("graduationMonth", new DirectBinding("education.university.endDate"));
+        expected.put("gpa", new DirectBinding("education.university.gpaScore"));
+        expected.put("credits", new DirectBinding("education.university.totalCredits"));
+        expected.put("entranceType", new LookupBinding("education.university.transferStatus",
+            Map.of("비해당", "입학", "해당", "편입")));
+        expected.put("graduationType", new LookupBinding("education.university.completionStatus",
+            Map.of("졸업예정", "졸업예정", "졸업", "졸업", "수료", "수료")));
+        expected.put("gpaScale", new LookupBinding("education.university.gpaScale",
+            Map.of("4.00", "4.0 만점", "4.30", "4.3 만점", "4.50", "4.5 만점", "100.00", "100 만점")));
+        return expected;
+    }
+
+    @Test
+    void everyUniversityRowMapsToItsProfileKeys() {
+        List<FieldCandidate> fields = new ArrayList<FieldCandidate>();
+        for (int row : List.of(0, 2)) {
+            universityBindings().forEach((key, binding) -> fields.add(candidate(row, "university." + key,
+                binding instanceof LookupBinding ? SELECT : TEXT)));
+        }
+
+        FieldsAnalysisResponse response = analyze(fields);
+
+        assertThat(response.mode()).isEqualTo(FieldsAnalysisResponse.Mode.ADAPTER);
+        Map<String, MatchedFieldAnalysis> mapped = response.fields().stream()
+            .filter(MatchedFieldAnalysis.class::isInstance).map(MatchedFieldAnalysis.class::cast)
+            .collect(Collectors.toMap(MatchedFieldAnalysis::candidateId, field -> field));
+        assertThat(mapped).hasSize(fields.size());
+        for (int row : List.of(0, 2)) {
+            universityBindings().forEach((key, binding) ->
+                assertThat(mapped.get(row + ".university." + key).valueBinding()).as(key).isEqualTo(binding));
+        }
+    }
+
+    @Test
+    void aFourthUniversityRowIsAStructureMismatch() {
+        assertThat(router.route(request(List.of(candidate(3, "university.school", TEXT)))).kind())
+            .isEqualTo(RouteKind.STRUCTURE_MISMATCH);
+    }
+
     @ParameterizedTest
     @CsvSource({"career, 10", "project, 10", "career, -1"})
     void rowsOutsideTheScreenLimitAreStructureMismatches(String group, int row) {
