@@ -14,8 +14,11 @@ import { writeLotteText } from "./text";
  * 롯데 어학 검색 창(2026-12-15 측정). 언어를 고르면 그 언어의 시험명 목록이 바뀌고, 시험을
  * 고르면 점수가 글자 칸 또는 선택 칸으로 나타난다. 취득일은 8자리 날짜다. 추가하기는 행의
  * 언어(사이트 코드)·시험명·점수·취득일을 채운다. 성적조회 버튼이 보이는 시험은 외부 성적
- * 확인이 필요해 쓰지 않는다. 행의 언어 칸은 사이트 코드라 프로필 언어와 비교할 수 없어서,
- * 시험명이 정확히 같은 시험이 있는 언어가 하나뿐일 때 그 언어를 고른다.
+ * 확인이 필요해 쓰지 않는다. 글자 점수는 사이트가 점수 변경 처리 뒤 숨은 점수 코드 칸
+ * (`#langpointidpopup`)을 채워야 추가하기가 받아들여진다. 범위를 벗어난 점수는 채워지지 않는다.
+ * 같은 시험명이 여러 언어에 있으므로 언어는 프로필 언어와 글자가
+ * 같은 선택지로 고르고, 그 언어에서 시험명이 같은 시험 하나를 고른다. 행의 언어 칸에는 사이트
+ * 코드가 들어간다.
  */
 const resultWaitMs = 5000;
 
@@ -24,6 +27,7 @@ const text = (element: Element) =>
 
 export interface LotteLanguageRow {
   row: HTMLFieldSetElement;
+  language: HTMLInputElement;
   test: HTMLInputElement;
   score: HTMLInputElement;
   date: HTMLInputElement;
@@ -66,6 +70,7 @@ async function chooseLanguage(
 
 export async function writeLotteLanguage(
   target: LotteLanguageRow,
+  languageLabel: string,
   testName: string,
   score: string,
   date: string | undefined,
@@ -90,18 +95,14 @@ export async function writeLotteLanguage(
     return test ? selectOptions(test) : [];
   };
   if (!language || !testSelect()) return fail("failed");
-  const languages: string[] = [];
-  for (const option of selectOptions(language)) {
-    if (!(await chooseLanguage(language, tests, text(option), owned)))
-      return fail("failed");
-    if (tests().filter((o) => text(o) === testName).length === 1)
-      languages.push(text(option));
-  }
-  if (languages.length !== 1)
-    return fail(languages.length ? "failed" : "option-unmatched");
-  const test = (await chooseLanguage(language, tests, languages[0], owned))
-    ? testSelect()
-    : undefined;
+  if (!selectOptions(language).some((option) => text(option) === languageLabel))
+    return fail("option-unmatched");
+  if (!(await chooseLanguage(language, tests, languageLabel, owned)))
+    return fail("failed");
+  const matches = tests().filter((option) => text(option) === testName);
+  if (matches.length !== 1)
+    return fail(matches.length ? "failed" : "option-unmatched");
+  const test = testSelect();
   if (!test) return fail("failed");
   const picked = await writeCustomSelect(test, testName, owned);
   if (picked !== "written") return fail(picked);
@@ -122,6 +123,12 @@ export async function writeLotteLanguage(
       ? await writeCustomSelect(scoreSelect, score, owned)
       : "failed";
   if (scored !== "written") return fail(scored);
+  const scoreCode = popup.querySelector<HTMLInputElement>("#langpointidpopup");
+  if (
+    isShown(textScore) &&
+    !(await waitFor(() => !!scoreCode?.value, owned, resultWaitMs))
+  )
+    return fail("failed");
   const dateInput = popup.querySelector<HTMLInputElement>("#scoreDate");
   if (date && !(dateInput && (await writeLotteText(dateInput, date, owned))))
     return fail("failed");
@@ -130,8 +137,12 @@ export async function writeLotteLanguage(
     ?.click();
   const added = () =>
     !isShown(popup) &&
+    target.language.value !== "" &&
     target.test.value === testName &&
     target.score.value === score &&
     (!date || target.date.value === date);
-  return (await waitFor(added, owned)) ? "written" : "failed";
+  if (await waitFor(added, owned)) return "written";
+  // 사이트가 점수 범위 같은 입력 검사에 걸리면 창을 연 채로 둔다. 닫고 실패로 끝낸다.
+  if (isShown(popup)) await cancel(popup, owned);
+  return "failed";
 }

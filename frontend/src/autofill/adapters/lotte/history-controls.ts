@@ -99,6 +99,7 @@ const groups = {
     profileCategory: "languages",
     profileSection: "languageTest",
     fields: {
+      language: languageSearch("search", "langType", "언어", `${language}.language`),
       testName: languageSearch("search", "testNm", "시험명", `${language}.testName`),
       score: languageSearch("search", "scoreVal", "점수·등급", `${language}.grade`),
       acquisitionDate: languageSearch("day", "examDate", "취득일자", `${language}.acquisitionDate`),

@@ -169,10 +169,11 @@ const languageRow = `
 const languagePopup = `
   <div class="popup-container medium02 style02" style="display: none;">
     <div class="columns" id="langColumns">
-      ${customSelectHtml("langTypeSel", [["언어선택", "언어선택"], ["10", "영어"], ["20", "일본어"]])}
+      ${customSelectHtml("langTypeSel", [["언어선택", "언어선택"], ["10", "영어"], ["30", "독일어"], ["20", "일본어"]])}
       <div id="testSlot">${customSelectHtml("testId2", [["시험명 선택", "시험명 선택"]])}</div>
       <button type="button" id="ybmshow" style="display: none;">성적조회</button>
     </div>
+    <input type="hidden" id="langpointidpopup">
     <div id="langscore-group1"><input type="text" id="score1" readonly></div>
     <div id="langscore-group2" style="display: none;"><div id="scoreSlot">${customSelectHtml("score2Sel", [["점수·등급을 선택하세요.", "점수·등급을 선택하세요."]])}</div></div>
     <div id="langdate-group"><input type="text" id="scoreDate" readonly maxlength="8"></div>
@@ -185,13 +186,21 @@ const languagePopup = `
  */
 const languageTests: Record<string, { code: string; tests: Record<string, "text" | string[] | "external"> }> = {
   영어: { code: "EN", tests: { 합성시험A: "text", 합성말하기: ["Lv1", "Lv2"], 합성외부시험: "external" } },
-  일본어: { code: "JP", tests: { 합성시험B: "text" } },
+  독일어: { code: "DE", tests: {} },
+  일본어: { code: "JP", tests: { 합성시험A: "text", 합성시험B: "text" } },
 };
 
 /** 사이트의 어학 검색 창 동작: 언어가 시험명 목록을, 시험이 점수 칸 종류를 정한다. */
 function wireLanguageSearch(): void {
   const popup = document.querySelector<HTMLElement>("#langTypeSel")!.closest<HTMLElement>(".popup-container")!;
   const score1 = popup.querySelector<HTMLInputElement>("#score1")!;
+  const scoreCode = popup.querySelector<HTMLInputElement>("#langpointidpopup")!;
+  // 사이트처럼 점수 변경 처리 뒤 비동기로 점수 코드를 채운다. 0~990만 받는다.
+  score1.addEventListener("change", () => {
+    scoreCode.value = "";
+    const accepted = Number(score1.value) <= 990;
+    setTimeout(() => { if (accepted) scoreCode.value = "P1"; }, 30);
+  });
   const date = popup.querySelector<HTMLInputElement>("#scoreDate")!;
   const show = (id: string, on: boolean) => {
     popup.querySelector<HTMLElement>(`#${id}`)!.style.display = on ? "" : "none";
@@ -208,7 +217,7 @@ function wireLanguageSearch(): void {
   let target: Element | undefined;
   const reset = () => {
     popup.style.display = "none";
-    score1.value = date.value = "";
+    score1.value = date.value = scoreCode.value = "";
     score1.readOnly = date.readOnly = true;
   };
   popup.addEventListener("change", (event) => {
@@ -235,6 +244,8 @@ function wireLanguageSearch(): void {
       popup.style.display = "block";
     } else if (popup.contains(button) && button.textContent === "취소") reset();
     else if (popup.contains(button) && button.textContent === "추가하기") {
+      // 사이트(setLangResult)처럼 글자 점수는 점수 코드가 채워져야 받아들인다. 아니면 창이 열린 채로 남는다.
+      if (popup.querySelector<HTMLElement>("#langscore-group1")!.style.display !== "none" && !scoreCode.value) return;
       const grade = popup.querySelector<HTMLElement>("#langscore-group2")!.style.display === "none" ? score1.value : label("score2Sel");
       const set = (name: string, value: string) => {
         target!.querySelector<HTMLInputElement>(`input[name="${name}"]`)!.value = value;

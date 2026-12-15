@@ -131,12 +131,13 @@ public final class LotteCompanyFormPolicyFactory {
     }
 
     /**
-     * 어학 행. 화면의 어학 검색 창에서 시험명·점수·취득일을 함께 고른다. 행의 언어 칸은 사이트
-     * 코드라 프로필 언어와 비교할 수 없어 쓰지 않는다.
+     * 어학 행. 화면의 어학 검색 창에서 언어·시험명·점수·취득일을 함께 고른다. 언어는 프로필 언어와
+     * 글자가 같은 선택지로 고르고, 행에는 사이트 코드가 남는다.
      */
     private static Map<String, RowBinding> languageBindings() {
         String profile = "languages.languageTest.";
         LinkedHashMap<String, RowBinding> bindings = new LinkedHashMap<String, RowBinding>();
+        bindings.put("language", text(profile + "language"));
         bindings.put("testName", text(profile + "testName"));
         bindings.put("score", text(profile + "grade"));
         bindings.put("acquisitionDate", text(profile + "acquisitionDate"));

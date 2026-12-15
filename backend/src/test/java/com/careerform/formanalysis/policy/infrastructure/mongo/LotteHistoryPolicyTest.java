@@ -160,7 +160,8 @@ class LotteHistoryPolicyTest {
 
     @Test
     void everyLanguageRowMapsToItsProfileKeys() {
-        Map<String, String> expected = Map.of("testName", "languages.languageTest.testName",
+        Map<String, String> expected = Map.of("language", "languages.languageTest.language",
+            "testName", "languages.languageTest.testName",
             "score", "languages.languageTest.grade",
             "acquisitionDate", "languages.languageTest.acquisitionDate");
         List<FieldCandidate> fields = new ArrayList<FieldCandidate>();

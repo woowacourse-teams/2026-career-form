@@ -244,6 +244,23 @@ it("adds each language test with its score and date, choosing the only language 
   expect(page.forbiddenClicks()).toBe(0);
 });
 
+it("closes the language window and leaves the row empty when the site rejects the score", async () => {
+  const profile = lotteLanguageProfile();
+  profile.languages = [
+    { ...profile.languages[0], values: { ...profile.languages[0].values, grade: "9999" } },
+  ];
+  const { page } = await run(profile);
+
+  const [l0] = rows("languageField");
+  expect(value(l0, "testNm")).toBe("");
+  expect(
+    getComputedStyle(
+      document.querySelector("#langTypeSel")!.closest(".popup-container")!,
+    ).display,
+  ).toBe("none");
+  expect(page.forbiddenClicks()).toBe(0);
+});
+
 it("leaves sections off when the profile has no career or project", async () => {
   const profile = lotteHistoryProfile();
   profile.careers = [];

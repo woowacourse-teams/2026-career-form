@@ -73,7 +73,7 @@ export function lotteHistoryStage(
   name: string | undefined,
 ): number | undefined {
   if (!isLotteHistoryDriver(item, name)) return undefined;
-  return /^lotte\.(university\.\d+\.major|certificate\.\d+\.issuer|language\.\d+\.(score|acquisitionDate))$/.test(
+  return /^lotte\.(university\.\d+\.major|certificate\.\d+\.issuer|language\.\d+\.(language|score|acquisitionDate))$/.test(
     name ?? "",
   )
     ? 2
@@ -105,6 +105,24 @@ export function prepareLotteHistoryDrivers(
 const confirmedSchools = new WeakMap<HTMLFieldSetElement, string>();
 
 /**
+ * 이번 실행에서 어학 행에 고른 언어(프로필 라벨)와 행에 남은 사이트 코드. 행의 언어 칸은
+ * 사이트 코드라서 프로필 언어와 같은지는 이 기록으로만 판단한다.
+ */
+const chosenLanguages = new WeakMap<
+  HTMLFieldSetElement,
+  { label: string; code: string }
+>();
+
+const isLanguageKey = (control: LotteHistoryControl) =>
+  control.group === "language" && control.key === "language";
+
+function languageShown(control: LotteHistoryControl, label: string): boolean {
+  const chosen = chosenLanguages.get(control.rowElement);
+  const code = lotteHistoryValue(control);
+  return !!chosen && chosen.label === label && code !== "" && chosen.code === code;
+}
+
+/**
  * 검색 칸: 학교는 학교만, 전공은 행에 쓰인 학교를 다시 고른 뒤 전공을 고른다. 자격명은
  * 같은 행의 승인된 발행기관과 함께 고른다. 발행기관은 혼자 고를 수 없다.
  */
@@ -118,24 +136,42 @@ function writeSearch(
       (c) => c.rowElement === control.rowElement && c.key === key,
     )?.valueElement;
   if (control.group === "language") {
-    const [test, score, date] = ["testName", "score", "acquisitionDate"].map(inRow);
+    const [language, test, score, date] = [
+      "language",
+      "testName",
+      "score",
+      "acquisitionDate",
+    ].map(inRow);
     const sibling = (key: string) =>
       approvedValues.get(control.name.replace(/\.testName$/, `.${key}`));
+    const languageLabel = sibling("language");
     const scoreValue = sibling("score");
     const dateValue = sibling("acquisitionDate");
-    return control.key === "testName" &&
-      scoreValue &&
-      test instanceof HTMLInputElement &&
-      score instanceof HTMLInputElement &&
-      date instanceof HTMLInputElement
-      ? writeLotteLanguage(
-          { row: control.rowElement, test, score, date },
-          target,
-          scoreValue,
-          dateValue && dayTarget(dateValue),
-          owned,
-        )
-      : Promise.resolve("failed");
+    if (
+      control.key !== "testName" ||
+      !languageLabel ||
+      !scoreValue ||
+      !(language instanceof HTMLInputElement) ||
+      !(test instanceof HTMLInputElement) ||
+      !(score instanceof HTMLInputElement) ||
+      !(date instanceof HTMLInputElement)
+    )
+      return Promise.resolve("failed");
+    return writeLotteLanguage(
+      { row: control.rowElement, language, test, score, date },
+      languageLabel,
+      target,
+      scoreValue,
+      dateValue && dayTarget(dateValue),
+      owned,
+    ).then((result) => {
+      if (result === "written")
+        chosenLanguages.set(control.rowElement, {
+          label: languageLabel,
+          code: language.value,
+        });
+      return result;
+    });
   }
   if (control.group === "certificate") {
     const name = inRow("name");
@@ -194,6 +230,7 @@ export function lotteHistorySameExistingValue(
 ): boolean {
   const control = ownedLotteHistoryControl(handle);
   if (!control || !approved(control.spec, item.analysis)) return false;
+  if (isLanguageKey(control)) return languageShown(control, profile);
   const target = lotteHistoryTarget(control, profile);
   return target !== undefined && page.trim() === target;
 }
@@ -208,10 +245,12 @@ export function lotteHistoryResultMatches(
   const control = ownedLotteHistoryControl(handle);
   if (
     !control ||
-    (control.spec.kind !== "month" && control.spec.kind !== "day") ||
     handle.candidateId !== item.candidateId ||
     !approved(control.spec, item.analysis)
   )
+    return undefined;
+  if (isLanguageKey(control)) return languageShown(control, expected);
+  if (control.spec.kind !== "month" && control.spec.kind !== "day")
     return undefined;
   return lotteHistoryTarget(control, expected) === current;
 }
@@ -222,6 +261,8 @@ export function lotteHistoryRetained(
 ): boolean {
   const control = ownedLotteHistoryControl(handle);
   if (!control || !approved(control.spec, item.analysis)) return false;
+  if (isLanguageKey(control))
+    return languageShown(control, item.profileValue ?? "");
   const target = lotteHistoryTarget(control, item.profileValue ?? "");
   return target !== undefined && lotteHistoryValue(control) === target;
 }
@@ -237,6 +278,9 @@ export async function writeLotteHistory(
   const value = item.profileValue;
   const target = lotteHistoryTarget(control, value ?? "");
   if (!target) return "failed";
+  // 언어는 시험명 단계가 고른다. 여기서는 그 결과만 확인한다.
+  if (isLanguageKey(control))
+    return languageShown(control, target) ? "written" : "failed";
   const original = lotteHistoryValue(control);
   const school = control.spec.kind === "search" && control.key === "school";
   if (original === target) {

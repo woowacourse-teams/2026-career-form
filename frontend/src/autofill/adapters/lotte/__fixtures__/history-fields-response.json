@@ -52,8 +52,8 @@
         "type": "LOOKUP",
         "profileFieldKey": "education.university.transferStatus",
         "optionMap": {
-          "비해당": "입학",
-          "해당": "편입"
+          "해당": "편입",
+          "비해당": "입학"
         }
       },
       "autofillPolicy": "CONDITIONAL",
@@ -85,8 +85,8 @@
         "profileFieldKey": "education.university.completionStatus",
         "optionMap": {
           "졸업": "졸업",
-          "졸업예정": "졸업예정",
-          "수료": "수료"
+          "수료": "수료",
+          "졸업예정": "졸업예정"
         }
       },
       "autofillPolicy": "CONDITIONAL",
@@ -117,10 +117,10 @@
         "type": "LOOKUP",
         "profileFieldKey": "education.university.gpaScale",
         "optionMap": {
-          "4.00": "4.0 만점",
           "4.50": "4.5 만점",
-          "100.00": "100 만점",
-          "4.30": "4.3 만점"
+          "4.00": "4.0 만점",
+          "4.30": "4.3 만점",
+          "100.00": "100 만점"
         }
       },
       "autofillPolicy": "CONDITIONAL",
@@ -281,13 +281,13 @@
         "type": "LOOKUP",
         "profileFieldKey": "careers.career.employmentType",
         "optionMap": {
-          "병역특례": "병역특례",
-          "개인사업": "개인사업자",
-          "프리랜서": "프리랜서",
           "계약": "계약직",
-          "인턴": "인턴",
+          "프리랜서": "프리랜서",
+          "개인사업": "개인사업자",
+          "병역특례": "병역특례",
+          "정규": "정규직",
           "파견": "파견직",
-          "정규": "정규직"
+          "인턴": "인턴"
         }
       },
       "autofillPolicy": "ALLOWED",
@@ -403,6 +403,20 @@
         "profileFieldKey": "projects.project.role"
       },
       "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    },
+    {
+      "candidateId": "language.language",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DIRECT",
+        "profileFieldKey": "languages.languageTest.language"
+      },
+      "autofillPolicy": "CONDITIONAL",
       "mappingStatus": "ADAPTER_VERIFIED",
       "interactionStatus": "READY",
       "writePlan": {
