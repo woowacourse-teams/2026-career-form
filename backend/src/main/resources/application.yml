@@ -97,6 +97,13 @@ career-form:
     provider: ${CAREER_FORM_ANALYSIS_PROVIDER:jev}
     search-provider: ${CAREER_FORM_SEARCH_PROVIDER:}
     calendar-provider: ${CAREER_FORM_CALENDAR_PROVIDER:jev}
+    # JEV가 답하지 못할 때 같은 질문을 넘길 모델. 기본은 꺼짐이고 꺼져 있으면 JEV 실패가 그대로 분석 불가로 돌아간다.
+    fallback:
+      enabled: ${CAREER_FORM_ANALYSIS_FALLBACK_ENABLED:false}
+      api-key: ${PERPLEXITY_API_KEY:}
+      model: ${CAREER_FORM_ANALYSIS_FALLBACK_MODEL:pplx-decider-v1.3}
+      timeout-ms: ${CAREER_FORM_ANALYSIS_FALLBACK_TIMEOUT_MS:3000}
+      min-confidence: ${CAREER_FORM_ANALYSIS_FALLBACK_MIN_CONFIDENCE:0.8}
     jev:
       api-key: ${TYPESAFE_API_KEY:}
       model: ${CAREER_FORM_JEV_MODEL:jev-latest}
@@ -197,3 +204,28 @@ springdoc:
     version: OPENAPI_3_0
   swagger-ui:
     enabled: false
+
+# 모델 호출 서킷. 최근 60초에 5건 이상이고 그중 절반 이상이 실패했거나 느리면 열고, 30초 뒤 실제 요청 2건으로 다시 판정한다.
+# 한도 초과(429), 요청 오류, 입력 토큰 초과는 공급자 장애가 아니라서 세지 않는다.
+resilience4j:
+  circuitbreaker:
+    configs:
+      model:
+        sliding-window-type: TIME_BASED
+        sliding-window-size: 60
+        minimum-number-of-calls: 5
+        failure-rate-threshold: 50
+        slow-call-rate-threshold: 50
+        wait-duration-in-open-state: 30s
+        permitted-number-of-calls-in-half-open-state: 2
+        ignore-exceptions:
+          - com.careerform.ai.model.TokenLimitExceededException
+        ignore-exception-predicate: com.careerform.formanalysis.ai.provider.UncountedModelFailure
+    instances:
+      jev:
+        base-config: model
+        # 폴백 모델(Decider p95 1.35초)보다 느려지는 지점. 폴백 모델을 바꾸면 다시 정한다.
+        slow-call-duration-threshold: ${CAREER_FORM_JEV_SLOW_CALL:1500ms}
+      decider:
+        base-config: model
+        slow-call-duration-threshold: ${CAREER_FORM_DECIDER_SLOW_CALL:2500ms}
