@@ -20,7 +20,7 @@ const select = (name: string, options: [string, string][]) =>
 
 const careerRow = `
   <fieldset class="form-field-body" name="career">
-    <div class="form-reset"><button type="button" class="btn" name="addBtn">추가</button><button type="button" class="btn">삭제</button></div>
+    <div class="form-reset"><button type="button" class="btn" name="addBtn"><span class="text">추가</span><span class="hide-txt">추가</span></button><button type="button" class="btn">삭제</button></div>
     <input name="careerid" type="hidden">
     <input name="compnm" type="text" maxlength="50" title="회사명">
     ${select("inofficecd", [["1", "재직"], ["2", "퇴직"]])}
@@ -40,7 +40,7 @@ const careerRow = `
 
 const projectRow = `
   <fieldset class="form-field-body" name="project">
-    <div class="form-reset"><button type="button" class="btn" name="addBtn">추가</button></div>
+    <div class="form-reset"><button type="button" class="btn" name="addBtn"><span class="text">추가</span><span class="hide-txt">추가</span></button></div>
     <input name="appprojectid" type="hidden" readonly>
     <input name="projectnm" type="text" maxlength="50">
     <textarea name="performdesc" maxlength="400"></textarea>
@@ -54,7 +54,7 @@ const rowSection = (cls: string, title: string, row: string) => `
   <div class="ui-form-section ${cls}">
     <div class="form-field">
       <h3 class="form-tit">${title}</h3>
-      <button type="button" class="add-form-btn" name="enableBtn">추가</button>
+      <button type="button" class="add-form-btn" name="enableBtn"><span class="text">추가</span><span class="hide-txt">${title} 항목 추가</span></button>
       <button type="button" class="del-form-btn">전체 삭제</button>
       ${row}
     </div>
@@ -62,7 +62,7 @@ const rowSection = (cls: string, title: string, row: string) => `
 
 const universityRow = `
   <fieldset class="form-field-body" name="univ">
-    <div class="form-reset"><button type="button" class="btn" name="addBtn">추가</button></div>
+    <div class="form-reset"><button type="button" class="btn" name="addBtn"><span class="text">추가</span><span class="hide-txt">추가</span></button></div>
     <input id="radioButton203" name="univ-region" type="radio" checked><label for="radioButton203">국내</label>
     <input id="radioButton204" name="univ-region" type="radio"><label for="radioButton204">해외</label>
     <div class="ui-radio-tab-container">
@@ -157,7 +157,7 @@ function wireSchoolSearch(): () => string[] {
 
 const languageRow = `
   <fieldset class="form-field-body" name="languageField">
-    <div class="form-reset"><button type="button" class="btn ui-refresh">초기화</button><button type="button" class="btn" name="addBtn">추가</button></div>
+    <div class="form-reset"><button type="button" class="btn ui-refresh">초기화</button><button type="button" class="btn" name="addBtn"><span class="text">추가</span><span class="hide-txt">추가</span></button></div>
     <input name="examcd" type="hidden">
     <input name="langType" type="text" readonly>
     <input name="testNm" type="text" readonly>
@@ -251,7 +251,7 @@ function wireLanguageSearch(): void {
 const certificateRow = `
   <fieldset class="form-field-body" name="licenseField">
     <input name="licensecd" type="hidden">
-    <div class="form-reset"><button type="button" class="btn ui-refresh">초기화</button><button type="button" class="btn" name="addBtn">추가</button></div>
+    <div class="form-reset"><button type="button" class="btn ui-refresh">초기화</button><button type="button" class="btn" name="addBtn"><span class="text">추가</span><span class="hide-txt">추가</span></button></div>
     <input name="licensename" type="text" readonly>
     <button type="button" class="bttn type09 style02">자격증명 검색하기</button>
     <input name="licenseorgid" type="hidden">

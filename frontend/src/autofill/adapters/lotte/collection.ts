@@ -197,7 +197,7 @@ export function collectLottePreparation(
         domName: action.name,
         element: "button",
         control: "button",
-        displayName: text(action.element) || action.name,
+        displayName: action.label,
         visibility: "visible",
       };
       const handle: ActionCandidateHandle = {

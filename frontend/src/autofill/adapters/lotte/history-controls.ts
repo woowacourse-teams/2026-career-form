@@ -45,6 +45,8 @@ const languageSearch = (
 
 type RowGroup = {
   root: string;
+  /** 행 추가 동작의 이름. 켜기 버튼과 추가 버튼의 글자가 달라도 같은 동작으로 다시 찾는다. */
+  label: string;
   /** 행: `fieldset.form-field-body[name=<body>]`. */
   body: string;
   /** 항목 켜기 버튼이 있는 묶음. 꺼져 있으면 숨은 행 하나만 있다. */
@@ -70,6 +72,7 @@ const project = "projects.project";
 const groups = {
   university: {
     root: 'div.eduInfo div.form-field[name="univ"]',
+    label: "대학교 추가",
     body: "univ",
     toggled: false,
     maxRows: 3,
@@ -89,6 +92,7 @@ const groups = {
   },
   language: {
     root: 'div.langInfo div.form-field[name="lang"]',
+    label: "어학 추가",
     body: "languageField",
     toggled: false,
     maxRows: 3,
@@ -102,6 +106,7 @@ const groups = {
   },
   certificate: {
     root: 'div.qualInfo div.form-field[name="license"]',
+    label: "자격 추가",
     body: "licenseField",
     toggled: false,
     maxRows: 3,
@@ -116,6 +121,7 @@ const groups = {
   },
   career: {
     root: "div.ui-form-section.careerInfo",
+    label: "경력 추가",
     body: "career",
     toggled: true,
     maxRows: 10,
@@ -134,6 +140,7 @@ const groups = {
   },
   project: {
     root: "div.ui-form-section.projectInfo",
+    label: "프로젝트 추가",
     body: "project",
     toggled: true,
     maxRows: 10,
@@ -336,6 +343,7 @@ export interface LotteAddAction {
   /** 켜진 묶음은 마지막 행의 추가 버튼, 꺼진 묶음은 항목 켜기. */
   element: HTMLButtonElement;
   count: number;
+  label: string;
   /** 행마다 칸 값의 요약. 행을 더한 뒤 기존 행이 바뀌지 않았는지 비교한다. */
   state(): string[];
 }
@@ -362,7 +370,16 @@ export function lotteAddActions(document: Document): LotteAddAction[] {
           ),
         ),
       );
-    return [{ group, name: lotteAddName(group), element, count: rows.length, state }];
+    return [
+      {
+        group,
+        name: lotteAddName(group),
+        label: groups[group].label,
+        element,
+        count: rows.length,
+        state,
+      },
+    ];
   });
 }
 
