@@ -89,7 +89,7 @@ class ChoiceModelPortTest {
     void mapsFieldsThroughPort() {
         FakeModel model = new FakeModel(question -> question.criteria().containsKey("personal.personal.birthDate")
             ? "personal.personal.birthDate" : ChoiceModel.ABSTAIN);
-        ChoiceFieldAnalyzer fieldAnalyzer = ChoiceFieldAnalyzers.of(model, FIELDS, CATEGORIES, 1, 5, 10, 8000);
+        ChoiceFieldAnalyzer fieldAnalyzer = ChoiceFieldAnalyzers.of(model, FIELDS, CATEGORIES, 1, 5);
 
         var resolution = fieldAnalyzer.resolve(GenericFieldsJevHttp.request("example.com", List.of(
             GenericFieldsJevHttp.section("s1", "PERSONAL", List.of(GenericFieldsJevHttp.field("c1", "생년월일"))))));

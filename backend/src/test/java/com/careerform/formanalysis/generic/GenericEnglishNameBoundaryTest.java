@@ -155,7 +155,7 @@ class GenericEnglishNameBoundaryTest {
     }
 
     private FieldMapping resolve(FieldCandidate candidate) {
-        return ChoiceFieldAnalyzers.of(client(http), FIELDS, CATEGORIES, 1, 5, 10, 8000)
+        return ChoiceFieldAnalyzers.of(client(http), FIELDS, CATEGORIES, 1, 5)
             .resolve(request("example.test", List.of(section("personal", "PERSONAL", List.of(candidate)))))
             .mappings().get("name");
     }

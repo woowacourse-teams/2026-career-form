@@ -70,7 +70,7 @@ com.careerform.ai                (backend/careerform-ai)
 ├── model/           어떤 형식으로 (ChoiceModel · StructuredOutputModel · 실패 예외)
 ├── jev/             JEV 클라이언트와 선택 모델 포트 구현
 ├── openai/          OpenAI 구조화 출력 클라이언트와 선택 모델 포트 구현
-├── policy/          호출 정책 (동시 호출 상한 · 토큰 초과 반분 · 429 재시도)
+├── policy/          호출 정책 (토큰 초과 반분 · 429 재시도)
 └── observation/     호출 기록 포트와 평가 실행 범위 기록
 
 com.careerform.ai.autoconfigure  (backend/careerform-ai-spring-boot-starter)

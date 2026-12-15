@@ -19,7 +19,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
@@ -59,7 +58,7 @@ class GenericFieldAnalyzerTest {
             org.slf4j.MDC.clear();
             org.slf4j.MDC.put("requestId", "6afac74c-268d-4d78-b52b-bfdd034bd2eb");
             org.slf4j.MDC.put("unrelated", SYNTHETIC_VALUE);
-            analyzer(2, 5, 10).resolve(request("example.test", List.of(
+            analyzer(2, 5).resolve(request("example.test", List.of(
                 section("s1", "EDUCATION", List.of(field("c1", "학교명"))),
                 section("s2", "EDUCATION", List.of(field("c2", "학교명"))))));
 
@@ -68,7 +67,7 @@ class GenericFieldAnalyzerTest {
             assertThat(org.slf4j.MDC.get("unrelated")).isEqualTo(SYNTHETIC_VALUE);
             org.slf4j.MDC.remove("requestId");
             contexts.clear();
-            analyzer(1, 5, 10).resolve(request("example.test", List.of(
+            analyzer(1, 5).resolve(request("example.test", List.of(
                 section("s3", "EDUCATION", List.of(field("c3", "학교명"))))));
             assertThat(contexts).singleElement().satisfies(context -> assertThat(context).isEmpty());
         }
@@ -81,7 +80,7 @@ class GenericFieldAnalyzerTest {
     @Test
     @DisplayName("확정 범주 섹션은 그 범주 키와 ABSTAIN만, MIXED·ABSTAIN·미확정 범주는 NONE을 뺀 전체 키로 묻는다")
     void narrowsCriteriaToSectionCategory() {
-        var resolution = analyzer(3, 5, 10).resolve(request("example.test", List.of(
+        var resolution = analyzer(3, 5).resolve(request("example.test", List.of(
             section("edu", "EDUCATION", List.of(field("c-edu", "학교명"))),
             section("mixed", "MIXED", List.of(field("c-mixed", "학교명"))),
             section("abstain", "ABSTAIN", List.of(field("c-abstain", "학교명"))),
@@ -134,7 +133,7 @@ class GenericFieldAnalyzerTest {
                 active.decrementAndGet();
             }
         });
-        var analyzer = analyzer(3, 5, 10);
+        var analyzer = analyzer(3, 5);
         var pending = CompletableFuture.supplyAsync(() -> analyzer.resolve(request("example.test", List.of(
             section("s1", "EDUCATION", List.of(field("c1", "학교명"))),
             section("s2", "EDUCATION", List.of(field("c2", "학교명"))),
@@ -160,7 +159,7 @@ class GenericFieldAnalyzerTest {
         List<Item> rows = IntStream.range(0, 3).mapToObj(row -> new Item("row-" + row,
             List.of(field("school-" + row, "학교명"), field("major-" + row, "전공")))).toList();
 
-        var resolution = analyzer(3, 5, 10).resolve(request("example.test", List.of(
+        var resolution = analyzer(3, 5).resolve(request("example.test", List.of(
             repeatedSection("edu", "EDUCATION", rows))));
 
         assertThat(http.calls()).hasSize(1);
@@ -180,7 +179,7 @@ class GenericFieldAnalyzerTest {
             ? new GenericFieldsJevHttp.Reply(503, "{}")
             : answerAll(call, SCHOOL, 0.9));
 
-        var resolution = analyzer(3, 5, 10).resolve(request("example.test", List.of(
+        var resolution = analyzer(3, 5).resolve(request("example.test", List.of(
             section("edu", "EDUCATION", List.of(field("edu-1", "학교명"))),
             section("lang", "LANGUAGE", List.of(field("lang-1", "시험명"), field("lang-2", "등급"))))));
 
@@ -190,11 +189,10 @@ class GenericFieldAnalyzerTest {
     }
 
     @Test
-    @DisplayName("평가용 배치 설정 사본은 배치 크기만 바꾸고 서버 전체 동시 호출 상한을 원본과 함께 쓴다")
-    void batchingCopySharesServerWideLimit() throws Exception {
-        var permits = new Semaphore(1);
+    @DisplayName("평가용 배치 설정 사본은 배치 크기만 바꾼다")
+    void batchingCopyChangesBatchSizeOnly() {
         var original = ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES,
-            3, 5, permits, 1);
+            3, 5);
         var copy = original.withBatching(1, 2);
         var fields = List.of(field("edu-1", "학교명"), field("edu-2", "전공"), field("edu-3", "입학일"));
         var request = request("example.test", List.of(section("edu", "EDUCATION", fields)));
@@ -202,37 +200,12 @@ class GenericFieldAnalyzerTest {
 
         assertThat(copy.resolve(request).modelCalls()).isEqualTo(2);
         assertThat(original.resolve(request).modelCalls()).isEqualTo(1);
-        permits.acquire();
-        assertThat(copy.resolve(request).mappings().get("edu-1").reason()).isEqualTo(Reason.LLM_UNAVAILABLE);
-        permits.release();
-    }
-
-    @Test
-    @DisplayName("서버 전체 동시 호출 상한 대기가 timeout을 넘으면 JEV를 호출하지 않고 LLM_UNAVAILABLE로 응답한다")
-    void serverWideLimitTimeoutIsUnavailable() throws Exception {
-        var permits = new Semaphore(1);
-        ChoiceFieldAnalyzer analyzer = ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES,
-            3, 5, permits, 1);
-        var request = request("example.test", List.of(
-            section("edu", "EDUCATION", List.of(field("edu-1", "학교명")))));
-        http.respond(call -> answerAll(call, SCHOOL, 0.9));
-
-        permits.acquire();
-        var waited = analyzer.resolve(request);
-        permits.release();
-        var resumed = analyzer.resolve(request);
-
-        assertThat(waited.mappings().get("edu-1")).isEqualTo(new FieldMapping(null, 0.0, true, Reason.LLM_UNAVAILABLE));
-        assertThat(waited.modelCalls()).isZero();
-        assertThat(resumed.mappings().get("edu-1")).isEqualTo(new FieldMapping(SCHOOL, 0.9, true, null));
-        assertThat(http.calls()).hasSize(1);
-        assertThat(permits.availablePermits()).isEqualTo(1);
     }
 
     @Test
     @DisplayName("질문 12개 섹션은 5/5/2 배치로 호출한다")
     void batchesQuestionsByFive() {
-        var resolution = analyzer(3, 5, 10).resolve(request("example.test", List.of(
+        var resolution = analyzer(3, 5).resolve(request("example.test", List.of(
             section("edu", "EDUCATION", fields(12)))));
 
         assertThat(http.calls()).extracting(call -> call.questionIds().size()).containsExactly(5, 5, 2);
@@ -252,7 +225,7 @@ class GenericFieldAnalyzerTest {
             return answerAll(call, SCHOOL, 0.9);
         });
 
-        var resolution = analyzer(3, 5, 10).resolve(request("example.test", List.of(
+        var resolution = analyzer(3, 5).resolve(request("example.test", List.of(
             section("edu", "EDUCATION", fields(12)))));
 
         assertThat(http.calls()).extracting(call -> call.questionIds().size())
@@ -272,7 +245,7 @@ class GenericFieldAnalyzerTest {
     void passesConfidenceThroughWithoutCut() {
         http.respond(call -> answers(call, Map.of("field_0", SCHOOL), 0.31));
 
-        var resolution = analyzer(3, 5, 10).resolve(request("example.test", List.of(
+        var resolution = analyzer(3, 5).resolve(request("example.test", List.of(
             section("edu", "EDUCATION", List.of(field("school", "학교명"), field("other", "설명"))))));
 
         assertThat(resolution.mappings().get("school")).isEqualTo(new FieldMapping(SCHOOL, 0.31, true, null));
@@ -291,7 +264,7 @@ class GenericFieldAnalyzerTest {
             null, "EDUCATION");
         var unrelated = section("sec-lang", "LANGUAGE", List.of(field("cand-lang", "시험명 " + SYNTHETIC_VALUE)));
 
-        analyzer(1, 5, 10).resolve(request("example.test", List.of(parent, child, unrelated)));
+        analyzer(1, 5).resolve(request("example.test", List.of(parent, child, unrelated)));
 
         assertThat(http.bodies()).hasSize(3).allSatisfy(body -> assertThat(body)
             .doesNotContain(SYNTHETIC_VALUE, "cand-", "sec-"));
@@ -365,7 +338,7 @@ class GenericFieldAnalyzerTest {
         for (String name : FIXTURES) {
             var local = new GenericFieldsJevHttp();
             local.respond(call -> answerAll(call, null, 0.9));
-            ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(local), FIELDS, CATEGORIES, 3, 5, 10, 8000)
+            ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(local), FIELDS, CATEGORIES, 3, 5)
                 .resolve(fixture(name));
 
             assertThat(local.calls()).hasSize(3);
@@ -392,7 +365,7 @@ class GenericFieldAnalyzerTest {
             var local = new GenericFieldsJevHttp();
             local.respond(call -> idealReply(request, call));
             var resolution = ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(local), FIELDS, CATEGORIES,
-                3, 5, 10, 8000).resolve(request);
+                3, 5).resolve(request);
 
             Map<String, String> expected = expectedByCandidate(request);
             expected.forEach((candidateId, key) -> {
@@ -413,7 +386,7 @@ class GenericFieldAnalyzerTest {
     void crossCategoryChoiceIsNotLinked() {
         GenericFieldsRequest request = fixture(FIXTURES.getFirst());
         http.respond(call -> answerAll(call, CERTIFICATE_ISSUER, 0.9));
-        var resolution = analyzer(3, 5, 10).resolve(request);
+        var resolution = analyzer(3, 5).resolve(request);
 
         assertThat(resolution.mappings().get("nv-cert-issuer").profileFieldKey()).isEqualTo(CERTIFICATE_ISSUER);
         assertThat(resolution.mappings().get("nv-lang-issuer").profileFieldKey()).isNull();
@@ -430,14 +403,14 @@ class GenericFieldAnalyzerTest {
         var wrong = new GenericFieldsRequest(2, "snap", request.site(), List.of(new GenericFieldsRequest.Section(
             "sec-wrong", null, "경력사항", List.of(), careerOnly.sections().getFirst().items(), "EDUCATION")));
         http.respond(call -> answerAll(call, RESPONSIBILITIES, 0.9));
-        assertThat(analyzer(1, 5, 10).resolve(wrong).mappings().get("nv-career-job-0").profileFieldKey()).isNull();
+        assertThat(analyzer(1, 5).resolve(wrong).mappings().get("nv-career-job-0").profileFieldKey()).isNull();
         assertThat(http.calls().getFirst().criteria(http.calls().getFirst().questionIds().getLast()))
             .doesNotContain(RESPONSIBILITIES);
 
         // 기권: criteria에 키가 있으나 JEV가 ABSTAIN을 고른다.
         var abstainHttp = new GenericFieldsJevHttp();
         abstainHttp.respond(call -> answerAll(call, JevClient.ABSTAIN, 0.9));
-        var abstained = ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(abstainHttp), FIELDS, CATEGORIES, 1, 5, 10, 8000)
+        var abstained = ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(abstainHttp), FIELDS, CATEGORIES, 1, 5)
             .resolve(careerOnly);
         assertThat(abstained.mappings().get("nv-career-job-0").profileFieldKey()).isNull();
         assertThat(abstainHttp.calls().getFirst().criteria(abstainHttp.calls().getFirst().questionIds().getFirst()))
@@ -446,7 +419,7 @@ class GenericFieldAnalyzerTest {
         // 단일 질문 토큰 초과: 축소 state로 한 번 더 묻고도 넘으면 null이 되며 호출 수가 늘어난다.
         var limitHttp = new GenericFieldsJevHttp();
         limitHttp.respond(call -> tokenLimit());
-        var limited = ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(limitHttp), FIELDS, CATEGORIES, 1, 5, 10, 8000)
+        var limited = ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(limitHttp), FIELDS, CATEGORIES, 1, 5)
             .resolve(careerOnly);
         assertThat(limited.mappings().get("nv-career-job-0").profileFieldKey()).isNull();
         assertThat(limited.mappings().get("nv-career-job-0").reason()).isNull();
@@ -460,7 +433,7 @@ class GenericFieldAnalyzerTest {
         for (String name : FIXTURES) {
             var local = new GenericFieldsJevHttp();
             local.respond(call -> answerAll(call, null, 0.9));
-            ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(local), FIELDS, CATEGORIES, 3, 5, 10, 8000)
+            ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(local), FIELDS, CATEGORIES, 3, 5)
                 .resolve(fixture(name));
 
             Set<String> descriptions = new HashSet<>();
@@ -487,7 +460,7 @@ class GenericFieldAnalyzerTest {
             GenericFieldsRequest request = fixture(name);
             var local = new GenericFieldsJevHttp();
             local.respond(call -> idealReply(request, call));
-            ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(local), FIELDS, CATEGORIES, 3, 5, 10, 8000)
+            ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(local), FIELDS, CATEGORIES, 3, 5)
                 .resolve(request);
 
             for (var call : local.calls()) {
@@ -511,11 +484,11 @@ class GenericFieldAnalyzerTest {
     void observationProjectsStructureWithoutCounts() {
         var naverHttp = new GenericFieldsJevHttp();
         naverHttp.respond(call -> answerAll(call, null, 0.9));
-        ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(naverHttp), FIELDS, CATEGORIES, 3, 5, 10, 8000)
+        ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(naverHttp), FIELDS, CATEGORIES, 3, 5)
             .resolve(fixture(FIXTURES.getFirst()));
         var syntheticHttp = new GenericFieldsJevHttp();
         syntheticHttp.respond(call -> answerAll(call, null, 0.9));
-        ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(syntheticHttp), FIELDS, CATEGORIES, 3, 5, 10, 8000)
+        ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(syntheticHttp), FIELDS, CATEGORIES, 3, 5)
             .resolve(fixture(FIXTURES.getLast()));
 
         assertThat(naverHttp.bodies()).allSatisfy(body -> assertThat(body).doesNotContain("rowCount"));
@@ -539,7 +512,7 @@ class GenericFieldAnalyzerTest {
     @DisplayName("라벨 의미 보강은 확정된 경력·자격·어학 섹션에만 적용된다")
     void labelVocabularyAppliesOnlyToConfirmedCareerCertificateLanguageSections() {
         http.respond(call -> answerAll(call, null, 0.9));
-        analyzer(3, 5, 10).resolve(request("example.test", List.of(
+        analyzer(3, 5).resolve(request("example.test", List.of(
             section("career", "CAREER", List.of(field("c-career", "업무내용"))),
             section("education", "EDUCATION", List.of(field("c-education", "업무내용"))),
             section("mixed", "MIXED", List.of(field("c-mixed", "업무내용"))))));
@@ -563,7 +536,7 @@ class GenericFieldAnalyzerTest {
                 local.respond(GenericFieldAnalyzerTest::languageResultReply);
                 var request = languageRequest(fixture(name), omittedId);
                 var resolution = ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(local), FIELDS,
-                    CATEGORIES, 1, 5, 10, 8000).resolve(request);
+                    CATEGORIES, 1, 5).resolve(request);
 
                 String targetId = omittedId.equals(scoreId) ? gradeId : scoreId;
                 assertThat(resolution.mappings().get(targetId).profileFieldKey())
@@ -587,7 +560,7 @@ class GenericFieldAnalyzerTest {
             var local = new GenericFieldsJevHttp();
             local.respond(GenericFieldAnalyzerTest::languageResultReply);
             var resolution = ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(local), FIELDS,
-                CATEGORIES, 1, 5, 10, 8000).resolve(languageRequest(fixture(name), null));
+                CATEGORIES, 1, 5).resolve(languageRequest(fixture(name), null));
 
             String scoreId = name.equals(FIXTURES.getFirst()) ? "nv-lang-score" : "sy-lang-points";
             String gradeId = name.equals(FIXTURES.getFirst()) ? "nv-lang-grade" : "sy-lang-level";
@@ -661,7 +634,7 @@ class GenericFieldAnalyzerTest {
             });
             var careerOnly = new GenericFieldsRequest(2, request.snapshotId(), request.site(), List.of(career));
             var resolution = ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(local), FIELDS,
-                CATEGORIES, 1, 5, 10, 8000).resolve(careerOnly);
+                CATEGORIES, 1, 5).resolve(careerOnly);
 
             String dutyId = name.equals(FIXTURES.getLast()) ? "sy-exp-duty" : "nv-career-job-0";
             assertThat(resolution.mappings().get(dutyId).profileFieldKey()).isEqualTo(RESPONSIBILITIES);
@@ -680,10 +653,9 @@ class GenericFieldAnalyzerTest {
         }
     }
 
-    private ChoiceFieldAnalyzer analyzer(int sectionConcurrency, int batchSize, int maxConcurrent) {
+    private ChoiceFieldAnalyzer analyzer(int sectionConcurrency, int batchSize) {
         var client = GenericFieldsJevHttp.client(http);
-        return ChoiceFieldAnalyzers.of(client, FIELDS, CATEGORIES, sectionConcurrency, batchSize,
-            maxConcurrent, 8000);
+        return ChoiceFieldAnalyzers.of(client, FIELDS, CATEGORIES, sectionConcurrency, batchSize);
     }
 
     private static List<FieldCandidate> fields(int count) {

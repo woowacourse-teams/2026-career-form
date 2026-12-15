@@ -30,7 +30,7 @@ Jev 및 실제 채용 사이트의 최신 빌드 검증은 남아 있으며, Iss
 | 누구에게 | `JevChoiceModel`, `OpenAiChoiceModel`(평가 전용) | `OpenAiClient` |
 
 분석 구현과 모델 포트는 형식 이름, 포트 구현과 모델 묶음은 공급자 이름을 쓴다.
-모델 포트, 포트 구현(클라이언트), 호출 정책(동시 호출 상한, 토큰 초과 반분, 429 재시도)은 별도 Gradle 모듈
+모델 포트, 포트 구현(클라이언트), 호출 정책(토큰 초과 반분, 429 재시도)은 별도 Gradle 모듈
 `backend/careerform-ai`에 있고, 답 캐시(`ChoiceAnswerCache`)는 무엇을 언제 저장할지를 분석기가 정하므로 앱의
 분석기 패키지에 있다. 클라이언트 빈은 `backend/careerform-ai-spring-boot-starter`의 자동 구성
 (`JevAutoConfiguration`, `OpenAiAutoConfiguration`)이 만든다. 자동 구성은 `career-form.ai.jev.enabled`·

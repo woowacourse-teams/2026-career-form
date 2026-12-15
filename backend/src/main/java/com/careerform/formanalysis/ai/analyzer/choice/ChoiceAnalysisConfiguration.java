@@ -9,7 +9,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.context.annotation.Configuration;
 
-import com.careerform.ai.policy.ConcurrencyLimitedChoiceModel;
 import com.careerform.formanalysis.ai.config.AnalysisProviderConditions.UsesJev;
 
 /**
@@ -37,11 +36,8 @@ public class ChoiceAnalysisConfiguration {
     @Bean
     public ChoiceFieldSettings choiceFieldSettings(
         @Value("${career-form.analysis.jev.section-concurrency:3}") int sectionConcurrency,
-        @Value("${career-form.analysis.jev.field-batch-size:5}") int fieldBatchSize,
-        @Value("${career-form.analysis.jev.max-concurrent:10}") int maxConcurrent,
-        @Value("${career-form.analysis.jev.timeout-ms:8000}") long permitTimeoutMs
+        @Value("${career-form.analysis.jev.field-batch-size:5}") int fieldBatchSize
     ) {
-        return new ChoiceFieldSettings(sectionConcurrency, fieldBatchSize, ConcurrencyLimitedChoiceModel.permits(maxConcurrent),
-            permitTimeoutMs);
+        return new ChoiceFieldSettings(sectionConcurrency, fieldBatchSize);
     }
 }

@@ -32,8 +32,6 @@ import com.careerform.ai.model.ChoiceModel;
 import com.careerform.ai.model.ChoiceModel.Judgement;
 import com.careerform.ai.model.PromptSource;
 import com.careerform.ai.model.TokenLimitExceededException;
-import com.careerform.ai.policy.ConcurrencyLimitExceededException;
-import com.careerform.ai.policy.ConcurrencyLimitedChoiceModel;
 import com.careerform.ai.policy.TokenLimitSplitter;
 import com.careerform.formanalysis.common.domain.ProfileFields;
 import com.careerform.formanalysis.common.domain.SectionCategories;
@@ -62,8 +60,7 @@ import com.careerform.formanalysis.generic.field.domain.decision.Reason;
 /**
  * 섹션 범주 키로 선택지를 좁혀 칸을 선택 모델 포트의 answer()로 매칭한다(공급자 중립).
  * 이 클래스는 질문 구성과 답 해석, 섹션 단위 병렬과 섹션 안 배치를 맡는다.
- * 서버 전체 동시 호출 상한은 {@code model}을 감싼 {@link ConcurrencyLimitedChoiceModel}이, 토큰 초과 반분은
- * {@link TokenLimitSplitter}가, 답 저장은 {@link ChoiceAnswerCache}가 맡는다.
+ * 토큰 초과 반분은 {@link TokenLimitSplitter}가, 답 저장은 {@link ChoiceAnswerCache}가 맡는다.
  */
 @RequiredArgsConstructor
 public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
@@ -182,7 +179,7 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
                         answers);
                 }
             }
-            catch (AnalysisFailedException | ConcurrencyLimitExceededException exception) {
+            catch (AnalysisFailedException exception) {
                 log.warn("GENERIC_FIELDS_SECTION_UNAVAILABLE reason={} fields={}",
                     exception.getClass().getSimpleName(), work.assignment().size());
                 Map<String, FieldMapping> unavailable = new LinkedHashMap<>();
@@ -231,7 +228,7 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
         }
     }
 
-    /** 공급자에 실제로 보낸 호출만 센다. 동시 호출 상한 대기로 보내지 못한 호출은 세지 않는다. */
+    /** 공급자에 보낸 호출을 센다. 실패한 호출도 센다. */
     private Map<String, Judgement> call(
         SectionWork work,
         List<Question> batch,
@@ -245,9 +242,6 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
             Map<String, Judgement> answers = model.answer(state, questions);
             modelCalls.incrementAndGet();
             return answers;
-        }
-        catch (ConcurrencyLimitExceededException rejected) {
-            throw rejected;
         }
         catch (RuntimeException failed) {
             modelCalls.incrementAndGet();
@@ -601,7 +595,7 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
     }
 
     /**
-     * 평가 실행용 배치 설정 사본. 모델(그 모델을 감싼 서버 전체 동시 호출 상한 포함)과 선택지는 원본과 공유하고
+     * 평가 실행용 배치 설정 사본. 모델과 선택지는 원본과 공유하고
      * 섹션 병렬 수와 배치 크기만 바꾼다. 섹션 답 캐시는 넘기지 않는다.
      * 평가는 같은 입력을 되풀이해 공급자의 흔들림을 재므로 저장한 답이 나오면 안 된다.
      */
@@ -612,7 +606,6 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
 
     /**
      * 평가 실행용 공급자 사본. 질문 구성과 배치는 원본과 같고 모델 호출만 {@code model}로 보낸다.
-     * 서버 전체 동시 호출 상한을 함께 쓰려면 호출한 쪽이 {@link ConcurrencyLimitedChoiceModel#limit}로 감싸 넘긴다.
      * 섹션 답 캐시는 넘기지 않는다.
      */
     public ChoiceFieldAnalyzer withModel(ChoiceModel model, int sectionConcurrency, int fieldBatchSize) {

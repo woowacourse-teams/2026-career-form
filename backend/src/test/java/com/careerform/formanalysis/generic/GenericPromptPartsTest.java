@@ -29,7 +29,7 @@ class GenericPromptPartsTest {
     @DisplayName("필드 매핑 요청의 지시문, 선택지 설명, 혼동 기준은 모두 프롬프트 조각에 있다")
     void fieldMappingPromptIsCovered() {
         var http = new GenericFieldsJevHttp();
-        ChoiceFieldAnalyzer analyzer = ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 3, 5, 10, 8000);
+        ChoiceFieldAnalyzer analyzer = ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 3, 5);
         analyzer.resolve(GenericFieldsJevHttp.fixture("naver-career-sections.request.json"));
         analyzer.resolve(GenericFieldsJevHttp.fixture("independent-synthetic-sections.request.json"));
         analyzer.resolve(GenericFieldsJevHttp.fixture("naver-career.synthetic-adversarial.request.json"));
@@ -68,7 +68,7 @@ class GenericPromptPartsTest {
     @DisplayName("프롬프트 출처 이름은 서로 다르다")
     void sourceIdsAreDistinct() {
         PromptSource fields = ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(new GenericFieldsJevHttp()),
-            FIELDS, CATEGORIES, 3, 5, 10, 8000);
+            FIELDS, CATEGORIES, 3, 5);
         PromptSource sections = new ChoiceSectionAnalyzer(GenericFieldsJevHttp.client(new GenericFieldsJevHttp()), CATEGORIES);
 
         assertThat(Set.of(fields.promptSourceId(), sections.promptSourceId())).hasSize(2);

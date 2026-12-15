@@ -60,11 +60,9 @@ import com.careerform.evaluation.service.RunService;
 import com.careerform.evaluation.service.ServiceProductCallGateway.ProductParts;
 import com.careerform.evaluation.service.ServiceProductCallGateway;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
-import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldSettings;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceInteractionAnalyzer;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceSectionAnalyzer;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceAnswerCache;
-import com.careerform.ai.policy.ConcurrencyLimitedChoiceModel;
 import com.careerform.ai.policy.RetryPolicy;
 import com.careerform.ai.observation.ModelCallObserver;
 import com.careerform.ai.model.ChoiceModel;
@@ -82,7 +80,7 @@ import com.careerform.formanalysis.generic.interaction.application.mapper.Intera
 import com.careerform.formanalysis.policy.application.routing.FormAnalysisRouter;
 
 /**
- * 모델 평가 조립. career-form.evaluation.enabled=true일 때만 뜬다. 사용자 요청과 동시 호출 상한을 나눠 쓰므로
+ * 모델 평가 조립. career-form.evaluation.enabled=true일 때만 뜬다. 평가 호출이 사용자 요청과 같은 공급자 한도를 쓰므로
  * development 서버에서만 켠다. 실행 API는 품질 확인 비밀번호(career-form.quality)가 설정돼야 열린다.
  */
 @Configuration(proxyBeanMethods = false)
@@ -109,11 +107,10 @@ public class EvaluationConfiguration {
         @Value("${career-form.evaluation.commit:}") String commit,
         @Value("${career-form.evaluation.code-version:${career-form.quality.version:UNKNOWN}}") String codeVersion,
         @Value("${career-form.analysis.jev.field-batch-size:5}") int batch,
-        @Value("${career-form.analysis.jev.section-concurrency:3}") int concurrency,
-        @Value("${career-form.analysis.jev.max-concurrent:10}") int maxConcurrent
+        @Value("${career-form.analysis.jev.section-concurrency:3}") int concurrency
     ) {
         return new EvaluationSettings(maxModelCalls, maxRepetitions, EvaluationSettings.codeVersion(commit, codeVersion),
-            Map.of("field-batch-size", batch, "section-concurrency", concurrency, "max-concurrent", maxConcurrent));
+            Map.of("field-batch-size", batch, "section-concurrency", concurrency));
     }
 
     /**
@@ -336,18 +333,11 @@ public class EvaluationConfiguration {
         SectionCategories categories,
         InteractionAliasMapper aliasMapper,
         FieldInteractionPolicy interactionPolicy,
-        ProfileFields fields,
-        Optional<ChoiceFieldSettings> productSettings,
-        @Value("${career-form.analysis.jev.max-concurrent:10}") int maxConcurrent,
-        @Value("${career-form.analysis.jev.timeout-ms:8000}") long permitTimeoutMs
+        ProfileFields fields
     ) {
         return ProductParts.of(router, categories, aliasMapper, interactionPolicy, fields,
-            (model, concurrency, batch) -> new ChoiceFieldAnalyzer(
-                new ConcurrencyLimitedChoiceModel(model,
-                    productSettings.map(ChoiceFieldSettings::permits)
-                        .orElseGet(() -> ConcurrencyLimitedChoiceModel.permits(maxConcurrent)),
-                    productSettings.map(ChoiceFieldSettings::permitTimeoutMs).orElse(permitTimeoutMs)),
-                categories, fields, concurrency, batch, ChoiceAnswerCache.disabled()));
+            (model, concurrency, batch) -> new ChoiceFieldAnalyzer(model, categories, fields, concurrency, batch,
+                ChoiceAnswerCache.disabled()));
     }
 
     @Bean

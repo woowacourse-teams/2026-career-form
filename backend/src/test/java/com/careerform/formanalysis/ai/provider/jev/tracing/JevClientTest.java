@@ -59,7 +59,7 @@ class JevClientTest {
             var parts = classification
                 ? new com.careerform.formanalysis.ai.analyzer.choice.ChoiceSectionAnalyzer(model, categories).promptParts()
                 : com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzers.of(model, fields, categories,
-                    1, 5, 10, 8000).promptParts();
+                    1, 5).promptParts();
             Map<String, ChoiceModel.Question> questions = Map.of(SECRET, new ChoiceModel.Question(
                 parts.get("instructions").replace("{questionId}", SECRET),
                 Map.of(choice, parts.get("criterion." + choice), "ABSTAIN", parts.get("criterion.ABSTAIN"))));

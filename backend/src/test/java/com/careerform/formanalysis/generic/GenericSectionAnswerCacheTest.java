@@ -16,7 +16,6 @@ import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.Semaphore;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.stream.IntStream;
 
@@ -183,25 +182,6 @@ class GenericSectionAnswerCacheTest {
     }
 
     @Test
-    @DisplayName("허가 대기 초과로 답하지 못한 섹션은 저장하지 않는다")
-    void permitTimeoutIsNotStored() throws Exception {
-        var permits = new Semaphore(1);
-        ChoiceFieldAnalyzer analyzer = ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 1, 5, permits, 1,
-            cache);
-        var request = request("example.test", List.of(section("edu", "EDUCATION", List.of(field("school", "학교명")))));
-        http.respond(call -> answerAll(call, SCHOOL, 0.9));
-
-        permits.acquire();
-        var waited = analyzer.resolve(request);
-        permits.release();
-        var resumed = analyzer.resolve(request);
-
-        assertThat(waited.mappings().get("school").reason()).isEqualTo(Reason.LLM_UNAVAILABLE);
-        assertThat(resumed.modelCalls()).isEqualTo(1);
-        assertThat(resumed.mappings().get("school")).isEqualTo(new FieldMapping(SCHOOL, 0.9, true, null));
-    }
-
-    @Test
     @DisplayName("토큰 한도로 한 질문의 답이 빠진 섹션은 저장하지 않는다")
     void tokenLimitGapIsNotStored() {
         var request = request("example.test", List.of(
@@ -268,7 +248,7 @@ class GenericSectionAnswerCacheTest {
     void resolverBuiltWithoutCacheAlwaysAsks() {
         http.respond(call -> answerAll(call, SCHOOL, 0.9));
         var request = request("example.test", List.of(section("edu", "EDUCATION", List.of(field("school", "학교명")))));
-        var plain = ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 1, 5, 10, 8000);
+        var plain = ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 1, 5);
 
         assertThat(plain.resolve(request).modelCalls()).isEqualTo(1);
         assertThat(plain.resolve(request).modelCalls()).isEqualTo(1);
@@ -281,7 +261,7 @@ class GenericSectionAnswerCacheTest {
         var request = request("example.test", List.of(
             section("edu", "EDUCATION", List.of(field("school", "학교명"), field("other", "설명")))));
         var disabled = analyzer(new ChoiceAnswerCache(false, 5000, Duration.ofDays(7), registry, ChoiceAnalysisConfiguration.SECTION_CACHE_METRIC, Ticker.systemTicker()));
-        var plain = ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 1, 5, 10, 8000);
+        var plain = ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 1, 5);
 
         var first = disabled.resolve(request);
         var second = disabled.resolve(request);
@@ -385,8 +365,7 @@ class GenericSectionAnswerCacheTest {
     }
 
     private ChoiceFieldAnalyzer analyzer(ChoiceAnswerCache answerCache) {
-        return ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 1, 5, new Semaphore(10),
-            8000, answerCache);
+        return ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 1, 5, answerCache);
     }
 
     private static List<Item> rows(int count) {

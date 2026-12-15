@@ -112,7 +112,7 @@ HTTP·MongoDB·HTTP client 자동 계측 외에 agent.properties의 `otel.instru
 | `FormAnalysisRouter.route`, `routeGeneric` | 회사 정책 확인 구간 |
 | `ChoiceFieldAnalyzer.resolve` | 범용 칸 분석에서 모델에 묻는 단계 전체 |
 | `ChoiceFieldAnalyzer.resolveSection` | 섹션 하나. 자식 span 없이 짧게 끝나면 섹션 답 캐시에서 찾은 것이다 |
-| `ChoiceFieldAnalyzer.call` | 동시 호출 허가 대기와 모델 호출. 자식 `JevClient` span과의 차이가 대기 시간이다 |
+| `ChoiceFieldAnalyzer.call` | 묶음 하나의 모델 호출 |
 | `JevClient.choose`, `answer` | 429 재시도와 대기를 포함한 공급자 호출 한 번. 자식 HTTP client span이 시도 하나다 |
 
 목록은 클래스와 메서드 이름 문자열이라 이름을 바꾸면 span이 사라진다. `infra/tests/test_tracing.py`가

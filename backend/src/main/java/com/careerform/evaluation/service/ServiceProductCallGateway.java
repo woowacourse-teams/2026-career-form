@@ -43,7 +43,7 @@ import com.careerform.formanalysis.policy.application.routing.FormAnalysisRouter
 @RequiredArgsConstructor
 public final class ServiceProductCallGateway implements ProductCallGateway {
 
-    /** 공급자·모델·배치 설정으로 범용 칸 분석기를 만든다. 운영 분석기가 있으면 서버 동시 호출 상한을 공유한다. */
+    /** 공급자·모델·배치 설정으로 범용 칸 분석기를 만든다. */
     @FunctionalInterface
     public interface FieldAnalyzerFactory {
         ChoiceFieldAnalyzer create(ChoiceModel model, int sectionConcurrency, int fieldBatchSize);
