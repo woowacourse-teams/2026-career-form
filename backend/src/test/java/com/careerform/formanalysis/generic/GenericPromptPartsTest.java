@@ -13,6 +13,7 @@ import java.util.List;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import com.careerform.formanalysis.ai.analyzer.choice.TimeBudget;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzers;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceSectionAnalyzer;
@@ -55,7 +56,8 @@ class GenericPromptPartsTest {
     @DisplayName("섹션 분류 요청의 지시문과 범주 설명은 모두 프롬프트 조각에 있다")
     void sectionClassificationPromptIsCovered() {
         var http = new GenericFieldsJevHttp();
-        ChoiceSectionAnalyzer sectionAnalyzer = new ChoiceSectionAnalyzer(GenericFieldsJevHttp.client(http), CATEGORIES);
+        ChoiceSectionAnalyzer sectionAnalyzer =
+            new ChoiceSectionAnalyzer(GenericFieldsJevHttp.client(http), CATEGORIES, TimeBudget.unlimited());
         sectionAnalyzer.classify(List.of(
             new SectionShape("a", null, "학력", List.of("학교명"), List.of(ControlKind.TEXT), false),
             new SectionShape("b", "a", null, List.of("회사명"), List.of(ControlKind.TEXT), true)));
@@ -69,7 +71,8 @@ class GenericPromptPartsTest {
     void sourceIdsAreDistinct() {
         PromptSource fields = ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(new GenericFieldsJevHttp()),
             FIELDS, CATEGORIES, 3, 5);
-        PromptSource sections = new ChoiceSectionAnalyzer(GenericFieldsJevHttp.client(new GenericFieldsJevHttp()), CATEGORIES);
+        PromptSource sections = new ChoiceSectionAnalyzer(GenericFieldsJevHttp.client(new GenericFieldsJevHttp()),
+            CATEGORIES, TimeBudget.unlimited());
 
         assertThat(Set.of(fields.promptSourceId(), sections.promptSourceId())).hasSize(2);
     }

@@ -12,6 +12,7 @@ import static com.careerform.formanalysis.generic.GenericFieldsJevHttp.section;
 import static com.careerform.formanalysis.generic.GenericFieldsJevHttp.tokenLimit;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -27,6 +28,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import com.careerform.formanalysis.generic.field.domain.FieldMapping;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceAnswerCache;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
 import com.careerform.formanalysis.common.domain.SectionCategories;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FieldCandidate;
@@ -34,6 +36,7 @@ import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRe
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest;
 import com.careerform.formanalysis.generic.field.domain.decision.Reason;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzers;
+import com.careerform.formanalysis.ai.analyzer.choice.TimeBudget;
 import com.careerform.ai.jev.JevClient;
 
 @DisplayName("범용 섹션별 칸 분석기")
@@ -200,6 +203,39 @@ class GenericFieldAnalyzerTest {
 
         assertThat(copy.resolve(request).modelCalls()).isEqualTo(2);
         assertThat(original.resolve(request).modelCalls()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("시한까지 끝난 섹션은 돌려주고 못 끝낸 섹션의 칸은 LLM_UNAVAILABLE로 표시한다")
+    void returnsFinishedSectionsAtDeadline() {
+        var release = new CountDownLatch(1);
+        var calls = new AtomicInteger();
+        http.respond(call -> {
+            if (calls.incrementAndGet() > 1) {
+                try {
+                    release.await(10, TimeUnit.SECONDS);
+                }
+                catch (InterruptedException exception) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+            return answerAll(call, SCHOOL, 0.9);
+        });
+        var analyzer = new ChoiceFieldAnalyzer(GenericFieldsJevHttp.client(http), CATEGORIES, FIELDS, 1, 5,
+            ChoiceAnswerCache.disabled(), TimeBudget.of(Duration.ofMillis(300)));
+        long started = System.nanoTime();
+
+        var resolution = analyzer.resolve(request("example.test", List.of(
+            section("s1", "EDUCATION", List.of(field("c1", "학교명"))),
+            section("s2", "EDUCATION", List.of(field("c2", "학교명"))),
+            section("s3", "EDUCATION", List.of(field("c3", "학교명"))))));
+        release.countDown();
+
+        assertThat(Duration.ofNanos(System.nanoTime() - started)).isLessThan(Duration.ofSeconds(5));
+        assertThat(resolution.mappings().get("c1").profileFieldKey()).isEqualTo(SCHOOL);
+        FieldMapping unavailable = new FieldMapping(null, 0.0, true, Reason.LLM_UNAVAILABLE);
+        assertThat(resolution.mappings().get("c2")).isEqualTo(unavailable);
+        assertThat(resolution.mappings().get("c3")).isEqualTo(unavailable);
     }
 
     @Test

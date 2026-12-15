@@ -67,7 +67,7 @@ public class JevAutoConfiguration {
     public JevSettings jevSettings(
         @Value("${career-form.analysis.jev.api-key:}") String apiKey,
         @Value("${career-form.analysis.jev.model:jev-latest}") String model,
-        @Value("${career-form.analysis.jev.timeout-ms:8000}") int timeoutMs,
+        @Value("${career-form.analysis.jev.timeout-ms:2000}") int timeoutMs,
         @Value("${career-form.analysis.jev.min-confidence:0.8}") double minConfidence,
         @Value("${career-form.analysis.jev.data-policy-reviewed:false}") boolean dataPolicyReviewed,
         @Value("${career-form.analysis.jev.connect-timeout-ms:#{null}}") Integer connectTimeoutMs,

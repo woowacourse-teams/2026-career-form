@@ -9,23 +9,24 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Queue;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.regex.Pattern;
 
+import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
 
-import lombok.RequiredArgsConstructor;
 
 import com.careerform.ai.model.AnalysisFailedException;
 import com.careerform.ai.model.ChoiceModel;
@@ -97,26 +98,41 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
     private final int sectionConcurrency;
     private final int fieldBatchSize;
     private final ChoiceAnswerCache answerCache;
+    private final TimeBudget timeBudget;
 
     @Override
     public FieldMappings resolve(GenericFieldsRequest request) {
-        Queue<SectionWork> pending = planSections(request.sections());
-        Map<String, FieldMapping> mappings = new ConcurrentHashMap<>();
+        List<SectionWork> works = planSections(request.sections());
+        Map<Integer, Map<String, FieldMapping>> finished = new ConcurrentHashMap<>();
+        AtomicInteger next = new AtomicInteger();
         AtomicInteger modelCalls = new AtomicInteger();
-        runWorkers(Math.min(sectionConcurrency, pending.size()), () -> {
-            SectionWork next;
-            while ((next = pending.poll()) != null) {
-                mappings.putAll(resolveSection(next, modelCalls));
+        runWorkers(Math.min(sectionConcurrency, works.size()), () -> {
+            int index;
+            while (!Thread.currentThread().isInterrupted() && (index = next.getAndIncrement()) < works.size()) {
+                finished.put(index, resolveSection(works.get(index), modelCalls));
             }
         });
+        Map<String, FieldMapping> mappings = new HashMap<>();
+        int unfinished = 0;
+        for (int index = 0; index < works.size(); index++) {
+            Map<String, FieldMapping> section = finished.get(index);
+            if (section == null) {
+                unfinished++;
+                section = unavailable(works.get(index));
+            }
+            mappings.putAll(section);
+        }
+        if (unfinished > 0) {
+            log.warn("GENERIC_FIELDS_DEADLINE_EXCEEDED sections={} unfinished={}", works.size(), unfinished);
+        }
         return new FieldMappings(mappings, modelCalls.get());
     }
 
     /** 질문이 하나라도 있는 섹션만 작업으로 만든다. 상위 섹션은 parentSectionId로 찾는다. */
-    private Queue<SectionWork> planSections(List<Section> sections) {
+    private List<SectionWork> planSections(List<Section> sections) {
         Map<String, Section> sectionsById = new HashMap<>();
         sections.forEach(section -> sectionsById.put(section.sectionId(), section));
-        Queue<SectionWork> pending = new ConcurrentLinkedQueue<>();
+        List<SectionWork> pending = new ArrayList<>();
         for (Section section : sections) {
             SectionWork work = plan(section, sectionsById.get(section.parentSectionId()));
             if (!work.questions().isEmpty()) {
@@ -126,15 +142,39 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
         return pending;
     }
 
-    /** 가상 스레드 workers개로 task를 돌리고 모두 끝날 때까지 기다린다. 호출한 스레드의 requestId를 넘긴다. */
-    private static void runWorkers(int workers, Runnable task) {
-        Runnable withRequestId = withMdc("requestId", task);
-        try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
+    /**
+     * 가상 스레드 workers개로 task를 돌리고 모두 끝나거나 시한이 될 때까지 기다린다. 호출한 스레드의 requestId를 넘긴다.
+     * 시한이 되면 남은 작업자를 멈추라고 알리고 기다리지 않는다. task가 던진 예외는 기다린 뒤 그대로 다시 던진다.
+     */
+    private void runWorkers(int workers, Runnable task) {
+        AtomicReference<RuntimeException> failure = new AtomicReference<>();
+        Runnable withRequestId = withMdc("requestId", () -> {
+            try {
+                task.run();
+            }
+            catch (RuntimeException exception) {
+                failure.compareAndSet(null, exception);
+            }
+        });
+        ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
+        try {
             List<Future<?>> running = new ArrayList<>();
             for (int worker = 0; worker < workers; worker++) {
                 running.add(executor.submit(withRequestId));
             }
-            running.forEach(ChoiceFieldAnalyzer::await);
+            long deadline = timeBudget.deadlineNanos();
+            for (Future<?> worker : running) {
+                if (!finishedBy(worker, deadline)) {
+                    break;
+                }
+            }
+        }
+        finally {
+            executor.shutdownNow();
+        }
+        RuntimeException failed = failure.get();
+        if (failed != null) {
+            throw failed;
         }
     }
 
@@ -182,10 +222,7 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
             catch (AnalysisFailedException exception) {
                 log.warn("GENERIC_FIELDS_SECTION_UNAVAILABLE reason={} fields={}",
                     exception.getClass().getSimpleName(), work.assignment().size());
-                Map<String, FieldMapping> unavailable = new LinkedHashMap<>();
-                work.assignment().keySet().forEach(candidateId -> unavailable.put(candidateId,
-                    new FieldMapping(null, 0.0, work.confirmed(), Reason.LLM_UNAVAILABLE)));
-                return unavailable;
+                return unavailable(work);
             }
             if (work.questions().stream().allMatch(question -> answers.containsKey(question.id()))) {
                 answerCache.store(cacheKey, answers);
@@ -213,6 +250,14 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
             mappings.put(candidateId, new FieldMapping(key, judgement.confidence(), work.confirmed(), null, binding));
         });
         return mappings;
+    }
+
+    /** 답을 받지 못한 섹션의 모든 칸을 분석 불가로 표시한다. */
+    private static Map<String, FieldMapping> unavailable(SectionWork work) {
+        Map<String, FieldMapping> unavailable = new LinkedHashMap<>();
+        work.assignment().keySet().forEach(candidateId -> unavailable.put(candidateId,
+            new FieldMapping(null, 0.0, work.confirmed(), Reason.LLM_UNAVAILABLE)));
+        return unavailable;
     }
 
     /** 질문 하나로도 토큰 한도를 넘으면, 그 칸 하나만 담은 축소 state로 한 번만 다시 묻는다. 또 넘으면 답 없이 둔다. */
@@ -578,30 +623,32 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
         }
     }
 
-    private static void await(Future<?> future) {
+    /** 작업자가 시한 안에 끝났는지 알린다. 시한이 지났으면 기다리지 않는다. */
+    private static boolean finishedBy(Future<?> worker, long deadlineNanos) {
         try {
-            future.get();
+            worker.get(deadlineNanos - System.nanoTime(), TimeUnit.NANOSECONDS);
+            return true;
+        }
+        catch (TimeoutException exception) {
+            return false;
         }
         catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
             throw new IllegalStateException("범용 칸 매칭이 중단되었습니다", exception);
         }
         catch (ExecutionException exception) {
-            if (exception.getCause() instanceof RuntimeException runtime) {
-                throw runtime;
-            }
             throw new IllegalStateException(exception.getCause());
         }
     }
 
     /**
      * 평가 실행용 배치 설정 사본. 모델과 선택지는 원본과 공유하고
-     * 섹션 병렬 수와 배치 크기만 바꾼다. 섹션 답 캐시는 넘기지 않는다.
+     * 섹션 병렬 수와 배치 크기만 바꾼다. 섹션 답 캐시는 넘기지 않고 시한도 걸지 않는다.
      * 평가는 같은 입력을 되풀이해 공급자의 흔들림을 재므로 저장한 답이 나오면 안 된다.
      */
     public ChoiceFieldAnalyzer withBatching(int sectionConcurrency, int fieldBatchSize) {
         return new ChoiceFieldAnalyzer(model, categories, fields, sectionConcurrency, fieldBatchSize,
-            ChoiceAnswerCache.disabled());
+            ChoiceAnswerCache.disabled(), TimeBudget.unlimited());
     }
 
     /**
@@ -610,7 +657,7 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
      */
     public ChoiceFieldAnalyzer withModel(ChoiceModel model, int sectionConcurrency, int fieldBatchSize) {
         return new ChoiceFieldAnalyzer(model, categories, fields, sectionConcurrency, fieldBatchSize,
-            ChoiceAnswerCache.disabled());
+            ChoiceAnswerCache.disabled(), TimeBudget.unlimited());
     }
 
     private record Question(String id, Map<String, Object> observation) {

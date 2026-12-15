@@ -97,6 +97,12 @@ career-form:
     provider: ${CAREER_FORM_ANALYSIS_PROVIDER:jev}
     search-provider: ${CAREER_FORM_SEARCH_PROVIDER:}
     calendar-provider: ${CAREER_FORM_CALENDAR_PROVIDER:jev}
+    # 요청 하나의 전체 시한. 재시도와 폴백까지 합친 시간에 건다. 호출 하나가 가장 오래 걸릴 때(JEV 응답 제한과
+    # 폴백 모델 응답 제한의 합)보다 짧으면 기동하지 않는다. 칸 매핑은 시한까지 끝난 섹션만 돌려준다.
+    deadline:
+      section: ${CAREER_FORM_ANALYSIS_SECTION_DEADLINE:7s}
+      interaction: ${CAREER_FORM_ANALYSIS_INTERACTION_DEADLINE:7s}
+      fields: ${CAREER_FORM_ANALYSIS_FIELDS_DEADLINE:15s}
     # JEV가 답하지 못할 때 같은 질문을 넘길 모델. 기본은 꺼짐이고 꺼져 있으면 JEV 실패가 그대로 분석 불가로 돌아간다.
     fallback:
       enabled: ${CAREER_FORM_ANALYSIS_FALLBACK_ENABLED:false}
@@ -107,7 +113,8 @@ career-form:
     jev:
       api-key: ${TYPESAFE_API_KEY:}
       model: ${CAREER_FORM_JEV_MODEL:jev-latest}
-      timeout-ms: ${CAREER_FORM_JEV_TIMEOUT_MS:8000}
+      # 호출 하나의 응답 제한. 로컬 평가의 JEV 성공 651건 최댓값이 1.22초였다.
+      timeout-ms: ${CAREER_FORM_JEV_TIMEOUT_MS:2000}
       min-confidence: ${CAREER_FORM_JEV_MIN_CONFIDENCE:0.8}
       data-policy-reviewed: ${CAREER_FORM_JEV_DATA_POLICY_REVIEWED:false}
       rate-limit-retries: ${CAREER_FORM_JEV_RATE_LIMIT_RETRIES:2}

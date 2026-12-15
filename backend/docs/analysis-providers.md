@@ -54,7 +54,10 @@ Spring AI 버전은 `backend/build.gradle`에서 정한다.
 | `CAREER_FORM_LLM_MAX_OUTPUT_TOKENS` | runtime `8192`, 예시 `2048` | OpenAI completion token 상한, 예시는 한도 상향이 아님 |
 | `TYPESAFE_API_KEY` | 없음 | Jev 선택 시 사람이 준비 |
 | `CAREER_FORM_JEV_MODEL` | `jev-latest` | Jev 모델 |
-| `CAREER_FORM_JEV_TIMEOUT_MS` | `8000` | 응답 대기 시간(ms), 1 이상. 상한 없음 |
+| `CAREER_FORM_JEV_TIMEOUT_MS` | `2000` | 호출 하나의 응답 대기 시간(ms), 1 이상 |
+| `CAREER_FORM_ANALYSIS_SECTION_DEADLINE` | `7s` | 섹션 분류 요청의 전체 시한. 재시도와 폴백까지 합친 시간 |
+| `CAREER_FORM_ANALYSIS_INTERACTION_DEADLINE` | `7s` | 버튼·선택 결정 요청의 전체 시한 |
+| `CAREER_FORM_ANALYSIS_FIELDS_DEADLINE` | `15s` | 칸 매핑 요청의 전체 시한. 넘기면 끝난 섹션만 돌려준다 |
 | `career-form.analysis.jev.connect-timeout-ms` (속성) | 미지정 | 연결 대기 시간(ms). 미지정이면 따로 두지 않음 |
 | `CAREER_FORM_JEV_RATE_LIMIT_RETRIES` | `2` | 429 응답 재시도 횟수 |
 | `CAREER_FORM_JEV_RATE_LIMIT_STRATEGY` | `exponential` | 429 재시도 방식: `fixed`, `linear`, `exponential`, `exponential-jitter` |

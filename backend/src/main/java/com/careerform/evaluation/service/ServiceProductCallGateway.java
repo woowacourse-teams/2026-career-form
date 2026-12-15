@@ -14,6 +14,7 @@ import tools.jackson.databind.node.ObjectNode;
 
 import lombok.RequiredArgsConstructor;
 
+import com.careerform.formanalysis.ai.analyzer.choice.TimeBudget;
 import com.careerform.evaluation.domain.CallKind;
 import com.careerform.evaluation.domain.CallTarget;
 import com.careerform.evaluation.service.EvaluationProviders.Provider;
@@ -135,9 +136,11 @@ public final class ServiceProductCallGateway implements ProductCallGateway {
                 .orElseThrow(() -> new IllegalStateException("평가 공급자를 찾을 수 없습니다"));
             ChoiceModel model = provider.model().apply(target.model());
             return new Services(
-                new SectionClassificationService(Optional.of(new ChoiceSectionAnalyzer(model, parts.categories())),
+                new SectionClassificationService(
+                    Optional.of(new ChoiceSectionAnalyzer(model, parts.categories(), TimeBudget.unlimited())),
                     parts.router(), new SectionClassificationMapper(parts.categories())),
-                new InteractionDecisionService(Optional.of(new ChoiceInteractionAnalyzer(model)), parts.router(),
+                new InteractionDecisionService(
+                    Optional.of(new ChoiceInteractionAnalyzer(model, TimeBudget.unlimited())), parts.router(),
                     parts.aliasMapper(), AnalysisProviderSelection.alwaysEnabled()),
                 new GenericFieldsService(Optional.of(parts.fieldAnalyzers().create(model, concurrency, batch)),
                     parts.router(), parts.interactionPolicy(), parts.fields()));

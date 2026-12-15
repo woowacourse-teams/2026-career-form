@@ -10,6 +10,7 @@ import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.careerform.formanalysis.ai.analyzer.choice.TimeBudget;
 import com.careerform.formanalysis.generic.field.domain.FieldMapping;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
 import com.careerform.formanalysis.generic.section.application.port.SectionAnalyzer;
@@ -72,7 +73,7 @@ class ChoiceModelPortTest {
     @DisplayName("섹션 분류는 섹션마다 범주 선택지와 ABSTAIN이 있는 질문 하나를 보내고 답을 범주로 돌려준다")
     void classifiesSectionsThroughPort() {
         FakeModel model = new FakeModel(question -> "EDUCATION");
-        ChoiceSectionAnalyzer sectionAnalyzer = new ChoiceSectionAnalyzer(model, CATEGORIES);
+        ChoiceSectionAnalyzer sectionAnalyzer = new ChoiceSectionAnalyzer(model, CATEGORIES, TimeBudget.unlimited());
 
         var result = sectionAnalyzer.classify(List.of(new SectionAnalyzer.SectionShape("s1", null, "학력",
             List.of("학교명"), List.of(ControlKind.TEXT), true)));
@@ -105,7 +106,7 @@ class ChoiceModelPortTest {
     void decidesInteractionsThroughPort() {
         FakeModel model = new FakeModel(question -> question.criteria().keySet().stream()
             .filter(key -> !ChoiceModel.ABSTAIN.equals(key)).findFirst().orElseThrow());
-        ChoiceInteractionAnalyzer interactionAnalyzer = new ChoiceInteractionAnalyzer(model);
+        ChoiceInteractionAnalyzer interactionAnalyzer = new ChoiceInteractionAnalyzer(model, TimeBudget.unlimited());
 
         var resolution = interactionAnalyzer.decide(new InteractionAnalyzer.Batch(2, List.of(
             new InteractionAnalyzer.Decision("rowKind0", Role.ROW_KIND_OPTION, null,

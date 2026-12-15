@@ -62,6 +62,7 @@ import com.careerform.evaluation.service.ServiceProductCallGateway;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceInteractionAnalyzer;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceSectionAnalyzer;
+import com.careerform.formanalysis.ai.analyzer.choice.TimeBudget;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceAnswerCache;
 import com.careerform.ai.policy.RetryPolicy;
 import com.careerform.ai.observation.ModelCallObserver;
@@ -124,7 +125,7 @@ public class EvaluationConfiguration {
         PerplexityEvaluation perplexity,
         OpenAiDecisionEvaluation openAiDecisions,
         ProviderRegistry registry,
-        @Value("${career-form.analysis.jev.timeout-ms:8000}") int jevTimeoutMs,
+        @Value("${career-form.analysis.jev.timeout-ms:2000}") int jevTimeoutMs,
         @Value("${career-form.analysis.jev.rate-limit-retries:2}") int jevRetries,
         @Value("${career-form.evaluation.openai.enabled:false}") boolean openAiEnabled,
         @Value("${career-form.evaluation.openai.api-key:}") String openAiKey,
@@ -162,9 +163,11 @@ public class EvaluationConfiguration {
         ProfileFields fields,
         SectionCategories categories
     ) {
-        return new EvaluationPromptSources(List.of(new ChoiceSectionAnalyzer(PROMPT_ONLY, categories),
-            new ChoiceFieldAnalyzer(PROMPT_ONLY, categories, fields, 1, 1, ChoiceAnswerCache.disabled()),
-            new ChoiceInteractionAnalyzer(PROMPT_ONLY)));
+        return new EvaluationPromptSources(List.of(
+            new ChoiceSectionAnalyzer(PROMPT_ONLY, categories, TimeBudget.unlimited()),
+            new ChoiceFieldAnalyzer(PROMPT_ONLY, categories, fields, 1, 1, ChoiceAnswerCache.disabled(),
+                TimeBudget.unlimited()),
+            new ChoiceInteractionAnalyzer(PROMPT_ONLY, TimeBudget.unlimited())));
     }
 
     public record EvaluationPromptSources(List<PromptSource> sources) {
@@ -337,7 +340,7 @@ public class EvaluationConfiguration {
     ) {
         return ProductParts.of(router, categories, aliasMapper, interactionPolicy, fields,
             (model, concurrency, batch) -> new ChoiceFieldAnalyzer(model, categories, fields, concurrency, batch,
-                ChoiceAnswerCache.disabled()));
+                ChoiceAnswerCache.disabled(), TimeBudget.unlimited()));
     }
 
     @Bean

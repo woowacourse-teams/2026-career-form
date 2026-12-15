@@ -5,8 +5,8 @@ import java.util.Optional;
 import org.springframework.context.annotation.Conditional;
 import org.springframework.stereotype.Component;
 
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceAnalysisSettings;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
-import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldSettings;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceInteractionAnalyzer;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceSectionAnalyzer;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceAnswerCache;
@@ -32,14 +32,14 @@ public final class JevAnalysisProvider implements AnalysisProvider {
         JevCircuitModel model,
         ProfileFields fields,
         SectionCategories categories,
-        ChoiceFieldSettings settings,
+        ChoiceAnalysisSettings settings,
         ChoiceAnswerCache answerCache
     ) {
         this.provider = model.provider();
-        this.section = new ChoiceSectionAnalyzer(model, categories);
+        this.section = new ChoiceSectionAnalyzer(model, categories, settings.sectionTimeBudget());
         this.field = new ChoiceFieldAnalyzer(model, categories, fields, settings.sectionConcurrency(),
-            settings.fieldBatchSize(), answerCache);
-        this.interaction = new ChoiceInteractionAnalyzer(model);
+            settings.fieldBatchSize(), answerCache, settings.fieldsTimeBudget());
+        this.interaction = new ChoiceInteractionAnalyzer(model, settings.interactionTimeBudget());
     }
 
     @Override

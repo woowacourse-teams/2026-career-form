@@ -57,7 +57,8 @@ class JevClientTest {
             var categories = new com.careerform.formanalysis.common.domain.SectionCategories(fields);
             var model = new JevChoiceModel(client);
             var parts = classification
-                ? new com.careerform.formanalysis.ai.analyzer.choice.ChoiceSectionAnalyzer(model, categories).promptParts()
+                ? new com.careerform.formanalysis.ai.analyzer.choice.ChoiceSectionAnalyzer(model, categories,
+                    com.careerform.formanalysis.ai.analyzer.choice.TimeBudget.unlimited()).promptParts()
                 : com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzers.of(model, fields, categories,
                     1, 5).promptParts();
             Map<String, ChoiceModel.Question> questions = Map.of(SECRET, new ChoiceModel.Question(

@@ -27,6 +27,7 @@ public final class ChoiceFieldAnalyzers {
         int fieldBatchSize,
         ChoiceAnswerCache answerCache
     ) {
-        return new ChoiceFieldAnalyzer(client, categories, fields, sectionConcurrency, fieldBatchSize, answerCache);
+        return new ChoiceFieldAnalyzer(client, categories, fields, sectionConcurrency, fieldBatchSize, answerCache,
+            TimeBudget.unlimited());
     }
 }
