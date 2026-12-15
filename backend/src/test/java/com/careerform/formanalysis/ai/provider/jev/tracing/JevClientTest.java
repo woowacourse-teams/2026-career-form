@@ -430,7 +430,7 @@ class JevClientTest {
             JevClient client = answerClient(new FixedReplies(choiceBody(0.9, candidate, 0.1)), new ArrayList<>());
 
             assertThatThrownBy(() -> client.answer("safe-state", questions()))
-                .isExactlyInstanceOf(AnalysisFailedException.class)
+                .isInstanceOf(AnalysisFailedException.class)
                 .hasMessage("Jev 분석 응답을 사용할 수 없습니다");
         }
         assertThat(output.getOut().lines().filter(line -> line.contains("JEV_INVALID_RESPONSE reason=PROBABILITY_SUM")))
@@ -475,7 +475,7 @@ class JevClientTest {
             FixedReplies http = new FixedReplies(List.of(reply));
 
             assertThatThrownBy(() -> answerClient(http, new ArrayList<>()).answer("safe-state", questions()))
-                .isExactlyInstanceOf(AnalysisFailedException.class);
+                .isInstanceOf(AnalysisFailedException.class);
             assertThat(http.calls()).isEqualTo(1);
         }
         assertThat(output).contains("JEV_UNAVAILABLE status=503 errorType=overloaded")
@@ -503,7 +503,7 @@ class JevClientTest {
         var sleeps = new ArrayList<Duration>();
 
         assertThatThrownBy(() -> answerClient(http, sleeps).answer("safe-state", questions()))
-            .isExactlyInstanceOf(AnalysisFailedException.class)
+            .isInstanceOf(AnalysisFailedException.class)
             .hasMessage("Jev 분석 응답을 사용할 수 없습니다");
 
         assertThat(http.calls()).isEqualTo(3);
@@ -557,7 +557,7 @@ class JevClientTest {
         JevClient client = clientWith(choiceBody(0.9, candidate, 0.1));
 
         assertThatThrownBy(() -> client.choose("safe-state", questions()))
-            .isExactlyInstanceOf(AnalysisFailedException.class)
+            .isInstanceOf(AnalysisFailedException.class)
             .hasMessage("Jev 분석 응답을 사용할 수 없습니다");
     }
 

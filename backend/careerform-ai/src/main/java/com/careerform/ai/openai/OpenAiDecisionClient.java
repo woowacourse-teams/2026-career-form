@@ -17,6 +17,8 @@ import com.careerform.ai.model.AnalysisFailedException;
 import com.careerform.ai.model.ChoiceModel;
 import com.careerform.ai.model.ChoiceModel.Judgement;
 import com.careerform.ai.model.ChoiceModel.Question;
+import com.careerform.ai.model.FailureKind;
+import com.careerform.ai.model.ModelCallFailedException;
 import com.careerform.ai.observation.ModelCall;
 import com.careerform.ai.observation.ModelCallObserver;
 import com.careerform.ai.observation.ModelCallRecording.Outcome;
@@ -39,6 +41,8 @@ public final class OpenAiDecisionClient {
     /** 공식 스키마가 정한 질문 하나의 선택지 수 범위. */
     private static final int MIN_CHOICES = 2;
     private static final int MAX_CHOICES = 255;
+    /** 결제 한도를 다 썼다는 429 응답의 오류 이름. 속도 한도 429와 달리 기다려도 풀리지 않는다. */
+    private static final String QUOTA_ERROR = "insufficient_quota";
 
     private final OpenAiTransport transport;
     private final String model;
@@ -94,9 +98,12 @@ public final class OpenAiDecisionClient {
             call.succeed(() -> { });
             return read.judgements();
         }
+        catch (AnalysisFailedException failure) {
+            call.fail(failure, () -> { });
+            throw failure;
+        }
         catch (RuntimeException exception) {
-            AnalysisFailedException failure =
-                exception instanceof AnalysisFailedException failed ? failed : unavailable(exception);
+            AnalysisFailedException failure = unavailable(exception);
             call.fail(failure, () -> { });
             throw failure;
         }
@@ -129,7 +136,7 @@ public final class OpenAiDecisionClient {
             }
             log.warn("OPENAI_DECISION_UNAVAILABLE status={} attempt={}", reply.status(), attempt + 1);
             Optional<Duration> delay = reply.status() == 429 ? rateLimitRetry.delayBefore(attempt) : Optional.empty();
-            backOff(delay.orElseThrow(() -> unavailable(null)));
+            backOff(delay.orElseThrow(() -> rejected(reply)));
         }
     }
 
@@ -142,7 +149,7 @@ public final class OpenAiDecisionClient {
         }
         catch (RuntimeException exception) {
             call.failedToSend(System.nanoTime() - started, exception);
-            throw exception;
+            throw failure(FailureKind.PROVIDER_UNREACHABLE, exception);
         }
         long duration = System.nanoTime() - started;
         if (reply.status() == 200) {
@@ -172,12 +179,33 @@ public final class OpenAiDecisionClient {
         }
         catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
-            throw unavailable(exception);
+            throw new AnalysisFailedException("OpenAI Decisions 응답을 사용할 수 없습니다", exception);
         }
     }
 
-    private static AnalysisFailedException unavailable(Throwable cause) {
-        return new AnalysisFailedException("OpenAI Decisions 응답을 사용할 수 없습니다", cause);
+    /** 보낼 수 없는 요청이거나 쓸 수 없는 응답이다. */
+    private static ModelCallFailedException unavailable(Throwable cause) {
+        return failure(FailureKind.BAD_REQUEST, cause);
+    }
+
+    /** 200이 아닌 응답을 공통 분류로 바꾼다. 전송 층이 대기 시간 헤더를 읽지 않아 대기 힌트는 없다. */
+    private static ModelCallFailedException rejected(Reply reply) {
+        return failure(kindOf(reply), null);
+    }
+
+    private static FailureKind kindOf(Reply reply) {
+        return switch (reply.status()) {
+            case 429 -> reply.body() != null && reply.body().contains(QUOTA_ERROR)
+                ? FailureKind.ACCOUNT
+                : FailureKind.RATE_LIMITED;
+            case 401 -> FailureKind.ACCOUNT;
+            default -> reply.status() >= 500 ? FailureKind.PROVIDER_REJECTED : FailureKind.BAD_REQUEST;
+        };
+    }
+
+    private static ModelCallFailedException failure(FailureKind kind, Throwable cause) {
+        return new ModelCallFailedException("OpenAI Decisions 응답을 사용할 수 없습니다", kind, Optional.empty(),
+            cause);
     }
 
     private record Request(String model, String input, List<ChoiceQuestion> questions) {

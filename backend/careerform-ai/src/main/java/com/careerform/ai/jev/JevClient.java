@@ -23,6 +23,8 @@ import com.careerform.ai.jev.JevTransport.Reply;
 import com.careerform.ai.model.AnalysisFailedException;
 import com.careerform.ai.model.ChoiceModel.Judgement;
 import com.careerform.ai.model.ChoiceModel.Question;
+import com.careerform.ai.model.FailureKind;
+import com.careerform.ai.model.ModelCallFailedException;
 import com.careerform.ai.model.TokenLimitExceededException;
 import com.careerform.ai.observation.ModelCall;
 import com.careerform.ai.observation.ModelCallObserver;
@@ -97,14 +99,18 @@ public final class JevClient {
             Map<String, Judgement> judgements = reader.judgements(output, questions);
             call.succeed(() -> trace.completeAnswer(output, judgements, null, null, call.httpStatus()));
             return Map.copyOf(judgements);
+        } catch (TokenLimitExceededException | AnalysisFailedException exception) {
+            failAnswer(call, trace, exception);
+            throw exception;
         } catch (RuntimeException exception) {
-            call.fail(exception, () -> trace.completeAnswer(call.output(), Map.of(), exception,
-                    failureDiagnostic(exception, call.httpStatus()), call.httpStatus()));
-            if (exception instanceof TokenLimitExceededException tokenLimit) {
-                throw tokenLimit;
-            }
-            throw unavailable();
+            failAnswer(call, trace, exception);
+            throw unclassifiable(exception);
         }
+    }
+
+    private void failAnswer(ModelCall<Response> call, Trace trace, RuntimeException exception) {
+        call.fail(exception, () -> trace.completeAnswer(call.output(), Map.of(), exception,
+            failureDiagnostic(exception, call.httpStatus()), call.httpStatus()));
     }
 
     /** 질문마다 확신할 수 있는 선택지 하나를 고른다. 확신하지 못한 질문은 {@link #ABSTAIN}이다. */
@@ -120,11 +126,18 @@ public final class JevClient {
             Map<String, String> selected = reader.select(output, questions);
             call.succeed(() -> trace.completeChoose(output, selected, null, null, call.httpStatus()));
             return Map.copyOf(selected);
+        } catch (AnalysisFailedException exception) {
+            failChoose(call, trace, exception);
+            throw exception;
         } catch (RuntimeException exception) {
-            call.fail(exception, () -> trace.completeChoose(null, Map.of(), exception,
-                failureDiagnostic(exception, call.httpStatus()), call.httpStatus()));
-            throw unavailable();
+            failChoose(call, trace, exception);
+            throw unclassifiable(exception);
         }
+    }
+
+    private void failChoose(ModelCall<Response> call, Trace trace, RuntimeException exception) {
+        call.fail(exception, () -> trace.completeChoose(null, Map.of(), exception,
+            failureDiagnostic(exception, call.httpStatus()), call.httpStatus()));
     }
 
     /** 요청에 쓰는 모델 이름. */
@@ -171,7 +184,10 @@ public final class JevClient {
         Reply reply = retryRateLimit
             ? sendWithRateLimitRetries(body, call)
             : send(body, call);
-        if (reply.status() != 200 || tooLarge(reply)) {
+        if (reply.status() != 200) {
+            throw rejected(reply);
+        }
+        if (tooLarge(reply)) {
             throw unavailable();
         }
         Response output = mapper.readValue(reply.body(), Response.class);
@@ -200,7 +216,7 @@ public final class JevClient {
                 ? rateLimitRetry.delayBefore(attempt, reply.retryAfter())
                 : Optional.empty();
             if (delay.isEmpty()) {
-                throw unavailable();
+                throw rejected(reply);
             }
             backOff(delay.get());
         }
@@ -211,7 +227,7 @@ public final class JevClient {
             sleeper.sleep(delay);
         } catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
-            throw unavailable();
+            throw new AnalysisFailedException("Jev 분석 응답을 사용할 수 없습니다", exception);
         }
     }
 
@@ -223,7 +239,7 @@ public final class JevClient {
             reply = transport.send(body);
         } catch (RuntimeException exception) {
             call.failedToSend(System.nanoTime() - started, exception);
-            throw exception;
+            throw failure(FailureKind.PROVIDER_UNREACHABLE, Optional.empty(), exception);
         }
         long duration = System.nanoTime() - started;
         if (reply.status() == 200) {
@@ -292,8 +308,35 @@ public final class JevClient {
         return httpStatus != 200 ? "HTTP_ERROR" : "INVALID_RESPONSE_DATA";
     }
 
-    public static AnalysisFailedException unavailable() {
-        return new AnalysisFailedException("Jev 분석 응답을 사용할 수 없습니다");
+    /** 보낼 수 없는 요청이거나 쓸 수 없는 응답이다. */
+    public static ModelCallFailedException unavailable() {
+        return failure(FailureKind.BAD_REQUEST, Optional.empty(), null);
+    }
+
+    /** 200이 아닌 응답을 공통 분류로 바꾼다. 공급자가 알려 준 대기 시간을 함께 담는다. */
+    private static ModelCallFailedException rejected(Reply reply) {
+        return failure(kindOf(reply.status()), reply.retryAfter(), null);
+    }
+
+    private static FailureKind kindOf(int status) {
+        return switch (status) {
+            case 429 -> FailureKind.RATE_LIMITED;
+            case 401 -> FailureKind.ACCOUNT;
+            default -> status >= 500 ? FailureKind.PROVIDER_REJECTED : FailureKind.BAD_REQUEST;
+        };
+    }
+
+    /** 응답 해석처럼 분류 없이 난 예외는 요청 오류로 올린다. */
+    private static ModelCallFailedException unclassifiable(RuntimeException exception) {
+        return failure(FailureKind.BAD_REQUEST, Optional.empty(), exception);
+    }
+
+    private static ModelCallFailedException failure(
+        FailureKind kind,
+        Optional<Duration> retryAfter,
+        Throwable cause
+    ) {
+        return new ModelCallFailedException("Jev 분석 응답을 사용할 수 없습니다", kind, retryAfter, cause);
     }
 
     // ---- 타입 -------------------------------------------------------------------------------------------------

@@ -14,6 +14,8 @@ import com.careerform.ai.model.AnalysisFailedException;
 import com.careerform.ai.model.ChoiceModel;
 import com.careerform.ai.model.ChoiceModel.Judgement;
 import com.careerform.ai.model.ChoiceModel.Question;
+import com.careerform.ai.model.FailureKind;
+import com.careerform.ai.model.ModelCallFailedException;
 import com.careerform.ai.observation.ModelCall;
 import com.careerform.ai.observation.ModelCallObserver;
 import com.careerform.ai.observation.ModelCallRecording.Outcome;
@@ -88,9 +90,12 @@ public final class DeciderClient {
             call.succeed(() -> { });
             return read.judgements();
         }
+        catch (AnalysisFailedException failure) {
+            call.fail(failure, () -> { });
+            throw failure;
+        }
         catch (RuntimeException exception) {
-            AnalysisFailedException failure =
-                exception instanceof AnalysisFailedException failed ? failed : unavailable(exception);
+            AnalysisFailedException failure = unavailable(exception);
             call.fail(failure, () -> { });
             throw failure;
         }
@@ -124,7 +129,7 @@ public final class DeciderClient {
             Optional<Duration> delay = reply.status() == 429
                 ? settings.rateLimitRetry().delayBefore(attempt, reply.retryAfter())
                 : Optional.empty();
-            backOff(delay.orElseThrow(() -> unavailable(null)));
+            backOff(delay.orElseThrow(() -> rejected(reply)));
         }
     }
 
@@ -137,7 +142,7 @@ public final class DeciderClient {
         }
         catch (RuntimeException exception) {
             call.failedToSend(System.nanoTime() - started, exception);
-            throw exception;
+            throw failure(FailureKind.PROVIDER_UNREACHABLE, Optional.empty(), exception);
         }
         long duration = System.nanoTime() - started;
         if (reply.status() == 200) {
@@ -167,7 +172,7 @@ public final class DeciderClient {
         }
         catch (InterruptedException exception) {
             Thread.currentThread().interrupt();
-            throw unavailable(exception);
+            throw new AnalysisFailedException("Perplexity 선택 응답을 사용할 수 없습니다", exception);
         }
     }
 
@@ -180,8 +185,30 @@ public final class DeciderClient {
         }
     }
 
-    private static AnalysisFailedException unavailable(Throwable cause) {
-        return new AnalysisFailedException("Perplexity 선택 응답을 사용할 수 없습니다", cause);
+    /** 보낼 수 없는 요청이거나 쓸 수 없는 응답이다. */
+    private static ModelCallFailedException unavailable(Throwable cause) {
+        return failure(FailureKind.BAD_REQUEST, Optional.empty(), cause);
+    }
+
+    /** 200이 아닌 응답을 공통 분류로 바꾼다. 공급자가 알려 준 대기 시간을 함께 담는다. */
+    private static ModelCallFailedException rejected(Reply reply) {
+        return failure(kindOf(reply.status()), reply.retryAfter(), null);
+    }
+
+    private static FailureKind kindOf(int status) {
+        return switch (status) {
+            case 429 -> FailureKind.RATE_LIMITED;
+            case 401 -> FailureKind.ACCOUNT;
+            default -> status >= 500 ? FailureKind.PROVIDER_REJECTED : FailureKind.BAD_REQUEST;
+        };
+    }
+
+    private static ModelCallFailedException failure(
+        FailureKind kind,
+        Optional<Duration> retryAfter,
+        Throwable cause
+    ) {
+        return new ModelCallFailedException("Perplexity 선택 응답을 사용할 수 없습니다", kind, retryAfter, cause);
     }
 
     private record Request(String model, Object state, Map<String, ChoiceQuestion> questions) {
