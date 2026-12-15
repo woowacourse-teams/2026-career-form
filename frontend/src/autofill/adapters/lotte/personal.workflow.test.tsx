@@ -69,6 +69,14 @@ it("writes the personal step: service type first, then its details", async () =>
   expect(page.forbiddenClicks()).toBe(0);
 });
 
+it("writes the specialty the profile spells with a trailing 병", async () => {
+  const profile = lottePersonalProfile();
+  profile.military.militarySpecialty = "통신병";
+  await run(profile);
+
+  expect(shown("armybranchcd").native).toBe("통신");
+});
+
 it("leaves an unmatched option on its placeholder and still writes the rest", async () => {
   const profile = lottePersonalProfile();
   profile.military.militarySpecialty = "없는병과";

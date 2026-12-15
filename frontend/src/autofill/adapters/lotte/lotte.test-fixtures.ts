@@ -88,7 +88,7 @@ export function mountLottePersonal(url = lotteUrl) {
         ["00052", "미필(미입대)"],
       ])}
       ${select("warloadcd", [placeholder("군별"), ["00011", "육군"], ["00021", "해군"], ["00041", "해병"]])}
-      ${select("armybranchcd", [placeholder("병과"), ["00001", "보병"], ["00011", "헌병"], ["00034", "기타"]])}
+      ${select("armybranchcd", [placeholder("병과"), ["00001", "보병"], ["00011", "헌병"], ["00021", "통신"], ["00034", "기타"]])}
       ${select("armyrankcd", [placeholder("계급"), ["00011", "이병"], ["00014", "병장"], ["00021", "하사"]])}
       <div id="army2" class="input-txt columns error-check">
         <input type="text" id="armysta" name="armysta" maxlength="8">

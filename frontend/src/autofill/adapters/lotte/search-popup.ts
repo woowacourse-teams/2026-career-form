@@ -15,11 +15,13 @@ export function only<T extends Element>(
   return found.length === 1 ? found[0] : undefined;
 }
 
-/** 결과 목록 하나와 그 목록에서 글자가 정확히 같아야 하는 항목. */
+/** 결과 목록 하나와 그 목록에서 고를 항목의 조건. 조건에 맞는 항목이 하나여야 고른다. */
 export interface SearchStep {
   list(popup: HTMLElement): Element | undefined;
-  target: string;
+  matches(label: string): boolean;
 }
+
+export const exactly = (target: string) => (label: string) => label === target;
 
 const isOpen = (popup: HTMLElement) =>
   popup.ownerDocument.defaultView?.getComputedStyle(popup).display !== "none";
@@ -53,7 +55,7 @@ async function pick(
 ): Promise<LotteWriteResult> {
   const matches = () =>
     items(step.list(popup)).filter(
-      (button) => !stale.has(button) && text(button) === step.target,
+      (button) => !stale.has(button) && step.matches(text(button)),
     );
   await waitFor(() => matches().length > 0, owned, resultWaitMs);
   if (!owned()) return "failed";
@@ -70,8 +72,8 @@ async function pick(
 
 /**
  * 롯데 검색 창(2026-12-15 측정): 행의 검색 버튼으로 창을 열고 `query`로 검색한 뒤
- * 목록마다 항목 하나를 차례로 골라 "추가하기"를 누른다. 추가하기는 검색 버튼을 연 행의
- * 칸을 채운다. 고르지 못하면 "취소"로 창을 닫는다. 같은 글자가 없으면
+ * 목록마다 조건에 맞는 항목 하나를 차례로 골라 "추가하기"를 누른다. 추가하기는 검색 버튼을 연 행의
+ * 칸을 채운다. 고르지 못하면 "취소"로 창을 닫는다. 맞는 항목이 없으면
  * option-unmatched, 둘 이상이면 실패다.
  */
 export async function searchAndAdd(

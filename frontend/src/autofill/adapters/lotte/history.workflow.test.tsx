@@ -221,6 +221,19 @@ it("adds each certificate with its approved issuer and leaves one whose issuer i
   expect(page.forbiddenClicks()).toBe(0);
 });
 
+it("picks the listed certificate whose name only swaps the part in parentheses and whose issuer lists the profile issuer", async () => {
+  const profile = lotteCertificateProfile();
+  profile.certifications = [
+    { id: "certificate-1", sectionId: "certificate", values: { name: "SYND(합성개발자)", issuer: "합성진흥원" } },
+  ];
+  const { page } = await run(profile);
+
+  const [c0] = rows("licenseField");
+  expect(value(c0, "licensename")).toBe("합성개발자(SYND)");
+  expect(value(c0, "licenseorgnm")).toBe("합성진흥원(옛합성원, 구합성원)");
+  expect(page.forbiddenClicks()).toBe(0);
+});
+
 it("adds each language test with its score and date, choosing the only language that lists the test", async () => {
   const { page } = await run(lotteLanguageProfile());
 
@@ -259,6 +272,33 @@ it("closes the language window and leaves the row empty when the site rejects th
     ).display,
   ).toBe("none");
   expect(page.forbiddenClicks()).toBe(0);
+});
+
+const noCollege = () =>
+  document.querySelector<HTMLInputElement>('input[name="collageEnable"]')!.checked;
+
+it("checks 전문대학 해당없음 when the profile has no 전문대학 entry", async () => {
+  await run(lotteUniversityProfile());
+
+  expect(noCollege()).toBe(true);
+});
+
+it("leaves 전문대학 해당없음 alone when the applicant already filled a 전문대학 field", async () => {
+  await run(lotteUniversityProfile(), () => {
+    document.querySelector<HTMLInputElement>('div[name="collage"] input[name="schnmfull"]')!.value = "합성전문대";
+  });
+
+  expect(noCollege()).toBe(false);
+});
+
+it("leaves 전문대학 해당없음 alone when the profile has a 전문대학 entry", async () => {
+  const profile = lotteUniversityProfile();
+  profile.education = [
+    { ...profile.education[0], values: { ...profile.education[0].values, schoolType: "전문대학" } },
+  ];
+  await run(profile);
+
+  expect(noCollege()).toBe(false);
 });
 
 it("leaves sections off when the profile has no career or project", async () => {

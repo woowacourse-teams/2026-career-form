@@ -1,5 +1,5 @@
 import { waitFor } from "../hplace/v1-basic-write";
-import { only, searchAndAdd, type SearchStep } from "./search-popup";
+import { exactly, only, searchAndAdd, type SearchStep } from "./search-popup";
 import type { LotteWriteResult } from "./select";
 
 /**
@@ -50,8 +50,10 @@ export async function writeLotteSchool(
 ): Promise<LotteWriteResult> {
   const { row } = target;
   if (!(await domestic(row, owned))) return "failed";
-  const steps: SearchStep[] = [{ list: list("resultSchool"), target: school }];
-  if (major) steps.push({ list: list("resultMajor"), target: major });
+  const steps: SearchStep[] = [
+    { list: list("resultSchool"), matches: exactly(school) },
+  ];
+  if (major) steps.push({ list: list("resultMajor"), matches: exactly(major) });
   return searchAndAdd(
     only<HTMLElement>(row.ownerDocument, popupSelector),
     only<HTMLButtonElement>(row, '[name="univDomastic"] button.bttn'),

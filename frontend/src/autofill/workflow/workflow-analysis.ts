@@ -986,7 +986,11 @@ export function createAnalyzeFields({
       }),
     );
     finishDriverDiscovery();
-    adapter.prepareStateDrivers?.(stateDriverItems);
+    adapter.prepareStateDrivers?.(stateDriverItems, {
+      document: pageDocument,
+      profile: loadedProfile,
+      writable: !nativeFinalPass && !run.controller.signal.aborted,
+    });
     if (nativeFinalPass && stateDriverItems.length > 0) {
       // Report-only end: no driver and no ordinary write runs on this request.
       const pendingStage = Math.min(

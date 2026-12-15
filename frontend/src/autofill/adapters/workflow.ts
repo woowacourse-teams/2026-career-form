@@ -70,6 +70,7 @@ import {
   writeLotteHistory,
 } from "./lotte/history-write";
 import { lotteProfileCount } from "./lotte/collection";
+import { markLotteNoCollege } from "./lotte/college";
 import { startLocalTiming } from "../debug/local-timing";
 import { hiddenCodeAdapters } from "../policy/hidden-code";
 import { componentWorkflowAdapter } from "../policy/components/workflow";
@@ -128,9 +129,12 @@ export interface WorkflowAdapter {
    * Called once per pass with every approved state driver, before any runs.
    * A driver whose site form needs other approved values of its row in one
    * action (a search window that adds several fields at once) reads them here.
+   * `writable` is false on a report-only pass and after the run was stopped;
+   * the adapter must not change the page then.
    */
   prepareStateDrivers?(
     drivers: readonly { item: ReviewPlanItem; domName: string | undefined }[],
+    context: { document: Document; profile: Profile; writable: boolean },
   ): void;
   executeStateDriver?(
     document: Document,
@@ -377,7 +381,8 @@ const hplaceWorkflowAdapter: WorkflowAdapter = {
 // Every Lotte field is a state driver: personal fields in two stages (service
 // type, then its details), history rows in two (school or certificate, then
 // its major or issuer). Only Lotte uses prepareStateDrivers: a certificate is
-// added with its approved issuer in one search-window action.
+// added with its approved issuer in one search-window action, and the
+// no-college box is checked when the profile has no 전문대학 entry.
 const lotteWorkflowAdapter: WorkflowAdapter = {
   ...genericWorkflowAdapter,
   prefersProfileValue: (handle, analysis) =>
@@ -388,7 +393,10 @@ const lotteWorkflowAdapter: WorkflowAdapter = {
   stateDriverStage: (item, handle) =>
     lottePersonalStage(item, handle) ??
     lotteHistoryStage(item, handle.candidate.domName),
-  prepareStateDrivers: prepareLotteHistoryDrivers,
+  prepareStateDrivers: (drivers, { document, profile, writable }) => {
+    prepareLotteHistoryDrivers(drivers);
+    if (writable) markLotteNoCollege(document, profile);
+  },
   executeStateDriver: (
     _document,
     handle,

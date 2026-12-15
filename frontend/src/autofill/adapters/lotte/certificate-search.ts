@@ -4,7 +4,11 @@ import type { LotteWriteResult } from "./select";
 /**
  * 롯데 자격 검색 창(2026-12-15 측정). 자격명으로 검색하면 첫 목록에 자격이, 자격을
  * 누르면 둘째 목록에 그 자격의 발행기관이 나온다. 추가하기는 자격과 발행기관을 모두
- * 골라야 행의 자격명·발행기관 칸을 채운다.
+ * 골라야 행의 자격명·발행기관 칸을 채운다. 사이트 목록은 "SQL개발자(SQLD)"처럼 적고
+ * 프로필은 "SQLD(SQL개발자)"처럼 괄호 안팎을 바꿔 적을 수 있다. 그런 이름은 프로필 이름
+ * 그대로 검색하면 결과가 없어 괄호 밖 부분으로 검색하고, 괄호 안팎이 모두 같은 자격만 고른다.
+ * 발행기관은 "현재 이름(옛 이름, 옛 이름)"으로 적는다. 프로필 발행기관이 그 이름 가운데
+ * 하나와 같으면 같은 기관이다.
  */
 const popupSelector = "div.popup-container.ui-popup-find-certificate";
 
@@ -21,6 +25,24 @@ const list =
     return lists.length === 2 ? lists[index] : undefined;
   };
 
+const nameParts = (name: string) => {
+  const parts = /^([^()]+?)\s*\(([^()]+)\)$/.exec(name.trim());
+  return parts ? [parts[1].trim(), parts[2].trim()] : [name.trim()];
+};
+
+export const sameCertificateName = (a: string, b: string) =>
+  nameParts(a).sort().join("\n") === nameParts(b).sort().join("\n");
+
+const issuerNames = (label: string) => {
+  const parts = /^([^()]+?)\s*\(([^()]+)\)$/.exec(label.trim());
+  return parts
+    ? [parts[1].trim(), ...parts[2].split(",").map((name) => name.trim())]
+    : [label.trim()];
+};
+
+export const sameCertificateIssuer = (listed: string, profile: string) =>
+  listed.trim() === profile.trim() || issuerNames(listed).includes(profile.trim());
+
 export function writeLotteCertificate(
   target: LotteCertificateRow,
   name: string,
@@ -30,12 +52,14 @@ export function writeLotteCertificate(
   return searchAndAdd(
     only<HTMLElement>(target.row.ownerDocument, popupSelector),
     only<HTMLButtonElement>(target.row, "button.bttn"),
-    name,
+    nameParts(name)[0],
     [
-      { list: list(0), target: name },
-      { list: list(1), target: issuer },
+      { list: list(0), matches: (label) => sameCertificateName(label, name) },
+      { list: list(1), matches: (label) => sameCertificateIssuer(label, issuer) },
     ],
-    () => target.name.value === name && target.issuer.value === issuer,
+    () =>
+      sameCertificateName(target.name.value, name) &&
+      sameCertificateIssuer(target.issuer.value, issuer),
     owned,
   );
 }

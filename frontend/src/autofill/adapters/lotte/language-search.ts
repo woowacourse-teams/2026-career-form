@@ -88,6 +88,13 @@ export async function writeLotteLanguage(
     await cancel(popup, owned);
     return result;
   };
+  // 창은 행마다 같이 쓴다. 앞 행의 점수·취득일이 남아 있으면 이 행에 섞일 수 있어 쓰지 않는다.
+  if (
+    ["#score1", "#scoreDate"].some(
+      (selector) => !!popup.querySelector<HTMLInputElement>(selector)?.value,
+    )
+  )
+    return fail("failed");
   const language = nativeSelect(popup, "langTypeSel");
   const testSelect = () => nativeSelect(popup, "testId2");
   const tests = () => {

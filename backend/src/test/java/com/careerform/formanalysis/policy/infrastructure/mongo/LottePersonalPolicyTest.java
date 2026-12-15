@@ -111,7 +111,8 @@ class LottePersonalPolicyTest {
         assertThat(nationality.optionMap()).containsEntry("대한민국", "대한민국");
         LookupBinding specialty = (LookupBinding) mapped.get("militarySpecialty").valueBinding();
         assertThat(specialty.profileFieldKey()).isEqualTo("military.military.militarySpecialty");
-        assertThat(specialty.optionMap()).containsEntry("보병", "보병").containsEntry("헌병", "헌병");
+        assertThat(specialty.optionMap()).containsEntry("보병", "보병").containsEntry("헌병", "헌병")
+            .containsEntry("통신병", "통신").containsEntry("기갑병", "기갑").doesNotContainKey("보병병");
         controls().forEach((key, control) -> {
             MatchedFieldAnalysis field = mapped.get(key);
             assertThat(field.mappingStatus()).as(key).isEqualTo(MappingStatus.ADAPTER_VERIFIED);

@@ -96,7 +96,7 @@ public final class LotteCompanyFormPolicyFactory {
             "military.military.militaryBranch", Map.of("육군", "육군", "해군", "해군", "공군", "공군",
                 "해병대", "해병", "의무경찰", "의경", "의무소방", "의무소방"))));
         rules.add(rule(personal("militarySpecialty"), FormControl.SELECT,
-            new LookupBinding("military.military.militarySpecialty", identity(MILITARY_SPECIALTIES))));
+            new LookupBinding("military.military.militarySpecialty", specialties())));
         rules.add(rule(personal("militaryRank"), FormControl.SELECT,
             new LookupBinding("military.military.militaryRank", identity(List.of("이병", "일병", "상병", "병장")))));
         rules.add(rule(personal("serviceStartDate"), FormControl.TEXT,
@@ -208,6 +208,17 @@ public final class LotteCompanyFormPolicyFactory {
 
     private static String personal(String key) {
         return "lotte.personal." + key;
+    }
+
+    /**
+     * 병과 선택지. 프로필이 "통신병"처럼 병과 이름 뒤에 "병"을 붙여 적으면 같은 병과로 본다.
+     * 이미 "병"으로 끝나는 병과(보병·포병·헌병·공병)는 그대로다.
+     */
+    private static Map<String, String> specialties() {
+        LinkedHashMap<String, String> options = new LinkedHashMap<String, String>(identity(MILITARY_SPECIALTIES));
+        MILITARY_SPECIALTIES.stream().filter(label -> !label.endsWith("병"))
+            .forEach(label -> options.putIfAbsent(label + "병", label));
+        return Map.copyOf(options);
     }
 
     private static Map<String, String> identity(List<String> labels) {

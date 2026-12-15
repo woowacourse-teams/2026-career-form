@@ -283,6 +283,8 @@ const certificatePopup = `
 const certificates: Record<string, string[]> = {
   합성기사: ["합성공단"],
   합성산업기사: ["합성공단", "다른공단"],
+  // 사이트 목록은 자격을 "이름(약어)", 발행기관을 "현재 이름(옛 이름, 옛 이름)"으로 적는다.
+  "합성개발자(SYND)": ["합성진흥원(옛합성원, 구합성원)"],
 };
 
 /** 사이트의 자격 검색 창 동작: 자격과 발행기관을 모두 골라야 "추가하기"가 행을 채운다. */
@@ -338,6 +340,9 @@ export function mountLotteHistory(url = lotteUrl) {
     <div class="ui-content step2 on" id="step2">
       <div class="ui-form-section eduInfo">
         <div class="form-field" name="univ"><h3 class="form-tit">대학교</h3>${universityRow}</div>
+        <div class="form-field" name="collage"><h3 class="form-tit">전문대학</h3>
+          <fieldset class="form-field-body"><input id="collageEnable" name="collageEnable" type="checkbox"><label for="collageEnable">해당없음</label><input name="schnmfull" type="text" readonly></fieldset>
+        </div>
       </div>
       <div class="ui-form-section langInfo">
         <div class="form-field" name="lang"><h3 class="form-tit">어학(외국어)</h3>${languageRow}</div>

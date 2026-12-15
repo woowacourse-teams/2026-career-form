@@ -9,7 +9,11 @@ import {
   type LotteHistoryControl,
   type RowSpec,
 } from "./history-controls";
-import { writeLotteCertificate } from "./certificate-search";
+import {
+  sameCertificateIssuer,
+  sameCertificateName,
+  writeLotteCertificate,
+} from "./certificate-search";
 import { writeLotteLanguage } from "./language-search";
 import { writeLotteSchool } from "./school-search";
 import { writeCustomSelect, type LotteWriteResult } from "./select";
@@ -99,8 +103,9 @@ export function prepareLotteHistoryDrivers(
 }
 
 /**
- * 이번 실행에서 프로필 값으로 쓰거나 같다고 확인한 행의 학교명. 전공은 이 학교로만 고른다.
- * 사용자가 다른 학교를 고른 행에 프로필 전공을 쓰지 않기 위해서다.
+ * 학교 칸 드라이버가 마지막으로 프로필 값으로 쓰거나 같다고 확인한 행의 학교명. 학교 칸을
+ * 다시 확인할 때마다 지우고 성공할 때만 남긴다. 전공은 이 학교로만 고른다. 사용자가 다른
+ * 학교를 고른 행에 프로필 전공을 쓰지 않기 위해서다.
  */
 const confirmedSchools = new WeakMap<HTMLFieldSetElement, string>();
 
@@ -112,6 +117,20 @@ const chosenLanguages = new WeakMap<
   HTMLFieldSetElement,
   { label: string; code: string }
 >();
+
+const isCertificateName = (control: LotteHistoryControl) =>
+  control.group === "certificate" && control.key === "name";
+
+/**
+ * 화면 값이 목표 값과 같은지. 자격명은 괄호 안팎 순서만 다른 이름도, 발행기관은 사이트가
+ * 함께 적은 옛 이름과 같은 이름도 같다.
+ */
+function shows(control: LotteHistoryControl, page: string, target: string) {
+  if (isCertificateName(control)) return sameCertificateName(page, target);
+  if (control.group === "certificate" && control.key === "issuer")
+    return sameCertificateIssuer(page, target);
+  return page === target;
+}
 
 const isLanguageKey = (control: LotteHistoryControl) =>
   control.group === "language" && control.key === "language";
@@ -232,7 +251,7 @@ export function lotteHistorySameExistingValue(
   if (!control || !approved(control.spec, item.analysis)) return false;
   if (isLanguageKey(control)) return languageShown(control, profile);
   const target = lotteHistoryTarget(control, profile);
-  return target !== undefined && page.trim() === target;
+  return target !== undefined && shows(control, page.trim(), target);
 }
 
 /** 결과 화면: 화면의 6자리 년월·8자리 날짜가 프로필 날짜와 같으면 같다. 날짜 칸이 아니면 undefined. */
@@ -250,6 +269,8 @@ export function lotteHistoryResultMatches(
   )
     return undefined;
   if (isLanguageKey(control)) return languageShown(control, expected);
+  if (control.group === "certificate" && control.spec.opener)
+    return shows(control, current, expected);
   if (control.spec.kind !== "month" && control.spec.kind !== "day")
     return undefined;
   return lotteHistoryTarget(control, expected) === current;
@@ -264,7 +285,7 @@ export function lotteHistoryRetained(
   if (isLanguageKey(control))
     return languageShown(control, item.profileValue ?? "");
   const target = lotteHistoryTarget(control, item.profileValue ?? "");
-  return target !== undefined && lotteHistoryValue(control) === target;
+  return target !== undefined && shows(control, lotteHistoryValue(control), target);
 }
 
 export async function writeLotteHistory(
@@ -283,7 +304,8 @@ export async function writeLotteHistory(
     return languageShown(control, target) ? "written" : "failed";
   const original = lotteHistoryValue(control);
   const school = control.spec.kind === "search" && control.key === "school";
-  if (original === target) {
+  if (school) confirmedSchools.delete(control.rowElement);
+  if (shows(control, original, target)) {
     if (school) confirmedSchools.set(control.rowElement, target);
     return "written";
   }
