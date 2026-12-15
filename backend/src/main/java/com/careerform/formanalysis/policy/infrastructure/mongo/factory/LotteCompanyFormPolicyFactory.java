@@ -34,11 +34,13 @@ public final class LotteCompanyFormPolicyFactory {
     private static final String COMPANY_KEY = "lotte";
     private static final long VERSION = 1;
     private static final String UNIVERSITY_ADD = "lotte.university.add";
+    private static final String LANGUAGE_ADD = "lotte.language.add";
     private static final String CERTIFICATE_ADD = "lotte.certificate.add";
     private static final String CAREER_ADD = "lotte.career.add";
     private static final String PROJECT_ADD = "lotte.project.add";
-    /** 화면 안내의 최대 행 수: 대학교 3개, 자격 3개, 경력 10개, 프로젝트 10개. */
+    /** 화면 안내의 최대 행 수: 대학교 3개, 어학 3개, 자격 3개, 경력 10개, 프로젝트 10개. */
     private static final int UNIVERSITY_ROWS = 3;
+    private static final int LANGUAGE_ROWS = 3;
     private static final int CERTIFICATE_ROWS = 3;
     private static final int CAREER_ROWS = 10;
     private static final int PROJECT_ROWS = 10;
@@ -59,10 +61,11 @@ public final class LotteCompanyFormPolicyFactory {
     public static CompanyFormPolicy create(Predicate<String> isSupportedProfileKey) {
         List<FieldRule> rules = new ArrayList<FieldRule>(personalRules());
         rules.addAll(rowRules("university", UNIVERSITY_ROWS, universityBindings()));
+        rules.addAll(rowRules("language", LANGUAGE_ROWS, languageBindings()));
         rules.addAll(rowRules("certificate", CERTIFICATE_ROWS, certificateBindings()));
         rules.addAll(rowRules("career", CAREER_ROWS, careerBindings()));
         rules.addAll(rowRules("project", PROJECT_ROWS, projectBindings()));
-        List<String> adds = List.of(UNIVERSITY_ADD, CERTIFICATE_ADD, CAREER_ADD, PROJECT_ADD);
+        List<String> adds = List.of(UNIVERSITY_ADD, LANGUAGE_ADD, CERTIFICATE_ADD, CAREER_ADD, PROJECT_ADD);
         PreparationFingerprint preparation = new PreparationFingerprint(Set.of(LotteFormFingerprint.HISTORY_SECTION),
             List.of(new ActionStructure(adds, PreparationAnalysisRequest.FormElement.BUTTON,
                 PreparationAnalysisRequest.FormControl.BUTTON)));
@@ -124,6 +127,19 @@ public final class LotteCompanyFormPolicyFactory {
             Map.of("졸업예정", "졸업예정", "졸업", "졸업", "수료", "수료")));
         bindings.put("gpaScale", select(profile + "gpaScale",
             Map.of("4.00", "4.0 만점", "4.30", "4.3 만점", "4.50", "4.5 만점", "100.00", "100 만점")));
+        return bindings;
+    }
+
+    /**
+     * 어학 행. 화면의 어학 검색 창에서 시험명·점수·취득일을 함께 고른다. 행의 언어 칸은 사이트
+     * 코드라 프로필 언어와 비교할 수 없어 쓰지 않는다.
+     */
+    private static Map<String, RowBinding> languageBindings() {
+        String profile = "languages.languageTest.";
+        LinkedHashMap<String, RowBinding> bindings = new LinkedHashMap<String, RowBinding>();
+        bindings.put("testName", text(profile + "testName"));
+        bindings.put("score", text(profile + "grade"));
+        bindings.put("acquisitionDate", text(profile + "acquisitionDate"));
         return bindings;
     }
 

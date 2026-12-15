@@ -155,6 +155,99 @@ function wireSchoolSearch(): () => string[] {
   return () => queries;
 }
 
+const languageRow = `
+  <fieldset class="form-field-body" name="languageField">
+    <div class="form-reset"><button type="button" class="btn ui-refresh">초기화</button><button type="button" class="btn" name="addBtn">추가</button></div>
+    <input name="examcd" type="hidden">
+    <input name="langType" type="text" readonly>
+    <input name="testNm" type="text" readonly>
+    <button type="button" class="bttn type09 style02">공인시험 검색하기</button>
+    <input name="scoreVal" type="text" readonly>
+    <input name="examDate" type="text" readonly maxlength="8">
+  </fieldset>`;
+
+const languagePopup = `
+  <div class="popup-container medium02 style02" style="display: none;">
+    <div class="columns" id="langColumns">
+      ${customSelectHtml("langTypeSel", [["언어선택", "언어선택"], ["10", "영어"], ["20", "일본어"]])}
+      <div id="testSlot">${customSelectHtml("testId2", [["시험명 선택", "시험명 선택"]])}</div>
+      <button type="button" id="ybmshow" style="display: none;">성적조회</button>
+    </div>
+    <div id="langscore-group1"><input type="text" id="score1" readonly></div>
+    <div id="langscore-group2" style="display: none;"><div id="scoreSlot">${customSelectHtml("score2Sel", [["점수·등급을 선택하세요.", "점수·등급을 선택하세요."]])}</div></div>
+    <div id="langdate-group"><input type="text" id="scoreDate" readonly maxlength="8"></div>
+    <div class="bttn-groups"><button type="button">취소</button><button type="button">추가하기</button></div>
+  </div>`;
+
+/**
+ * 합성 언어·시험 목록. 등급 시험은 점수를 선택 칸으로, 외부 시험은 성적조회 버튼을 보인다.
+ * 행의 언어 칸에는 사이트 코드가 들어간다.
+ */
+const languageTests: Record<string, { code: string; tests: Record<string, "text" | string[] | "external"> }> = {
+  영어: { code: "EN", tests: { 합성시험A: "text", 합성말하기: ["Lv1", "Lv2"], 합성외부시험: "external" } },
+  일본어: { code: "JP", tests: { 합성시험B: "text" } },
+};
+
+/** 사이트의 어학 검색 창 동작: 언어가 시험명 목록을, 시험이 점수 칸 종류를 정한다. */
+function wireLanguageSearch(): void {
+  const popup = document.querySelector<HTMLElement>("#langTypeSel")!.closest<HTMLElement>(".popup-container")!;
+  const score1 = popup.querySelector<HTMLInputElement>("#score1")!;
+  const date = popup.querySelector<HTMLInputElement>("#scoreDate")!;
+  const show = (id: string, on: boolean) => {
+    popup.querySelector<HTMLElement>(`#${id}`)!.style.display = on ? "" : "none";
+  };
+  const slot = (id: string, html: string) => {
+    const element = popup.querySelector<HTMLElement>(`#${id}`)!;
+    element.innerHTML = html;
+    wireCustomSelects(element);
+  };
+  const label = (id: string) => {
+    const select = popup.querySelector<HTMLSelectElement>(`#${id}`)!;
+    return select.options[select.selectedIndex].textContent!;
+  };
+  let target: Element | undefined;
+  const reset = () => {
+    popup.style.display = "none";
+    score1.value = date.value = "";
+    score1.readOnly = date.readOnly = true;
+  };
+  popup.addEventListener("change", (event) => {
+    const id = (event.target as Element).id;
+    if (id === "langTypeSel") {
+      const tests = Object.keys(languageTests[label(id)]?.tests ?? {});
+      slot("testSlot", customSelectHtml("testId2", [["시험명 선택", "시험명 선택"], ...tests.map((t, i): [string, string] => [`${i + 1}`, t])]));
+      date.readOnly = false;
+    } else if (id === "testId2") {
+      const kind = languageTests[label("langTypeSel")].tests[label(id)];
+      show("ybmshow", kind === "external");
+      show("langscore-group1", !Array.isArray(kind));
+      show("langscore-group2", Array.isArray(kind));
+      score1.readOnly = Array.isArray(kind);
+      if (Array.isArray(kind))
+        slot("scoreSlot", customSelectHtml("score2Sel", [["점수·등급을 선택하세요.", "점수·등급을 선택하세요."], ...kind.map((s, i): [string, string] => [`${i + 1}`, s])]));
+    }
+  });
+  document.addEventListener("click", (event) => {
+    const button = (event.target as Element).closest("button");
+    if (!button) return;
+    if (button.matches('fieldset[name="languageField"] button.bttn')) {
+      target = button.closest("fieldset")!;
+      popup.style.display = "block";
+    } else if (popup.contains(button) && button.textContent === "취소") reset();
+    else if (popup.contains(button) && button.textContent === "추가하기") {
+      const grade = popup.querySelector<HTMLElement>("#langscore-group2")!.style.display === "none" ? score1.value : label("score2Sel");
+      const set = (name: string, value: string) => {
+        target!.querySelector<HTMLInputElement>(`input[name="${name}"]`)!.value = value;
+      };
+      set("langType", languageTests[label("langTypeSel")].code);
+      set("testNm", label("testId2"));
+      set("scoreVal", grade);
+      set("examDate", date.value);
+      reset();
+    }
+  });
+}
+
 const certificateRow = `
   <fieldset class="form-field-body" name="licenseField">
     <input name="licensecd" type="hidden">
@@ -235,6 +328,9 @@ export function mountLotteHistory(url = lotteUrl) {
       <div class="ui-form-section eduInfo">
         <div class="form-field" name="univ"><h3 class="form-tit">대학교</h3>${universityRow}</div>
       </div>
+      <div class="ui-form-section langInfo">
+        <div class="form-field" name="lang"><h3 class="form-tit">어학(외국어)</h3>${languageRow}</div>
+      </div>
       <div class="ui-form-section qualInfo">
         <div class="form-field" name="license"><h3 class="form-tit">자격사항</h3>${certificateRow}</div>
       </div>
@@ -247,7 +343,8 @@ export function mountLotteHistory(url = lotteUrl) {
       <button type="button" class="forbidden">제출하기</button>
     </div>
     ${schoolPopup}
-    ${certificatePopup}`;
+    ${certificatePopup}
+    ${languagePopup}`;
   const template = new Map(
     [...document.querySelectorAll("fieldset.form-field-body")].map((row) => [
       row.getAttribute("name")!,
@@ -285,6 +382,7 @@ export function mountLotteHistory(url = lotteUrl) {
   wireCustomSelects(document.body);
   const schoolQueries = wireSchoolSearch();
   wireCertificateSearch();
+  wireLanguageSearch();
   return {
     addClicks: () => addClicks,
     schoolQueries,
@@ -324,6 +422,22 @@ export function lotteUniversityProfile(): Profile {
         completionStatus: "졸업예정",
       },
     },
+  ];
+  return profile;
+}
+
+/** 어학 세 개: 글자 점수 시험, 선택 점수 시험(일자 없는 취득일), 성적조회가 필요한 시험. */
+export function lotteLanguageProfile(): Profile {
+  const profile = createEmptyProfile();
+  const entry = (n: number, values: Record<string, string>) => ({
+    id: `language-${n}`,
+    sectionId: "languageTest",
+    values,
+  });
+  profile.languages = [
+    entry(1, { language: "영어", testName: "합성시험A", grade: "900", acquisitionDate: "2024-01-02" }),
+    entry(2, { language: "영어", testName: "합성말하기", grade: "Lv2", acquisitionDate: "2024-03" }),
+    entry(3, { language: "영어", testName: "합성외부시험", grade: "700", acquisitionDate: "2024-05-06" }),
   ];
   return profile;
 }

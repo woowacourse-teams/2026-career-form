@@ -10,6 +10,7 @@ import {
   type RowSpec,
 } from "./history-controls";
 import { writeLotteCertificate } from "./certificate-search";
+import { writeLotteLanguage } from "./language-search";
 import { writeLotteSchool } from "./school-search";
 import { writeCustomSelect, type LotteWriteResult } from "./select";
 import { lotteMutationAllowed, writeLotteText } from "./text";
@@ -72,7 +73,7 @@ export function lotteHistoryStage(
   name: string | undefined,
 ): number | undefined {
   if (!isLotteHistoryDriver(item, name)) return undefined;
-  return /^lotte\.(university\.\d+\.major|certificate\.\d+\.issuer)$/.test(
+  return /^lotte\.(university\.\d+\.major|certificate\.\d+\.issuer|language\.\d+\.(score|acquisitionDate))$/.test(
     name ?? "",
   )
     ? 2
@@ -116,6 +117,26 @@ function writeSearch(
     lotteHistoryControls(control.rowElement.ownerDocument).find(
       (c) => c.rowElement === control.rowElement && c.key === key,
     )?.valueElement;
+  if (control.group === "language") {
+    const [test, score, date] = ["testName", "score", "acquisitionDate"].map(inRow);
+    const sibling = (key: string) =>
+      approvedValues.get(control.name.replace(/\.testName$/, `.${key}`));
+    const scoreValue = sibling("score");
+    const dateValue = sibling("acquisitionDate");
+    return control.key === "testName" &&
+      scoreValue &&
+      test instanceof HTMLInputElement &&
+      score instanceof HTMLInputElement &&
+      date instanceof HTMLInputElement
+      ? writeLotteLanguage(
+          { row: control.rowElement, test, score, date },
+          target,
+          scoreValue,
+          dateValue && dayTarget(dateValue),
+          owned,
+        )
+      : Promise.resolve("failed");
+  }
   if (control.group === "certificate") {
     const name = inRow("name");
     const issuerInput = inRow("issuer");
@@ -177,7 +198,7 @@ export function lotteHistorySameExistingValue(
   return target !== undefined && page.trim() === target;
 }
 
-/** 결과 화면: 화면의 6자리 년월이 프로필 날짜의 년월이면 같다. 년월 칸이 아니면 undefined. */
+/** 결과 화면: 화면의 6자리 년월·8자리 날짜가 프로필 날짜와 같으면 같다. 날짜 칸이 아니면 undefined. */
 export function lotteHistoryResultMatches(
   handle: FieldCandidateHandle,
   item: ReviewPlanItem,
@@ -187,7 +208,7 @@ export function lotteHistoryResultMatches(
   const control = ownedLotteHistoryControl(handle);
   if (
     !control ||
-    control.spec.kind !== "month" ||
+    (control.spec.kind !== "month" && control.spec.kind !== "day") ||
     handle.candidateId !== item.candidateId ||
     !approved(control.spec, item.analysis)
   )
@@ -234,7 +255,7 @@ export async function writeLotteHistory(
     item.candidateId === handle.candidateId &&
     ownedLotteHistoryControl(handle) !== undefined;
   if (!(await lotteMutationAllowed(owned, beforeMutation))) return "failed";
-  if (control.spec.kind === "search") {
+  if (control.spec.opener) {
     const result = await writeSearch(control, target, owned);
     if (school && result === "written")
       confirmedSchools.set(control.rowElement, target);

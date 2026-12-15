@@ -12,6 +12,7 @@ import {
   lotteHistoryPreparation,
   lotteCertificateProfile,
   lotteHistoryProfile,
+  lotteLanguageProfile,
   lotteUniversityProfile,
   mountLotteHistory,
 } from "./history.test-fixtures";
@@ -90,6 +91,7 @@ it("turns each section on, adds one row per profile entry and writes every mappe
     preparations[0].sections[0].actionCandidates.map((a) => a.domName),
   ).toEqual([
     "lotte.university.add",
+    "lotte.language.add",
     "lotte.certificate.add",
     "lotte.career.add",
     "lotte.project.add",
@@ -215,6 +217,29 @@ it("adds each certificate with its approved issuer and leaves one whose issuer i
   expect(
     getComputedStyle(document.querySelector(".ui-popup-find-certificate")!)
       .display,
+  ).toBe("none");
+  expect(page.forbiddenClicks()).toBe(0);
+});
+
+it("adds each language test with its score and date, choosing the only language that lists the test", async () => {
+  const { page } = await run(lotteLanguageProfile());
+
+  expect(page.addClicks()).toEqual(["languageField.add", "languageField.add"]);
+  const [l0, l1, l2] = rows("languageField");
+  expect(value(l0, "langType")).toBe("EN");
+  expect(value(l0, "testNm")).toBe("합성시험A");
+  expect(value(l0, "scoreVal")).toBe("900");
+  expect(value(l0, "examDate")).toBe("20240102");
+  // 점수 선택 칸 시험. 일자 없는 취득일은 쓰지 않는다.
+  expect(value(l1, "testNm")).toBe("합성말하기");
+  expect(value(l1, "scoreVal")).toBe("Lv2");
+  expect(value(l1, "examDate")).toBe("");
+  // 성적조회가 필요한 시험은 쓰지 않고 창을 닫는다.
+  expect(value(l2, "testNm")).toBe("");
+  expect(
+    getComputedStyle(
+      document.querySelector("#langTypeSel")!.closest(".popup-container")!,
+    ).display,
   ).toBe("none");
   expect(page.forbiddenClicks()).toBe(0);
 });

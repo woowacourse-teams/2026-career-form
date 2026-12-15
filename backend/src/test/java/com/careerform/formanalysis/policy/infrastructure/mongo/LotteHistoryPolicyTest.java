@@ -159,6 +159,30 @@ class LotteHistoryPolicyTest {
     }
 
     @Test
+    void everyLanguageRowMapsToItsProfileKeys() {
+        Map<String, String> expected = Map.of("testName", "languages.languageTest.testName",
+            "score", "languages.languageTest.grade",
+            "acquisitionDate", "languages.languageTest.acquisitionDate");
+        List<FieldCandidate> fields = new ArrayList<FieldCandidate>();
+        for (int row : List.of(0, 2)) {
+            expected.keySet().forEach(key -> fields.add(candidate(row, "language." + key, TEXT)));
+        }
+
+        FieldsAnalysisResponse response = analyze(fields);
+
+        Map<String, MatchedFieldAnalysis> mapped = response.fields().stream()
+            .filter(MatchedFieldAnalysis.class::isInstance).map(MatchedFieldAnalysis.class::cast)
+            .collect(Collectors.toMap(MatchedFieldAnalysis::candidateId, field -> field));
+        assertThat(mapped).hasSize(fields.size());
+        for (int row : List.of(0, 2)) {
+            expected.forEach((key, profile) -> assertThat(mapped.get(row + ".language." + key).valueBinding())
+                .as(key).isEqualTo(new DirectBinding(profile)));
+        }
+        assertThat(router.route(request(List.of(candidate(3, "language.testName", TEXT)))).kind())
+            .isEqualTo(RouteKind.STRUCTURE_MISMATCH);
+    }
+
+    @Test
     void everyCertificateRowMapsToItsProfileKeys() {
         Map<String, String> expected = Map.of("name", "certifications.certificate.name",
             "issuer", "certifications.certificate.issuer",
@@ -210,16 +234,16 @@ class LotteHistoryPolicyTest {
             new PreparationAnalysisRequest.Site(HOST, PATH),
             List.of(new PreparationAnalysisRequest.Section(SECTION, null, null,
                 List.of(action("c1", "lotte.career.add"), action("c2", "lotte.project.add"),
-                    action("c3", "lotte.certificate.add")), null)));
+                    action("c3", "lotte.certificate.add"), action("c4", "lotte.language.add")), null)));
 
         PreparationAnalysisResponse response = new PreparationAnalysisService(router).analyze(request);
 
         assertThat(response.mode()).isEqualTo(PreparationAnalysisResponse.Mode.ADAPTER);
-        assertThat(response.preparationPlans()).hasSize(3).allSatisfy(plan -> assertThat(
+        assertThat(response.preparationPlans()).hasSize(4).allSatisfy(plan -> assertThat(
             ((AddRepeatableGroupPlan) plan).command()).isEqualTo(PreparationAnalysisResponse.Command.ADD_REPEATABLE_GROUP));
         assertThat(response.preparationPlans().stream()
             .map(plan -> ((AddRepeatableGroupPlan) plan).actionCandidateId()))
-            .containsExactlyInAnyOrder("c1", "c2", "c3");
+            .containsExactlyInAnyOrder("c1", "c2", "c3", "c4");
     }
 
     private FieldsAnalysisResponse analyze(List<FieldCandidate> fields) {

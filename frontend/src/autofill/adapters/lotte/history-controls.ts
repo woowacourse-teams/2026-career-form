@@ -36,6 +36,12 @@ const certificateSearch = (field: string, label: string, profile: string) => ({
   ...spec("search", input(field), label, profile),
   opener: "button.bttn",
 });
+const languageSearch = (
+  kind: RowSpec["kind"],
+  field: string,
+  label: string,
+  profile: string,
+) => ({ ...spec(kind, input(field), label, profile), opener: "button.bttn" });
 
 type RowGroup = {
   root: string;
@@ -44,12 +50,18 @@ type RowGroup = {
   /** 항목 켜기 버튼이 있는 묶음. 꺼져 있으면 숨은 행 하나만 있다. */
   toggled: boolean;
   maxRows: number;
-  profileCategory: "education" | "certifications" | "careers" | "projects";
+  profileCategory:
+    | "education"
+    | "languages"
+    | "certifications"
+    | "careers"
+    | "projects";
   profileSection: string;
   fields: Record<string, RowSpec>;
 };
 
 const university = "education.university";
+const language = "languages.languageTest";
 const certificate = "certifications.certificate";
 const career = "careers.career";
 const project = "projects.project";
@@ -73,6 +85,19 @@ const groups = {
       gpa: spec("text", input("creditavgpoint"), "학점", `${university}.gpaScore`),
       gpaScale: spec("select", `div[name="univCommon2"] div.select-custom-group`, "기준만점", `${university}.gpaScale`),
       credits: spec("text", input("finishpoint"), "이수학점", `${university}.totalCredits`),
+    },
+  },
+  language: {
+    root: 'div.langInfo div.form-field[name="lang"]',
+    body: "languageField",
+    toggled: false,
+    maxRows: 3,
+    profileCategory: "languages",
+    profileSection: "languageTest",
+    fields: {
+      testName: languageSearch("search", "testNm", "시험명", `${language}.testName`),
+      score: languageSearch("search", "scoreVal", "점수·등급", `${language}.grade`),
+      acquisitionDate: languageSearch("day", "examDate", "취득일자", `${language}.acquisitionDate`),
     },
   },
   certificate: {
@@ -229,10 +254,10 @@ function locate(
       : element instanceof HTMLInputElement &&
         element.type === "text" &&
         spec.kind !== "textarea" &&
-        element.readOnly === (spec.kind === "search");
+        element.readOnly === !!spec.opener;
   if (!element || !editable || element.disabled) return undefined;
   const opener = spec.opener && only<HTMLButtonElement>(row, spec.opener);
-  if (spec.kind === "search" && !opener) return undefined;
+  if (spec.opener && !opener) return undefined;
   return {
     elements: [opener || element],
     custom: [],
@@ -278,7 +303,7 @@ export function lotteSearchValue(
 ): string | undefined {
   if (handle.sectionId !== lotteHistorySectionId) return undefined;
   const control = ownedLotteHistoryControl(handle);
-  return control?.spec.kind === "search" ? lotteHistoryValue(control) : undefined;
+  return control?.spec.opener ? lotteHistoryValue(control) : undefined;
 }
 
 /** handle이 지금도 같은 행의 같은 칸을 가리킬 때만 그 칸을 돌려준다. */
