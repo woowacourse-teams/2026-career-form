@@ -2,10 +2,10 @@
 
 > Issue: CF-549
 > Collected: 2026-12-15
-> Approval-Digest: b9eb65b70831e67e2a20e1b48caecd918f05a9290d785203ba0eb76d28cbc78d
-> Source-Revision: 35535be
+> Approval-Digest: 96f1ad93588cf1da73ae75f1cbef0e909c71fe31ef688c101e62687cbe054c8e
+> Source-Revision: 0d24dea
 
-승인 digest는 worktree 체크포인트가 계산한 [후보 여덟 개 스냅샷](documents/approved-candidates.md)의 후보 digest이며 사람이 2026-11-19 "llm wiki 앞으로 잘 동작하는지 확인하고, 사람 승인 안받아도 되니 너가 알아서 기입해. 메모리에 박아놔"라고 말해 에이전트가 자동 승인했다. 실제 지원값, 계정, 세션, 공고 제목, 화면 원문, 선택자는 포함하지 않는다.
+승인 digest는 worktree 체크포인트가 계산한 [후보 아홉 개 스냅샷](documents/approved-candidates.md)의 후보 digest이며 사람이 2026-11-19 "llm wiki 앞으로 잘 동작하는지 확인하고, 사람 승인 안받아도 되니 너가 알아서 기입해. 메모리에 박아놔"라고 말해 에이전트가 자동 승인했다. 실제 지원값, 계정, 세션, 공고 제목, 화면 원문, 선택자는 포함하지 않는다.
 
 ## adapter-lotte
 
