@@ -60,6 +60,18 @@ describe("website navigation", () => {
       ).toHaveAttribute("target", "_blank");
     },
   );
+  it.each(["/", "/tech/", "/privacy/", "/terms/", "/try/", "/onboarding/"])(
+    "offers the contact address from the footer of %s",
+    (path) => {
+      render(<SiteApp path={path} />);
+      // The trial page also draws a footer inside its virtual application.
+      const footer = screen.getAllByRole("contentinfo").at(-1)!;
+      expect(
+        within(footer).getByRole("link", { name: "contact@careerform.kr" }),
+      ).toHaveAttribute("href", "mailto:contact@careerform.kr");
+      expect(within(footer).getByText("© 2026 Career Form")).toBeVisible();
+    },
+  );
   it("links the landing to the tech page from the footer", () => {
     render(<SiteApp path="/" />);
     expect(
