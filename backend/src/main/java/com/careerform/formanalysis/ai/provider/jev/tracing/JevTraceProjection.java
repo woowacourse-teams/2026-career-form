@@ -10,7 +10,7 @@ import tools.jackson.databind.json.JsonMapper;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceInteractionAnalyzer;
 import com.careerform.formanalysis.ai.provider.ProviderTraceProjection;
 import com.careerform.ai.jev.JevClient;
-import com.careerform.ai.jev.JevClient.Choice;
+import com.careerform.ai.model.ChoiceModel.Question;
 
 /**
  * choose() 호출(버튼·선택지 결정)의 추적 입력과 출력을 닫힌 어휘로 투영한다.
@@ -23,11 +23,11 @@ public final class JevTraceProjection {
     private final Map<String, Object> inputs;
     private final String stage;
 
-    public static JevTraceProjection create(Object state, Map<String, Choice> questions) {
+    public static JevTraceProjection create(Object state, Map<String, Question> questions) {
         return new JevTraceProjection(state, questions);
     }
 
-    private JevTraceProjection(Object state, Map<String, Choice> questions) {
+    private JevTraceProjection(Object state, Map<String, Question> questions) {
         String json = MAPPER.writeValueAsString(state);
         if (json.length() > ProviderTraceProjection.MAX_JSON_CHARS || questions.size() > 128 ||
             MAPPER.writeValueAsString(questions).length() > ProviderTraceProjection.MAX_JSON_CHARS) {
@@ -51,10 +51,10 @@ public final class JevTraceProjection {
             safeState.put(values.reference("decisionId", entry.getKey()), values.object(entry.getValue()));
         }
         Map<String, Object> safeQuestions = new LinkedHashMap<>();
-        for (Entry<String, Choice> entry : questions.entrySet()) {
+        for (Entry<String, Question> entry : questions.entrySet()) {
             String id = entry.getKey();
             String alias = values.reference("decisionId", id);
-            Choice question = entry.getValue();
+            Question question = entry.getValue();
             String instruction = "UNRECOGNIZED_INSTRUCTION";
             if (tree.has(id) && tree.get(id).has("role")) {
                 String role = ProviderTraceProjection.role(tree.get(id).get("role").asString());

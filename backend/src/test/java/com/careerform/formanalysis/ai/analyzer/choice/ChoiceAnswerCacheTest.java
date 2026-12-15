@@ -1,4 +1,4 @@
-package com.careerform.ai.policy;
+package com.careerform.formanalysis.ai.analyzer.choice;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

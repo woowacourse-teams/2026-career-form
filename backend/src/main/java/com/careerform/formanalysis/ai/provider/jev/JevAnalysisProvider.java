@@ -10,7 +10,7 @@ import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldSettings;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceInteractionAnalyzer;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceSectionAnalyzer;
 import com.careerform.ai.model.ChoiceModel;
-import com.careerform.ai.policy.ChoiceAnswerCache;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceAnswerCache;
 import com.careerform.ai.policy.ConcurrencyLimitedChoiceModel;
 import com.careerform.formanalysis.ai.config.AnalysisProviderConditions.UsesJev;
 import com.careerform.formanalysis.ai.provider.AnalysisProvider;

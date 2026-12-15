@@ -14,6 +14,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 
+import com.careerform.ai.model.ChoiceModel;
 import com.careerform.formanalysis.generic.interaction.application.port.InteractionAnalyzer;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceInteractionAnalyzer;
 import com.careerform.ai.jev.JevChoiceModel;
@@ -54,7 +55,6 @@ class JevInteractionAnalyzerTest {
 
         var question = captured.questions().get("d1");
         assertThat(captured.questions()).containsOnlyKeys("d1");
-        assertThat(question.type()).isEqualTo("choice");
         assertThat(question.criteria()).containsExactlyInAnyOrderEntriesOf(
             Map.of(JevClient.ABSTAIN, PINNED_ABSTAIN, "c1_1", PINNED_CANDIDATE));
         assertThat(MAPPER.writeValueAsString(captured.state())).isEqualTo("{\"d1\":{\"role\":\"" + role.name()
@@ -124,13 +124,13 @@ class JevInteractionAnalyzerTest {
     private static Captured capture(Map<String, String> answers, InteractionAnalyzer.Batch batch) {
         JevClient client = mock(JevClient.class);
         ArgumentCaptor<Object> state = ArgumentCaptor.captor();
-        ArgumentCaptor<Map<String, JevClient.Choice>> questions = ArgumentCaptor.captor();
+        ArgumentCaptor<Map<String, ChoiceModel.Question>> questions = ArgumentCaptor.captor();
         when(client.choose(state.capture(), questions.capture())).thenReturn(answers);
         var result = new ChoiceInteractionAnalyzer(new JevChoiceModel(client)).decide(batch);
         return new Captured(state.getValue(), questions.getValue(), result);
     }
 
-    private record Captured(Object state, Map<String, JevClient.Choice> questions,
+    private record Captured(Object state, Map<String, ChoiceModel.Question> questions,
         InteractionAnalyzer.Resolution result) {
     }
 }

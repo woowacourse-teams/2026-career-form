@@ -113,7 +113,7 @@ Issue raw를 주제별 현재 상태와 이력으로 연결한다.
 | [범용 연월 달력 선택과 로컬 실행 경계](topics/generic-calendar-selection.md) | DOM 소유권, 개별 승인, 역할 판별과 연월, 연월일 달력 실행의 안전 경계, 달력 기입의 최종 값 확인, 실행이 연 달력의 드롭다운 확인 제외, 다른 컨트롤이 연 층의 보류 판정 제외 | 2026-10-29 |
 | [발표 디자인 시스템](topics/presentation-design-system.md) | 독립 레이아웃, 교체 슬롯과 정적 HTML/CSS 재현 규칙 | 2026-08-26 |
 | [최종 발표 자료와 전시 패널](topics/final-presentation.md) | 최종 발표 PDF(20쪽)와 전시 패널 PDF(A3 4장) 원본, 쪽별 구성과 발표 수치의 측정 조건 | 2026-11-24 |
-| [랜딩,온보딩 웹 페이지](topics/landing-onboarding.md) | 의사결정 AI(JEV)·마감 알림 장면의 단계별 끝까지 재생, 모바일 뷰와 공유하기 동선, 직접 체험 중심의 하늘색 랜딩, 확장 첫 설치 온보딩 여섯 단계와 웹 경계, CF-479부터 다섯 단계와 제거된 단계의 저장 위치 처리 | 2026-11-18 |
+| [랜딩,온보딩 웹 페이지](topics/landing-onboarding.md) | 의사결정 AI(JEV)·마감 알림 장면의 단계별 끝까지 재생, 모바일 뷰와 공유하기 동선, 직접 체험 중심의 하늘색 랜딩, 확장 첫 설치 온보딩 여섯 단계와 웹 경계, CF-479부터 다섯 단계와 제거된 단계의 저장 위치 처리, CF-554부터 정책 문서 확정본과 문의 이메일, 홈 링크 미리보기 | 2026-12-15 |
 | [로컬 검증 환경 주의점](topics/verification-environment.md) | 한글 worktree 경로의 compose 계약 테스트 실패와 COMPOSE_PROJECT_NAME 우회, infra 알림 규칙 테스트의 Docker 의존, compose 계약 테스트의 Docker Compose 버전 조건 | 2026-12-11 |
 | [릴리스 브랜치 유지와 정리](topics/release-branch-lifecycle.md) | 배포,동기화 완료 후 정리와 SHA 보호, 관리자 설정 | 2026-10-03 |
 | [작업 브랜치 정리](topics/branch-cleanup.md) | 병합된 CF·hotfix·revert 브랜치 자동 삭제 대상, 건너뜀·실패 조건과 사람 정리 범위 | 2026-10-23 |

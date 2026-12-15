@@ -27,7 +27,7 @@ import com.careerform.formanalysis.generic.field.domain.FieldMapping;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
 import com.careerform.ai.model.ChoiceModel;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzers;
-import com.careerform.ai.policy.ChoiceAnswerCache;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceAnswerCache;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceAnalysisConfiguration;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FieldCandidate;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormControl;

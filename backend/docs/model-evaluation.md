@@ -84,6 +84,10 @@ python3 scripts/evaluation_local.py reset-password
 | 변수 | `CAREER_FORM_EVALUATION_ENABLED` | true |
 | 변수 | `CAREER_FORM_EVALUATION_AUTO_RUN_ENABLED` | true (평가에 영향을 주는 머지가 배포될 때 평가 1회) |
 | 변수 | `CAREER_FORM_EVALUATION_OPENAI_ENABLED` | OpenAI와 비교할 때 true. 키는 기존 `OPENAI_API_KEY` 시크릿 |
+| 변수 | `CAREER_FORM_EVALUATION_OPENAI_DECISIONS_ENABLED` | OpenAI Decisions와 비교할 때 true. 키는 기존 `OPENAI_API_KEY` 시크릿 |
+| 변수 | `CAREER_FORM_EVALUATION_PERPLEXITY_ENABLED` | Perplexity Decider와 비교할 때 true |
+| 시크릿 | `PERPLEXITY_API_KEY` | Perplexity 키. 위 변수가 true일 때만 쓴다 |
+| 변수 | `CAREER_FORM_EVALUATION_AUTO_RUN_TARGETS` | 자동 평가 대상(쉼표로 구분한 "공급자/모델", 최대 5개). 비우면 기본 공급자 하나 |
 | 시크릿 | `CAREER_FORM_EVALUATION_PROVIDER_KEYS` | 화면에서 등록하는 공급자의 키 묶음(필요할 때만) |
 
 값을 넣거나 바꾼 뒤에는 다음 develop 머지(또는 개발 배포 워크플로 재실행) 때 반영된다.
@@ -122,9 +126,14 @@ development 서버에서만 켠다. 평가 호출은 사용자 요청과 서버 
 | `CAREER_FORM_EVALUATION_OPENAI_API_KEY` | `OPENAI_API_KEY` | OpenAI 키. 사람이 서버 환경에 넣는다 |
 | `CAREER_FORM_EVALUATION_OPENAI_MODELS` | gpt-6-luna | 쉼표로 구분한 허용 모델. 첫 모델이 기본값 |
 | `CAREER_FORM_EVALUATION_OPENAI_REASONING_EFFORT` | none | 추론 강도. 실행 설정과 지문에 남는다 |
+| `CAREER_FORM_EVALUATION_PERPLEXITY_ENABLED` | false | 평가 공급자 목록에 Perplexity Decider를 넣는다. 로컬 실행기는 켠다 |
+| `PERPLEXITY_API_KEY` | 빈 값 | Perplexity 키. 사람이 서버 환경이나 `.env.local`에 넣는다 |
+| `CAREER_FORM_EVALUATION_PERPLEXITY_MODELS` | pplx-decider-v1.3, pplx-decider-flash-v1.3 | 쉼표로 구분한 허용 모델. 첫 모델이 기본값 |
+| `CAREER_FORM_EVALUATION_PERPLEXITY_TIMEOUT_MS` | 8000 | 응답 대기 시간(ms) |
 | `CAREER_FORM_EVALUATION_AUTO_RUN_ENABLED` | false | 평가 입력이 바뀐 배포 뒤 평가 1회 자동 실행 |
 | `CAREER_FORM_EVALUATION_RECORD_DELETE_ENABLED` | false | 비밀번호를 다시 묻지 않고 평가 기록을 지운다. 로컬 실행기만 켠다. 끄면(개발서버) 휴지통을 누를 때 로그인 비밀번호를 다시 입력해야 지워진다. 개발서버 기록은 팀의 변경 이력이라 실수로 지우지 않게 하려는 것이다 |
 | `CAREER_FORM_EVALUATION_AUTO_RUN_REPETITIONS` | 3 | 자동 실행 반복 수 |
+| `CAREER_FORM_EVALUATION_AUTO_RUN_TARGETS` | 빈 값 | 자동으로 돌릴 대상(쉼표로 구분한 `공급자/모델`). 비우면 서비스가 쓰는 기본 공급자 하나만 돌린다. 다른 모델과 조합은 평가 화면에서 직접 돌린다 |
 | `CAREER_FORM_EVALUATION_AUTO_RUN_DATASET_VERSION` | 0 | 자동 실행 데이터셋 버전. 0이면 `catalog.json`의 현재 버전 |
 | `CAREER_FORM_ADAPTER_DIGEST` | 빈 값 | 공급자 연결 코드의 Git 트리 지문. 개발 배포 이미지 빌드 인자로 넣고 자동 평가 입력에 쓴다 |
 | `CAREER_FORM_COMMIT` | 빈 값 | 이미지가 만들어진 커밋. 개발 배포 이미지 빌드 인자로 넣고, 코드 버전에 앞 7자를 쓴다 |
@@ -143,6 +152,7 @@ API와 화면은 품질 확인 공용 비밀번호(`CAREER_FORM_QUALITY_PASSWORD
 | --- | --- | --- | --- |
 | `jev` | `JevChoiceModel`(제품 `JevClient` 그대로) | 선택지별 확률. 단일 최고 확률이고 0.8 이상일 때만 선택 | 제품 JEV 연결이 있을 때 |
 | `openai` | `OpenAiChoiceModel`(Chat Completions, 질문별 선택지 enum 엄격 JSON) | 모델 자기 보고(0~1). 0.8 이상일 때만 선택 | `CAREER_FORM_EVALUATION_OPENAI_ENABLED=true`이고 키가 있을 때 |
+| `perplexity` | `DeciderChoiceModel`(Decisions API, 선택지별 확률) | 선택지별 확률에서 계산한 값(`(최고 확률 - 1/n) / (1 - 1/n)`). 0.8 이상일 때만 선택 | `CAREER_FORM_EVALUATION_PERPLEXITY_ENABLED=true`이고 키가 있을 때 |
 
 확신도 산출 방식이 달라 버튼·선택지 결정의 기권 비율이 공급자마다 다를 수 있다. 이 차이는 비교 범위로 적는다. 프롬프트 해시는 공통 질문 문구에 공급자 연결부 문구(OpenAI 시스템 문구)를 더해 만든다. 제품 사용자 요청은 계속 `career-form.analysis.provider`를 쓴다.
 
@@ -186,9 +196,10 @@ API와 화면은 품질 확인 공용 비밀번호(`CAREER_FORM_QUALITY_PASSWORD
   아무것도 넣지 않으면 채움률 0이라 0점이다.
 - 항목 단위 정확도는 모든 오류를 같은 무게로 세서, 많이 채우는 대신 잘못 넣는 모델이 높게 나왔다(v2 기준 JEV 81.9%,
   GPT 85.7%). 같은 실행의 자동기입 점수는 JEV 93.6%(정밀도 100%, 채움률 74.5%), GPT 86.9%(87.3%, 85.4%)다.
-- 점수는 질문 종류를 섞지 않고 따로 낸다(`report.scores`, 2026-11-05 사용자 결정). 자동기입 점수(`TOTAL`, `MAPPING`과 같음)는 값을
-  실제로 넣는 칸 매핑만이고, 준비 점수(`PREPARATION`)는 준비 단계의 섹션 고르기·버튼·선택 결정, 섹션 분류 점수(`SECTION`)는
-  매핑 단계의 섹션 분류다. 2026-11-03에는 모든 질문을 합쳐 자동기입 점수를 냈는데, 섹션 분류 오답이 "잘못 넣은 칸"처럼 정밀도를
+- 점수는 질문 종류를 섞지 않고 따로 낸다(`report.scores`, 2026-11-05 사용자 결정). 자동기입 점수(`TOTAL`)는
+  실제 흐름처럼 모델이 분류한 섹션으로 물은 칸 매핑에 버튼·선택 결정(다른 것을 고르면 잘못 넣음, 보류하면 놓침)을 더한 값이고, 칸 매핑 점수(`MAPPING`)는 정답 섹션으로 물은 칸 매핑이다. 정답과 다르게
+  분류한 섹션만 한 번 더 묻고(`chained`), 그 호출은 시간과 토큰에 넣지 않는다. 이 답을 기록하기 전 실행에는 자동기입 점수가 없다. 섹션 분류 점수(`SECTION_CLASSIFY`)는 준비와 매핑의 섹션 분류 전체, 버튼·선택 결정 점수는
+  `INTERACTION_DECISION`이다. 시점별 값(`PREPARATION`, 매핑 단계 섹션 분류만인 `SECTION`)도 보고에는 남긴다. 2026-11-03에는 모든 질문을 합쳐 자동기입 점수를 냈는데, 섹션 분류 오답이 "잘못 넣은 칸"처럼 정밀도를
   깎아(칸 매핑 정밀도 100%인 JEV가 92.8%로 보임) 나눴다. 칸 매핑은 확신도 0.8 이상만 넣은 것으로 보고, 나머지 질문은 답 그대로
   답함/비움으로 나눈다.
 - 가중치는 F0.5를 유지한다. F0.5는 점수식 분모에서 잘못 넣은 칸 1개를 놓친 칸 4개(1/β²)와 같게 친다. 제품의 자동 입력 기준과
@@ -198,7 +209,7 @@ API와 화면은 품질 확인 공용 비밀번호(`CAREER_FORM_QUALITY_PASSWORD
   구조의 칸 매핑은 4칸에서 JEV 88.1%, OpenAI 88.3%로 같고, 2칸이면 OpenAI(81.6% 대 87.4%), 10칸이면 JEV(94.2% 대 89.1%)가 앞선다.
 - 요청이 실패해 답하지 못한 칸도 사용자에게는 빈 칸이므로 빼지 않고, 정답이 있으면 놓침, 없으면 맞게 비움으로 센다(2026-11-05 사용자 결정). 빼면 실패가 많은 모델이 쉬운 칸만 채점받아 점수가 오른다.
 - 확신도 0.8 기준은 제품 등급 규칙(`frontend/src/autofill/generic/field-grading.ts`)을 단순화한 것이다. 제품은 범주가 확정된 칸이면 0.35 이상도 조건이 맞을 때 자동 입력으로 올리고, 범주 미확정(`MIXED`, `ABSTAIN`) 칸은 확인 필요 등급이지만 기본으로 입력 목록에 넣으며, 값·선택지 검사로 막는 칸도 있다. 그래서 자동기입 점수는 프롬프트·모델·구조를 같은 기준으로 비교하는 값이고 실제 자동 입력률이 아니다. 등급 규칙을 채점에 옮기면 같은 규칙이 두 곳에 생기므로 옮기지 않았다(2026-11-05 확인).
-- 같은 0.8이라도 JEV는 확률, OpenAI는 모델이 적은 값이라 뜻이 다르다. `report.confidence`(화면의 매핑 탭)는 칸 매핑 답을 기준 0.5~0.9로 다시 나눠 기준이 결과를 얼마나 바꾸는지 보인다. 같은 데이터로 본 값이고 제품은 0.8 아래 칸도 조건이 맞으면 넣으므로, 제품 기준을 바꾸는 근거가 아니라 모델의 확신도가 오답을 거르는지 보는 진단으로 쓴다.
+- 같은 0.8이라도 JEV는 확률, OpenAI는 모델이 적은 값이라 뜻이 다르다. `report.confidence`(화면의 칸 매핑 탭)는 칸 매핑 답을 기준 0.5~0.9로 다시 나눠 기준이 결과를 얼마나 바꾸는지 보인다. 같은 데이터로 본 값이고 제품은 0.8 아래 칸도 조건이 맞으면 넣으므로, 제품 기준을 바꾸는 근거가 아니라 모델의 확신도가 오답을 거르는지 보는 진단으로 쓴다.
 - 보고 조회 때 저장한 답을 실행 때의 데이터셋 정답(해시 일치)과 다시 비교해 계산하므로 다시 실행하지 않아도 된다.
   확신도를 기록하기 전 실행은 측정 불가다. 반복마다 따로 계산해 범위를 보인다.
 - 아래 항목 단위 정확도는 확신도와 무관한 진단 지표로 남긴다.
@@ -210,11 +221,13 @@ API와 화면은 품질 확인 공용 비밀번호(`CAREER_FORM_QUALITY_PASSWORD
   구분된다.
 - 화면은 실행 조건에 코드 버전과 칸 묶음·섹션 동시를 보이고, 전후 비교 탭은 모델마다 "달라진 조건"(코드, 프롬프트, 모델,
   설정)을 개선·악화 수와 함께 보인다. 실행 이름에는 무엇을 바꿨는지 짧게 적는다(예: `batch10`).
-- 보고의 `itemsByCall`은 항목 판정을 "단계/호출 종류"별로 나눈 합계다. 화면은 전체 흐름·준비·매핑 전환으로 품질과 성능을 함께
-  나눠 본다. 전체 흐름은 자동기입 점수(합산)와 단계별 점수 요약·자동기입 단위 성능, 준비는 준비 점수와 준비 결과, 매핑은
-  매핑 점수·칸별 결과·섹션 분류 결과이고, 준비·매핑의 성능은 요청·AI 질문 단위다. 탭별 화면 동작은
-  `frontend/src/evaluation/page/evaluation-page.test.ts`가 실제로 그려 확인한다. 평가는 다음 요청을 정답으로 만들어 앞 단계 오답이 자동기입 점수에 반영되지
-  않으므로 준비·매핑 탭에서 따로 본다.
+- 보고의 `itemsByCall`은 항목 판정을 "단계/호출 종류"별로 나눈 합계다. 화면은 AI가 하는 일(전체 흐름·섹션 분류·버튼·선택 결정·칸 매핑)로 품질과 성능을 함께
+  나눠 본다. 섹션 분류는 준비와 매핑에서 한 번씩 하므로 시점으로 나누지 않고, 세 가지 일의 자동기입 1번당 토큰을 더하면 전체
+  흐름이 된다. 전체 흐름은 자동기입 점수와 단계별 점수 요약·자동기입 단위 성능이고, 나머지 탭의 성능은 요청·AI 질문 단위다. 탭별 화면 동작은
+  `frontend/src/evaluation/page/evaluation-page.test.ts`가 실제로 그려 확인한다. 기능별 탭은 앞 단계의 정답을 주고 그 기능만 비교해 기능마다
+  잘하는 모델을 고르는 데, 전체 흐름은 섹션 분류 답을 이어서 채점해 고른 모델이나 조합을 확인하는 데 쓴다. 버튼·선택 결정은 결정 하나를 칸 하나와 같은
+  무게로 더하고, v6부터는 manifest의 `gates`(결정이 펼치는 칸의 연결)로 결정을 맞히지 못하면 그 칸을 놓친 것으로 센다. 한 화면이
+  여러 결정을 대신하면 결정마다 한 번씩 센다. 연결은 사람이 실제 지원서의 구조 통계로 확인한 것만 넣는다.
 
 ### 항목별 비교
 
@@ -257,7 +270,7 @@ API와 화면은 품질 확인 공용 비밀번호(`CAREER_FORM_QUALITY_PASSWORD
 | 큐 대기 | 등록 | 작업자 시작 | | |
 
 토큰은 공급자가 응답에 준 값이다. 응답을 받지 못한 시도는 `null`이며 평균에서 빼고 미관측 수로 따로 센다. 비용은 서버가
-계산하지 않는다. 화면에서 사용자가 넣은 단가로만 계산한다. 첫 반복과 나머지 반복의 평균 호출 시간을 따로 보고해 공급자 쪽
+계산하지 않는다. 화면이 코드의 기본 단가(`pricing.js`의 `DEFAULT_PRICES`)로 계산하고, 사용자가 화면에서 고친 단가가 우선한다. 첫 반복과 나머지 반복의 평균 호출 시간을 따로 보고해 공급자 쪽
 캐시 영향을 구분한다. 동시 호출 상한을 사용자 요청과 나눠 쓰므로 그 시간대의 사용자 요청이 대기 시간에 섞일 수 있다.
 
 ## 입력 동일성과 한계

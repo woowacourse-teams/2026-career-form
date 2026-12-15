@@ -13,8 +13,9 @@ import org.springframework.test.util.ReflectionTestUtils;
 import com.careerform.ai.jev.JevCallTracing;
 import com.careerform.ai.jev.JevChoiceModel;
 import com.careerform.ai.jev.JevClient;
-import com.careerform.ai.jev.JevClient.Choice;
+import com.careerform.ai.model.ChoiceModel.Question;
 import com.careerform.ai.jev.JevSettings;
+import com.careerform.ai.jev.JevTransport;
 import com.careerform.ai.observation.ModelCallObserver;
 import com.careerform.ai.policy.RetryPolicy;
 
@@ -71,12 +72,12 @@ class JevAutoConfigurationTest {
         };
         JevCallTracing tracing = new JevCallTracing() {
             @Override
-            public Trace beginChoose(Object state, Map<String, Choice> questions) {
+            public Trace beginChoose(Object state, Map<String, Question> questions) {
                 return Trace.NONE;
             }
 
             @Override
-            public Trace beginAnswer(Object state, Map<String, Choice> questions) {
+            public Trace beginAnswer(Object state, Map<String, Question> questions) {
                 return Trace.NONE;
             }
         };
@@ -145,7 +146,9 @@ class JevAutoConfigurationTest {
     @Test
     @DisplayName("서비스가 같은 타입의 빈을 직접 내면 자동 구성은 물러난다")
     void backsOffWhenTheServiceDefinesTheClient() {
-        JevClient custom = new JevClient(new JevSettings("k", "jev-custom", 1000, 0.8, true, RetryPolicy.none(), null, null), null, null);
+        JevSettings settings =
+            new JevSettings("k", "jev-custom", 1000, 0.8, true, RetryPolicy.none(), null, null);
+        JevClient custom = new JevClient(JevTransport.http(settings), settings, null, null);
 
         runner.withPropertyValues("career-form.ai.jev.enabled=true")
             .withBean("customJevClient", JevClient.class, () -> custom)

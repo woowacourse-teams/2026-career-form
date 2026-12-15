@@ -6,10 +6,13 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.EnumSet;
+import java.util.stream.Collectors;
 import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.SortedMap;
 import java.util.TreeMap;
@@ -37,6 +40,9 @@ import com.careerform.ai.model.PromptSource;
  * 모델을 호출하지 않으며 실행은 별도 작업자가 한다.
  */
 public final class RunService {
+
+    /** 비교에 이미 있는 것으로 보는 상태. 실패하거나 취소한 모델은 같은 비교에 다시 넣을 수 있다. */
+    private static final Set<RunStatus> KEPT = EnumSet.complementOf(EnumSet.of(RunStatus.FAILED, RunStatus.CANCELLED));
 
     /** 채점식(D1, D2)을 바꾸면 이 값을 올린다. */
     public static final String SCORING_VERSION = "item-weighted-exact-v2";
@@ -127,10 +133,13 @@ public final class RunService {
         if (estimated > settings.maxModelCallsPerRun()) {
             throw new RunRejected(Code.BUDGET_EXCEEDED);
         }
-        String comparisonId = request.targets() == null ? null : UUID.randomUUID().toString();
+        List<EvaluationRun> joined = request.comparisonId() == null ? List.of() : joinable(request, dataset);
+        String comparisonId = comparisonId(request);
         List<EvaluationRun> planned = new ArrayList<>();
         List<PromptSnapshot> snapshots = new ArrayList<>();
-        Set<String> seen = new HashSet<>();
+        Set<String> seen = joined.stream().filter(run -> KEPT.contains(run.status()))
+            .map(run -> run.versions().provider() + "/" + run.versions().model())
+            .collect(Collectors.toCollection(HashSet::new));
         for (Target target : targets) {
             Provider provider = (target.provider() == null
                 ? providers.defaultProvider() : providers.find(target.provider()))
@@ -159,8 +168,31 @@ public final class RunService {
             throw new RunRejected(Code.RUN_ACTIVE, active.id(),
                 active.fingerprint().equals(planned.getFirst().fingerprint()));
         }
+        Set<String> registered = planned.stream().map(EvaluationRun::id).collect(Collectors.toSet());
         return new Registered(comparisonId, comparisonId == null ? List.of(registration.registered())
-            : store.comparison(comparisonId));
+            : store.comparison(comparisonId).stream().filter(run -> registered.contains(run.id())).toList());
+    }
+
+    private static String comparisonId(RunRequest request) {
+        if (request.comparisonId() != null) {
+            return request.comparisonId();
+        }
+        return request.targets() == null ? null : UUID.randomUUID().toString();
+    }
+
+    /** 이어 붙일 비교의 실행들. 데이터셋, 범위, 반복 수, 코드 버전이 다르면 모델 차이만 볼 수 없으므로 거절한다. */
+    private List<EvaluationRun> joinable(RunRequest request, DatasetSummary dataset) {
+        List<EvaluationRun> runs = store.comparison(request.comparisonId());
+        if (runs.isEmpty()) {
+            throw new RunRejected(Code.UNKNOWN_RUN);
+        }
+        boolean same = runs.stream().allMatch(run -> run.versions().datasetDigest().equals(dataset.digest())
+            && run.versions().split().equals(request.split()) && run.repetitions() == request.repetitions()
+            && Objects.equals(run.versions().codeVersion(), settings.codeVersion()));
+        if (!same) {
+            throw new RunRejected(Code.COMPARISON_MISMATCH);
+        }
+        return runs;
     }
 
     /** 실행을 취소한다. 비교 실행이면 같은 비교의 끝나지 않은 실행도 모두 취소한다. */

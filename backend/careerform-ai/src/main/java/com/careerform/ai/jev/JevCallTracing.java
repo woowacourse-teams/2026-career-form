@@ -2,8 +2,8 @@ package com.careerform.ai.jev;
 
 import java.util.Map;
 
-import com.careerform.ai.jev.JevClient.Choice;
-import com.careerform.ai.jev.JevClient.Judgement;
+import com.careerform.ai.model.ChoiceModel.Judgement;
+import com.careerform.ai.model.ChoiceModel.Question;
 import com.careerform.ai.jev.JevExchange.Response;
 
 /**
@@ -15,21 +15,21 @@ public interface JevCallTracing {
 
     JevCallTracing NONE = new JevCallTracing() {
         @Override
-        public Trace beginChoose(Object state, Map<String, Choice> questions) {
+        public Trace beginChoose(Object state, Map<String, Question> questions) {
             return Trace.NONE;
         }
 
         @Override
-        public Trace beginAnswer(Object state, Map<String, Choice> questions) {
+        public Trace beginAnswer(Object state, Map<String, Question> questions) {
             return Trace.NONE;
         }
     };
 
     /** {@link JevClient#choose} 호출을 시작한다. */
-    Trace beginChoose(Object state, Map<String, Choice> questions);
+    Trace beginChoose(Object state, Map<String, Question> questions);
 
     /** {@link JevClient#answer} 호출을 시작한다. */
-    Trace beginAnswer(Object state, Map<String, Choice> questions);
+    Trace beginAnswer(Object state, Map<String, Question> questions);
 
     /**
      * 시작한 추적 하나. 응답이 없으면 output은 null이다.

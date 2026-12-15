@@ -1,4 +1,4 @@
-package com.careerform.ai.policy;
+package com.careerform.formanalysis.ai.analyzer.choice;
 
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;

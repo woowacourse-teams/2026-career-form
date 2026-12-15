@@ -25,6 +25,8 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 import tools.jackson.databind.json.JsonMapper;
 
+import com.careerform.evaluation.config.OpenAiDecisionEvaluationConfiguration.OpenAiDecisionEvaluation;
+import com.careerform.evaluation.config.PerplexityEvaluationConfiguration.PerplexityEvaluation;
 import com.careerform.evaluation.domain.DatasetNames;
 import com.careerform.evaluation.domain.EvaluationSettings;
 import com.careerform.evaluation.domain.LoadedDataset;
@@ -61,7 +63,7 @@ import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldSettings;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceInteractionAnalyzer;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceSectionAnalyzer;
-import com.careerform.ai.policy.ChoiceAnswerCache;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceAnswerCache;
 import com.careerform.ai.policy.ConcurrencyLimitedChoiceModel;
 import com.careerform.ai.policy.RetryPolicy;
 import com.careerform.ai.observation.ModelCallObserver;
@@ -115,13 +117,15 @@ public class EvaluationConfiguration {
     }
 
     /**
-     * 평가에서 고를 수 있는 공급자. JEV는 제품 JEV 연결이 있을 때, OpenAI는 평가 전용 설정을 켜고 키가 있을 때만
-     * 등록한다. 첫 항목이 기본 공급자다. 새 공급자는 선택 모델 구현과 여기 항목 하나로 추가하거나, OpenAI 호환이면
+     * 평가에서 고를 수 있는 공급자. JEV는 제품 JEV 연결이 있을 때, OpenAI와 Perplexity는 평가 전용 설정을 켜고 키가
+     * 있을 때만 등록한다. 첫 항목이 기본 공급자다. 새 공급자는 선택 모델 구현과 여기 항목 하나로 추가하거나, OpenAI 호환이면
      * 평가 화면에서 등록한다(등록 공급자는 서버 설정 공급자 뒤에 붙는다).
      */
     @Bean
     public EvaluationProviders evaluationProviders(
         Optional<JevChoiceModel> jev,
+        PerplexityEvaluation perplexity,
+        OpenAiDecisionEvaluation openAiDecisions,
         ProviderRegistry registry,
         @Value("${career-form.analysis.jev.timeout-ms:8000}") int jevTimeoutMs,
         @Value("${career-form.analysis.jev.rate-limit-retries:2}") int jevRetries,
@@ -150,6 +154,8 @@ public class EvaluationConfiguration {
                     "rate-limit-retries", String.valueOf(openAiRetries)),
                 List.of(base), base::withModel));
         }
+        providers.addAll(perplexity.providers());
+        providers.addAll(openAiDecisions.providers());
         return new EvaluationProviders(providers, registry::providers);
     }
 
@@ -247,13 +253,14 @@ public class EvaluationConfiguration {
         @Value("${career-form.evaluation.auto-run.enabled:false}") boolean enabled,
         @Value("${career-form.evaluation.auto-run.dataset-id:generic-matching}") String datasetId,
         @Value("${career-form.evaluation.auto-run.dataset-version:0}") int configuredVersion,
-        @Value("${career-form.evaluation.auto-run.repetitions:3}") int repetitions
+        @Value("${career-form.evaluation.auto-run.repetitions:3}") int repetitions,
+        @Value("${career-form.evaluation.auto-run.targets:}") List<String> targets
     ) {
         BehaviorFingerprint behavior = new BehaviorFingerprint(mapper, validator, parts);
         int datasetVersion = configuredVersion > 0 ? configuredVersion
             : datasets.names(datasetId).map(DatasetNames::currentVersion).orElse(0);
         return new EvaluationAutoRun(runs, store, providers,
-            Settings.of(enabled, datasetId, datasetVersion, repetitions), settings.codeVersion(), () -> {
+            Settings.of(enabled, datasetId, datasetVersion, repetitions, targets), settings.codeVersion(), () -> {
                 LoadedDataset dataset = datasets.load(datasetId, datasetVersion);
                 return Map.of(
                     EvaluationAutoRun.BEHAVIOR, behavior.digest(dataset, settings.baseSettings().getOrDefault("section-concurrency", 3),

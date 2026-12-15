@@ -13,8 +13,8 @@ import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceSectionAnalyzer;
 import com.careerform.ai.model.PromptSource;
 import com.careerform.formanalysis.ai.provider.ProviderTraceProjection;
-import com.careerform.ai.jev.JevClient.Choice;
-import com.careerform.ai.jev.JevClient.Judgement;
+import com.careerform.ai.model.ChoiceModel.Judgement;
+import com.careerform.ai.model.ChoiceModel.Question;
 import com.careerform.formanalysis.common.domain.ProfileFields;
 import com.careerform.formanalysis.common.domain.SectionCategories;
 
@@ -31,7 +31,7 @@ public final class JevAnswerTraceProjection {
     private final String idKey;
     private final Map<String, Object> inputs;
 
-    public JevAnswerTraceProjection(Object state, Map<String, Choice> questions) {
+    public JevAnswerTraceProjection(Object state, Map<String, Question> questions) {
         stage = state instanceof Map<?, ?> map && map.containsKey("fields") && map.containsKey("section")
             ? "generic-fields" : state instanceof Map<?, ?> map && map.containsKey("sections")
             ? "section-classification" : "analysis";

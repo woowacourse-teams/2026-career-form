@@ -15,6 +15,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import tools.jackson.databind.json.JsonMapper;
+import com.careerform.ai.model.ChoiceModel;
 import com.careerform.formanalysis.adapter.preparation.application.resolver.PreparationResolver;
 import com.careerform.formanalysis.adapter.field.application.resolver.FieldMappingResolver;
 import com.careerform.formanalysis.generic.interaction.application.port.InteractionAnalyzer;
@@ -48,7 +49,7 @@ class RoleRoutedInteractionContextTest {
         var calendars = List.of(Role.CALENDAR_OPENER, Role.CALENDAR_YEAR_TRIGGER, Role.CALENDAR_YEAR_CONTROL,
             Role.CALENDAR_MONTH_CONTROL, Role.CALENDAR_DAY_CONTROL, Role.CALENDAR_NAVIGATION, Role.CALENDAR_APPLY);
         when(jev.choose(any(), any())).thenAnswer(call -> {
-            Map<String, JevClient.Choice> questions = call.getArgument(1);
+            Map<String, ChoiceModel.Question> questions = call.getArgument(1);
             assertThat(questions.keySet()).containsExactlyInAnyOrderElementsOf(calendars.stream().map(Enum::name).toList());
             return questions.keySet().stream().collect(java.util.stream.Collectors.toMap(id -> id, id -> JevClient.ABSTAIN));
         });

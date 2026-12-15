@@ -43,7 +43,7 @@ class JevProviderRequestGoldenTest {
     void captureJevHttp() throws Exception {
         http = new GenericFieldsJevHttp();
         http.respond(call -> new GenericFieldsJevHttp.Reply(500, "{}"));
-        ProviderRequestGolden.replaceField(ProviderRequestGolden.bean(context, "JevClient"), "http", http);
+        ProviderRequestGolden.replaceField(ProviderRequestGolden.bean(context, "JevClient"), "transport", http);
     }
 
     @ParameterizedTest(name = "{0}")
