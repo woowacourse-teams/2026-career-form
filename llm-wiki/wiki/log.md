@@ -1378,3 +1378,11 @@
 - 사람이 승인한 후보 1개를 [CF-552 bundle](../raw/issues/CF-552/manifest.md)에 기록했다. 모듈의 호출 정책에는 앱이 존재를 몰라도 되는 호출의 뒷일만 두고, 답 캐시는 앱의 분석기 패키지에 둔다.
 - [AI 호출 계층과 공급자 요청 본문 비교](topics/ai-provider-call-layer.md)의 현재 상태를 맞췄다.
 - 대화 전문, 지원 정보, 계정, 시크릿은 저장하지 않았다.
+
+## [2026-12-15] ingest | CF-554 정책 문서 확정본과 운영자 연락처
+
+- Approval-Digest: 68db4e30fe16a1a90d1eca96b6d62ee1ba3c72e1bf8899b7c1ad8c9f08debe82
+- Source-Revision: 1ac84a4c
+- 사람이 승인한 후보 3개를 [CF-554 bundle](../raw/issues/CF-554/manifest.md)에 기록했다. 정책 문서는 2026-12-15 시행 확정본이고, 방침은 코드의 실제 처리 내역과 함께 고치며, 링크 미리보기는 홈 HTML과 고정 경로 이미지로 둔다.
+- [랜딩,온보딩 웹 페이지](topics/landing-onboarding.md)의 Current를 CF-554로 바꾸고 CF-479를 History에 남겼으며 색인을 갱신했다.
+- 대화 전문, 지원 정보, 계정, 시크릿은 저장하지 않았다.

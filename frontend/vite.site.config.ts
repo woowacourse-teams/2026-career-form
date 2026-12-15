@@ -5,7 +5,9 @@ const sitePath = (path: string) =>
 export default defineConfig({
   root: sitePath(""),
   envDir: sitePath(""),
-  publicDir: false,
+  // Files that need an address that survives a rebuild, such as the link
+  // preview image the home page names by absolute URL.
+  publicDir: sitePath("public"),
   resolve: { alias: { "wxt/browser": sitePath("demo/browser.ts") } },
   build: {
     outDir: "../dist-site",

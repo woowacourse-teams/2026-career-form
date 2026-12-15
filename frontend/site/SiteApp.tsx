@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { TrackEvent } from "../src/analytics/events";
 import logo from "../public/side-panel-launcher-logo.png";
 import { steps, STORE_URL } from "./content";
+import { CONTACT_EMAIL, COPYRIGHT } from "./operator";
 import { Trial } from "./try/Trial";
 import { Icon } from "./Icons";
 import { ChromeGuide, OpeningGuide, ServiceGuide } from "./Guide";
@@ -77,7 +78,8 @@ function Footer() {
         <SiteLink href="/privacy/">개인정보처리방침</SiteLink>
         <SiteLink href="/terms/">이용약관</SiteLink>
       </nav>
-      <small>© 2026 Career Form</small>
+      <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+      <small>{COPYRIGHT}</small>
     </footer>
   );
 }
