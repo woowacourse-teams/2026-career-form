@@ -1,6 +1,7 @@
 package com.careerform.formanalysis.policy.infrastructure.mongo.factory;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -38,6 +39,8 @@ public final class LotteCompanyFormPolicyFactory {
     private static final String CERTIFICATE_ADD = "lotte.certificate.add";
     private static final String CAREER_ADD = "lotte.career.add";
     private static final String PROJECT_ADD = "lotte.project.add";
+    /** 행 추가가 없는 학력 칸(최종학력·고등학교·전문대학·대학원 석사·박사)은 한 행이다. */
+    private static final int SINGLE_ROW = 1;
     /** 화면 안내의 최대 행 수: 대학교 3개, 어학 3개, 자격 3개, 경력 10개, 프로젝트 10개. */
     private static final int UNIVERSITY_ROWS = 3;
     private static final int LANGUAGE_ROWS = 3;
@@ -60,7 +63,12 @@ public final class LotteCompanyFormPolicyFactory {
 
     public static CompanyFormPolicy create(Predicate<String> isSupportedProfileKey) {
         List<FieldRule> rules = new ArrayList<FieldRule>(personalRules());
+        rules.addAll(rowRules("finalEducation", SINGLE_ROW, finalEducationBindings()));
+        rules.addAll(rowRules("highSchool", SINGLE_ROW, highSchoolBindings()));
+        rules.addAll(rowRules("college", SINGLE_ROW, universityBindings()));
         rules.addAll(rowRules("university", UNIVERSITY_ROWS, universityBindings()));
+        rules.addAll(rowRules("master", SINGLE_ROW, graduateBindings()));
+        rules.addAll(rowRules("doctor", SINGLE_ROW, graduateBindings()));
         rules.addAll(rowRules("language", LANGUAGE_ROWS, languageBindings()));
         rules.addAll(rowRules("certificate", CERTIFICATE_ROWS, certificateBindings()));
         rules.addAll(rowRules("career", CAREER_ROWS, careerBindings()));
@@ -110,8 +118,28 @@ public final class LotteCompanyFormPolicyFactory {
     }
 
     /**
-     * 대학교 행. 학교명·주전공은 화면의 학교 검색 창에서 정확히 같은 이름을 고른다.
-     * 재학·중퇴·휴학은 화면의 졸업여부에 같은 뜻의 선택지가 없어 고르지 않는다.
+     * 최종학력. 화면 선택지는 학사·석사·박사뿐이다. 고등학교·전문대학은 선택지가 없고,
+     * 석박사통합은 석사와 박사 중 어느 쪽인지 프로필로 정할 수 없어 고르지 않는다.
+     */
+    private static Map<String, RowBinding> finalEducationBindings() {
+        return Map.of("level", select("education.university.latestEducationType",
+            Map.of("대학(학사)", "학사", "대학원(석사)", "석사", "대학원(박사)", "박사")));
+    }
+
+    /** 고등학교. 소재지는 화면의 시도 전체 이름으로 고른다. 해외는 국내 소재지 선택지가 아니다. */
+    private static Map<String, RowBinding> highSchoolBindings() {
+        String profile = "education.highSchool.";
+        LinkedHashMap<String, RowBinding> bindings = new LinkedHashMap<String, RowBinding>();
+        bindings.put("school", text(profile + "schoolName"));
+        bindings.put("graduationMonth", text(profile + "endDate"));
+        bindings.put("location", select(profile + "schoolRegion", schoolRegions()));
+        return bindings;
+    }
+
+    /**
+     * 대학교·전문대학 행. 학교명·주전공은 화면의 학교 검색 창에서 정확히 같은 이름을 고른다.
+     * 재학·중퇴·휴학은 화면의 졸업여부에 같은 뜻의 선택지가 없어 고르지 않는다. 두 칸은 같은
+     * 프로필 섹션을 쓰고, 어느 항목이 어느 칸으로 가는지는 확장이 학교 유형으로 정한다.
      */
     private static Map<String, RowBinding> universityBindings() {
         String profile = "education.university.";
@@ -127,6 +155,29 @@ public final class LotteCompanyFormPolicyFactory {
             Map.of("졸업예정", "졸업예정", "졸업", "졸업", "수료", "수료")));
         bindings.put("gpaScale", select(profile + "gpaScale",
             Map.of("4.00", "4.0 만점", "4.30", "4.3 만점", "4.50", "4.5 만점", "100.00", "100 만점")));
+        return bindings;
+    }
+
+    /**
+     * 대학원 석사·박사 칸. 입학구분·졸업구분·만점기준은 프로필에서 자유 글자라 화면 선택지와
+     * 글자가 같은 값만 고른다. 프로필에 이수학점이 없어 이수학점 칸은 쓰지 않는다. 논문 첫부는 범위 밖이다.
+     */
+    private static Map<String, RowBinding> graduateBindings() {
+        String profile = "education.graduateSchool.";
+        LinkedHashMap<String, RowBinding> bindings = new LinkedHashMap<String, RowBinding>();
+        bindings.put("school", text(profile + "schoolName"));
+        bindings.put("major", text(profile + "majorName"));
+        bindings.put("entranceMonth", text(profile + "startDate"));
+        bindings.put("graduationMonth", text(profile + "endDate"));
+        bindings.put("gpa", text(profile + "gpaScore"));
+        bindings.put("entranceType", select(profile + "admissionType", Map.of("입학", "입학", "편입", "편입")));
+        bindings.put("graduationType", select(profile + "completionStatus",
+            Map.of("졸업예정", "졸업예정", "졸업", "졸업", "수료", "수료")));
+        bindings.put("gpaScale", select(profile + "gpaScale", Map.of("4.0", "4.0 만점", "4.00", "4.0 만점",
+            "4.3", "4.3 만점", "4.30", "4.3 만점", "4.5", "4.5 만점", "4.50", "4.5 만점", "100", "100 만점",
+            "100.00", "100 만점")));
+        bindings.put("thesisTitle", text(profile + "thesisTitle"));
+        bindings.put("thesisSummary", textarea(profile + "thesisSummary"));
         return bindings;
     }
 
@@ -219,6 +270,24 @@ public final class LotteCompanyFormPolicyFactory {
         MILITARY_SPECIALTIES.stream().filter(label -> !label.endsWith("병"))
             .forEach(label -> options.putIfAbsent(label + "병", label));
         return Map.copyOf(options);
+    }
+
+    /** 학교 소재지. 프로필의 짧은 시도 이름과 표준값 id를 화면의 전체 이름으로 바꾼다. */
+    private static Map<String, String> schoolRegions() {
+        HashMap<String, String> regions = new HashMap<String, String>();
+        List.of(List.of("seoul", "서울", "서울특별시"), List.of("busan", "부산", "부산광역시"),
+            List.of("daegu", "대구", "대구광역시"), List.of("incheon", "인천", "인천광역시"),
+            List.of("gwangju", "광주", "광주광역시"), List.of("daejeon", "대전", "대전광역시"),
+            List.of("ulsan", "울산", "울산광역시"), List.of("sejong", "세종", "세종특별자치시"),
+            List.of("gyeonggi", "경기", "경기도"), List.of("gangwon", "강원", "강원도"),
+            List.of("chungbuk", "충북", "충청북도"), List.of("chungnam", "충남", "충청남도"),
+            List.of("jeonbuk", "전북", "전라북도"), List.of("jeonnam", "전남", "전라남도"),
+            List.of("gyeongbuk", "경북", "경상북도"), List.of("gyeongnam", "경남", "경상남도"),
+            List.of("jeju", "제주", "제주특별자치도")).forEach(region -> {
+                regions.put("region:" + region.get(0), region.get(2));
+                regions.put(region.get(1), region.get(2));
+            });
+        return Map.copyOf(regions);
     }
 
     private static Map<String, String> identity(List<String> labels) {

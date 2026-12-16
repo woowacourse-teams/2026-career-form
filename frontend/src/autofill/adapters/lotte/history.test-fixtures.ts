@@ -93,66 +93,171 @@ const universityRow = `
     <input name="gradepoint" type="text" maxlength="5">
   </fieldset>`;
 
-const schoolPopup = `
-  <div class="popup-container large style02 type02 ui-popup-findschool-typ05" style="display: none;">
+/** 국내·해외 라디오. 고등학교만 국내가 처음부터 골라져 있다. */
+const regionRadios = (name: string, checked = false) => `
+    <input id="${name}-1" name="${name}" type="radio"${checked ? " checked" : ""}><label for="${name}-1">국내</label>
+    <input id="${name}-2" name="${name}" type="radio"><label for="${name}-2">해외</label>`;
+
+const finalEducationRow = `
+  <fieldset class="form-field-body">
+    ${customSelectHtml("edulvlcd", [["", "최종학력을 선택해 주세요."], ["30", "학사"], ["40", "석사"], ["50", "박사"]]).replace('<div class="select-custom-group', '<div id="edulvl" class="select-custom-group')}
+  </fieldset>`;
+
+const regions = [
+  "서울특별시", "부산광역시", "대구광역시", "인천광역시", "광주광역시", "대전광역시", "울산광역시", "강원도", "경기도",
+  "경상남도", "경상북도", "전라남도", "전라북도", "제주특별자치도", "충청남도", "충청북도", "세종특별자치시",
+];
+
+/** 고등학교 행. 해외 영역에도 학교명·졸업년월 칸이 있어 국내 영역 안에서만 찾아야 한다. */
+const highSchoolRow = `
+  <fieldset class="form-field-body">
+    ${regionRadios("hs-region", true)}
+    <div class="ui-radio-content" name="hsDomastic">
+      <input name="schinfoid" type="hidden">
+      <input name="schnmfull" type="text" readonly>
+      <button type="button" class="bttn type09 style02">학교명 검색하기</button>
+      <div name="gradyyyymm"><input type="text" maxlength="6"></div>
+      ${customSelectHtml("hslocationsel", [["소재지", "소재지"], ...regions.map((region, i): [string, string] => [`${i + 1}`.padStart(2, "0"), region])], undefined, "location")}
+    </div>
+    <div class="ui-radio-content" name="hsOversea">
+      <input name="schnmfull" type="text">
+      <div name="gradyyyymm"><input type="text" maxlength="6"></div>
+    </div>
+  </fieldset>`;
+
+const domesticSchool = (area: string) => `
+    <div class="ui-radio-content" name="${area}">
+      <input name="schinfoid" type="hidden">
+      <input name="schnmfull" type="text" readonly>
+      <button type="button" class="bttn type09 style02">학교명 검색하기</button>
+      <input name="majorid" type="hidden">
+      <input name="majornmfull" type="text" readonly>
+    </div>`;
+
+/** 전문대학·대학원 행의 재학기간·학점 묶음(`<prefix>Common1~3`). */
+const degreeGroups = (prefix: string) => `
+    <div class="form-group" name="${prefix}Common1">
+      <div name="entyyyymm"><input type="text" maxlength="6"></div>
+      ${customSelectHtml(`${prefix}enttypecdsel`, [["입학여부", "입학여부"], ["1", "입학"], ["2", "편입"]], undefined, "enttypecd")}
+      <div name="gradyyyymm"><input type="text" maxlength="6"></div>
+      ${customSelectHtml(`${prefix}gradtypecdsel`, [["졸업여부", "졸업여부"], ["10", "졸업예정"], ["20", "졸업"], ["30", "수료"], ["40", "편입"]], undefined, "gradtypecd")}
+    </div>
+    <div class="form-group" name="${prefix}Common2">
+      <input name="creditavgpoint" type="text" maxlength="5">
+      ${customSelectHtml(`${prefix}fullpointsel`, [["", "기준만점"], ["4.0", "4.0 만점"], ["4.3", "4.3 만점"], ["4.5", "4.5 만점"], ["5.0", "5.0 만점"], ["100", "100 만점"], ["etc", "직접입력"]])}
+    </div>
+    <div class="form-group" name="${prefix}Common3">
+      <input name="finishpoint" type="text" maxlength="5">
+      <input name="gradepoint" type="text" maxlength="5">
+    </div>`;
+
+const collegeRow = `
+  <fieldset class="form-field-body">
+    <input id="collageEnable" name="collageEnable" type="checkbox"><label for="collageEnable">해당없음</label>
+    ${regionRadios("col-region")}
+    ${domesticSchool("colDomastic")}
+    ${degreeGroups("col")}
+  </fieldset>`;
+
+const graduateRow = (prefix: "ms" | "dr") => `
+  <fieldset class="form-field-body" name="${prefix}">
+    ${regionRadios(`${prefix}-region`)}
+    ${domesticSchool(`${prefix}Domastic`)}
+    ${degreeGroups(prefix)}
+    <div class="form-group" name="${prefix}Common4"><input name="thesistitle" type="text" maxlength="100"></div>
+    <div class="form-group" name="${prefix}Common5"><textarea name="thesissummary" maxlength="1000"></textarea></div>
+  </fieldset>`;
+
+const schoolPopup = (type: string, majors: boolean) => `
+  <div class="popup-container large style02 type02 ui-popup-findschool-${type}" style="display: none;">
     <input type="text" title="학교명 검색"><button type="button" class="search-btn">검색하기</button>
     <ul class="result-list" name="resultSchool"></ul>
-    <ul class="result-list" name="resultMajor"></ul>
+    ${majors ? '<ul class="result-list" name="resultMajor"></ul>' : ""}
     <div class="bttn-groups"><button type="button">취소</button><button type="button">추가하기</button></div>
   </div>`;
 
 /** 합성 학교·전공 목록. 학교 검색은 글자를 포함하는 학교를 모두 보여 준다. */
-const schools: Record<string, string[]> = {
+const universities: Record<string, string[]> = {
   합성대학교: ["합성학과", "합성공학과"],
   "합성대학교 분교": ["합성학과"],
   다른대학교: ["다른학과"],
 };
+
+/** 묶음마다 다른 학교 검색 창(화면 측정): 창 이름, 검색 버튼이 있는 국내 영역, 합성 목록. 고등학교는 전공 목록이 없다. */
+const schoolSearches = [
+  { type: "typ01", area: "hsDomastic", schools: { 합성고등학교: [] } as Record<string, string[]> },
+  { type: "typ02", area: "colDomastic", schools: { 합성전문대학: ["합성기술과"] } as Record<string, string[]> },
+  { type: "typ05", area: "univDomastic", schools: universities },
+  { type: "typ08", area: "msDomastic", schools: universities },
+  { type: "typ11", area: "drDomastic", schools: universities },
+];
 
 const listItems = (names: string[]) =>
   names
     .map((name) => `<li class="list"><button class="btn" type="button">${name}<span class="hide-txt"></span></button></li>`)
     .join("");
 
-/** 사이트의 학교 검색 창 동작: 검색 버튼을 연 행에 "추가하기"가 고른 학교·전공을 쓴다. */
-function wireSchoolSearch(): () => string[] {
-  const popup = document.querySelector<HTMLElement>(".ui-popup-findschool-typ05")!;
-  const schoolList = popup.querySelector('ul[name="resultSchool"]')!;
-  const majorList = popup.querySelector('ul[name="resultMajor"]')!;
-  const queries: string[] = [];
-  let target: Element | undefined;
-  let school = "";
-  let major = "";
-  const close = () => {
-    popup.style.display = "none";
-    schoolList.innerHTML = majorList.innerHTML = "";
-  };
-  document.addEventListener("click", (event) => {
-    const button = (event.target as Element).closest("button");
-    if (!button) return;
-    if (button.matches('[name="univDomastic"] button.bttn')) {
-      target = button.closest("fieldset")!;
-      school = major = "";
-      popup.style.display = "block";
-    } else if (button.matches(".search-btn")) {
-      const query = popup.querySelector("input")!.value;
-      queries.push(query);
-      schoolList.innerHTML = listItems(Object.keys(schools).filter((name) => name.includes(query)));
-    } else if (button.closest('ul[name="resultSchool"]')) {
-      for (const b of schoolList.querySelectorAll("button")) b.classList.toggle("on", b === button);
-      school = button.textContent!;
-      major = "";
-      majorList.innerHTML = listItems(schools[school]);
-    } else if (button.closest('ul[name="resultMajor"]')) {
-      for (const b of majorList.querySelectorAll("button")) b.classList.toggle("on", b === button);
-      major = button.textContent!;
-    } else if (popup.contains(button) && button.textContent === "추가하기") {
-      const domestic = target!.querySelector('[name="univDomastic"]')!;
-      domestic.querySelector<HTMLInputElement>('input[name="schnmfull"]')!.value = school;
-      domestic.querySelector<HTMLInputElement>('input[name="majornmfull"]')!.value = major;
-      close();
-    } else if (popup.contains(button) && button.textContent === "취소") close();
-  });
-  return () => queries;
+/** 결과가 없으면 사이트는 목록에 안내 줄 하나를 넣는다. */
+const noResult = '<li class="no-result">검색 결과가 없습니다.</li>';
+
+/** 검색 한 번: 검색어, 창을 닫은 버튼, 검색 버튼부터 창이 닫힐 때까지 걸린 시간. */
+export interface SchoolSearchLog {
+  query: string;
+  closedBy?: string;
+  ms?: number;
+}
+
+/** 사이트의 학교 검색 창 동작: 검색 버튼을 연 행의 국내 영역에 "추가하기"가 고른 학교·전공을 쓴다. */
+function wireSchoolSearch(): () => SchoolSearchLog[] {
+  const log: SchoolSearchLog[] = [];
+  for (const { type, area, schools } of schoolSearches) {
+    const popup = document.querySelector<HTMLElement>(`.ui-popup-findschool-${type}`)!;
+    const schoolList = popup.querySelector('ul[name="resultSchool"]')!;
+    const majorList = popup.querySelector('ul[name="resultMajor"]');
+    let target: Element | undefined;
+    let school = "";
+    let major = "";
+    let search: { entry: SchoolSearchLog; at: number } | undefined;
+    const close = (by: string) => {
+      popup.style.display = "none";
+      schoolList.innerHTML = "";
+      if (majorList) majorList.innerHTML = "";
+      if (search) Object.assign(search.entry, { closedBy: by, ms: performance.now() - search.at });
+      search = undefined;
+    };
+    document.addEventListener("click", (event) => {
+      const button = (event.target as Element).closest("button");
+      if (!button) return;
+      if (button.matches(`[name="${area}"] button.bttn`)) {
+        target = button.closest("fieldset")!;
+        school = major = "";
+        popup.style.display = "block";
+      } else if (!popup.contains(button)) return;
+      else if (button.matches(".search-btn")) {
+        const query = popup.querySelector("input")!.value;
+        const entry = { query };
+        log.push(entry);
+        search = { entry, at: performance.now() };
+        const found = Object.keys(schools).filter((name) => name.includes(query));
+        schoolList.innerHTML = found.length ? listItems(found) : noResult;
+      } else if (schoolList.contains(button)) {
+        for (const b of schoolList.querySelectorAll("button")) b.classList.toggle("on", b === button);
+        school = button.textContent!;
+        major = "";
+        if (majorList) majorList.innerHTML = listItems(schools[school]);
+      } else if (majorList?.contains(button)) {
+        for (const b of majorList.querySelectorAll("button")) b.classList.toggle("on", b === button);
+        major = button.textContent!;
+      } else if (button.textContent === "추가하기") {
+        const domestic = target!.querySelector(`[name="${area}"]`)!;
+        domestic.querySelector<HTMLInputElement>('input[name="schnmfull"]')!.value = school;
+        const majorInput = domestic.querySelector<HTMLInputElement>('input[name="majornmfull"]');
+        if (majorInput) majorInput.value = major;
+        close("추가하기");
+      } else if (button.textContent === "취소") close("취소");
+    });
+  }
+  return () => log;
 }
 
 const languageRow = `
@@ -326,7 +431,7 @@ function wireCertificateSearch(): void {
 }
 
 /**
- * 실화면(2026-12-14 측정) 이력사항 단계의 대학교·자격·경력·프로젝트 골격. 값과 문구는 합성이다.
+ * 실화면(2026-12-14·15 측정) 이력사항 단계의 학력·어학·자격·경력·프로젝트 골격. 값과 문구는 합성이다.
  * 사이트 동작을 흉내 낸다: 항목 켜기는 버튼에 `display: none`, 행에 `display: block`을
  * 달고, 행의 추가 버튼은 빈 행을 마지막 행 뒤에 붙인다.
  */
@@ -339,10 +444,12 @@ export function mountLotteHistory(url = lotteUrl) {
     </div>
     <div class="ui-content step2 on" id="step2">
       <div class="ui-form-section eduInfo">
+        <div class="form-field none-bd"><h3 class="form-tit">최종학력</h3>${finalEducationRow}</div>
+        <div class="form-field ancestor"><h3 class="form-tit">고등학교</h3>${highSchoolRow}</div>
+        <div class="form-field" name="collage"><h3 class="form-tit">전문대학</h3>${collegeRow}</div>
         <div class="form-field" name="univ"><h3 class="form-tit">대학교</h3>${universityRow}</div>
-        <div class="form-field" name="collage"><h3 class="form-tit">전문대학</h3>
-          <fieldset class="form-field-body"><input id="collageEnable" name="collageEnable" type="checkbox"><label for="collageEnable">해당없음</label><input name="schnmfull" type="text" readonly></fieldset>
-        </div>
+        <div class="form-field" name="ms-group"><h3 class="form-tit">대학원(석사)</h3>${graduateRow("ms")}</div>
+        <div class="form-field" name="dr-group"><h3 class="form-tit">대학원(박사)</h3>${graduateRow("dr")}</div>
       </div>
       <div class="ui-form-section langInfo">
         <div class="form-field" name="lang"><h3 class="form-tit">어학(외국어)</h3>${languageRow}</div>
@@ -358,11 +465,11 @@ export function mountLotteHistory(url = lotteUrl) {
       <button type="button" class="forbidden">임시저장</button>
       <button type="button" class="forbidden">제출하기</button>
     </div>
-    ${schoolPopup}
+    ${schoolSearches.map(({ type }) => schoolPopup(type, type !== "typ01")).join("")}
     ${certificatePopup}
     ${languagePopup}`;
   const template = new Map(
-    [...document.querySelectorAll("fieldset.form-field-body")].map((row) => [
+    [...document.querySelectorAll("fieldset.form-field-body[name]")].map((row) => [
       row.getAttribute("name")!,
       row.outerHTML,
     ]),
@@ -383,6 +490,8 @@ export function mountLotteHistory(url = lotteUrl) {
       wireCustomSelects(added);
       wireAdd(added);
     });
+  for (const row of document.querySelectorAll("fieldset.form-field-body"))
+    if (row.querySelector('button[name="addBtn"]')) wireAdd(row);
   for (const section of document.querySelectorAll(".ui-form-section")) {
     const enable = section.querySelector<HTMLButtonElement>(
       'button[name="enableBtn"]',
@@ -393,15 +502,15 @@ export function mountLotteHistory(url = lotteUrl) {
       enable.style.display = "none";
       row.style.display = "block";
     });
-    wireAdd(row);
   }
   wireCustomSelects(document.body);
-  const schoolQueries = wireSchoolSearch();
+  const schoolSearchLog = wireSchoolSearch();
   wireCertificateSearch();
   wireLanguageSearch();
   return {
     addClicks: () => addClicks,
-    schoolQueries,
+    schoolQueries: () => schoolSearchLog().map((search) => search.query),
+    schoolSearches: schoolSearchLog,
     forbiddenClicks: countForbiddenClicks(),
   };
 }
@@ -437,6 +546,88 @@ export function lotteUniversityProfile(): Profile {
         transferStatus: "해당",
         completionStatus: "졸업예정",
       },
+    },
+  ];
+  return profile;
+}
+
+/**
+ * 학력 전체: 고등학교, 전문대학 하나(대학교 섹션, 최종학력도 이 첫 항목에 있다), 대학교 하나,
+ * 대학원 석사·박사 하나씩.
+ */
+export function lotteEducationProfile(): Profile {
+  const profile = createEmptyProfile();
+  const graduate = (degreeLevel: string, values: Record<string, string>) => ({
+    degreeLevel,
+    admissionType: "입학",
+    completionStatus: "졸업",
+    gpaScale: "4.5",
+    ...values,
+  });
+  profile.education = [
+    {
+      id: "high-school-1",
+      sectionId: "highSchool",
+      values: { schoolName: "합성고등학교", endDate: "2015-02-10", schoolRegion: "region:seoul" },
+    },
+    {
+      id: "university-1",
+      sectionId: "university",
+      values: {
+        latestEducationType: "대학원(박사)",
+        schoolType: "전문대학",
+        schoolName: "합성전문대학",
+        majorName: "합성기술과",
+        startDate: "2015-03-02",
+        endDate: "2017-02-20",
+        transferStatus: "비해당",
+        completionStatus: "졸업",
+        gpaScore: "3.5",
+        gpaScale: "4.50",
+        totalCredits: "80",
+      },
+    },
+    {
+      id: "university-2",
+      sectionId: "university",
+      values: {
+        schoolType: "대학교",
+        schoolName: "합성대학교",
+        majorName: "합성학과",
+        startDate: "2017-03-02",
+        endDate: "2019-02-20",
+        transferStatus: "해당",
+        completionStatus: "졸업",
+        gpaScore: "3.8",
+        gpaScale: "4.50",
+        totalCredits: "130",
+      },
+    },
+    {
+      id: "graduate-1",
+      sectionId: "graduateSchool",
+      values: graduate("석사", {
+        schoolName: "합성대학교",
+        majorName: "합성공학과",
+        startDate: "2019-03-02",
+        endDate: "2021-02-20",
+        gpaScore: "4.1",
+        thesisTitle: "합성 석사 논문",
+        thesisSummary: "합성 석사 논문 내용",
+      }),
+    },
+    {
+      id: "graduate-2",
+      sectionId: "graduateSchool",
+      values: graduate("박사", {
+        schoolName: "다른대학교",
+        majorName: "다른학과",
+        startDate: "2021-03-02",
+        endDate: "2025-08-20",
+        gpaScore: "4.3",
+        thesisTitle: "합성 박사 논문",
+        thesisSummary: "합성 박사 논문 내용",
+      }),
     },
   ];
   return profile;

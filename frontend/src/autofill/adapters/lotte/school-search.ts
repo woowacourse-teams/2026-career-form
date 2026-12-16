@@ -1,21 +1,17 @@
 import { waitFor } from "../hplace/v1-basic-write";
-import { exactly, only, searchAndAdd, type SearchStep } from "./search-popup";
+import type { LotteSchoolSearch } from "./history-controls";
+import { exactly, only, searchAndAdd, text, type SearchStep } from "./search-popup";
 import type { LotteWriteResult } from "./select";
 
 /**
- * 롯데 학교 검색 창(2026-12-15 측정). 학교명으로 검색하면 `resultSchool`에 학교가,
- * 학교를 누르면 `resultMajor`에 그 학교의 전공 전체가 나온다. 전공을 고르지 않으면
- * 학교만 채운다.
+ * 롯데 학교 검색 창(2026-12-15 측정). 고등학교·전문대학·대학교·대학원마다 창이 따로 있다.
+ * 학교명으로 검색하면 `resultSchool`에 학교가, 학교를 누르면 `resultMajor`에 그 학교의
+ * 전공 전체가 나온다(고등학교는 전공 목록이 없다). 전공을 고르지 않으면 학교만 채운다.
  */
-const popupSelector = "div.popup-container.ui-popup-findschool-typ05";
-
-const text = (element: Element) =>
-  element.textContent?.replace(/\s+/g, " ").trim() ?? "";
-
 export interface LotteSchoolRow {
   row: HTMLFieldSetElement;
   school: HTMLInputElement;
-  major: HTMLInputElement;
+  major?: HTMLInputElement;
 }
 
 const list =
@@ -26,10 +22,11 @@ const list =
 /** 국내 학교만 검색한다. 해외가 골라져 있으면 쓰지 않는다. */
 async function domestic(
   row: HTMLFieldSetElement,
+  region: string,
   owned: () => boolean,
 ): Promise<boolean> {
   const radios = Array.from(
-    row.querySelectorAll<HTMLInputElement>('input[type="radio"][name="univ-region"]'),
+    row.querySelectorAll<HTMLInputElement>(`input[type="radio"][name="${region}"]`),
   );
   const label = (radio: HTMLInputElement) =>
     text(row.querySelector(`label[for="${CSS.escape(radio.id)}"]`) ?? radio);
@@ -44,24 +41,26 @@ async function domestic(
 /** `school`과 글자가 같은 학교 하나(`major`가 있으면 그 학교의 같은 전공 하나)를 골라 추가한다. */
 export async function writeLotteSchool(
   target: LotteSchoolRow,
+  search: LotteSchoolSearch,
   school: string,
   major: string | undefined,
   owned: () => boolean,
 ): Promise<LotteWriteResult> {
   const { row } = target;
-  if (!(await domestic(row, owned))) return "failed";
+  if (!(await domestic(row, search.region, owned))) return "failed";
+  const opener = only<HTMLButtonElement>(row, `[name="${search.area}"] button.bttn`);
   const steps: SearchStep[] = [
     { list: list("resultSchool"), matches: exactly(school) },
   ];
   if (major) steps.push({ list: list("resultMajor"), matches: exactly(major) });
   return searchAndAdd(
-    only<HTMLElement>(row.ownerDocument, popupSelector),
-    only<HTMLButtonElement>(row, '[name="univDomastic"] button.bttn'),
+    only<HTMLElement>(row.ownerDocument, `div.popup-container.${search.popup}`),
+    opener,
     school,
     steps,
     () =>
       target.school.value === school &&
-      (!major || target.major.value === major),
+      (!major || target.major?.value === major),
     owned,
   );
 }

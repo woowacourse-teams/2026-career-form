@@ -69,7 +69,7 @@ import {
   prepareLotteHistoryDrivers,
   writeLotteHistory,
 } from "./lotte/history-write";
-import { lotteProfileCount } from "./lotte/collection";
+import { lotteProfileCount } from "./lotte/profile-rows";
 import { markLotteNoCollege } from "./lotte/college";
 import { startLocalTiming } from "../debug/local-timing";
 import { hiddenCodeAdapters } from "../policy/hidden-code";
@@ -379,10 +379,11 @@ const hplaceWorkflowAdapter: WorkflowAdapter = {
 };
 
 // Every Lotte field is a state driver: personal fields in two stages (service
-// type, then its details), history rows in two (school or certificate, then
-// its major or issuer). Only Lotte uses prepareStateDrivers: a certificate is
-// added with its approved issuer in one search-window action, and the
-// no-college box is checked when the profile has no 전문대학 entry.
+// type, then its details), history rows in two (school, certificate or test
+// name, then its major, issuer, language and score). Only Lotte uses
+// prepareStateDrivers: a certificate or language test is added with the
+// approved values of its row in one search-window action, and the no-college
+// box is checked when the profile has no 전문대학 entry.
 const lotteWorkflowAdapter: WorkflowAdapter = {
   ...genericWorkflowAdapter,
   prefersProfileValue: (handle, analysis) =>
@@ -421,7 +422,7 @@ const lotteWorkflowAdapter: WorkflowAdapter = {
   // One unmatched field leaves the rest of its stage to run.
   continueAfterDriverFailure: (_item, handle) =>
     isLottePersonalHandle(handle) || isLotteHistoryHandle(handle),
-  // One career or project row per profile entry.
+  // One row per profile entry of the group (대학교 rows skip 전문대학 entries).
   repeatableProfileCount: (actionDomId, profile) =>
     lotteProfileCount(actionDomId, profile),
 };

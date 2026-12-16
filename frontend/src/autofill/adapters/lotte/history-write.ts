@@ -5,6 +5,7 @@ import {
   lotteHistoryControls,
   lotteHistorySpec,
   lotteHistoryValue,
+  lotteRowGroup,
   ownedLotteHistoryControl,
   type LotteHistoryControl,
   type RowSpec,
@@ -68,20 +69,13 @@ export function isLotteHistoryDriver(
   return !!spec && approved(spec, item.analysis);
 }
 
-/**
- * 이력사항 칸은 모두 단계 드라이버다. 전공과 발행기관은 같은 행의 학교·자격명이
- * 채워진 뒤(2단계)에 확인한다.
- */
+/** 이력사항 칸은 모두 단계 드라이버다. 칸 명세의 stage가 없으면 1단계다. */
 export function lotteHistoryStage(
   item: ReviewPlanItem,
   name: string | undefined,
 ): number | undefined {
-  if (!isLotteHistoryDriver(item, name)) return undefined;
-  return /^lotte\.(university\.\d+\.major|certificate\.\d+\.issuer|language\.\d+\.(language|score|acquisitionDate))$/.test(
-    name ?? "",
-  )
-    ? 2
-    : 1;
+  const spec = lotteHistorySpec(name);
+  return spec && approved(spec, item.analysis) ? (spec.stage ?? 1) : undefined;
 }
 
 /**
@@ -143,7 +137,7 @@ function languageShown(control: LotteHistoryControl, label: string): boolean {
 
 /**
  * 검색 칸: 학교는 학교만, 전공은 행에 쓰인 학교를 다시 고른 뒤 전공을 고른다. 자격명은
- * 같은 행의 승인된 발행기관과 함께 고른다. 발행기관은 혼자 고를 수 없다.
+ * 같은 행의 승인된 발행기관과, 시험명은 같은 행의 언어·점수·취득일과 함께 고른다.
  */
 function writeSearch(
   control: LotteHistoryControl,
@@ -210,19 +204,22 @@ function writeSearch(
         )
       : Promise.resolve("failed");
   }
+  const search = lotteRowGroup(control.group).school;
   const school = inRow("school");
   const major = inRow("major");
   if (
+    !search ||
     !(school instanceof HTMLInputElement) ||
-    !(major instanceof HTMLInputElement)
+    (major !== undefined && !(major instanceof HTMLInputElement))
   )
     return Promise.resolve("failed");
   const row = { row: control.rowElement, school, major };
   if (control.key === "school")
-    return writeLotteSchool(row, target, undefined, owned);
-  return school.value &&
+    return writeLotteSchool(row, search, target, undefined, owned);
+  return major &&
+    school.value &&
     confirmedSchools.get(control.rowElement) === school.value
-    ? writeLotteSchool(row, school.value, target, owned)
+    ? writeLotteSchool(row, search, school.value, target, owned)
     : Promise.resolve("failed");
 }
 

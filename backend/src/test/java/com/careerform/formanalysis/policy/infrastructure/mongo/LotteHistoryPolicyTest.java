@@ -158,6 +158,82 @@ class LotteHistoryPolicyTest {
         }
     }
 
+    private static Map<String, String> schoolRegions() {
+        LinkedHashMap<String, String> regions = new LinkedHashMap<String, String>();
+        List.of(List.of("seoul", "서울", "서울특별시"), List.of("busan", "부산", "부산광역시"),
+            List.of("daegu", "대구", "대구광역시"), List.of("incheon", "인천", "인천광역시"),
+            List.of("gwangju", "광주", "광주광역시"), List.of("daejeon", "대전", "대전광역시"),
+            List.of("ulsan", "울산", "울산광역시"), List.of("sejong", "세종", "세종특별자치시"),
+            List.of("gyeonggi", "경기", "경기도"), List.of("gangwon", "강원", "강원도"),
+            List.of("chungbuk", "충북", "충청북도"), List.of("chungnam", "충남", "충청남도"),
+            List.of("jeonbuk", "전북", "전라북도"), List.of("jeonnam", "전남", "전라남도"),
+            List.of("gyeongbuk", "경북", "경상북도"), List.of("gyeongnam", "경남", "경상남도"),
+            List.of("jeju", "제주", "제주특별자치도")).forEach(region -> {
+                regions.put("region:" + region.get(0), region.get(2));
+                regions.put(region.get(1), region.get(2));
+            });
+        return regions;
+    }
+
+    private static Map<String, ValueBinding> graduateBindings() {
+        String profile = "education.graduateSchool.";
+        LinkedHashMap<String, ValueBinding> expected = new LinkedHashMap<String, ValueBinding>();
+        expected.put("school", new DirectBinding(profile + "schoolName"));
+        expected.put("major", new DirectBinding(profile + "majorName"));
+        expected.put("entranceMonth", new DirectBinding(profile + "startDate"));
+        expected.put("graduationMonth", new DirectBinding(profile + "endDate"));
+        expected.put("gpa", new DirectBinding(profile + "gpaScore"));
+        expected.put("entranceType", new LookupBinding(profile + "admissionType", Map.of("입학", "입학", "편입", "편입")));
+        expected.put("graduationType", new LookupBinding(profile + "completionStatus",
+            Map.of("졸업예정", "졸업예정", "졸업", "졸업", "수료", "수료")));
+        expected.put("gpaScale", new LookupBinding(profile + "gpaScale", Map.of("4.0", "4.0 만점", "4.00", "4.0 만점",
+            "4.3", "4.3 만점", "4.30", "4.3 만점", "4.5", "4.5 만점", "4.50", "4.5 만점", "100", "100 만점",
+            "100.00", "100 만점")));
+        expected.put("thesisTitle", new DirectBinding(profile + "thesisTitle"));
+        expected.put("thesisSummary", new DirectBinding(profile + "thesisSummary"));
+        return expected;
+    }
+
+    /** 행 추가가 없는 학력 칸(최종학력·고등학교·전문대학·대학원 석사·박사)의 그룹.키 → 바인딩. */
+    private static Map<String, ValueBinding> singleRowEducationBindings() {
+        LinkedHashMap<String, ValueBinding> expected = new LinkedHashMap<String, ValueBinding>();
+        expected.put("finalEducation.level", new LookupBinding("education.university.latestEducationType",
+            Map.of("대학(학사)", "학사", "대학원(석사)", "석사", "대학원(박사)", "박사")));
+        expected.put("highSchool.school", new DirectBinding("education.highSchool.schoolName"));
+        expected.put("highSchool.graduationMonth", new DirectBinding("education.highSchool.endDate"));
+        expected.put("highSchool.location", new LookupBinding("education.highSchool.schoolRegion", schoolRegions()));
+        universityBindings().forEach((key, binding) -> expected.put("college." + key, binding));
+        graduateBindings().forEach((key, binding) -> expected.put("master." + key, binding));
+        graduateBindings().forEach((key, binding) -> expected.put("doctor." + key, binding));
+        return expected;
+    }
+
+    @Test
+    void everySingleRowEducationFieldMapsToItsProfileKey() {
+        Map<String, FormControl> controls = new LinkedHashMap<String, FormControl>();
+        singleRowEducationBindings().forEach((key, binding) -> controls.put(key,
+            binding instanceof LookupBinding ? SELECT : key.endsWith(".thesisSummary") ? TEXTAREA : TEXT));
+        List<FieldCandidate> fields = new ArrayList<FieldCandidate>();
+        controls.forEach((key, control) -> fields.add(candidate(0, key, control)));
+
+        FieldsAnalysisResponse response = analyze(fields);
+
+        assertThat(response.mode()).isEqualTo(FieldsAnalysisResponse.Mode.ADAPTER);
+        Map<String, MatchedFieldAnalysis> mapped = response.fields().stream()
+            .filter(MatchedFieldAnalysis.class::isInstance).map(MatchedFieldAnalysis.class::cast)
+            .collect(Collectors.toMap(MatchedFieldAnalysis::candidateId, field -> field));
+        assertThat(mapped).hasSize(fields.size());
+        singleRowEducationBindings().forEach((key, binding) -> {
+            MatchedFieldAnalysis field = mapped.get("0." + key);
+            assertThat(field.valueBinding()).as(key).isEqualTo(binding);
+            assertThat(field.mappingStatus()).as(key).isEqualTo(MappingStatus.ADAPTER_VERIFIED);
+            assertThat(field.writePlan().command()).as(key)
+                .isEqualTo(controls.get(key) == SELECT ? WriteCommand.SELECT_OPTION : WriteCommand.SET_TEXT);
+        });
+        assertThat(router.route(request(List.of(candidate(1, "highSchool.school", TEXT)))).kind())
+            .isEqualTo(RouteKind.STRUCTURE_MISMATCH);
+    }
+
     @Test
     void everyLanguageRowMapsToItsProfileKeys() {
         Map<String, String> expected = Map.of("language", "languages.languageTest.language",

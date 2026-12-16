@@ -21,7 +21,7 @@ export interface LotteCertificateRow {
 const list =
   (index: number) =>
   (popup: HTMLElement): Element | undefined => {
-    const lists = popup.querySelectorAll("ul");
+    const lists = popup.querySelectorAll("ul.result-list");
     return lists.length === 2 ? lists[index] : undefined;
   };
 

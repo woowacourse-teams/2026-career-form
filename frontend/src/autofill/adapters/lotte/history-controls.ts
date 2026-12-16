@@ -3,13 +3,14 @@ import type {
   ActionCandidateHandle,
   FieldCandidateHandle,
 } from "../../dom/types";
+import type { EducationRowKind } from "../../profile/education-row-kind";
 import { lotteStep } from "./fingerprint";
 import { customSelect, selectLabel, type CustomSelect } from "./select";
 
 export const lotteHistorySectionId = "lotte-history";
 
 export type RowSpec = {
-  /** search: 읽기 전용 칸. 화면의 학교 검색 창으로만 채운다. */
+  /** search: 읽기 전용 칸. 화면의 학교·어학·자격 검색 창으로만 채운다. */
   kind: "text" | "month" | "day" | "textarea" | "select" | "search";
   /** 행 안의 선택자. 선택 칸은 `div.select-custom-group`을 가리킨다. */
   selector: string;
@@ -17,6 +18,8 @@ export type RowSpec = {
   profile: string;
   /** search: 행 안의 검색 버튼. 읽기 전용 칸 대신 이 버튼을 핸들로 등록한다. */
   opener?: string;
+  /** 2: 같은 행의 학교·자격명·시험명이 채워진 뒤에 확인한다. */
+  stage?: 2;
 };
 
 const input = (name: string) => `input[type="text"][name="${name}"]`;
@@ -28,94 +31,199 @@ const spec = (
   label: string,
   profile: string,
 ): RowSpec => ({ kind, selector, label, profile });
-const universitySearch = (field: string, label: string, profile: string) => ({
-  ...spec("search", `[name="univDomastic"] input[name="${field}"]`, label, profile),
-  opener: '[name="univDomastic"] button.bttn',
+/** 학교 검색 창을 여는 칸. 국내 학교 영역(`area`)의 검색 버튼으로만 연다. */
+const schoolSearch = (
+  area: string,
+  field: string,
+  label: string,
+  profile: string,
+  stage?: 2,
+): RowSpec => ({
+  ...spec("search", `[name="${area}"] input[name="${field}"]`, label, profile),
+  opener: `[name="${area}"] button.bttn`,
+  ...(stage ? { stage } : {}),
 });
-const certificateSearch = (field: string, label: string, profile: string) => ({
-  ...spec("search", input(field), label, profile),
-  opener: "button.bttn",
-});
-const languageSearch = (
+const rowSearch = (
   kind: RowSpec["kind"],
   field: string,
   label: string,
   profile: string,
-) => ({ ...spec(kind, input(field), label, profile), opener: "button.bttn" });
+  stage?: 2,
+): RowSpec => ({
+  ...spec(kind, input(field), label, profile),
+  opener: "button.bttn",
+  ...(stage ? { stage } : {}),
+});
+
+/** 학교 검색 창(화면 측정): 묶음마다 창, 국내·해외 라디오, 국내 학교 영역 이름이 다르다. */
+export interface LotteSchoolSearch {
+  popup: string;
+  region: string;
+  area: string;
+}
+
+export type LotteProfileRows = {
+  category: "education" | "languages" | "certifications" | "careers" | "projects";
+  section: string;
+  /** 프로필 섹션 항목 중 이 묶음의 행에 가는 항목(없으면 전부). */
+  education?: (kind: EducationRowKind | undefined) => boolean;
+};
 
 type RowGroup = {
   root: string;
   /** 행 추가 동작의 이름. 켜기 버튼과 추가 버튼의 글자가 달라도 같은 동작으로 다시 찾는다. */
   label: string;
-  /** 행: `fieldset.form-field-body[name=<body>]`. */
-  body: string;
+  /** 묶음 안 행 fieldset의 선택자. */
+  rows: string;
   /** 항목 켜기 버튼이 있는 묶음. 꺼져 있으면 숨은 행 하나만 있다. */
   toggled: boolean;
   maxRows: number;
-  profileCategory:
-    | "education"
-    | "languages"
-    | "certifications"
-    | "careers"
-    | "projects";
-  profileSection: string;
+  /** 행에 차례로 가는 프로필 항목. 최종학력처럼 행이 아닌 칸은 없다. */
+  profile?: LotteProfileRows;
+  school?: LotteSchoolSearch;
+  /** 골라져 있으면 묶음을 쓰지 않는 "해당없음" 상자. */
+  notApplicable?: string;
   fields: Record<string, RowSpec>;
 };
 
+/**
+ * 전문대학·대학교·대학원 행의 재학기간·학점 칸. 구조는 같고 학점 묶음 이름(`<prefix>Common2`)만
+ * 다르다. 대학원은 프로필에 이수학점이 없다.
+ */
+const periodFields = (prefix: string, profile: string) => ({
+  entranceMonth: spec("month", `div[name="entyyyymm"] input[type="text"]`, "입학년월", `${profile}.startDate`),
+  entranceType: spec("select", customGroup("enttypecd"), "입학여부", `${profile}.${profile.endsWith("graduateSchool") ? "admissionType" : "transferStatus"}`),
+  graduationMonth: spec("month", `div[name="gradyyyymm"] input[type="text"]`, "졸업년월", `${profile}.endDate`),
+  graduationType: spec("select", customGroup("gradtypecd"), "졸업여부", `${profile}.completionStatus`),
+  gpa: spec("text", input("creditavgpoint"), "학점", `${profile}.gpaScore`),
+  gpaScale: spec("select", `div[name="${prefix}Common2"] div.select-custom-group`, "기준만점", `${profile}.gpaScale`),
+});
+
 const university = "education.university";
+const graduate = "education.graduateSchool";
 const language = "languages.languageTest";
 const certificate = "certifications.certificate";
 const career = "careers.career";
 const project = "projects.project";
 
+const notCollege = (kind: EducationRowKind | undefined) =>
+  kind !== "JUNIOR_COLLEGE";
+const isKind = (expected: EducationRowKind) => (kind: EducationRowKind | undefined) =>
+  kind === expected;
+
 /** 화면에서 확인한 행 묶음(2026-12-14·15 측정). 행마다 같은 id가 반복돼 칸은 행 안의 선택자로 찾는다. */
 const groups = {
+  finalEducation: {
+    root: "div.eduInfo > div.form-field.none-bd",
+    label: "최종학력",
+    rows: ":scope > fieldset.form-field-body",
+    toggled: false,
+    maxRows: 1,
+    fields: {
+      level: spec("select", "div.select-custom-group", "최종학력", `${university}.latestEducationType`),
+    },
+  },
+  highSchool: {
+    root: "div.eduInfo > div.form-field.ancestor",
+    label: "고등학교",
+    rows: ":scope > fieldset.form-field-body",
+    toggled: false,
+    maxRows: 1,
+    profile: { category: "education", section: "highSchool" },
+    school: { popup: "ui-popup-findschool-typ01", region: "hs-region", area: "hsDomastic" },
+    fields: {
+      school: schoolSearch("hsDomastic", "schnmfull", "학교명", "education.highSchool.schoolName"),
+      graduationMonth: spec("month", '[name="hsDomastic"] div[name="gradyyyymm"] input[type="text"]', "졸업일자", "education.highSchool.endDate"),
+      location: spec("select", '[name="hsDomastic"] div.select-custom-group[name="location"]', "소재지", "education.highSchool.schoolRegion"),
+    },
+  },
+  college: {
+    root: 'div.eduInfo > div.form-field[name="collage"]',
+    label: "전문대학",
+    rows: ":scope > fieldset.form-field-body",
+    toggled: false,
+    maxRows: 1,
+    profile: { category: "education", section: "university", education: isKind("JUNIOR_COLLEGE") },
+    school: { popup: "ui-popup-findschool-typ02", region: "col-region", area: "colDomastic" },
+    notApplicable: 'input[type="checkbox"][name="collageEnable"]',
+    fields: {
+      school: schoolSearch("colDomastic", "schnmfull", "학교명", `${university}.schoolName`),
+      major: schoolSearch("colDomastic", "majornmfull", "전공명", `${university}.majorName`, 2),
+      ...periodFields("col", university),
+      credits: spec("text", input("finishpoint"), "이수학점", `${university}.totalCredits`),
+    },
+  },
   university: {
     root: 'div.eduInfo div.form-field[name="univ"]',
     label: "대학교 추가",
-    body: "univ",
+    rows: 'fieldset.form-field-body[name="univ"]',
     toggled: false,
     maxRows: 3,
-    profileCategory: "education",
-    profileSection: "university",
+    profile: { category: "education", section: "university", education: notCollege },
+    school: { popup: "ui-popup-findschool-typ05", region: "univ-region", area: "univDomastic" },
     fields: {
-      school: universitySearch("schnmfull", "학교명", `${university}.schoolName`),
-      major: universitySearch("majornmfull", "주전공", `${university}.majorName`),
-      entranceMonth: spec("month", `div[name="entyyyymm"] input[type="text"]`, "입학년월", `${university}.startDate`),
-      entranceType: spec("select", customGroup("enttypecd"), "입학여부", `${university}.transferStatus`),
-      graduationMonth: spec("month", `div[name="gradyyyymm"] input[type="text"]`, "졸업년월", `${university}.endDate`),
-      graduationType: spec("select", customGroup("gradtypecd"), "졸업여부", `${university}.completionStatus`),
-      gpa: spec("text", input("creditavgpoint"), "학점", `${university}.gpaScore`),
-      gpaScale: spec("select", `div[name="univCommon2"] div.select-custom-group`, "기준만점", `${university}.gpaScale`),
+      school: schoolSearch("univDomastic", "schnmfull", "학교명", `${university}.schoolName`),
+      major: schoolSearch("univDomastic", "majornmfull", "주전공", `${university}.majorName`, 2),
+      ...periodFields("univ", university),
       credits: spec("text", input("finishpoint"), "이수학점", `${university}.totalCredits`),
+    },
+  },
+  master: {
+    root: 'div.eduInfo > div.form-field[name="ms-group"]',
+    label: "대학원(석사)",
+    rows: 'fieldset.form-field-body[name="ms"]',
+    toggled: false,
+    maxRows: 1,
+    profile: { category: "education", section: "graduateSchool", education: isKind("MASTER") },
+    school: { popup: "ui-popup-findschool-typ08", region: "ms-region", area: "msDomastic" },
+    fields: {
+      school: schoolSearch("msDomastic", "schnmfull", "학교명", `${graduate}.schoolName`),
+      major: schoolSearch("msDomastic", "majornmfull", "전공", `${graduate}.majorName`, 2),
+      ...periodFields("ms", graduate),
+      thesisTitle: spec("text", input("thesistitle"), "논문제목", `${graduate}.thesisTitle`),
+      thesisSummary: spec("textarea", 'textarea[name="thesissummary"]', "논문내용", `${graduate}.thesisSummary`),
+    },
+  },
+  doctor: {
+    root: 'div.eduInfo > div.form-field[name="dr-group"]',
+    label: "대학원(박사)",
+    rows: 'fieldset.form-field-body[name="dr"]',
+    toggled: false,
+    maxRows: 1,
+    profile: { category: "education", section: "graduateSchool", education: isKind("DOCTOR") },
+    school: { popup: "ui-popup-findschool-typ11", region: "dr-region", area: "drDomastic" },
+    fields: {
+      school: schoolSearch("drDomastic", "schnmfull", "학교명", `${graduate}.schoolName`),
+      major: schoolSearch("drDomastic", "majornmfull", "전공", `${graduate}.majorName`, 2),
+      ...periodFields("dr", graduate),
+      thesisTitle: spec("text", input("thesistitle"), "논문제목", `${graduate}.thesisTitle`),
+      thesisSummary: spec("textarea", 'textarea[name="thesissummary"]', "논문내용", `${graduate}.thesisSummary`),
     },
   },
   language: {
     root: 'div.langInfo div.form-field[name="lang"]',
     label: "어학 추가",
-    body: "languageField",
+    rows: 'fieldset.form-field-body[name="languageField"]',
     toggled: false,
     maxRows: 3,
-    profileCategory: "languages",
-    profileSection: "languageTest",
+    profile: { category: "languages", section: "languageTest" },
     fields: {
-      language: languageSearch("search", "langType", "언어", `${language}.language`),
-      testName: languageSearch("search", "testNm", "시험명", `${language}.testName`),
-      score: languageSearch("search", "scoreVal", "점수·등급", `${language}.grade`),
-      acquisitionDate: languageSearch("day", "examDate", "취득일자", `${language}.acquisitionDate`),
+      language: rowSearch("search", "langType", "언어", `${language}.language`, 2),
+      testName: rowSearch("search", "testNm", "시험명", `${language}.testName`),
+      score: rowSearch("search", "scoreVal", "점수·등급", `${language}.grade`, 2),
+      acquisitionDate: rowSearch("day", "examDate", "취득일자", `${language}.acquisitionDate`, 2),
     },
   },
   certificate: {
     root: 'div.qualInfo div.form-field[name="license"]',
     label: "자격 추가",
-    body: "licenseField",
+    rows: 'fieldset.form-field-body[name="licenseField"]',
     toggled: false,
     maxRows: 3,
-    profileCategory: "certifications",
-    profileSection: "certificate",
+    profile: { category: "certifications", section: "certificate" },
     fields: {
-      name: certificateSearch("licensename", "자격증명", `${certificate}.name`),
-      issuer: certificateSearch("licenseorgnm", "발행기관", `${certificate}.issuer`),
+      name: rowSearch("search", "licensename", "자격증명", `${certificate}.name`),
+      issuer: rowSearch("search", "licenseorgnm", "발행기관", `${certificate}.issuer`, 2),
       acquisitionDate: spec("day", input("licensedate"), "취득일자", `${certificate}.acquisitionDate`),
       registrationNo: spec("text", input("input_licenseno"), "등록번호", `${certificate}.registrationNo`),
     },
@@ -123,11 +231,10 @@ const groups = {
   career: {
     root: "div.ui-form-section.careerInfo",
     label: "경력 추가",
-    body: "career",
+    rows: 'fieldset.form-field-body[name="career"]',
     toggled: true,
     maxRows: 10,
-    profileCategory: "careers",
-    profileSection: "career",
+    profile: { category: "careers", section: "career" },
     fields: {
       companyName: spec("text", input("compnm"), "회사명", `${career}.companyName`),
       employmentStatus: spec("select", customGroup("inofficecd"), "재직여부", `${career}.employmentStatus`),
@@ -142,11 +249,10 @@ const groups = {
   project: {
     root: "div.ui-form-section.projectInfo",
     label: "프로젝트 추가",
-    body: "project",
+    rows: 'fieldset.form-field-body[name="project"]',
     toggled: true,
     maxRows: 10,
-    profileCategory: "projects",
-    profileSection: "project",
+    profile: { category: "projects", section: "project" },
     fields: {
       name: spec("text", input("projectnm"), "프로젝트명", `${project}.projectName`),
       details: spec("textarea", 'textarea[name="performdesc"]', "프로젝트 주요내용", `${project}.activityDetails`),
@@ -212,7 +318,11 @@ function enableButton(root: Element): HTMLButtonElement | undefined {
   return buttons.length === 1 ? buttons[0] : undefined;
 }
 
-/** 보이는 행. 묶음 구조가 화면 계약과 다르면 undefined, 꺼져 있으면 []. */
+/**
+ * 보이는 행. 묶음 구조가 화면 계약과 다르면 undefined, 꺼져 있거나 "해당없음"이
+ * 골라져 있거나 묶음이 숨겨져 있으면 []. 사이트는 대학원 묶음을 최종학력이 석사·박사일 때만
+ * 보여 준다(2026-12-16 측정). 최종학력을 고른 뒤 다음 분석에서 나타나면 그때 쓴다.
+ */
 export function lotteRows(
   document: Document,
   group: LotteRowGroup,
@@ -220,12 +330,17 @@ export function lotteRows(
   const config: RowGroup = groups[group];
   const root = rootOf(document, group);
   if (!root) return undefined;
+  if (document.defaultView?.getComputedStyle(root).display === "none")
+    return [];
   const rows = Array.from(
-    root.querySelectorAll<HTMLFieldSetElement>(
-      `fieldset.form-field-body[name="${config.body}"]`,
-    ),
+    root.querySelectorAll<HTMLFieldSetElement>(config.rows),
   );
   if (!rows.length) return undefined;
+  if (config.notApplicable) {
+    const box = only<HTMLInputElement>(root, config.notApplicable);
+    if (!box) return undefined;
+    if (box.checked) return [];
+  }
   if (!config.toggled) return rows;
   const enable = enableButton(root);
   if (!enable) return undefined;

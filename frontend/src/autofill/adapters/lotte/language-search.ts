@@ -1,5 +1,12 @@
 import { waitFor } from "../hplace/v1-basic-write";
-import { only } from "./search-popup";
+import {
+  cancel,
+  footerButton,
+  isShown,
+  only,
+  resultWaitMs,
+  text,
+} from "./search-popup";
 import {
   customSelect,
   selectLabel,
@@ -20,11 +27,6 @@ import { writeLotteText } from "./text";
  * 같은 선택지로 고르고, 그 언어에서 시험명이 같은 시험 하나를 고른다. 행의 언어 칸에는 사이트
  * 코드가 들어간다.
  */
-const resultWaitMs = 5000;
-
-const text = (element: Element) =>
-  element.textContent?.replace(/\s+/g, " ").trim() ?? "";
-
 export interface LotteLanguageRow {
   row: HTMLFieldSetElement;
   language: HTMLInputElement;
@@ -33,22 +35,10 @@ export interface LotteLanguageRow {
   date: HTMLInputElement;
 }
 
-const isShown = (element: Element | null) =>
-  !!element &&
-  element.ownerDocument.defaultView?.getComputedStyle(element).display !==
-    "none";
-
 const nativeSelect = (popup: HTMLElement, id: string) => {
   const element = popup.querySelector(`#${id}`);
   return element ? customSelect(element) : undefined;
 };
-
-async function cancel(popup: HTMLElement, owned: () => boolean) {
-  Array.from(popup.querySelectorAll<HTMLButtonElement>("div.bttn-groups > button"))
-    .find((button) => text(button) === "취소")
-    ?.click();
-  await waitFor(() => !isShown(popup), owned);
-}
 
 /** 언어를 바꾸면 사이트가 시험명 목록을 새로 그린다. 새 목록이 나올 때까지 기다린다. */
 async function chooseLanguage(
@@ -139,9 +129,7 @@ export async function writeLotteLanguage(
   const dateInput = popup.querySelector<HTMLInputElement>("#scoreDate");
   if (date && !(dateInput && (await writeLotteText(dateInput, date, owned))))
     return fail("failed");
-  Array.from(popup.querySelectorAll<HTMLButtonElement>("div.bttn-groups > button"))
-    .find((button) => text(button) === "추가하기")
-    ?.click();
+  footerButton(popup, "추가하기")?.click();
   const added = () =>
     !isShown(popup) &&
     target.language.value !== "" &&

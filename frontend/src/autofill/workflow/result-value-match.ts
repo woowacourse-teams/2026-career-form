@@ -250,7 +250,8 @@ export function matchesResultValue(
   // v1 step-3 취득일: the same full YYYY.MM.DD.
   const extra = handle && v1ExtraResultMatches(handle, item, left, right);
   if (extra !== undefined) return extra;
-  // Lotte history: the page keeps a 6-digit year-month of the profile date.
+  // Lotte history: dates keep 6-digit year-months or 8-digit days, language
+  // rows keep a site code, and certificate names and issuers have aliases.
   const lotte = handle && lotteHistoryResultMatches(handle, item, left, right);
   if (lotte !== undefined) return lotte;
   const basic = handle && ownedBasicControl(handle);

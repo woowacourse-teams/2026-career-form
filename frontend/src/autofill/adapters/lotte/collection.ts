@@ -5,7 +5,6 @@ import type {
   PreparationAnalyzeRequest,
   SiteDescriptor,
 } from "../../api/types";
-import type { Profile } from "../../../profile/model";
 import {
   CandidateRegistry,
   createStructuralSignature,
@@ -166,20 +165,7 @@ export function collectLotteFields(
 const addGroup = (actionDomId: string | undefined): LotteRowGroup | undefined =>
   lotteRowGroups.find((g) => lotteAddName(g) === actionDomId);
 
-/** 행 추가 하나가 채울 프로필 항목 수. 롯데 행 추가가 아니면 undefined. */
-export function lotteProfileCount(
-  actionDomId: string | undefined,
-  profile: Profile,
-): number | undefined {
-  const group = addGroup(actionDomId);
-  if (!group) return undefined;
-  const { profileCategory, profileSection } = lotteRowGroup(group);
-  return profile[profileCategory].filter(
-    (entry) => entry.sectionId === profileSection,
-  ).length;
-}
-
-/** 개인정보 단계는 빈 섹션, 이력사항 단계는 대학교·경력·프로젝트 행 추가를 보낸다. */
+/** 개인정보 단계는 빈 섹션, 이력사항 단계는 대학교·어학·자격·경력·프로젝트 행 추가를 보낸다. */
 export function collectLottePreparation(
   document: Document,
   snapshotId: string,

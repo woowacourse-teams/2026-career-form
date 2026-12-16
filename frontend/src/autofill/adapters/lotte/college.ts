@@ -1,12 +1,6 @@
 import type { Profile } from "../../../profile/model";
 import { lotteStep } from "./fingerprint";
-
-const hasCollege = (profile: Profile) =>
-  profile.education.some(
-    (entry) =>
-      entry.sectionId === "university" &&
-      entry.values.schoolType === "전문대학",
-  );
+import { hasLotteCollege } from "./profile-rows";
 
 /** 지원자가 전문대학 칸에 무엇이든 적거나 고른 상태. 이때는 해당없음을 누르지 않는다. */
 const hasCollegeInput = (section: Element) =>
@@ -23,7 +17,7 @@ const hasCollegeInput = (section: Element) =>
  * 값이 있으면 그대로 둔다.
  */
 export function markLotteNoCollege(document: Document, profile: Profile): void {
-  if (lotteStep(document) !== "history" || hasCollege(profile)) return;
+  if (lotteStep(document) !== "history" || hasLotteCollege(profile)) return;
   const sections = document.querySelectorAll('#step2 div.form-field[name="collage"]');
   if (sections.length !== 1 || hasCollegeInput(sections[0])) return;
   const boxes = sections[0].querySelectorAll<HTMLInputElement>(

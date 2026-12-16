@@ -24,6 +24,7 @@ import {
 } from "../adapters/hplace/v1-history-write";
 import { lottePersonalSameExistingValue } from "../adapters/lotte/personal-write";
 import { lotteHistorySameExistingValue } from "../adapters/lotte/history-write";
+import { lotteProfileAssignment } from "../adapters/lotte/profile-rows";
 import {
   approveComponentGpaPairs,
   type ComponentGpaApproval,
@@ -818,7 +819,11 @@ function itemForResolvedAnalysis(
       : binding.profileFieldKey
         ? profileFieldParts(binding.profileFieldKey)
         : undefined;
-  const nativeIndex = nativeProfileAssignment(lookup.handle, profile);
+  // Lotte keeps 전문대학 and 대학교 entries of one profile section in
+  // separate page groups, so its rows name their entry the same way.
+  const nativeIndex =
+    nativeProfileAssignment(lookup.handle, profile) ??
+    lotteProfileAssignment(lookup.handle, profile);
   if (typeof nativeIndex === "object") {
     const item = unavailableItem(
       analysis.candidateId,
