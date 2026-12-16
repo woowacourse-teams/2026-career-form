@@ -12,6 +12,6 @@ public final class UncountedModelFailure implements Predicate<Throwable> {
 
     @Override
     public boolean test(Throwable failure) {
-        return failure instanceof ModelCallFailedException call && !call.kind().countsForCircuit();
+        return ModelCallFailedException.from(failure).filter(call -> !call.kind().countsForCircuit()).isPresent();
     }
 }
