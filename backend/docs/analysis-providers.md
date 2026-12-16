@@ -62,6 +62,8 @@ Spring AI 버전은 `backend/build.gradle`에서 정한다.
 | `CAREER_FORM_ANALYSIS_FIELDS_DEADLINE` | `15s` | 칸 매핑 요청의 전체 시한. 넘기면 끝난 섹션만 돌려준다 |
 | `career-form.analysis.jev.connect-timeout-ms` (속성) | 미지정 | 연결 대기 시간(ms). 미지정이면 따로 두지 않음 |
 | `CAREER_FORM_JEV_MAX_ATTEMPTS` | `3` | JEV에 보내는 최대 횟수(첫 시도 포함). 바로 돌아온 거절(429, 529, 5xx)에만 다시 보낸다. 폴백을 켜면 2 |
+| `CAREER_FORM_JEV_SLOW_CALL` | `1500ms` | 서킷이 느린 호출로 세는 JEV 응답 시간. 폴백 모델의 속도를 기준으로 정함 |
+| `CAREER_FORM_CIRCUIT_MINIMUM_CALLS` | `5` | 서킷이 판단을 시작하는 최소 호출 수. JEV와 Decider에 함께 적용 |
 | `CAREER_FORM_ANALYSIS_FALLBACK_ENABLED` | `false` | JEV가 답하지 못할 때 Perplexity Decider에 같은 질문을 넘김. 개발 배포만 값을 전달한다. 켜면 `PERPLEXITY_API_KEY`가 있어야 기동한다 |
 | `CAREER_FORM_DECIDER_MAX_ATTEMPTS` | `2` | 폴백 모델(Decider)에 보내는 최대 횟수 |
 | `CAREER_FORM_EVALUATION_MAX_ATTEMPTS` | `3` | 평가 실행이 부르는 모델에 보내는 최대 횟수 |
@@ -83,6 +85,16 @@ Spring 표준 `spring.ai.openai.timeout` 명시값이 있으면 그 값이 우�
 runtime 값이 `0 < timeout < 60s`를 벗어나면 값을 기록하지 않고 시작을 실패시킨다.
 SDK 재시도는 실행 설정과 무관하게 0회로 유지한다. 검색 상호작용 결정은 별도 요청 예산
 (`career-form.ai.openai.interaction.timeout` 기본 8s, `career-form.ai.openai.interaction.max-retries` 기본 0)을 사용한다. Jev는 redirect를 따르지 않는다.
+
+### 배포한 서버에서 값 조정
+
+응답 제한, 시도 횟수, 느린 호출 기준, 서킷 최소 건수, 전체 시한 세 개는 GitHub Environment 변수로 바꾼다. 세 배포
+워크플로가 같은 이름으로 전달하고, 등록하지 않으면 위 기본값이 쓰인다. 변수를 바꾼 뒤 배포 워크플로를 다시 실행해야 적용된다.
+
+전체 시한은 JEV 응답 제한(폴백을 켜면 Decider 3초를 더한 값)보다 짧을 수 없고, 짧으면 서버가 뜨지 않는다. JEV 응답 제한을
+이전 값 8초로 되돌릴 때는 전체 시한 세 개를 함께 올린다. 폴백을 끈 환경은 8초 이상, 켠 환경은 11초 이상이어야 한다. 확장
+프로그램은 버튼·선택 결정 요청을 8초에 끊으므로 그보다 긴 시한은 사용자에게 도움이 되지 않는다.
+
 Jev [공식 API](https://docs.typesafe.ai/api)의 Choice 요청/응답에 맞춰
 후보별 질문을 만들고, 응답 집합·선택지·확률 분포·confidence를 확인한 뒤 공통 결과로 변환한다.
 Jev 클라이언트가 상수로 거는 한도는 공식 문서에 있는 질문당 선택지 255개와 요청 본문 32 MiB뿐이다.

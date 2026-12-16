@@ -234,7 +234,7 @@ resilience4j:
       model:
         sliding-window-type: TIME_BASED
         sliding-window-size: 60
-        minimum-number-of-calls: 5
+        minimum-number-of-calls: ${CAREER_FORM_CIRCUIT_MINIMUM_CALLS:5}
         failure-rate-threshold: 50
         slow-call-rate-threshold: 50
         wait-duration-in-open-state: 30s
