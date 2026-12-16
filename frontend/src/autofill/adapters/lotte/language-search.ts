@@ -20,12 +20,12 @@ import { writeLotteText } from "./text";
 /**
  * 롯데 어학 검색 창(2026-12-15 측정). 언어를 고르면 그 언어의 시험명 목록이 바뀌고, 시험을
  * 고르면 점수가 글자 칸 또는 선택 칸으로 나타난다. 취득일은 8자리 날짜다. 추가하기는 행의
- * 언어(사이트 코드)·시험명·점수·취득일을 채운다. 성적조회 버튼이 보이는 시험은 외부 성적
+ * 언어 이름·시험명·점수·취득일을 채운다. 성적조회 버튼이 보이는 시험은 외부 성적
  * 확인이 필요해 쓰지 않는다. 글자 점수는 사이트가 점수 변경 처리 뒤 숨은 점수 코드 칸
  * (`#langpointidpopup`)을 채워야 추가하기가 받아들여진다. 범위를 벗어난 점수는 채워지지 않는다.
  * 같은 시험명이 여러 언어에 있으므로 언어는 프로필 언어와 글자가
- * 같은 선택지로 고르고, 그 언어에서 시험명이 같은 시험 하나를 고른다. 행의 언어 칸에는 사이트
- * 코드가 들어간다.
+ * 같은 선택지로 고르고, 그 언어에서 시험명이 같은 시험 하나를 고른다. 행의 언어 칸에는 고른
+ * 언어 선택지의 이름이 들어간다(사이트 스크립트가 option text를 넣는다, 2026-12-16 확인).
  */
 export interface LotteLanguageRow {
   row: HTMLFieldSetElement;
@@ -132,7 +132,7 @@ export async function writeLotteLanguage(
   footerButton(popup, "추가하기")?.click();
   const added = () =>
     !isShown(popup) &&
-    target.language.value !== "" &&
+    target.language.value === languageLabel &&
     target.test.value === testName &&
     target.score.value === score &&
     (!date || target.date.value === date);

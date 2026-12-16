@@ -287,12 +287,11 @@ const languagePopup = `
 
 /**
  * 합성 언어·시험 목록. 등급 시험은 점수를 선택 칸으로, 외부 시험은 성적조회 버튼을 보인다.
- * 행의 언어 칸에는 사이트 코드가 들어간다.
  */
-const languageTests: Record<string, { code: string; tests: Record<string, "text" | string[] | "external"> }> = {
-  영어: { code: "EN", tests: { 합성시험A: "text", 합성말하기: ["Lv1", "Lv2"], 합성외부시험: "external" } },
-  독일어: { code: "DE", tests: {} },
-  일본어: { code: "JP", tests: { 합성시험A: "text", 합성시험B: "text" } },
+const languageTests: Record<string, Record<string, "text" | string[] | "external">> = {
+  영어: { 합성시험A: "text", 합성말하기: ["Lv1", "Lv2"], 합성외부시험: "external" },
+  독일어: {},
+  일본어: { 합성시험A: "text", 합성시험B: "text" },
 };
 
 /** 사이트의 어학 검색 창 동작: 언어가 시험명 목록을, 시험이 점수 칸 종류를 정한다. */
@@ -328,11 +327,11 @@ function wireLanguageSearch(): void {
   popup.addEventListener("change", (event) => {
     const id = (event.target as Element).id;
     if (id === "langTypeSel") {
-      const tests = Object.keys(languageTests[label(id)]?.tests ?? {});
+      const tests = Object.keys(languageTests[label(id)] ?? {});
       slot("testSlot", customSelectHtml("testId2", [["시험명 선택", "시험명 선택"], ...tests.map((t, i): [string, string] => [`${i + 1}`, t])]));
       date.readOnly = false;
     } else if (id === "testId2") {
-      const kind = languageTests[label("langTypeSel")].tests[label(id)];
+      const kind = languageTests[label("langTypeSel")][label(id)];
       show("ybmshow", kind === "external");
       show("langscore-group1", !Array.isArray(kind));
       show("langscore-group2", Array.isArray(kind));
@@ -355,7 +354,8 @@ function wireLanguageSearch(): void {
       const set = (name: string, value: string) => {
         target!.querySelector<HTMLInputElement>(`input[name="${name}"]`)!.value = value;
       };
-      set("langType", languageTests[label("langTypeSel")].code);
+      // 사이트는 고른 언어 option의 이름(text)을 행에 넣는다(2026-12-16 실화면 스크립트 확인).
+      set("langType", label("langTypeSel"));
       set("testNm", label("testId2"));
       set("scoreVal", grade);
       set("examDate", date.value);

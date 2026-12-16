@@ -45,9 +45,10 @@ async function run(profile: Profile, before?: () => void) {
     />,
   );
   expect(
-    // The education groups make each analysis pass collect about twice as many
-    // fields; a run takes 20-40 s in jsdom depending on machine load.
-    await screen.findByText("기입 결과", {}, { timeout: 60_000 }),
+    // The education groups make each analysis pass collect about 40 fields; a
+    // full education run takes 45-80 s alone in jsdom and longer beside other
+    // test files, so wait for the result screen up to two minutes.
+    await screen.findByText("기입 결과", {}, { timeout: 120_000 }),
   ).toBeVisible();
   return { page, fields, preparations };
 }
@@ -252,7 +253,7 @@ it("adds each language test with its score and date, choosing the language whose
 
   expect(page.addClicks()).toEqual(["languageField.add", "languageField.add"]);
   const [l0, l1, l2] = rows("languageField");
-  expect(value(l0, "langType")).toBe("EN");
+  expect(value(l0, "langType")).toBe("영어");
   expect(value(l0, "testNm")).toBe("합성시험A");
   expect(value(l0, "scoreVal")).toBe("900");
   expect(value(l0, "examDate")).toBe("20240102");

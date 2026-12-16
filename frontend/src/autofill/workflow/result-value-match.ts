@@ -251,7 +251,7 @@ export function matchesResultValue(
   const extra = handle && v1ExtraResultMatches(handle, item, left, right);
   if (extra !== undefined) return extra;
   // Lotte history: dates keep 6-digit year-months or 8-digit days, language
-  // rows keep a site code, and certificate names and issuers have aliases.
+  // and certificate names and issuers have aliases.
   const lotte = handle && lotteHistoryResultMatches(handle, item, left, right);
   if (lotte !== undefined) return lotte;
   const basic = handle && ownedBasicControl(handle);

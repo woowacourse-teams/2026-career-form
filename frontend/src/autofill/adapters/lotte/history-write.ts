@@ -103,15 +103,6 @@ export function prepareLotteHistoryDrivers(
  */
 const confirmedSchools = new WeakMap<HTMLFieldSetElement, string>();
 
-/**
- * 이번 실행에서 어학 행에 고른 언어(프로필 라벨)와 행에 남은 사이트 코드. 행의 언어 칸은
- * 사이트 코드라서 프로필 언어와 같은지는 이 기록으로만 판단한다.
- */
-const chosenLanguages = new WeakMap<
-  HTMLFieldSetElement,
-  { label: string; code: string }
->();
-
 const isCertificateName = (control: LotteHistoryControl) =>
   control.group === "certificate" && control.key === "name";
 
@@ -128,12 +119,6 @@ function shows(control: LotteHistoryControl, page: string, target: string) {
 
 const isLanguageKey = (control: LotteHistoryControl) =>
   control.group === "language" && control.key === "language";
-
-function languageShown(control: LotteHistoryControl, label: string): boolean {
-  const chosen = chosenLanguages.get(control.rowElement);
-  const code = lotteHistoryValue(control);
-  return !!chosen && chosen.label === label && code !== "" && chosen.code === code;
-}
 
 /**
  * 검색 칸: 학교는 학교만, 전공은 행에 쓰인 학교를 다시 고른 뒤 전공을 고른다. 자격명은
@@ -177,14 +162,7 @@ function writeSearch(
       scoreValue,
       dateValue && dayTarget(dateValue),
       owned,
-    ).then((result) => {
-      if (result === "written")
-        chosenLanguages.set(control.rowElement, {
-          label: languageLabel,
-          code: language.value,
-        });
-      return result;
-    });
+    );
   }
   if (control.group === "certificate") {
     const name = inRow("name");
@@ -246,7 +224,6 @@ export function lotteHistorySameExistingValue(
 ): boolean {
   const control = ownedLotteHistoryControl(handle);
   if (!control || !approved(control.spec, item.analysis)) return false;
-  if (isLanguageKey(control)) return languageShown(control, profile);
   const target = lotteHistoryTarget(control, profile);
   return target !== undefined && shows(control, page.trim(), target);
 }
@@ -265,7 +242,6 @@ export function lotteHistoryResultMatches(
     !approved(control.spec, item.analysis)
   )
     return undefined;
-  if (isLanguageKey(control)) return languageShown(control, expected);
   if (control.group === "certificate" && control.spec.opener)
     return shows(control, current, expected);
   if (control.spec.kind !== "month" && control.spec.kind !== "day")
@@ -279,8 +255,6 @@ export function lotteHistoryRetained(
 ): boolean {
   const control = ownedLotteHistoryControl(handle);
   if (!control || !approved(control.spec, item.analysis)) return false;
-  if (isLanguageKey(control))
-    return languageShown(control, item.profileValue ?? "");
   const target = lotteHistoryTarget(control, item.profileValue ?? "");
   return target !== undefined && shows(control, lotteHistoryValue(control), target);
 }
@@ -296,10 +270,10 @@ export async function writeLotteHistory(
   const value = item.profileValue;
   const target = lotteHistoryTarget(control, value ?? "");
   if (!target) return "failed";
-  // 언어는 시험명 단계가 고른다. 여기서는 그 결과만 확인한다.
-  if (isLanguageKey(control))
-    return languageShown(control, target) ? "written" : "failed";
   const original = lotteHistoryValue(control);
+  // 언어는 시험명 단계가 고른다. 여기서는 행에 남은 언어 이름만 확인한다.
+  if (isLanguageKey(control))
+    return shows(control, original, target) ? "written" : "failed";
   const school = control.spec.kind === "search" && control.key === "school";
   if (school) confirmedSchools.delete(control.rowElement);
   if (shows(control, original, target)) {

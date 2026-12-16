@@ -183,7 +183,7 @@ public final class LotteCompanyFormPolicyFactory {
 
     /**
      * 어학 행. 화면의 어학 검색 창에서 언어·시험명·점수·취득일을 함께 고른다. 언어는 프로필 언어와
-     * 글자가 같은 선택지로 고르고, 행에는 사이트 코드가 남는다.
+     * 글자가 같은 선택지로 고르고, 행에는 그 언어 이름이 남는다.
      */
     private static Map<String, RowBinding> languageBindings() {
         String profile = "languages.languageTest.";
