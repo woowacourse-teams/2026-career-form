@@ -60,6 +60,7 @@ Spring AI 버전은 `backend/build.gradle`에서 정한다.
 | `CAREER_FORM_ANALYSIS_FIELDS_DEADLINE` | `15s` | 칸 매핑 요청의 전체 시한. 넘기면 끝난 섹션만 돌려준다 |
 | `career-form.analysis.jev.connect-timeout-ms` (속성) | 미지정 | 연결 대기 시간(ms). 미지정이면 따로 두지 않음 |
 | `CAREER_FORM_JEV_MAX_ATTEMPTS` | `3` | JEV에 보내는 최대 횟수(첫 시도 포함). 바로 돌아온 거절(429, 529, 5xx)에만 다시 보낸다. 폴백을 켜면 2 |
+| `CAREER_FORM_ANALYSIS_FALLBACK_ENABLED` | `false` | JEV가 답하지 못할 때 Perplexity Decider에 같은 질문을 넘김. 개발 배포만 값을 전달한다. 켜면 `PERPLEXITY_API_KEY`가 있어야 기동한다 |
 | `CAREER_FORM_DECIDER_MAX_ATTEMPTS` | `2` | 폴백 모델(Decider)에 보내는 최대 횟수 |
 | `CAREER_FORM_EVALUATION_MAX_ATTEMPTS` | `3` | 평가 실행이 부르는 모델에 보내는 최대 횟수 |
 | `career-form.analysis.jev.max-response-chars` (속성) | 미지정 | 응답 본문 문자 수 상한. 미지정이면 두지 않음 |

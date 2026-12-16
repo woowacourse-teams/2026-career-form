@@ -97,6 +97,7 @@ jobs:
       JUSO_API_KEY: ${{ secrets.JUSO_API_KEY }}
       TYPESAFE_API_KEY: ${{ secrets.TYPESAFE_API_KEY }}
       CAREER_FORM_JEV_DATA_POLICY_REVIEWED: ${{ vars.CAREER_FORM_JEV_DATA_POLICY_REVIEWED }}
+      CAREER_FORM_ANALYSIS_FALLBACK_ENABLED: ${{ vars.CAREER_FORM_ANALYSIS_FALLBACK_ENABLED }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
