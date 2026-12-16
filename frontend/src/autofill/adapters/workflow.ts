@@ -52,6 +52,25 @@ import {
   settleRegistration,
   writeRegistration,
 } from "./hplace/write";
+import {
+  isLottePersonalDriver,
+  isLottePersonalHandle,
+  lottePersonalRetained,
+  lottePersonalStage,
+  prefersLotteProfileValue,
+  writeLottePersonal,
+} from "./lotte/personal-write";
+import {
+  isLotteHistoryDriver,
+  isLotteHistoryHandle,
+  lotteHistoryRetained,
+  lotteHistoryStage,
+  prefersLotteHistoryProfileValue,
+  prepareLotteHistoryDrivers,
+  writeLotteHistory,
+} from "./lotte/history-write";
+import { lotteProfileCount } from "./lotte/profile-rows";
+import { markLotteNoCollege } from "./lotte/college";
 import { startLocalTiming } from "../debug/local-timing";
 import { hiddenCodeAdapters } from "../policy/hidden-code";
 import { componentWorkflowAdapter } from "../policy/components/workflow";
@@ -106,6 +125,17 @@ export interface WorkflowAdapter {
     signal: AbortSignal,
   ): Promise<boolean>;
   educationPreparationActionId?: string;
+  /**
+   * Called once per pass with every approved state driver, before any runs.
+   * A driver whose site form needs other approved values of its row in one
+   * action (a search window that adds several fields at once) reads them here.
+   * `writable` is false on a report-only pass and after the run was stopped;
+   * the adapter must not change the page then.
+   */
+  prepareStateDrivers?(
+    drivers: readonly { item: ReviewPlanItem; domName: string | undefined }[],
+    context: { document: Document; profile: Profile; writable: boolean },
+  ): void;
   executeStateDriver?(
     document: Document,
     handle: FieldCandidateHandle,
@@ -348,6 +378,55 @@ const hplaceWorkflowAdapter: WorkflowAdapter = {
   followUpRepeatableAction: isV1HistoryMajorAdd,
 };
 
+// Every Lotte field is a state driver: personal fields in two stages (service
+// type, then its details), history rows in two (school, certificate or test
+// name, then its major, issuer, language and score). Only Lotte uses
+// prepareStateDrivers: a certificate or language test is added with the
+// approved values of its row in one search-window action, and the no-college
+// box is checked when the profile has no 전문대학 entry.
+const lotteWorkflowAdapter: WorkflowAdapter = {
+  ...genericWorkflowAdapter,
+  prefersProfileValue: (handle, analysis) =>
+    prefersLotteProfileValue(handle, analysis) ||
+    prefersLotteHistoryProfileValue(handle, analysis),
+  isStateDriver: (item, name) =>
+    isLottePersonalDriver(item, name) || isLotteHistoryDriver(item, name),
+  stateDriverStage: (item, handle) =>
+    lottePersonalStage(item, handle) ??
+    lotteHistoryStage(item, handle.candidate.domName),
+  prepareStateDrivers: (drivers, { document, profile, writable }) => {
+    prepareLotteHistoryDrivers(drivers);
+    if (writable) markLotteNoCollege(document, profile);
+  },
+  executeStateDriver: (
+    _document,
+    handle,
+    item,
+    signal,
+    report,
+    beforeMutation,
+  ) =>
+    (isLotteHistoryHandle(handle) ? writeLotteHistory : writeLottePersonal)(
+      handle,
+      item,
+      () => !signal.aborted,
+      beforeMutation,
+    ).then((result) => {
+      if (result === "option-unmatched") report?.("OPTION_UNMATCHED");
+      return result === "written";
+    }),
+  settleStateDriver: async (_document, handle, _report, context) =>
+    !!context &&
+    (lottePersonalRetained(handle, context.item) ||
+      lotteHistoryRetained(handle, context.item)),
+  // One unmatched field leaves the rest of its stage to run.
+  continueAfterDriverFailure: (_item, handle) =>
+    isLottePersonalHandle(handle) || isLotteHistoryHandle(handle),
+  // One row per profile entry of the group (대학교 rows skip 전문대학 entries).
+  repeatableProfileCount: (actionDomId, profile) =>
+    lotteProfileCount(actionDomId, profile),
+};
+
 function resolveWorkflowAdapter(source: string | Document): WorkflowAdapter {
   if (typeof source !== "string") {
     const configured = hiddenCodeAdapters(source);
@@ -391,6 +470,8 @@ function resolveWorkflowAdapter(source: string | Document): WorkflowAdapter {
   ) {
     case "hplace":
       return hplaceWorkflowAdapter;
+    case "lotte":
+      return lotteWorkflowAdapter;
     case "components":
       return typeof source === "string"
         ? genericWorkflowAdapter

@@ -90,7 +90,8 @@ Issue raw를 주제별 현재 상태와 이력으로 연결한다.
 | [SK,현대 실시간 옵션 선택 보완](topics/adapter-live-option-selection.md) | 현재 회사 화면의 유일 옵션만 선택하는 어학 보완 | 2026-09-09 |
 | [현대 어댑터](topics/adapter-hyundai.md) | 현대 주소,국적,학력 수집,입력과 검증 제한, 페이지의 Map·Set 재정의, 버튼형 선택지 코드의 읽기 전용 수집과 trigger 식별, 작성 화면 재진입 불가, 정책 v25 경력 날짜·종료사유·자격 등급, 검색 결과 창 바깥 클릭 핸들러와 학교명 소실 | 2026-10-25 |
 | [SK 어댑터](topics/adapter-sk.md) | SK 조건부 입력과 검증 제한, R262309형 고교 행의 추가 버튼 재식별 실패, v38 재학 상태 select 기준 재식별과 장애구분 별칭 | 2026-10-22 |
-| [어댑터 필드 현황](topics/adapter-field-inventory.md) | 회사별 구현과 자동,수동 검증 상태, 현대 v25 경력·종료사유·자격 등급, Greeting v19 직접 입력 지원 범위, Greeting 동명 고교·폴리텍 학교명 확정, Hplace v1 1단계 19칸·현주소 3칸·사진 현황, v1 2단계 학력·경력 카드와 경력기술서·포트폴리오 현황, v1 3단계 자격증·외국어활용능력 현황, v1 두 번째 테넌트 현황 | 2026-11-23 |
+| [롯데 어댑터](topics/adapter-lotte.md) | 롯데그룹 통합 채용 회사 전용 모듈, 단계별 코드 안 정책, 개인정보·대학교·어학·자격·경력·프로젝트 정적 기입, 검색 창 정확 일치, 롯데 전용 선택 훅으로 같은 행 값 읽기, 미구현 범위 | 2026-12-15 |
+| [어댑터 필드 현황](topics/adapter-field-inventory.md) | 회사별 구현과 자동,수동 검증 상태, 현대 v25 경력·종료사유·자격 등급, Greeting v19 직접 입력 지원 범위, Greeting 동명 고교·폴리텍 학교명 확정, Hplace v1 1단계 19칸·현주소 3칸·사진 현황, v1 2단계 학력·경력 카드와 경력기술서·포트폴리오 현황, v1 3단계 자격증·외국어활용능력 현황, v1 두 번째 테넌트 현황, 롯데그룹 통합 채용 개인정보·경력·프로젝트·대학교 현황 | 2026-12-15 |
 | [LLM Wiki 지식 모델](topics/llm-wiki-knowledge-model.md) | Issue raw, topic Wiki와 승인 digest | 2026-08-22 |
 | [지원서 분석 API](topics/application-form-analysis-api.md) | schema v2와 검색 역할, OpenAI/Jev 단일 공급자 계약, 정책 없는 화면의 정적 분석 AI 제거 | 2026-12-05 |
 | [AI 호출 계층과 공급자 요청 본문 비교](topics/ai-provider-call-layer.md) | 형식별 분석기·모델 포트·공급자 묶음, Spring AI 사용 범위, 키 순서를 무시한 요청 본문 비교, careerform-ai 모듈과 자동 구성 스타터, 공식 한도만 상수로 두기, ModelCall 기록 순서, 429 재시도 방식 선택 | 2026-12-07 |

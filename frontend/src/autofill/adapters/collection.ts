@@ -49,6 +49,7 @@ export function collectionAdapterForHost(
         : createComponentCollectionAdapter(source);
     case "policy":
     case "hplace":
+    case "lotte":
     case "generic":
       return genericCollectionAdapter;
   }

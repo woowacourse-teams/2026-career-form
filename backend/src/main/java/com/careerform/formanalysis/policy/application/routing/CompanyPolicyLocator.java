@@ -15,8 +15,10 @@ import com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProv
 import com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.policy.application.port.GreetingPolicyProvider;
 import com.careerform.formanalysis.policy.application.port.HplacePolicyProvider;
+import com.careerform.formanalysis.policy.application.port.LottePolicyProvider;
 import com.careerform.formanalysis.policy.domain.CompanyFormPolicy;
 import com.careerform.formanalysis.policy.domain.HplaceApplicantSite;
+import com.careerform.formanalysis.policy.domain.LotteApplicantSite;
 
 /** 사이트에 적용할 회사 정책을 찾는다. 회사 정책이 없으면 공용 플랫폼 정책을 본다. */
 @Component
@@ -27,6 +29,7 @@ public final class CompanyPolicyLocator {
     private final GreetingDomainEvidence greetingDomainEvidence;
     private final GreetingPolicyProvider greetingPolicyProvider;
     private final HplacePolicyProvider hplacePolicyProvider;
+    private final LottePolicyProvider lottePolicyProvider;
 
     /** 세 경로가 함께 쓰는 정책 조회. 회사 정책이 없으면 공용 플랫폼 정책을 찾는다. */
     public LocatedPolicy locate(String host, String pathPattern) {
@@ -40,7 +43,7 @@ public final class CompanyPolicyLocator {
             if (lookup instanceof NotRegistered) {
                 return LocatedPolicy.without(RouteKind.GENERIC, false);
             }
-            greetingCandidate = !isHplaceApplicant(host, pathPattern);
+            greetingCandidate = greetingLookupApplies(host, pathPattern);
         }
         if (lookup instanceof Available available) {
             return new LocatedPolicy(RouteKind.ADAPTER, available.policy(), greetingCandidate);
@@ -61,7 +64,14 @@ public final class CompanyPolicyLocator {
         if (isHplaceApplicant(host, pathPattern)) {
             return hplaceLookup(pathPattern);
         }
+        if (LotteApplicantSite.matches(host, pathPattern)) {
+            return availableOnly(lottePolicyProvider.find());
+        }
         return greetingLookup(host, pathPattern);
+    }
+
+    private static boolean greetingLookupApplies(String host, String pathPattern) {
+        return !isHplaceApplicant(host, pathPattern) && !LotteApplicantSite.matches(host, pathPattern);
     }
 
     private LookupResult hplaceLookup(String pathPattern) {

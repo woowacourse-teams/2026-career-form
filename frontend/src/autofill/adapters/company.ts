@@ -9,8 +9,10 @@ import { registrationControls } from "./hplace/registration";
 import { v1BasicControls } from "./hplace/v1-basic-controls";
 import { isV1HistoryPage } from "./hplace/v1-history-controls";
 import { isV1ExtraPage } from "./hplace/v1-extra-controls";
+import { isLotteDocument } from "./lotte/fingerprint";
 
-export type CompanyId = "policy" | "generic" | "components" | "hplace";
+export type CompanyId =
+  "policy" | "generic" | "components" | "hplace" | "lotte";
 
 export function resolveCompany(_host: string): CompanyId {
   return "generic";
@@ -55,6 +57,7 @@ export function resolveDocumentCompany(document: Document): CompanyId {
   if (executionPolicy(document)?.browserPolicy) return "policy";
   if (executionPolicy(document)?.componentPolicy) return "components";
   if (nativePolicyRequired(document)) return "hplace";
+  if (isLotteDocument(document)) return "lotte";
   const identity = { url: document.URL, host: document.location?.host ?? "" };
   if (isHplaceDocument(document)) {
     hplaceDocuments.set(document, identity);

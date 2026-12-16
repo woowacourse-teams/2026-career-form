@@ -15,6 +15,7 @@ import {
   v1HistoryResultMatches,
 } from "../adapters/hplace/v1-history-write";
 import { ownedDetailControl } from "../adapters/hplace/detail";
+import { lotteHistoryResultMatches } from "../adapters/lotte/history-write";
 import { detailTargetValue } from "../adapters/hplace/detail-write";
 import { componentRules } from "../policy/runtime-rules";
 import { componentSelector } from "../policy/component-dom";
@@ -249,6 +250,10 @@ export function matchesResultValue(
   // v1 step-3 취득일: the same full YYYY.MM.DD.
   const extra = handle && v1ExtraResultMatches(handle, item, left, right);
   if (extra !== undefined) return extra;
+  // Lotte history: dates keep 6-digit year-months or 8-digit days, language
+  // and certificate names and issuers have aliases.
+  const lotte = handle && lotteHistoryResultMatches(handle, item, left, right);
+  if (lotte !== undefined) return lotte;
   const basic = handle && ownedBasicControl(handle);
   if (
     basic &&

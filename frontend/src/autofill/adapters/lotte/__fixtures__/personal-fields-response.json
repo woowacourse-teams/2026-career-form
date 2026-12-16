@@ -1,0 +1,299 @@
+{
+  "snapshotId": "s",
+  "mode": "ADAPTER",
+  "analysisStatus": "COMPLETE",
+  "fields": [
+    {
+      "candidateId": "englishName",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DERIVED",
+        "recipe": "ENGLISH_FULL_NAME_FAMILY_FIRST"
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    },
+    {
+      "candidateId": "nationality",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "LOOKUP",
+        "profileFieldKey": "personal.personal.nationality",
+        "optionMap": {
+          "투르크메니스탄": "투르크메니스탄",
+          "싱가포르": "싱가포르",
+          "이스라엘": "이스라엘",
+          "대한민국": "대한민국",
+          "필리핀": "필리핀",
+          "홍콩": "홍콩",
+          "일본": "일본",
+          "쿠웨이트": "쿠웨이트",
+          "말레이시아": "말레이시아",
+          "터키": "터키",
+          "이란": "이란",
+          "라오스": "라오스",
+          "부탄": "부탄",
+          "바레인": "바레인",
+          "아프가니스탄": "아프가니스탄",
+          "그루지아": "그루지아",
+          "카타르": "카타르",
+          "카자흐스탄": "카자흐스탄",
+          "레바논": "레바논",
+          "아르메니아": "아르메니아",
+          "네팔": "네팔",
+          "캄보디아": "캄보디아",
+          "키프로스": "키프로스",
+          "마카오": "마카오",
+          "예멘": "예멘",
+          "아제르바이잔": "아제르바이잔",
+          "북한": "북한",
+          "요르단": "요르단",
+          "중국": "중국",
+          "우즈베키스탄": "우즈베키스탄",
+          "아랍에미리트": "아랍에미리트",
+          "몰디브": "몰디브",
+          "태국": "태국",
+          "미얀마": "미얀마",
+          "베트남": "베트남",
+          "방글라데시": "방글라데시",
+          "인도": "인도",
+          "시리아": "시리아",
+          "이라크": "이라크",
+          "파키스탄": "파키스탄",
+          "타지키스탄": "타지키스탄",
+          "스리랑카": "스리랑카",
+          "인도네시아": "인도네시아",
+          "사우디아라비아": "사우디아라비아",
+          "키르기스스탄": "키르기스스탄",
+          "몽골": "몽골",
+          "브루나이": "브루나이",
+          "오만": "오만",
+          "대만": "대만"
+        }
+      },
+      "autofillPolicy": "CONDITIONAL",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SELECT_OPTION"
+      }
+    },
+    {
+      "candidateId": "veteranRate",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "LOOKUP",
+        "profileFieldKey": "veteran.veteran.veteranStatus",
+        "optionMap": {
+          "비대상": "비대상"
+        }
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "CHECK_RADIO"
+      }
+    },
+    {
+      "candidateId": "disability",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DERIVED",
+        "recipe": "BOOLEAN_YN",
+        "profileFieldKey": "disability.disability.disabilityStatus",
+        "trueLabel": "대상",
+        "falseLabel": "비대상"
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "CHECK_RADIO"
+      }
+    },
+    {
+      "candidateId": "militaryType",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "LOOKUP",
+        "profileFieldKey": "military.military.militaryType",
+        "optionMap": {
+          "공익근무요원": "공익근무요원(전역(예정))",
+          "전문연구요원": "병역특례(전역(예정))",
+          "상근예비역": "사병(전역(예정))",
+          "현역병": "사병(전역(예정))",
+          "산업기능요원": "병역특례(전역(예정))"
+        }
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SELECT_OPTION"
+      }
+    },
+    {
+      "candidateId": "militaryBranch",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "LOOKUP",
+        "profileFieldKey": "military.military.militaryBranch",
+        "optionMap": {
+          "해병대": "해병",
+          "의무경찰": "의경",
+          "공군": "공군",
+          "의무소방": "의무소방",
+          "육군": "육군",
+          "해군": "해군"
+        }
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SELECT_OPTION"
+      }
+    },
+    {
+      "candidateId": "militarySpecialty",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "LOOKUP",
+        "profileFieldKey": "military.military.militarySpecialty",
+        "optionMap": {
+          "병참병": "병참",
+          "군악병": "군악",
+          "의정": "의정",
+          "부관(행정)병": "부관(행정)",
+          "법무": "법무",
+          "기술": "기술",
+          "기타": "기타",
+          "기술병": "기술",
+          "기타병": "기타",
+          "암호": "암호",
+          "보급": "보급",
+          "조종": "조종",
+          "간호": "간호",
+          "관제병": "관제",
+          "의무": "의무",
+          "행정": "행정",
+          "보급병": "보급",
+          "경리": "경리",
+          "조종병": "조종",
+          "전문": "전문",
+          "포병": "포병",
+          "병참": "병참",
+          "수송": "수송",
+          "관제": "관제",
+          "보안병": "보안",
+          "갑판": "갑판",
+          "정비": "정비",
+          "경리병": "경리",
+          "군악": "군악",
+          "전투병": "전투",
+          "보병": "보병",
+          "전문병": "전문",
+          "기갑병": "기갑",
+          "정보병": "정보",
+          "보안": "보안",
+          "화학": "화학",
+          "의정병": "의정",
+          "수송병": "수송",
+          "일반": "일반",
+          "화학병": "화학",
+          "치의": "치의",
+          "기관": "기관",
+          "취사": "취사",
+          "헌병": "헌병",
+          "통신병": "통신",
+          "시설": "시설",
+          "레이다": "레이다",
+          "레이다병": "레이다",
+          "시설병": "시설",
+          "의무병": "의무",
+          "행정병": "행정",
+          "취사병": "취사",
+          "갑판병": "갑판",
+          "정비병": "정비",
+          "공병": "공병",
+          "정훈병": "정훈",
+          "병기": "병기",
+          "기갑": "기갑",
+          "기관병": "기관",
+          "정훈": "정훈",
+          "법무병": "법무",
+          "치의병": "치의",
+          "항공": "항공",
+          "항공병": "항공",
+          "통신": "통신",
+          "간호병": "간호",
+          "암호병": "암호",
+          "정보": "정보",
+          "병기병": "병기",
+          "부관(행정)": "부관(행정)",
+          "일반병": "일반",
+          "전투": "전투"
+        }
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SELECT_OPTION"
+      }
+    },
+    {
+      "candidateId": "militaryRank",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "LOOKUP",
+        "profileFieldKey": "military.military.militaryRank",
+        "optionMap": {
+          "일병": "일병",
+          "상병": "상병",
+          "병장": "병장",
+          "이병": "이병"
+        }
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SELECT_OPTION"
+      }
+    },
+    {
+      "candidateId": "serviceStartDate",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DIRECT",
+        "profileFieldKey": "military.military.serviceStartDate"
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    },
+    {
+      "candidateId": "serviceEndDate",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DIRECT",
+        "profileFieldKey": "military.military.serviceEndDate"
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    }
+  ]
+}

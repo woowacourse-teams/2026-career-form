@@ -1385,4 +1385,11 @@
 - Source-Revision: 1ac84a4c
 - 사람이 승인한 후보 3개를 [CF-554 bundle](../raw/issues/CF-554/manifest.md)에 기록했다. 정책 문서는 2026-12-15 시행 확정본이고, 방침은 코드의 실제 처리 내역과 함께 고치며, 링크 미리보기는 홈 HTML과 고정 경로 이미지로 둔다.
 - [랜딩,온보딩 웹 페이지](topics/landing-onboarding.md)의 Current를 CF-554로 바꾸고 CF-479를 History에 남겼으며 색인을 갱신했다.
+
+## [2026-12-15] ingest | CF-549 롯데그룹 통합 채용 정적 어댑터
+
+- Approval-Digest: 96f1ad93588cf1da73ae75f1cbef0e909c71fe31ef688c101e62687cbe054c8e
+- Source-Revision: 0d24dea
+- 에이전트가 사람의 상시 지시에 따라 자동 승인한 후보 8개를 [CF-549 bundle](../raw/issues/CF-549/manifest.md)에 기록했다. 회사 전용 모듈 구조, 개인정보·경력·프로젝트·대학교·어학·자격 기입 범위, 검색 창 정확 일치, 롯데 전용 선택 훅, 미구현 범위, 실화면 검증 상태, 테스트용 백엔드 응답이다.
+- [롯데 어댑터](topics/adapter-lotte.md)를 새로 만들고 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 Current를 CF-549로 바꿨다.
 - 대화 전문, 지원 정보, 계정, 시크릿은 저장하지 않았다.
