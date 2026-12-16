@@ -19,12 +19,15 @@ import io.github.resilience4j.springboot.retry.autoconfigure.RetryAutoConfigurat
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.EnableAspectJAutoProxy;
@@ -226,6 +229,20 @@ class JevCircuitModelTest {
         assertThat(jevConfig.getSlowCallDurationThreshold()).isEqualTo(Duration.ofMillis(1500));
         assertThat(deciderConfig.getSlowCallDurationThreshold()).isEqualTo(Duration.ofMillis(2500));
         assertThat(deciderConfig.getMinimumNumberOfCalls()).isEqualTo(5);
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    @DisplayName("폴백 로그는 사유를 남기고, 서킷이 열려 부르지 않은 경우를 실패한 경우와 구분한다")
+    void logsFallbackReason(CapturedOutput output) {
+        jev.respond(529);
+        model.answer(Map.of(), QUESTIONS);
+        assertThat(output).contains("MODEL_FALLBACK from=jev to=perplexity reason=PROVIDER_REJECTED")
+            .doesNotContain("reason=CIRCUIT_OPEN");
+
+        circuit(JevCircuitModel.CIRCUIT).transitionToOpenState();
+        model.choose(Map.of(), QUESTIONS);
+        assertThat(output).contains("MODEL_FALLBACK from=jev to=perplexity reason=CIRCUIT_OPEN");
     }
 
     @Test

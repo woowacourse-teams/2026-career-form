@@ -34,6 +34,9 @@ public class JevCircuitModel implements ChoiceModel {
 
     public static final String CIRCUIT = "jev";
 
+    /** 서킷이 열려 JEV를 부르지 않고 넘긴 경우의 사유. 로그에서 시간 초과와 구분한다. */
+    private static final String CIRCUIT_OPEN = "CIRCUIT_OPEN";
+
     private static final Logger log = LoggerFactory.getLogger(JevCircuitModel.class);
 
     private final JevChoiceModel jev;
@@ -68,7 +71,7 @@ public class JevCircuitModel implements ChoiceModel {
         Map<String, Question> questions,
         ModelCallFailedException failure
     ) {
-        return fallBack(failure, model -> model.answer(state, questions));
+        return fallBack(failure, failure.kind().name(), model -> model.answer(state, questions));
     }
 
     private Answers answerByFallback(
@@ -76,7 +79,7 @@ public class JevCircuitModel implements ChoiceModel {
         Map<String, Question> questions,
         CallNotPermittedException open
     ) {
-        return fallBack(circuitOpen(open), model -> model.answer(state, questions));
+        return fallBack(circuitOpen(open), CIRCUIT_OPEN, model -> model.answer(state, questions));
     }
 
     private Map<String, String> chooseByFallback(
@@ -84,7 +87,7 @@ public class JevCircuitModel implements ChoiceModel {
         Map<String, Question> questions,
         ModelCallFailedException failure
     ) {
-        return fallBack(failure, model -> model.choose(state, questions));
+        return fallBack(failure, failure.kind().name(), model -> model.choose(state, questions));
     }
 
     private Map<String, String> chooseByFallback(
@@ -92,15 +95,15 @@ public class JevCircuitModel implements ChoiceModel {
         Map<String, Question> questions,
         CallNotPermittedException open
     ) {
-        return fallBack(circuitOpen(open), model -> model.choose(state, questions));
+        return fallBack(circuitOpen(open), CIRCUIT_OPEN, model -> model.choose(state, questions));
     }
 
-    private <T> T fallBack(ModelCallFailedException failure, Function<ChoiceModel, T> question) {
+    private <T> T fallBack(ModelCallFailedException failure, String reason, Function<ChoiceModel, T> question) {
         if (!failure.kind().fallbackTarget()) {
             throw failure;
         }
         ChoiceModel next = fallback.orElseThrow(() -> failure);
-        log.warn("MODEL_FALLBACK from={} to={} kind={}", jev.provider(), next.provider(), failure.kind());
+        log.warn("MODEL_FALLBACK from={} to={} reason={}", jev.provider(), next.provider(), reason);
         return question.apply(next);
     }
 
