@@ -43,8 +43,10 @@ class ProviderRegistryTest {
         EndpointPolicy policy = new EndpointPolicy(KEYS, false, host -> List.of(InetAddress.getByName(DNS.get(host))));
         return new ProviderRegistry(store, policy, KEYS, Clock.fixed(NOW, ZoneOffset.UTC), (endpoint, key, timeoutMs) -> {
             sent.add(new Sent(endpoint, key, timeoutMs));
-            return body -> new OpenAiTransport.Reply(500, "{}");
-        }, com.careerform.ai.observation.ModelCallObserver.NONE);
+            return body -> OpenAiTransport.Reply.of(500, "{}");
+        }, com.careerform.ai.observation.ModelCallObserver.NONE,
+        io.github.resilience4j.retry.Retry.of("evaluation", io.github.resilience4j.retry.RetryConfig.custom()
+            .maxAttempts(4).retryOnException(failure -> false).build()));
     }
 
     private static ProviderRegistrationRequest deepseek() {
@@ -70,6 +72,7 @@ class ProviderRegistryTest {
         assertThat(provider.settings()).containsEntry("base-url", "https://api.deepseek.com/v1")
             .containsEntry("key-name", "deepseek").containsEntry("response-format", "JSON_OBJECT")
             .containsEntry("timeout-ms", "30000").containsEntry("min-confidence", "0.8")
+            .containsEntry("rate-limit-retries", "3")
             .doesNotContainKey("reasoning-effort");
         assertThat(provider.settings().values()).noneMatch(value -> value.contains("sk-secret"));
         ChoiceModel model = provider.model().apply("deepseek-reasoner");

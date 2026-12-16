@@ -299,7 +299,7 @@ class RunServiceTest {
 
     private static EvaluationSettings settings(int maxModelCalls) {
         return new EvaluationSettings(maxModelCalls, 20, "image@sha256:abc",
-            Map.of("field-batch-size", 5, "section-concurrency", 3, "max-concurrent", 10));
+            Map.of("field-batch-size", 5, "section-concurrency", 3));
     }
 
     private static final class MutablePrompt implements PromptSource {

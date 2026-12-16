@@ -116,7 +116,7 @@ class GenericEnglishNameStructuresTest {
     }
 
     private FieldMappings resolve(List<GenericFieldsRequest.Section> sections) {
-        return ChoiceFieldAnalyzers.of(client(http), FIELDS, CATEGORIES, 1, 5, 10, 8000)
+        return ChoiceFieldAnalyzers.of(client(http), FIELDS, CATEGORIES, 1, 5)
             .resolve(request("example.test", sections));
     }
 

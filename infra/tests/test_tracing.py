@@ -162,7 +162,7 @@ class MetricExemplarConfigTest(unittest.TestCase):
 
 
 class TracedMethodListTest(unittest.TestCase):
-    SOURCES = (ROOT / 'backend/src/main/java', ROOT / 'backend/careerform-ai/src/main/java')
+    SOURCES = (ROOT / 'backend/src/main/java',)
     ANALYSIS = 'com.careerform.formanalysis.'
 
     def traced(self):

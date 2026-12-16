@@ -30,7 +30,7 @@ class GenericRawLabelObservationTest {
         var http = new GenericFieldsJevHttp();
         http.respond(call -> answerAll(call, "ABSTAIN", 0.9));
         ChoiceFieldAnalyzer analyzer = ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES,
-            3, 5, 10, 8000);
+            3, 5);
         var school = new FieldCandidate("school", FormElement.INPUT, FormControl.TEXT, Visibility.VISIBLE, null,
             null, null, "학교명", null, null, null, null,
             new SemanticContext(List.of(new SemanticLabel(SemanticSource.SECTION_HEADING, "대학(4년제 이상)"),
