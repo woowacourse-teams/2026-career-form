@@ -2,6 +2,7 @@ package com.careerform.ai.openai;
 
 import java.net.URI;
 import java.time.Duration;
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -139,7 +140,7 @@ public final class OpenAiDecisionClient {
         }
         catch (RuntimeException exception) {
             call.failedToSend(System.nanoTime() - started, exception);
-            throw failure(FailureKind.PROVIDER_UNREACHABLE, exception);
+            throw failure(FailureKind.PROVIDER_UNREACHABLE, Optional.empty(), exception);
         }
         long duration = System.nanoTime() - started;
         if (reply.status() == 200) {
@@ -165,12 +166,12 @@ public final class OpenAiDecisionClient {
 
     /** 보낼 수 없는 요청이거나 쓸 수 없는 응답이다. */
     private static ModelCallFailedException unavailable(Throwable cause) {
-        return failure(FailureKind.BAD_REQUEST, cause);
+        return failure(FailureKind.BAD_REQUEST, Optional.empty(), cause);
     }
 
-    /** 200이 아닌 응답을 공통 분류로 바꾼다. 전송 층이 대기 시간 헤더를 읽지 않아 대기 힌트는 없다. */
+    /** 200이 아닌 응답을 공통 분류로 바꾼다. 공급자가 알려 준 대기 시간을 함께 담는다. */
     private static ModelCallFailedException rejected(Reply reply) {
-        return failure(kindOf(reply), null);
+        return failure(kindOf(reply), reply.retryAfter(), null);
     }
 
     private static FailureKind kindOf(Reply reply) {
@@ -183,9 +184,12 @@ public final class OpenAiDecisionClient {
         };
     }
 
-    private static ModelCallFailedException failure(FailureKind kind, Throwable cause) {
-        return new ModelCallFailedException("OpenAI Decisions 응답을 사용할 수 없습니다", kind, Optional.empty(),
-            cause);
+    private static ModelCallFailedException failure(
+        FailureKind kind,
+        Optional<Duration> retryAfter,
+        Throwable cause
+    ) {
+        return new ModelCallFailedException("OpenAI Decisions 응답을 사용할 수 없습니다", kind, retryAfter, cause);
     }
 
     private record Request(String model, String input, List<ChoiceQuestion> questions) {

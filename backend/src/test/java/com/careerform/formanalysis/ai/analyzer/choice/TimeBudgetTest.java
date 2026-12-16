@@ -30,6 +30,16 @@ class TimeBudgetTest {
     }
 
     @Test
+    @DisplayName("일에서 예상하지 못한 오류가 나면 시한까지 기다리지 않고 원인을 담아 바로 올린다")
+    void raisesUnexpectedErrorWithCause() {
+        AssertionError error = new AssertionError("깨진 상태");
+
+        assertThatThrownBy(() -> TimeBudget.of(Duration.ofSeconds(5)).call(() -> {
+            throw error;
+        })).isInstanceOf(IllegalStateException.class).hasCause(error);
+    }
+
+    @Test
     @DisplayName("시한을 넘기면 일이 끝나기를 기다리지 않고 분석 실패로 돌린다")
     void failsWithoutWaitingPastLimit() throws Exception {
         CountDownLatch release = new CountDownLatch(1);

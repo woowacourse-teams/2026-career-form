@@ -33,6 +33,10 @@ public interface ChoiceModel {
      */
     record Answers(String provider, Map<String, Judgement> judgements) {
 
+        public static Answers of(String provider, Map<String, Judgement> judgements) {
+            return new Answers(provider, judgements);
+        }
+
         public Judgement get(String questionId) {
             return judgements.get(questionId);
         }

@@ -80,7 +80,7 @@ public final class ProviderRegistry {
         store.save(next);
         store.appendChange(new ProviderChange(next.name(),
             previous.isEmpty() ? Action.CREATED : Action.UPDATED, by, next.updatedAt(),
-            summary(previous.map(ProviderRegistry::describe).orElse(Map.of()), describe(next))));
+            summary(previous.map(this::describe).orElse(Map.of()), describe(next))));
         return next;
     }
 
@@ -106,10 +106,17 @@ public final class ProviderRegistry {
                 throw new IllegalStateException("프롬프트 기록 전용");
             }, ModelCallObserver.NONE);
             providers.add(Provider.of(registration.name(), registration.models(),
-                registration.settings(), List.of(promptOnly),
+                settings(registration), List.of(promptOnly),
                 name -> new RetryingChoiceModel(connect(registration, name), retry)));
         }
         return providers;
+    }
+
+    /** 실행 기록에 남기는 설정. 재시도 횟수는 실제로 거는 재시도에서 읽는다. */
+    private SortedMap<String, String> settings(ProviderRegistration registration) {
+        SortedMap<String, String> settings = registration.settings();
+        settings.put("rate-limit-retries", String.valueOf(retry.getRetryConfig().getMaxAttempts() - 1));
+        return settings;
     }
 
     private OpenAiChoiceModel connect(ProviderRegistration registration, String model) {
@@ -151,8 +158,8 @@ public final class ProviderRegistry {
             input.reasoningEffort(), input.timeoutMs(), input.minConfidence(), true, by, clock.instant());
     }
 
-    private static Map<String, String> describe(ProviderRegistration registration) {
-        SortedMap<String, String> values = registration.settings();
+    private Map<String, String> describe(ProviderRegistration registration) {
+        SortedMap<String, String> values = settings(registration);
         values.put("models", String.join(",", registration.models()));
         values.put("enabled", String.valueOf(registration.enabled()));
         return values;

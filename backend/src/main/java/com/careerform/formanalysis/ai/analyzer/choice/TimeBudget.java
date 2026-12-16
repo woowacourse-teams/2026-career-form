@@ -65,13 +65,12 @@ public final class TimeBudget {
             return work.get();
         }
         Map<String, String> logging = Optional.ofNullable(MDC.getCopyOfContextMap()).orElseGet(Map::of);
-        CompletableFuture<Supplier<T>> outcome = new CompletableFuture<>();
         ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
         try {
-            executor.submit(() -> {
+            CompletableFuture<Supplier<T>> outcome = CompletableFuture.supplyAsync(() -> {
                 MDC.setContextMap(logging);
-                outcome.complete(attempt(work));
-            });
+                return attempt(work);
+            }, executor);
             return outcome.get(limit.toNanos(), TimeUnit.NANOSECONDS).get();
         }
         catch (TimeoutException exception) {

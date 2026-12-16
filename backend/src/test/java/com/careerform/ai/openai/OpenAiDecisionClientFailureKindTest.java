@@ -3,7 +3,9 @@ package com.careerform.ai.openai;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Duration;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.CompletionException;
 import java.util.concurrent.TimeoutException;
 import java.util.function.Consumer;
@@ -39,6 +41,15 @@ class OpenAiDecisionClientFailureKindTest {
             failure -> assertThat(failure.kind()).isEqualTo(kind));
         assertFailure(() -> client(body -> reply).choose(Map.of(), QUESTIONS),
             failure -> assertThat(failure.kind()).isEqualTo(kind));
+    }
+
+    @Test
+    @DisplayName("거절 응답이 알려 준 대기 시간을 실패에 함께 담는다")
+    void carriesRetryHint() {
+        Reply limited = new Reply(429, "{\"error\":{\"code\":\"other\"}}", Optional.of(Duration.ofSeconds(5)));
+
+        assertFailure(() -> client(body -> limited).answer(Map.of(), QUESTIONS),
+            failure -> assertThat(failure.retryAfter()).contains(Duration.ofSeconds(5)));
     }
 
     @Test

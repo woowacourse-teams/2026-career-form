@@ -25,9 +25,6 @@ public record ProviderRegistration(
     Instant updatedAt
 ) {
 
-    /** 실행 기록에 남기는 재시도 횟수. 실제 값은 설정의 {@code resilience4j.retry.instances.evaluation}이 정한다. */
-    public static final int RATE_LIMIT_RETRIES = 2;
-
     public ProviderRegistration {
         models = List.copyOf(models);
     }
@@ -45,7 +42,6 @@ public record ProviderRegistration(
         }
         settings.put("timeout-ms", String.valueOf(timeoutMs));
         settings.put("min-confidence", String.valueOf(minConfidence));
-        settings.put("rate-limit-retries", String.valueOf(RATE_LIMIT_RETRIES));
         return settings;
     }
 }

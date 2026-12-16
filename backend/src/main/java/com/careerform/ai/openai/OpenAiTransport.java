@@ -5,9 +5,13 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.time.Duration;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
+
+import com.careerform.ai.policy.RetryAfterHeader;
 
 /**
  * OpenAI Chat Completions(또는 같은 형식의 호환 서버)로 보내는 HTTP 전송 한 번. 시간 초과와 연결 실패는 예외로 알린다.
@@ -20,7 +24,18 @@ public interface OpenAiTransport {
 
     Reply send(String body);
 
-    record Reply(int status, String body) {
+    /** {@code retryAfter}는 공급자가 헤더로 알려 준 대기 시간이다. 없으면 비어 있다. */
+    record Reply(int status, String body, Optional<Duration> retryAfter) {
+
+        /** 대기 시간을 알려 주지 않은 응답. */
+        public Reply(int status, String body) {
+            this(status, body, Optional.empty());
+        }
+
+        private static Reply from(HttpResponse<String> response) {
+            return new Reply(response.statusCode(), response.body(),
+                RetryAfterHeader.read(response.headers(), Clock.systemUTC()));
+        }
     }
 
     /** 실제 OpenAI API로 보내는 전송. 키는 요청 헤더에만 쓴다. */
@@ -45,8 +60,7 @@ public interface OpenAiTransport {
             CompletableFuture<HttpResponse<String>> pending =
                 client.sendAsync(request, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             try {
-                HttpResponse<String> response = pending.copy().orTimeout(timeoutMs, TimeUnit.MILLISECONDS).join();
-                return new Reply(response.statusCode(), response.body());
+                return Reply.from(pending.copy().orTimeout(timeoutMs, TimeUnit.MILLISECONDS).join());
             }
             finally {
                 if (!pending.isDone()) {
