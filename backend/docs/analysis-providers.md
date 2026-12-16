@@ -82,7 +82,7 @@ OpenAI 기본 요청 timeout은 `CAREER_FORM_LLM_TIMEOUT`으로 제어하며 기
 Spring 표준 `spring.ai.openai.timeout` 명시값이 있으면 그 값이 우선하고, 둘 중 실제
 runtime 값이 `0 < timeout < 60s`를 벗어나면 값을 기록하지 않고 시작을 실패시킨다.
 SDK 재시도는 실행 설정과 무관하게 0회로 유지한다. 검색 상호작용 결정은 별도 요청 예산
-(`career-form.ai.openai.interaction.timeout` 기본 8s, `career-form.ai.openai.interaction.max-retries` 기본 0)을 사용한다. Jev도 자동 재시도와 redirect를 사용하지 않는다.
+(`career-form.ai.openai.interaction.timeout` 기본 8s, `career-form.ai.openai.interaction.max-retries` 기본 0)을 사용한다. Jev는 redirect를 따르지 않는다.
 Jev [공식 API](https://docs.typesafe.ai/api)의 Choice 요청/응답에 맞춰
 후보별 질문을 만들고, 응답 집합·선택지·확률 분포·confidence를 확인한 뒤 공통 결과로 변환한다.
 Jev 클라이언트가 상수로 거는 한도는 공식 문서에 있는 질문당 선택지 255개와 요청 본문 32 MiB뿐이다.

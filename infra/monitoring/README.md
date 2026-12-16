@@ -338,7 +338,7 @@ host 선택은 독립이며 dev와 staging의 같은 호스트를 중복 표시�
 | LLM timeout | 최근 5분 증가량 1 이상 |
 | 일반 API 2초 초과 | 최근 5분 증가량 3 이상, 분석 API 제외 |
 | OpenAI 분석 20초 초과 | 최근 5분 증가량 3 이상 |
-| 8초 timeout 외부 호출 5초 초과 | 최근 5분 증가량 3 이상 |
+| 8초 timeout 외부 호출 5초 초과 | 최근 5분 증가량 3 이상. JEV는 응답 제한이 2초라 이 알림에 걸리지 않고 LLM timeout 알림으로 본다 |
 
 메트릭 increase는 scrape 간격에 따라 보간되므로 요청 원시 개수와 완전히 같지 않다.
 timeout도 첫 scrape 전에 발생하면 증가량을 놓칠 수 있다. 전용 counter는 시작 시
@@ -508,7 +508,7 @@ COMPOSE_PROJECT_NAME=career-form-tests .venv/bin/python harness/scripts/verify.p
 
 외부 호출 Timer의 percentile histogram은 100ms에서 60초 범위로 구성하고 기존
 5초, 20초 SLO 버킷을 유지한다. 호출 시간 상한을 바꾸는 설정은 아니다.
-범위 밖 지연의 P95 정밀도는 제한되며, 기본 OpenAI 30초와 bounded call 8초를
+범위 밖 지연의 P95 정밀도는 제한되며, 기본 OpenAI 30초와 OpenAI 상호작용 8초를
 고려한 초기 범위다. 런타임 timeout을 크게 바꿀 때는 버킷 범위도 함께 검토한다.
 
 P95는 성공 호출의 추정 분위수이며 실패, timeout을 제외한다. 결과별 건수를

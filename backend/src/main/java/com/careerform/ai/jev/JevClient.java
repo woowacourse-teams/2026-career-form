@@ -41,7 +41,7 @@ public final class JevClient {
 
     private static final Logger log = LoggerFactory.getLogger(JevClient.class);
 
-    // 공급자가 공식으로 정한 규칙만 상수로 둔다. 나머지 한도와 재시도 방식은 JevSettings로 받는다.
+    // 공급자가 공식으로 정한 규칙만 상수로 둔다. 나머지 한도는 JevSettings로 받는다.
     /** Choice 질문 하나의 보기 수 상한. 공식 스키마의 {@code criteria maxProperties}다. */
     private static final int MAX_OPTIONS_PER_QUESTION = 255;
     /** 요청 본문 상한 32 MiB. 넘으면 공급자가 413으로 거절한다. */
