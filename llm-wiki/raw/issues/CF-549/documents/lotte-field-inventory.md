@@ -2,8 +2,8 @@
 
 > Issue: [CF-549](https://github.com/woowacourse-teams/2026-career-form/issues/549)
 > Collected: 2026-12-15
-> Approval-Digest: fd729d82f5c30df6f9004ddb96de35b3d14af8f950077db572b6de3d4d792c26
-> Source-Revision: 045f164
+> Approval-Digest: 0c05b63d0981b32aea6eb40fb0d33160b11def758d8d8039c0e626d8bac124ad
+> Source-Revision: 033e5d3
 
 [승인 후보 스냅샷](approved-candidates.md)의 후보 2~6, 8, 10, 11을 표로 적는다.
 
