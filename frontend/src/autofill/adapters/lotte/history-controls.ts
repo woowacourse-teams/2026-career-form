@@ -307,7 +307,8 @@ export function lotteHistorySpec(name: string | undefined): RowSpec | undefined 
 }
 
 function rootOf(document: Document, group: LotteRowGroup) {
-  return document.querySelector(`#step2 ${groups[group].root}`);
+  // `#step2 <root>` 한 선택자보다 step2 안에서만 찾는 편이 훨씬 빠르다(칸마다 불린다).
+  return document.getElementById("step2")?.querySelector(groups[group].root) ?? null;
 }
 
 /** 묶음의 항목 켜기 버튼. 켜면 사이트가 버튼에 `display: none`을 단다. */
@@ -389,6 +390,19 @@ function locate(
   };
 }
 
+/** 행 하나의 칸 하나. 칸 구조가 명세와 다르면 undefined. */
+function rowControl(
+  group: LotteRowGroup,
+  row: number,
+  key: string,
+  rowElement: HTMLFieldSetElement,
+): LotteHistoryControl | undefined {
+  const spec: RowSpec = (groups[group] as RowGroup).fields[key];
+  const found = locate(rowElement, spec);
+  const name = lotteHistoryName(group, row, key);
+  return found && { group, row, key, name, spec, rowElement, ...found };
+}
+
 export function lotteHistoryControls(
   document: Document,
 ): LotteHistoryControl[] {
@@ -401,17 +415,35 @@ export function lotteHistoryControls(
       return [];
     }
     return rows.slice(0, config.maxRows).flatMap((rowElement, row) =>
-      Object.entries(config.fields).flatMap(([key, spec]) => {
-        const name = lotteHistoryName(group, row, key);
-        const found = locate(rowElement, spec);
-        if (!found) {
-          debugCollectionSkip(name, "control-shape", "lotte-history-contract");
-          return [];
-        }
-        return [{ group, row, key, name, spec, rowElement, ...found }];
+      Object.keys(config.fields).flatMap((key) => {
+        const control = rowControl(group, row, key, rowElement);
+        if (!control)
+          debugCollectionSkip(
+            lotteHistoryName(group, row, key),
+            "control-shape",
+            "lotte-history-contract",
+          );
+        return control ? [control] : [];
       }),
     );
   });
+}
+
+/**
+ * 이름 하나의 칸. `lotteHistoryControls`에서 같은 이름을 찾은 것과 같지만 그 묶음의 그 행만
+ * 읽는다. 소유 확인은 칸마다 자주 불려 표 전체를 매번 만들면 느리다.
+ */
+function lotteHistoryControl(
+  document: Document,
+  name: string,
+): LotteHistoryControl | undefined {
+  const match = /^lotte\.(\w+)\.(\d+)\.(\w+)$/.exec(name);
+  if (!match || !lotteHistorySpec(name) || lotteStep(document) !== "history")
+    return undefined;
+  const group = match[1] as LotteRowGroup;
+  const row = Number(match[2]);
+  const rowElement = lotteRows(document, group)?.[row];
+  return rowElement && rowControl(group, row, match[3], rowElement);
 }
 
 export function lotteHistoryValue(control: LotteHistoryControl): string {
@@ -442,7 +474,7 @@ export function ownedLotteHistoryControl(
     !document
   )
     return undefined;
-  const control = lotteHistoryControls(document).find((c) => c.name === name);
+  const control = lotteHistoryControl(document, name);
   const custom = handle.customElements ?? [];
   return control &&
     control.elements.length === handle.elements.length &&
