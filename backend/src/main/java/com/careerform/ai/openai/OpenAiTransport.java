@@ -28,8 +28,8 @@ public interface OpenAiTransport {
     record Reply(int status, String body, Optional<Duration> retryAfter) {
 
         /** 대기 시간을 알려 주지 않은 응답. */
-        public Reply(int status, String body) {
-            this(status, body, Optional.empty());
+        public static Reply of(int status, String body) {
+            return new Reply(status, body, Optional.empty());
         }
 
         private static Reply from(HttpResponse<String> response) {

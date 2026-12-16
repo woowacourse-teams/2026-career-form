@@ -1,5 +1,6 @@
 package com.careerform.ai.openai;
 
+import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
@@ -125,7 +126,7 @@ public final class OpenAiChoiceClient {
         }
         catch (RuntimeException exception) {
             call.failedToSend(System.nanoTime() - started, exception);
-            throw failure(FailureKind.PROVIDER_UNREACHABLE, exception);
+            throw failure(FailureKind.PROVIDER_UNREACHABLE, Optional.empty(), exception);
         }
         long duration = System.nanoTime() - started;
         if (reply.status() == 200) {
@@ -145,7 +146,7 @@ public final class OpenAiChoiceClient {
         if (tokenLimit) {
             throw new TokenLimitExceededException();
         }
-        throw failure(kindOf(reply.status(), code), null);
+        throw failure(kindOf(reply.status(), code), reply.retryAfter(), null);
     }
 
     /** 상태 코드를 공통 분류로 바꾼다. 결제 한도를 다 쓴 429는 기다려도 풀리지 않아 계정 문제로 본다. */
@@ -212,10 +213,14 @@ public final class OpenAiChoiceClient {
 
     /** 보낼 수 없는 요청이거나 쓸 수 없는 응답이다. */
     private static ModelCallFailedException unavailable() {
-        return failure(FailureKind.BAD_REQUEST, null);
+        return failure(FailureKind.BAD_REQUEST, Optional.empty(), null);
     }
 
-    private static ModelCallFailedException failure(FailureKind kind, Throwable cause) {
-        return new ModelCallFailedException("OpenAI 선택 응답을 사용할 수 없습니다", kind, Optional.empty(), cause);
+    private static ModelCallFailedException failure(
+        FailureKind kind,
+        Optional<Duration> retryAfter,
+        Throwable cause
+    ) {
+        return new ModelCallFailedException("OpenAI 선택 응답을 사용할 수 없습니다", kind, retryAfter, cause);
     }
 }

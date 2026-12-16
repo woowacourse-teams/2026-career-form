@@ -24,7 +24,7 @@ class OpenAiChoiceClientLimitsTest {
     private static final String SYSTEM_PROMPT = "You answer multiple-choice questions about synthetic test data.";
     private static final String ANSWER = "{\"field_0\":{\"choice\":\"ABSTAIN\",\"confidence\":0.6}}";
     private static final OpenAiTransport.Reply RATE_LIMITED =
-        new OpenAiTransport.Reply(429, "{\"error\":{\"code\":\"rate_limit_exceeded\"}}");
+        OpenAiTransport.Reply.of(429, "{\"error\":{\"code\":\"rate_limit_exceeded\"}}");
 
     private static Map<String, ChoiceModel.Question> questions() {
         Map<String, String> criteria = new LinkedHashMap<>();
@@ -35,7 +35,7 @@ class OpenAiChoiceClientLimitsTest {
 
     private static OpenAiTransport.Reply ok(String padding) {
         String content = ANSWER.replace("\"", "\\\"");
-        return new OpenAiTransport.Reply(200, "{\"model\":\"gpt-synthetic\",\"choices\":[{\"finish_reason\":\"stop\","
+        return OpenAiTransport.Reply.of(200, "{\"model\":\"gpt-synthetic\",\"choices\":[{\"finish_reason\":\"stop\","
             + "\"message\":{\"role\":\"assistant\",\"content\":\"" + content + "\"}}]" + padding + "}");
     }
 

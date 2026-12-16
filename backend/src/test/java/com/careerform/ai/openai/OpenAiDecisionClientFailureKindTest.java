@@ -35,7 +35,7 @@ class OpenAiDecisionClientFailureKindTest {
         "429, RATE_LIMITED", "401, ACCOUNT", "400, BAD_REQUEST", "404, BAD_REQUEST"
     })
     void classifiesRejectedStatus(int status, FailureKind kind) {
-        Reply reply = new Reply(status, "{\"error\":{\"code\":\"other\"}}");
+        Reply reply = Reply.of(status, "{\"error\":{\"code\":\"other\"}}");
 
         assertFailure(() -> client(body -> reply).answer(Map.of(), QUESTIONS),
             failure -> assertThat(failure.kind()).isEqualTo(kind));
@@ -55,7 +55,7 @@ class OpenAiDecisionClientFailureKindTest {
     @Test
     @DisplayName("결제 한도 429는 한도 초과가 아니라 계정 문제다")
     void classifiesQuotaAsAccount() {
-        Reply quota = new Reply(429, "{\"error\":{\"type\":\"insufficient_quota\",\"code\":\"insufficient_quota\"}}");
+        Reply quota = Reply.of(429, "{\"error\":{\"type\":\"insufficient_quota\",\"code\":\"insufficient_quota\"}}");
 
         assertFailure(() -> client(body -> quota).answer(Map.of(), QUESTIONS),
             failure -> assertThat(failure.kind()).isEqualTo(FailureKind.ACCOUNT));
@@ -67,7 +67,7 @@ class OpenAiDecisionClientFailureKindTest {
         OpenAiTransport timeout = body -> {
             throw new CompletionException(new TimeoutException());
         };
-        Reply refusal = new Reply(200, "{\"model\":\"gpt-6-luna\",\"refusal\":\"no\",\"answers\":[]}");
+        Reply refusal = Reply.of(200, "{\"model\":\"gpt-6-luna\",\"refusal\":\"no\",\"answers\":[]}");
 
         assertFailure(() -> client(timeout).answer(Map.of(), QUESTIONS), failure -> {
             assertThat(failure.kind()).isEqualTo(FailureKind.PROVIDER_UNREACHABLE);
@@ -75,7 +75,7 @@ class OpenAiDecisionClientFailureKindTest {
         });
         assertFailure(() -> client(body -> refusal).answer(Map.of(), QUESTIONS),
             failure -> assertThat(failure.kind()).isEqualTo(FailureKind.BAD_REQUEST));
-        assertFailure(() -> client(body -> new Reply(200, "not json")).answer(Map.of(), QUESTIONS),
+        assertFailure(() -> client(body -> Reply.of(200, "not json")).answer(Map.of(), QUESTIONS),
             failure -> assertThat(failure.kind()).isEqualTo(FailureKind.BAD_REQUEST));
     }
 

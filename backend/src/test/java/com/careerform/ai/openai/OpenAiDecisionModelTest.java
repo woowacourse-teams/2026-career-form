@@ -102,7 +102,7 @@ class OpenAiDecisionModelTest {
             + "{\"value\":\"personal.name\",\"probability\":0.2}]}]}",
     })
     void rejectsUnusableResponses(String body) {
-        assertThatThrownBy(() -> model(new FakeTransport(new Reply(200, body))).answer(Map.of(), questions()))
+        assertThatThrownBy(() -> model(new FakeTransport(Reply.of(200, body))).answer(Map.of(), questions()))
             .isInstanceOf(AnalysisFailedException.class);
     }
 
@@ -110,7 +110,7 @@ class OpenAiDecisionModelTest {
     @DisplayName("거절 응답은 한 번만 보내고 실패로 올린다. 다시 보내는 일은 바깥의 재시도가 맡는다")
     void sendsOnceAndRaisesRejection() {
         for (int status : List.of(429, 503, 400)) {
-            FakeTransport rejected = new FakeTransport(new Reply(status, "<html>"), ok(answer(NAME, 0.9, 0.95, 0.05)));
+            FakeTransport rejected = new FakeTransport(Reply.of(status, "<html>"), ok(answer(NAME, 0.9, 0.95, 0.05)));
 
             assertThatThrownBy(() -> model(rejected).answer(Map.of(), questions()))
                 .isInstanceOf(AnalysisFailedException.class);
@@ -142,7 +142,7 @@ class OpenAiDecisionModelTest {
     }
 
     private static Reply ok(String answer) {
-        return new Reply(200, "{\"model\":\"gpt-6-luna\",\"answers\":[" + answer
+        return Reply.of(200, "{\"model\":\"gpt-6-luna\",\"answers\":[" + answer
             + "],\"usage\":{\"input_tokens\":10,\"output_tokens\":1}}");
     }
 }

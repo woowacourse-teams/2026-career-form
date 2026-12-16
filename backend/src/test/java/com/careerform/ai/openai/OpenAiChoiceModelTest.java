@@ -62,7 +62,7 @@ class OpenAiChoiceModelTest {
         JsonNode node = JSON.readTree(body);
         ((tools.jackson.databind.node.ObjectNode) node).set("usage", JSON.createObjectNode()
             .put("prompt_tokens", 1200).put("completion_tokens", 40));
-        return new OpenAiTransport.Reply(200, node.toString());
+        return OpenAiTransport.Reply.of(200, node.toString());
     }
 
     private static OpenAiChoiceModel model(FakeTransport transport) {
@@ -191,7 +191,7 @@ class OpenAiChoiceModelTest {
     @Test
     @DisplayName("429는 한 번만 보내고 한도 초과로 올린다. 다시 보내는 일은 바깥의 재시도가 맡는다")
     void raisesRateLimitAfterOneAttempt() {
-        var transport = new FakeTransport(new OpenAiTransport.Reply(429, "{\"error\":{\"code\":\"rate_limit_exceeded\"}}"),
+        var transport = new FakeTransport(OpenAiTransport.Reply.of(429, "{\"error\":{\"code\":\"rate_limit_exceeded\"}}"),
             ok("{\"field_0\":{\"choice\":\"ABSTAIN\",\"confidence\":0.6}}"));
         List<ModelCallRecording.Attempt> attempts = new ArrayList<>();
 
@@ -208,7 +208,7 @@ class OpenAiChoiceModelTest {
     @Test
     @DisplayName("입력 길이 초과는 토큰 한도 예외로 알려 범용 로직이 배치를 나누게 한다")
     void contextLengthIsTokenLimit() {
-        var transport = new FakeTransport(new OpenAiTransport.Reply(400,
+        var transport = new FakeTransport(OpenAiTransport.Reply.of(400,
             "{\"error\":{\"code\":\"context_length_exceeded\",\"message\":\"too long\"}}"));
 
         var seen = new java.util.ArrayList<com.careerform.ai.observation.ModelCallRecording.Attempt>();
@@ -223,9 +223,9 @@ class OpenAiChoiceModelTest {
     @DisplayName("다른 오류와 잘림(finish_reason=length)은 사용할 수 없는 응답이다")
     void otherFailuresAreUnavailable() {
         String truncated = ok("{\"field_0\":").body().replace("\"stop\"", "\"length\"");
-        assertThatThrownBy(() -> model(new FakeTransport(new OpenAiTransport.Reply(500, "{}"))).answer(Map.of(), QUESTIONS))
+        assertThatThrownBy(() -> model(new FakeTransport(OpenAiTransport.Reply.of(500, "{}"))).answer(Map.of(), QUESTIONS))
             .isInstanceOf(AnalysisFailedException.class);
-        assertThatThrownBy(() -> model(new FakeTransport(new OpenAiTransport.Reply(200, truncated))).answer(Map.of(), QUESTIONS))
+        assertThatThrownBy(() -> model(new FakeTransport(OpenAiTransport.Reply.of(200, truncated))).answer(Map.of(), QUESTIONS))
             .isInstanceOf(AnalysisFailedException.class);
     }
 
