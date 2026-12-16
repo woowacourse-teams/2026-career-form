@@ -17,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.DisplayName;
@@ -362,6 +363,47 @@ class GenericSectionAnswerCacheTest {
             .isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> new ChoiceAnswerCache(true, 5000, Duration.ZERO, registry, ChoiceAnalysisConfiguration.SECTION_CACHE_METRIC, Ticker.systemTicker()))
             .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    @DisplayName("폴백 모델이 답한 섹션은 저장하지 않는다. 주 모델이 돌아오면 다시 묻고 그 답을 저장한다")
+    void fallbackAnswersAreNotStored() {
+        http.respond(call -> answers(call, Map.of("field_0", SCHOOL), 0.9));
+        ChoiceModel jev = GenericFieldsJevHttp.client(http);
+        AtomicReference<String> answeredBy = new AtomicReference<>("perplexity");
+        ChoiceModel model = new ChoiceModel() {
+            @Override
+            public Answers answer(Object state, Map<String, Question> questions) {
+                return new Answers(answeredBy.get(), jev.answer(state, questions).judgements());
+            }
+
+            @Override
+            public Map<String, String> choose(Object state, Map<String, Question> questions) {
+                return jev.choose(state, questions);
+            }
+
+            @Override
+            public String provider() {
+                return jev.provider();
+            }
+
+            @Override
+            public String model() {
+                return jev.model();
+            }
+        };
+        ChoiceFieldAnalyzer analyzer = ChoiceFieldAnalyzers.of(model, FIELDS, CATEGORIES, 1, 5, cache);
+        var request = request("example.test", List.of(section("edu", "EDUCATION", List.of(field("school", "학교명")))));
+
+        var byFallback = analyzer.resolve(request);
+        answeredBy.set(jev.provider());
+        var byPrimary = analyzer.resolve(request);
+        var stored = analyzer.resolve(request);
+
+        assertThat(byFallback.mappings().get("school").profileFieldKey()).isEqualTo(SCHOOL);
+        assertThat(byPrimary.modelCalls()).isEqualTo(1);
+        assertThat(stored.modelCalls()).isZero();
+        assertThat(http.calls()).hasSize(2);
     }
 
     private ChoiceFieldAnalyzer analyzer(ChoiceAnswerCache answerCache) {

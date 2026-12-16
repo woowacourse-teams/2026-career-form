@@ -53,11 +53,11 @@ class ChoiceModelPortTest {
         }
 
         @Override
-        public Map<String, Judgement> answer(Object state, Map<String, Question> questions) {
+        public Answers answer(Object state, Map<String, Question> questions) {
             answered.add(questions);
             Map<String, Judgement> result = new LinkedHashMap<>();
             questions.forEach((id, question) -> result.put(id, new Judgement(pick.apply(question), 0.9, Map.of())));
-            return result;
+            return new Answers(provider(), result);
         }
 
         @Override

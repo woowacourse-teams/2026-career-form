@@ -18,7 +18,7 @@ public final class RetryingChoiceModel implements ChoiceModel {
     private final Retry retry;
 
     @Override
-    public Map<String, Judgement> answer(Object state, Map<String, Question> questions) {
+    public Answers answer(Object state, Map<String, Question> questions) {
         return retry.executeSupplier(() -> model.answer(state, questions));
     }
 

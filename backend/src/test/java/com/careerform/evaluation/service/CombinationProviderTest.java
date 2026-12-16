@@ -50,9 +50,9 @@ class CombinationProviderTest {
     private Provider provider(String name) {
         return Provider.of(name, List.of("m"), Map.of("timeout-ms", "8000"), List.of(), model -> new ChoiceModel() {
             @Override
-            public Map<String, Judgement> answer(Object state, Map<String, Question> questions) {
+            public Answers answer(Object state, Map<String, Question> questions) {
                 calls.add(name + ":answer");
-                return Map.of();
+                return new Answers(name, Map.of());
             }
 
             @Override

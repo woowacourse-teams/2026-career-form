@@ -23,8 +23,8 @@ public final class OpenAiDecisionModel implements ChoiceModel {
     }
 
     @Override
-    public Map<String, Judgement> answer(Object state, Map<String, Question> questions) {
-        return client.answer(state, questions);
+    public Answers answer(Object state, Map<String, Question> questions) {
+        return new Answers(provider(), client.answer(state, questions));
     }
 
     @Override

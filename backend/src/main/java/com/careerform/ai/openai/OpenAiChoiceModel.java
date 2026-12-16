@@ -47,8 +47,8 @@ public final class OpenAiChoiceModel implements ChoiceModel, PromptSource {
     }
 
     @Override
-    public Map<String, Judgement> answer(Object state, Map<String, Question> questions) {
-        return client.answer(state, questions);
+    public Answers answer(Object state, Map<String, Question> questions) {
+        return new Answers(provider(), client.answer(state, questions));
     }
 
     @Override

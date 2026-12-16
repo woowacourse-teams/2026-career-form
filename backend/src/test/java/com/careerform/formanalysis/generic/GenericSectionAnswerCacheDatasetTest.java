@@ -87,11 +87,11 @@ class GenericSectionAnswerCacheDatasetTest {
         }
 
         @Override
-        public Map<String, Judgement> answer(Object state, Map<String, Question> questions) {
+        public Answers answer(Object state, Map<String, Question> questions) {
             calls.incrementAndGet();
             Map<String, Judgement> result = new LinkedHashMap<>();
             questions.keySet().forEach(id -> result.put(id, new Judgement(ABSTAIN, 0.5, Map.of())));
-            return result;
+            return new Answers(provider(), result);
         }
 
         @Override

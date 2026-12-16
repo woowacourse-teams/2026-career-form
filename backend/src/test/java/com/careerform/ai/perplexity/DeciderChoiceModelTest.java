@@ -72,7 +72,7 @@ class DeciderChoiceModelTest {
     void returnsJudgementAsIs() {
         FakeTransport transport = new FakeTransport(ok(answer(NAME, 0.2, 0.6, 0.4)));
 
-        Map<String, Judgement> answers = model(transport).answer(Map.of(), questions());
+        Map<String, Judgement> answers = model(transport).answer(Map.of(), questions()).judgements();
 
         assertThat(answers).containsExactly(Map.entry("field_0",
             Judgement.of(NAME, 0.2, Map.of(NAME, 0.6, ChoiceModel.ABSTAIN, 0.4))));
@@ -93,7 +93,7 @@ class DeciderChoiceModelTest {
     void sendsNothingWithoutQuestions() {
         FakeTransport transport = new FakeTransport();
 
-        assertThat(model(transport).answer(Map.of(), Map.of())).isEmpty();
+        assertThat(model(transport).answer(Map.of(), Map.of()).judgements()).isEmpty();
         assertThat(model(transport).choose(Map.of(), Map.of())).isEmpty();
         assertThat(transport.bodies).isEmpty();
     }

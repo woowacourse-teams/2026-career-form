@@ -89,6 +89,16 @@ class JevCircuitModelTest {
     }
 
     @Test
+    @DisplayName("답과 함께 실제로 답한 공급자를 알려 준다. Decider가 답했으면 JEV가 아니라 Decider다")
+    void tellsWhoAnswered() {
+        assertThat(model.answer(Map.of(), QUESTIONS).provider()).isEqualTo("jev");
+
+        jev.respond(529);
+        assertThat(model.answer(Map.of(), QUESTIONS).provider()).isEqualTo("perplexity");
+        assertThat(model.provider()).isEqualTo("jev");
+    }
+
+    @Test
     @DisplayName("인증 실패는 다시 보내지 않고 바로 Decider가 답한다")
     void fallsBackWithoutRetryOnAccountFailure() {
         jev.respond(401);

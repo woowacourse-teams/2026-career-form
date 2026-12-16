@@ -42,7 +42,7 @@ public class JevCircuitModel implements ChoiceModel {
     @Override
     @Retry(name = CIRCUIT, fallbackMethod = "answerByFallback")
     @CircuitBreaker(name = CIRCUIT)
-    public Map<String, Judgement> answer(Object state, Map<String, Question> questions) {
+    public Answers answer(Object state, Map<String, Question> questions) {
         return jev.answer(state, questions);
     }
 
@@ -63,7 +63,7 @@ public class JevCircuitModel implements ChoiceModel {
         return jev.model();
     }
 
-    private Map<String, Judgement> answerByFallback(
+    private Answers answerByFallback(
         Object state,
         Map<String, Question> questions,
         ModelCallFailedException failure
@@ -71,7 +71,7 @@ public class JevCircuitModel implements ChoiceModel {
         return fallBack(failure, model -> model.answer(state, questions));
     }
 
-    private Map<String, Judgement> answerByFallback(
+    private Answers answerByFallback(
         Object state,
         Map<String, Question> questions,
         CallNotPermittedException open

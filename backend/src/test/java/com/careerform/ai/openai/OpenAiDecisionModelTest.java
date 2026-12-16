@@ -53,7 +53,7 @@ class OpenAiDecisionModelTest {
     void returnsJudgementAsIs() {
         FakeTransport transport = new FakeTransport(ok(answer(NAME, 0.2, 0.6, 0.4)));
 
-        assertThat(model(transport).answer(Map.of(), questions())).containsExactly(Map.entry("field_0",
+        assertThat(model(transport).answer(Map.of(), questions()).judgements()).containsExactly(Map.entry("field_0",
             Judgement.of(NAME, 0.2, Map.of(NAME, 0.6, ChoiceModel.ABSTAIN, 0.4))));
     }
 
@@ -76,7 +76,7 @@ class OpenAiDecisionModelTest {
             assertThatThrownBy(() -> model(transport).answer(Map.of(), Map.of("q", Question.of("pick", criteria))))
                 .isInstanceOf(AnalysisFailedException.class);
         }
-        assertThat(model(transport).answer(Map.of(), Map.of())).isEmpty();
+        assertThat(model(transport).answer(Map.of(), Map.of()).judgements()).isEmpty();
         assertThat(transport.bodies).isEmpty();
     }
 

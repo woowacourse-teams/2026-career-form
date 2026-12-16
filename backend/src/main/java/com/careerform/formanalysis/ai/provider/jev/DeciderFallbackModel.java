@@ -29,7 +29,7 @@ public class DeciderFallbackModel implements ChoiceModel {
     @Override
     @Retry(name = CIRCUIT, fallbackMethod = "answerRejected")
     @CircuitBreaker(name = CIRCUIT)
-    public Map<String, Judgement> answer(Object state, Map<String, Question> questions) {
+    public Answers answer(Object state, Map<String, Question> questions) {
         return decider.answer(state, questions);
     }
 
@@ -50,7 +50,7 @@ public class DeciderFallbackModel implements ChoiceModel {
         return decider.model();
     }
 
-    private Map<String, Judgement> answerRejected(
+    private Answers answerRejected(
         Object state,
         Map<String, Question> questions,
         CallNotPermittedException open

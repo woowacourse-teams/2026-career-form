@@ -97,7 +97,7 @@ public class EvaluationConfiguration {
     public static final ChoiceModel PROMPT_ONLY = new ChoiceModel() {
         @Override public String provider() { return "prompt-only"; }
         @Override public String model() { return "prompt-only"; }
-        @Override public Map<String, Judgement> answer(Object state, Map<String, Question> questions) {
+        @Override public Answers answer(Object state, Map<String, Question> questions) {
             throw new IllegalStateException("프롬프트 조각 전용 모델은 호출할 수 없습니다");
         }
         @Override public Map<String, String> choose(Object state, Map<String, Question> questions) {

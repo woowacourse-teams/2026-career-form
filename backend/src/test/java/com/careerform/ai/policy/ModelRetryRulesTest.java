@@ -122,8 +122,8 @@ class ModelRetryRulesTest {
         }
 
         @Override
-        public Map<String, Judgement> answer(Object state, Map<String, Question> questions) {
-            return reply(() -> Map.of("q", Judgement.of("A", 0.9, Map.of())));
+        public Answers answer(Object state, Map<String, Question> questions) {
+            return reply(() -> new Answers(provider(), Map.of("q", Judgement.of("A", 0.9, Map.of()))));
         }
 
         @Override

@@ -200,7 +200,8 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
 
     /**
      * 섹션 하나를 공급자에 묻는다. 캐시가 붙어 있으면 공급자에 보낼 내용의 키로 먼저 찾고, 모든 질문에 답을 받았을 때만
-     * 넣는다. 공급자 실패, 허가 대기 초과, 토큰 한도로 답이 빠진 섹션을 넣으면 그 빈 결과가 기한까지 굳는다.
+     * 넣는다. 공급자 실패나 토큰 한도로 답이 빠진 섹션을 넣으면 그 빈 결과가 기한까지 굳는다.
+     * 폴백 모델이 묶음 하나라도 답한 섹션도 넣지 않는다. 넣으면 주 모델이 돌아온 뒤에도 폴백 답이 기한까지 나간다.
      */
     private Map<String, FieldMapping> resolveSection(SectionWork work, AtomicInteger modelCalls) {
         String cacheKey = answerCache.enabled()
@@ -209,13 +210,15 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
         Map<String, Judgement> cached = answerCache.find(cacheKey);
         Map<String, Judgement> answers = cached == null ? new HashMap<>() : cached;
         if (cached == null) {
+            Set<String> answeredBy = new HashSet<>();
             try {
                 for (int start = 0; start < work.questions().size(); start += fieldBatchSize) {
                     List<Question> batch = List.copyOf(work.questions()
                         .subList(start, Math.min(start + fieldBatchSize, work.questions().size())));
                     SPLITTER.ask(batch,
-                        questions -> call(work, questions, state(work, work.questions(), false), modelCalls),
-                        question -> askReduced(work, question, modelCalls),
+                        questions -> call(work, questions, state(work, work.questions(), false), modelCalls,
+                            answeredBy),
+                        question -> askReduced(work, question, modelCalls, answeredBy),
                         answers);
                 }
             }
@@ -224,7 +227,9 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
                     exception.getClass().getSimpleName(), work.assignment().size());
                 return unavailable(work);
             }
-            if (work.questions().stream().allMatch(question -> answers.containsKey(question.id()))) {
+            boolean complete = work.questions().stream().allMatch(question -> answers.containsKey(question.id()));
+            boolean byPrimary = answeredBy.stream().allMatch(model.provider()::equals);
+            if (complete && byPrimary) {
                 answerCache.store(cacheKey, answers);
             }
         }
@@ -261,11 +266,16 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
     }
 
     /** 질문 하나로도 토큰 한도를 넘으면, 그 칸 하나만 담은 축소 state로 한 번만 다시 묻는다. 또 넘으면 답 없이 둔다. */
-    private Map<String, Judgement> askReduced(SectionWork work, Question question, AtomicInteger modelCalls) {
+    private Map<String, Judgement> askReduced(
+        SectionWork work,
+        Question question,
+        AtomicInteger modelCalls,
+        Set<String> answeredBy
+    ) {
         log.warn("GENERIC_FIELDS_TOKEN_LIMIT_REDUCED_STATE_RETRY questions=1 stateFields=1");
         List<Question> single = List.of(question);
         try {
-            return call(work, single, state(work, single, true), modelCalls);
+            return call(work, single, state(work, single, true), modelCalls, answeredBy);
         }
         catch (TokenLimitExceededException again) {
             log.warn("GENERIC_FIELDS_TOKEN_LIMIT_NULL_MAPPING questions=1");
@@ -273,20 +283,22 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
         }
     }
 
-    /** 공급자에 보낸 호출을 센다. 실패한 호출도 센다. */
+    /** 공급자에 보낸 호출을 센다. 실패한 호출도 센다. 답한 공급자를 {@code answeredBy}에 남긴다. */
     private Map<String, Judgement> call(
         SectionWork work,
         List<Question> batch,
         Map<String, Object> state,
-        AtomicInteger modelCalls
+        AtomicInteger modelCalls,
+        Set<String> answeredBy
     ) {
         Map<String, ChoiceModel.Question> questions = new LinkedHashMap<>();
         batch.forEach(question -> questions.put(question.id(),
             ChoiceModel.Question.of(instructions(question.id()), work.criteria())));
         try {
-            Map<String, Judgement> answers = model.answer(state, questions);
+            ChoiceModel.Answers answers = model.answer(state, questions);
             modelCalls.incrementAndGet();
-            return answers;
+            answeredBy.add(answers.provider());
+            return answers.judgements();
         }
         catch (RuntimeException failed) {
             modelCalls.incrementAndGet();
