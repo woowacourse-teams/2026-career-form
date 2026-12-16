@@ -1386,3 +1386,11 @@
 - 사람이 승인한 후보 3개를 [CF-554 bundle](../raw/issues/CF-554/manifest.md)에 기록했다. 정책 문서는 2026-12-15 시행 확정본이고, 방침은 코드의 실제 처리 내역과 함께 고치며, 링크 미리보기는 홈 HTML과 고정 경로 이미지로 둔다.
 - [랜딩,온보딩 웹 페이지](topics/landing-onboarding.md)의 Current를 CF-554로 바꾸고 CF-479를 History에 남겼으며 색인을 갱신했다.
 - 대화 전문, 지원 정보, 계정, 시크릿은 저장하지 않았다.
+
+## [2026-12-16] ingest | CF-551 명시적 폴백과 서킷 브레이커
+
+- Approval-Digest: ec090f98063d3ddd16fd69098f6b91ccd701078575b67b99a63d1490df9a7abc
+- Source-Revision: 8f84c533
+- 사람이 승인한 후보 4개를 [CF-551 bundle](../raw/issues/CF-551/manifest.md)에 기록했다. JEV 장애 때의 명시적 폴백 조건, 공통 실패 분류와 서킷, `careerform-ai` 모듈 합치기, 배포 변수로 값을 바꾸는 방법이다. ADR은 CF-222의 "다른 공급자로 대체하지 않는다"를 바꾼다.
+- [AI 호출 계층과 공급자 요청 본문 비교](topics/ai-provider-call-layer.md), [백엔드 패키지 구조와 책임 경계](topics/backend-package-structure.md), [배포 Runbook](topics/deployment-runbook.md), [범용 분석 provider의 JEV 단일화](topics/jev-single-analysis-provider.md)의 Current를 CF-551로 바꾸고 색인을 갱신했다.
+- 대화 전문, 지원 정보, 계정, 시크릿은 저장하지 않았다.
