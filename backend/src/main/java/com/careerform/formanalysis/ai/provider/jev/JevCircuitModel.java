@@ -32,7 +32,7 @@ import com.careerform.formanalysis.ai.config.AnalysisProviderConditions.UsesJev;
 @RequiredArgsConstructor
 public class JevCircuitModel implements ChoiceModel {
 
-    public static final String CIRCUIT = "jev";
+    static final String CIRCUIT = "jev";
 
     /** 서킷이 열려 JEV를 부르지 않고 넘긴 경우의 사유. 로그에서 시간 초과와 구분한다. */
     private static final String CIRCUIT_OPEN = "CIRCUIT_OPEN";

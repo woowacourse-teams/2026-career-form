@@ -128,7 +128,7 @@ public final class BehaviorFingerprint {
             record(state, questions);
             Map<String, Judgement> result = new LinkedHashMap<>();
             questions.forEach((id, question) -> result.put(id, new Judgement(pick(question), abstain ? 0.0 : 0.95, Map.of())));
-            return new Answers(provider(), result);
+            return Answers.of(provider(), result);
         }
 
         @Override

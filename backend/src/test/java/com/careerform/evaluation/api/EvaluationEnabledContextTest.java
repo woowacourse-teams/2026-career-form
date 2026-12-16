@@ -92,7 +92,7 @@ class EvaluationEnabledContextTest {
                 questions.values().forEach(question -> criteriaCounts.add(question.criteria().size()));
                 Map<String, Judgement> result = new java.util.LinkedHashMap<>();
                 questions.keySet().forEach(id -> result.put(id, new Judgement(ChoiceModel.ABSTAIN, 0.5, Map.of())));
-                return new Answers(provider(), result);
+                return Answers.of(provider(), result);
             }
             @Override public Map<String, String> choose(Object state, Map<String, Question> questions) {
                 return Map.of();
@@ -130,7 +130,7 @@ class EvaluationEnabledContextTest {
                 asked.add("answer");
                 Map<String, Judgement> result = new java.util.LinkedHashMap<>();
                 questions.keySet().forEach(id -> result.put(id, new Judgement(ChoiceModel.ABSTAIN, 0.5, Map.of())));
-                return new Answers(provider(), result);
+                return Answers.of(provider(), result);
             }
             @Override public Map<String, String> choose(Object state, Map<String, Question> questions) {
                 asked.add("choose");

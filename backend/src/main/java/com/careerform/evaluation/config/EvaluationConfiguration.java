@@ -14,9 +14,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import org.slf4j.LoggerFactory;
 import io.github.resilience4j.retry.Retry;
 import io.github.resilience4j.retry.RetryRegistry;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.annotation.Bean;
@@ -91,7 +91,7 @@ import com.careerform.formanalysis.policy.application.routing.FormAnalysisRouter
 public class EvaluationConfiguration {
 
     /** 평가 실행이 부르는 모델에 거는 재시도 설정 이름({@code resilience4j.retry.instances.evaluation}). */
-    public static final String EVALUATION_RETRY = "evaluation";
+    static final String EVALUATION_RETRY = "evaluation";
 
     /** 공통 질문 문구(섹션 분류, 필드 매핑, 버튼·선택지 결정)만 내놓는 자리표시 모델. 호출하면 실패한다. */
     public static final ChoiceModel PROMPT_ONLY = new ChoiceModel() {

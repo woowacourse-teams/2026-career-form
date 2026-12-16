@@ -40,7 +40,8 @@ class JevInteractionAnalyzerTest {
     void retainsRequestedResultRoleAndExplicitAbstention(Role role) {
         JevClient client = mock(JevClient.class);
         when(client.choose(any(), any())).thenReturn(Map.of("shape", "candidate", "unknown-shape", JevClient.ABSTAIN));
-        var analyzer = new ChoiceInteractionAnalyzer(new JevChoiceModel(client), TimeBudget.unlimited());
+        ChoiceInteractionAnalyzer analyzer =
+            new ChoiceInteractionAnalyzer(new JevChoiceModel(client), TimeBudget.unlimited());
         var result = analyzer.decide(new InteractionAnalyzer.Batch(2,
             List.of(new InteractionAnalyzer.Decision("shape", role, "education.university.schoolName", List.of()),
                 new InteractionAnalyzer.Decision("unknown-shape", role, "education.university.schoolName", List.of()))));

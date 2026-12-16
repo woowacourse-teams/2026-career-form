@@ -57,7 +57,7 @@ class ChoiceModelPortTest {
             answered.add(questions);
             Map<String, Judgement> result = new LinkedHashMap<>();
             questions.forEach((id, question) -> result.put(id, new Judgement(pick.apply(question), 0.9, Map.of())));
-            return new Answers(provider(), result);
+            return Answers.of(provider(), result);
         }
 
         @Override

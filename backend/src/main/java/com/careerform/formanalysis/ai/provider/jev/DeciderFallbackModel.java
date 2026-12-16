@@ -22,7 +22,7 @@ import com.careerform.ai.perplexity.DeciderChoiceModel;
 @RequiredArgsConstructor
 public class DeciderFallbackModel implements ChoiceModel {
 
-    public static final String CIRCUIT = "decider";
+    static final String CIRCUIT = "decider";
 
     private final DeciderChoiceModel decider;
 

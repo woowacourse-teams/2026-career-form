@@ -37,6 +37,7 @@ import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRe
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Section;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Visibility;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest;
+import com.careerform.formanalysis.generic.field.domain.FieldMappings;
 import com.careerform.formanalysis.generic.field.domain.decision.Reason;
 import com.github.benmanes.caffeine.cache.Ticker;
 
@@ -374,7 +375,7 @@ class GenericSectionAnswerCacheTest {
         ChoiceModel model = new ChoiceModel() {
             @Override
             public Answers answer(Object state, Map<String, Question> questions) {
-                return new Answers(answeredBy.get(), jev.answer(state, questions).judgements());
+                return Answers.of(answeredBy.get(), jev.answer(state, questions).judgements());
             }
 
             @Override
@@ -393,12 +394,13 @@ class GenericSectionAnswerCacheTest {
             }
         };
         ChoiceFieldAnalyzer analyzer = ChoiceFieldAnalyzers.of(model, FIELDS, CATEGORIES, 1, 5, cache);
-        var request = request("example.test", List.of(section("edu", "EDUCATION", List.of(field("school", "학교명")))));
+        GenericFieldsRequest request =
+            request("example.test", List.of(section("edu", "EDUCATION", List.of(field("school", "학교명")))));
 
-        var byFallback = analyzer.resolve(request);
+        FieldMappings byFallback = analyzer.resolve(request);
         answeredBy.set(jev.provider());
-        var byPrimary = analyzer.resolve(request);
-        var stored = analyzer.resolve(request);
+        FieldMappings byPrimary = analyzer.resolve(request);
+        FieldMappings stored = analyzer.resolve(request);
 
         assertThat(byFallback.mappings().get("school").profileFieldKey()).isEqualTo(SCHOOL);
         assertThat(byPrimary.modelCalls()).isEqualTo(1);

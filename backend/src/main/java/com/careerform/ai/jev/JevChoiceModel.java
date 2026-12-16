@@ -6,7 +6,7 @@ import lombok.RequiredArgsConstructor;
 
 import com.careerform.ai.model.ChoiceModel;
 
-/** JEV typed-question API를 선택 모델 포트로 감싼다. 전송, 검증, 재시도, 측정은 {@link JevClient} 그대로다. */
+/** JEV typed-question API를 선택 모델 포트로 감싼다. 전송, 검증, 측정은 {@link JevClient} 그대로다. */
 @RequiredArgsConstructor
 public final class JevChoiceModel implements ChoiceModel {
 
@@ -24,7 +24,7 @@ public final class JevChoiceModel implements ChoiceModel {
 
     @Override
     public Answers answer(Object state, Map<String, Question> questions) {
-        return new Answers(provider(), client.answer(state, questions));
+        return Answers.of(provider(), client.answer(state, questions));
     }
 
     @Override

@@ -155,7 +155,8 @@ class GenericFieldsServiceTest {
     }
 
     private GenericFieldsService service(CompanyFormPolicyProvider policies) {
-        ChoiceFieldAnalyzer analyzer = ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 3, 5);
+        ChoiceFieldAnalyzer analyzer =
+            ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 3, 5);
         return new GenericFieldsService(Optional.of(analyzer), TestRouters.router(policies),
             new FieldInteractionPolicy(), new ProfileFields());
     }

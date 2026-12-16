@@ -52,7 +52,7 @@ class CombinationProviderTest {
             @Override
             public Answers answer(Object state, Map<String, Question> questions) {
                 calls.add(name + ":answer");
-                return new Answers(name, Map.of());
+                return Answers.of(name, Map.of());
             }
 
             @Override
