@@ -15,7 +15,7 @@ HOST_STATE = ROOT / "infra/monitoring/mongodb/host-state.service"
 BACKUP = fakes.load_script("mongodb-backup.py", "mongodb_backup_units")
 REHEARSAL = fakes.load_script("mongodb-restore-rehearsal.py", "mongodb_restore_rehearsal_units")
 SECTIONS = ("주기, 위치, 보관", "백업 범위와 이유", "계정과 권한", "복구에 필요한 키와 비밀값", "호스트 설치",
-            "공용 버킷과 역할 설정", "복구가 필요한 상황", "운영 복구 절차", "정합 확인", "RPO와 RTO",
+            "버킷과 역할", "복구가 필요한 상황", "운영 복구 절차", "정합 확인", "RPO와 RTO",
             "복구 기록 양식", "완료 조건 근거", "주의 사항")
 
 
@@ -87,19 +87,19 @@ class MongoDBBackupRunbookTest(unittest.TestCase):
     def test_runbook_env_example_matches_script_settings_and_locations(self):
         values = runbook_env()
         self.assertEqual(set(BACKUP.REQUIRED), set(values))
-        self.assertEqual(fakes.REMOTE, values["MONGODB_BACKUP_S3_URI"])
+        location = values["MONGODB_BACKUP_S3_URI"].replace("<AWS 계정 번호>", "example")
+        self.assertEqual(fakes.REMOTE, location)
         self.assertEqual("7", values["MONGODB_BACKUP_RETENTION_DAYS"])
         self.assertEqual(REHEARSAL.DEFAULT_PROTECTED_CONTAINERS[0], values["MONGODB_BACKUP_CONTAINER"])
         self.assertIn("<비밀번호>", values["MONGODB_BACKUP_URI"])
-        self.assertEqual(("techcourse-project-2026", "career-form/mongodb-backups"),
-                         BACKUP.parse_s3_uri(values["MONGODB_BACKUP_S3_URI"]))
+        self.assertEqual(("career-form-backups-example", "career-form/mongodb-backups"),
+                         BACKUP.parse_s3_uri(location))
 
     def test_runbook_schedule_retention_and_objectives_match_units_and_bucket_rule(self):
         text = RUNBOOK.read_text()
         self.assertIn("04,10,16,22", unit(TIMER)["Timer"]["OnCalendar"])
         for phrase in ("매일 04, 10, 16, 22시(Asia/Seoul)", "| 호스트 보관 | 7일", "| 원격 보관 | 30일", "RPO: 최대 6시간",
-                       "backup-bucket-policy-statement.json", "backup-lifecycle-rule.json",
-                       "CareerFormMongoBackupDenyRead", "career-form-mongodb-backups-expire-30d",
+                       "../cloudformation/career-form-base.yaml", "`career-form-base`", "`ec2-project`",
                        "`backup`", "`readAnyDatabase`", "--teardown", "--kernel-compat"):
             self.assertIn(phrase, text)
 
