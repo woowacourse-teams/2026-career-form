@@ -202,6 +202,7 @@ sudo docker compose -p career-form-monitoring --env-file /etc/career-form-monito
 지울 UID를 적은 `deleteRules`나 `deleteDatasources` 파일을 한 번 읽히고 뺀다.
 
 Grafana를 다시 만드는 동안 화면과 알림 평가가, Nginx를 다시 만드는 동안 수집까지 잠시 멈춘다.
+
 ### 고정 이미지 교체
 
 이미지는 태그와 digest로 고정하므로 `docker compose pull`만으로는 바뀌지 않는다.
@@ -210,8 +211,8 @@ Grafana를 다시 만드는 동안 화면과 알림 평가가, Nginx를 다시 �
 버전 확인 명령만 바꾼다.
 
 저장소와 서버는 `compose.yaml` 하나를 쓴다. 이 컨테이너가 다른 파일을 더해 실행됐을 수
-있으니, 다시 만들기 전에 실행 중인 컨테이너의 Compose 라벨로 파일 조합과 env 파일을 확인하고, 확인한 파일마다
-`-f`를 붙여 같은 조합으로 실행한다. 다른 조합으로 다시 만들면 추가 파일이 더한 포트나
+있으니, 다시 만들기 전에 실행 중인 컨테이너의 Compose 라벨로 파일 조합과 env 파일을
+확인하고, 확인한 파일마다 `-f`를 붙여 같은 조합으로 실행한다. 다른 조합으로 다시 만들면 추가 파일이 더한 포트나
 설정이 빠진다. 전체 inspect 출력은 시크릿을 노출할 수 있으므로 라벨만 읽는다.
 
 ```bash
