@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { classifyRequest, maskFields, savePayload } from "./requests.mjs";
 import { IDENTITY_FIELD } from "./sites.mjs";
 
-const api = { allowHosts: ["43.202.185.36"] };
+const api = { allowHosts: ["203.0.113.10"] };
 const post = (url, extra = {}) => ({ method: "POST", url, ...extra });
 const GREETING = "https://kurly.career.greetinghr.com/ko/o/1/apply";
 const action = (postData) =>
@@ -18,7 +18,7 @@ describe("classifyRequest", () => {
 
   it("passes the extension API host and extension pages", () => {
     expect(
-      classifyRequest(post("http://43.202.185.36/api/v1/fields/analyze"), api)
+      classifyRequest(post("http://203.0.113.10/api/v1/fields/analyze"), api)
         .action,
     ).toBe("pass");
     expect(classifyRequest(post("chrome-extension://abc/x"), api).action).toBe(

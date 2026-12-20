@@ -156,7 +156,7 @@ max_over_time(career_form_push_backlog{status="pending"}[7d])
 | `dev.blanke.webpush:webpush` 6.1.3 | Java 17 이상, 의존성이 작지만 JWT 어댑터(jose4j·nimbus 등)를 따로 골라 넣어야 한다 |
 | `com.zerodeplibs:zerodep-web-push-java` 2.1.5 | 필수 전이 의존성 0, JDK 암호 공급자로 VAPID·aes128gcm 처리, `java.net.http.HttpRequest`를 바로 만들어 준다. 2025년 11~12월에도 릴리스가 이어진다 |
 
-테스트는 생성한 합성 키로 요청을 만들어 수신기 쪽 RFC 8291 복호화가 원문과 같은지, 암호화 본문이 4,096바이트 이하인지 확인한다. 실제 FCM 수락은 스테이징 시크릿이 들어간 뒤 사람이 확인한다.
+테스트는 생성한 합성 키로 요청을 만들어 수신기 쪽 RFC 8291 복호화가 원문과 같은지, 암호화 본문이 4,096바이트 이하인지 확인한다. 실제 FCM 수락은 개발 환경에서 사람이 확인한다.
 
 ## 범위 밖과 한계
 

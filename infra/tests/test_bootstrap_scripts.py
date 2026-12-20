@@ -270,7 +270,6 @@ printf '%s\n' "$*" >> "$APT_LOG"
         ):
             self.assertIn(name, setup)
         self.assertIn("development", setup)
-        self.assertIn("staging", setup)
         self.assertIn("production", setup)
         self.assertIn("registration token", setup)
         self.assertIn("저장하지", setup)
