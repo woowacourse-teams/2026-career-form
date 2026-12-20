@@ -25,6 +25,7 @@ import {
   delegateWhenReady,
   isSubFrame,
   listenForDelegation,
+  listenForPanelState,
   reportPanelState,
   type DelegatedCommand,
 } from "../../src/extension/frame-delegation";
@@ -185,6 +186,27 @@ export default defineContentScript({
     };
     document.addEventListener("load", receiveFrameLoad, true);
 
+    // A reload ends the frame's panel with its document; the top window
+    // reopens the start screen in the new document.
+    let forgetOpenFramePanel = () => {};
+    const rememberOpenFramePanel = (
+      frame: HTMLIFrameElement | HTMLFrameElement,
+    ) => {
+      forgetOpenFramePanel();
+      const reopen = () => {
+        forgetOpenFramePanel = () => {};
+        void delegateWhenReady(frame, "open");
+      };
+      frame.addEventListener("load", reopen, { once: true });
+      forgetOpenFramePanel = () => frame.removeEventListener("load", reopen);
+    };
+    const stopPanelState = listenForPanelState((source, open) => {
+      const frame = selectAutofillFrame(document);
+      if (!frame || frame.contentWindow !== source) return;
+      if (open) rememberOpenFramePanel(frame);
+      else forgetOpenFramePanel();
+    });
+
     const panelCommand = (message: unknown): DelegatedCommand | undefined => {
       if (isOpenAutofillOverlayMessage(message)) return "autofill";
       if (isOpenInPageProfilePanelMessage(message)) return "open";
@@ -204,6 +226,8 @@ export default defineContentScript({
     browser.runtime.onMessage.addListener(receiveMessage);
     ctx.onInvalidated(() => {
       document.removeEventListener("load", receiveFrameLoad, true);
+      stopPanelState();
+      forgetOpenFramePanel();
       browser.runtime.onMessage.removeListener(receiveMessage);
     });
   },

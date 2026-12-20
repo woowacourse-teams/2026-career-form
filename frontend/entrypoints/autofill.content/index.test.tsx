@@ -55,7 +55,9 @@ vi.mock("../../src/extension/frame-delegation", async (importOriginal) => ({
 }));
 vi.mock("../../src/autofill/adapters/company", async (importOriginal) => {
   const actual =
-    await importOriginal<typeof import("../../src/autofill/adapters/company")>();
+    await importOriginal<
+      typeof import("../../src/autofill/adapters/company")
+    >();
   boundary.company.mockImplementation(actual.resolveDocumentCompany);
   return { ...actual, resolveDocumentCompany: boundary.company };
 });
@@ -422,7 +424,12 @@ async function command(
   await act(async () => {
     window.dispatchEvent(
       new MessageEvent("message", {
-        data: { channel: FRAME_DELEGATION_CHANNEL, type: "command", id, command: name },
+        data: {
+          channel: FRAME_DELEGATION_CHANNEL,
+          type: "command",
+          id,
+          command: name,
+        },
         source: window.top,
         origin,
       }),
@@ -622,5 +629,81 @@ describe("content script in the top window with an application frame", () => {
 
     await waitFor(() => expect(boundary.delegateWhenReady).toHaveBeenCalled());
     expect(launcher()!.style.display).toBe("");
+  });
+});
+
+describe("content script in the top window after an application frame reloads", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  async function reportState(
+    frame: HTMLIFrameElement,
+    open: boolean,
+    origin = location.origin,
+  ) {
+    await act(async () => {
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          data: panelState(open),
+          source: frame.contentWindow,
+          origin,
+        }),
+      );
+    });
+  }
+  async function reload(frame: HTMLIFrameElement) {
+    await act(async () => {
+      frame.dispatchEvent(new Event("load"));
+    });
+  }
+  const reopened = () =>
+    boundary.delegateWhenReady.mock.calls.filter(
+      ([, command]) => command === "open",
+    );
+
+  it("reopens the delegated panel in the reloaded frame", async () => {
+    const { frame } = sameOriginFrame({ path: "/form" });
+    boundary.delegateWhenReady.mockResolvedValue(true);
+    await start();
+
+    await reportState(frame, true);
+    await reload(frame);
+
+    expect(reopened()).toEqual([[frame, "open"]]);
+    expect(shells).toHaveLength(0);
+  });
+
+  it("leaves the reloaded frame alone once its panel was closed", async () => {
+    const { frame } = sameOriginFrame({ path: "/form" });
+    await start();
+
+    await reportState(frame, true);
+    await reportState(frame, false);
+    await reload(frame);
+
+    expect(reopened()).toEqual([]);
+  });
+
+  it("ignores panel states from another origin", async () => {
+    const { frame } = sameOriginFrame({ path: "/form" });
+    await start();
+
+    await reportState(frame, true, "https://evil.test");
+    await reload(frame);
+
+    expect(reopened()).toEqual([]);
+  });
+
+  it("reopens only once per reported open panel", async () => {
+    const { frame } = sameOriginFrame({ path: "/form" });
+    boundary.delegateWhenReady.mockResolvedValue(true);
+    await start();
+
+    await reportState(frame, true);
+    await reload(frame);
+    await reload(frame);
+
+    expect(reopened()).toHaveLength(1);
   });
 });

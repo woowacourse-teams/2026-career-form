@@ -124,3 +124,16 @@ export function listenForDelegation(
 export function reportPanelState(open: boolean): void {
   if (window.top) post(window.top, { type: "panel-state", open });
 }
+
+/** Top window side: panel states reported by same-origin frames. */
+export function listenForPanelState(
+  onState: (source: MessageEventSource, open: boolean) => void,
+): () => void {
+  const receiveState = (event: MessageEvent) => {
+    if (!event.source || event.origin !== location.origin) return;
+    const message = delegationMessage(event.data);
+    if (message?.type === "panel-state") onState(event.source, message.open);
+  };
+  window.addEventListener("message", receiveState);
+  return () => window.removeEventListener("message", receiveState);
+}

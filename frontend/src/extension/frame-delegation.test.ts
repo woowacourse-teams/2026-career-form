@@ -5,6 +5,7 @@ import {
   delegateToFrame,
   delegateWhenReady,
   listenForDelegation,
+  listenForPanelState,
   reportPanelState,
 } from "./frame-delegation";
 
@@ -225,5 +226,27 @@ describe("reportPanelState", () => {
       { channel: FRAME_DELEGATION_CHANNEL, type: "panel-state", open: true },
       location.origin,
     );
+  });
+});
+
+describe("listenForPanelState", () => {
+  const state = (open: boolean) => ({
+    channel: FRAME_DELEGATION_CHANNEL,
+    type: "panel-state",
+    open,
+  });
+
+  it("passes same-origin panel states on with their source window", () => {
+    const source = addFrame().contentWindow!;
+    const onState = vi.fn();
+    const stop = listenForPanelState(onState);
+
+    deliver(state(true), source);
+    deliver(state(false), source, "https://evil.test");
+    deliver({ ...state(false), channel: "other" }, source);
+    stop();
+    deliver(state(false), source);
+
+    expect(onState.mock.calls).toEqual([[source, true]]);
   });
 });
