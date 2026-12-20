@@ -6,9 +6,10 @@ import { defineContentScript } from "wxt/utils/define-content-script";
 import { InPageProfilePanel } from "../../src/extension/InPageProfilePanel";
 import { createProfilePanelController } from "../../src/extension/profile-panel-controller";
 import {
-  isOpenAutofillOverlayMessage,
-  isOpenInPageProfilePanelMessage,
-  isToggleInPageProfilePanelMessage,
+  frameDeclinedPanelCommand,
+  isTopFramePanelMessage,
+  panelCommandOf,
+  type PanelCommand,
 } from "../../src/autofill-demo/messages";
 import {
   mountFloatingSidePanelLauncher,
@@ -19,21 +20,39 @@ import { openOptionsPageFromContent } from "../../src/extension/navigation";
 import { loadPanelFont } from "../../src/extension/panel-font";
 import { syncAutofillDebugWithDeveloperMode } from "../../src/autofill/debug/developer-mode";
 import { resolveDocumentCompany } from "../../src/autofill/adapters/company";
-import { selectAutofillFrame } from "../../src/extension/autofill-frame-selection";
 import {
-  delegateToFrame,
-  delegateWhenReady,
+  isSelectedAutofillFrame,
   isSubFrame,
-  listenForDelegation,
-  listenForPanelState,
-  reportPanelState,
-  type DelegatedCommand,
-} from "../../src/extension/frame-delegation";
+  selectAutofillFrame,
+  topDocument,
+} from "../../src/extension/autofill-frame-selection";
 import "./style.css";
+
+const PANEL_HOST_NAME = "career-form-profile-panel";
+// Tab-scoped and same-origin: survives a reload of the application frame.
+const FRAME_PANEL_KEY = "career-form:frame-panel";
+
+// Storage can be unavailable (sandboxed frames, disabled storage); the panel
+// then simply stays closed after a reload.
+function rememberFramePanel(open: boolean): void {
+  try {
+    if (open) sessionStorage.setItem(FRAME_PANEL_KEY, "open");
+    else sessionStorage.removeItem(FRAME_PANEL_KEY);
+  } catch {
+    return;
+  }
+}
+function framePanelWasOpen(): boolean {
+  try {
+    return sessionStorage.getItem(FRAME_PANEL_KEY) === "open";
+  } catch {
+    return false;
+  }
+}
 
 export default defineContentScript({
   matches: ["http://*/*", "https://*/*"],
-  // Sub frames stay dormant until the top window delegates an application.
+  // Every frame receives the toolbar request; only the selected one acts.
   allFrames: true,
   cssInjectionMode: "ui",
 
@@ -48,8 +67,7 @@ export default defineContentScript({
     const subFrame = isSubFrame();
     const setPanelOpen = (open: boolean) => {
       panelOpen = open;
-      // The top window tracks a delegated panel to reopen it after a reload.
-      if (subFrame) reportPanelState(open);
+      if (subFrame) rememberFramePanel(open);
     };
 
     const closeProfilePanel = () => {
@@ -66,7 +84,7 @@ export default defineContentScript({
     };
     const getProfilePanel = () => {
       profilePanelPromise ??= createShadowRootUi(ctx, {
-        name: "career-form-profile-panel",
+        name: PANEL_HOST_NAME,
         position: "overlay",
         zIndex: 2_147_483_646,
         isolateEvents: true,
@@ -136,11 +154,10 @@ export default defineContentScript({
       );
       ctx.onInvalidated(removeLauncher);
     };
-    const runCommand: Record<DelegatedCommand, () => void | Promise<void>> = {
+    const runCommand: Record<PanelCommand, () => Promise<void>> = {
       open: openProfilePanel,
       toggle: toggleProfilePanel,
       autofill: openAutofill,
-      launcher: mountLauncher,
     };
     ctx.onInvalidated(() => {
       invalidated = true;
@@ -150,84 +167,97 @@ export default defineContentScript({
     });
 
     if (subFrame) {
-      // Dormant until the top window hands over a generic application page;
-      // company adapters stay bound to the top document.
-      const stopListening = listenForDelegation((command) => {
-        if (resolveDocumentCompany(document) !== "generic") return false;
-        void runCommand[command]();
-        return true;
-      });
-      ctx.onInvalidated(stopListening);
+      // Every instance computes the same selection over the top document, so
+      // exactly one of the top window and its frames answers a request.
+      const inCharge = () => {
+        const top = topDocument();
+        return (
+          top !== undefined &&
+          isSelectedAutofillFrame() &&
+          top.querySelector(PANEL_HOST_NAME) === null
+        );
+      };
+      const receiveInFrame = (message: unknown) => {
+        const command = panelCommandOf(message);
+        if (!command || !inCharge()) return undefined;
+        // Company adapters stay bound to the top document.
+        if (resolveDocumentCompany(document) !== "generic")
+          return browser.runtime.sendMessage(
+            frameDeclinedPanelCommand(command),
+          );
+        return runCommand[command]();
+      };
+      const activate = () => {
+        const top = topDocument();
+        if (
+          invalidated ||
+          !top ||
+          !inCharge() ||
+          resolveDocumentCompany(document) !== "generic"
+        )
+          return;
+        // A frameset's own address often lacks the keywords its application has.
+        if (
+          shouldShowSidePanelLauncher(new URL(top.URL)) ||
+          shouldShowSidePanelLauncher(new URL(document.URL))
+        )
+          mountLauncher();
+        if (!panelOpen && framePanelWasOpen()) void openProfilePanel();
+      };
+      activate();
+      // Frames usually start before the top document finishes loading, when
+      // the selection can still change.
+      const topWindow = topDocument()?.defaultView;
+      if (topWindow && topDocument()?.readyState !== "complete") {
+        topWindow.addEventListener("load", activate, { once: true });
+        ctx.onInvalidated(() =>
+          topWindow.removeEventListener("load", activate),
+        );
+      }
+      browser.runtime.onMessage.addListener(receiveInFrame);
+      ctx.onInvalidated(() =>
+        browser.runtime.onMessage.removeListener(receiveInFrame),
+      );
       return;
     }
 
-    const showsLauncher = shouldShowSidePanelLauncher(
-      new URL(document.location.href),
-    );
-    if (showsLauncher) mountLauncher();
-    // The launcher belongs with the application: hand it to its frame. A
-    // frameset's own address often lacks the keywords its application has.
-    const placeLauncher = async () => {
-      const frame = selectAutofillFrame(document);
-      const frameUrl = frame?.contentDocument?.URL;
-      if (!frame || !frameUrl) return;
-      if (!showsLauncher && !shouldShowSidePanelLauncher(new URL(frameUrl)))
-        return;
-      const delegated = await delegateWhenReady(frame, "launcher");
-      if (!invalidated && !panelOpen)
-        setFloatingSidePanelLauncherVisibility(document, !delegated);
-    };
-    void placeLauncher();
-    const receiveFrameLoad = (event: Event) => {
-      const target = event.target as Element | null;
-      if (target?.localName !== "iframe" && target?.localName !== "frame")
-        return;
-      void placeLauncher();
-    };
-    document.addEventListener("load", receiveFrameLoad, true);
-
-    // A reload ends the frame's panel with its document; the top window
-    // reopens the start screen in the new document.
-    let forgetOpenFramePanel = () => {};
-    const rememberOpenFramePanel = (
-      frame: HTMLIFrameElement | HTMLFrameElement,
-    ) => {
-      forgetOpenFramePanel();
-      const reopen = () => {
-        forgetOpenFramePanel = () => {};
-        void delegateWhenReady(frame, "open");
+    if (shouldShowSidePanelLauncher(new URL(document.location.href))) {
+      mountLauncher();
+      // The selected application frame shows its own launcher instead.
+      const syncLauncher = () => {
+        if (!panelOpen)
+          setFloatingSidePanelLauncherVisibility(
+            document,
+            selectAutofillFrame(document) === null,
+          );
       };
-      frame.addEventListener("load", reopen, { once: true });
-      forgetOpenFramePanel = () => frame.removeEventListener("load", reopen);
-    };
-    const stopPanelState = listenForPanelState((source, open) => {
-      const frame = selectAutofillFrame(document);
-      if (!frame || frame.contentWindow !== source) return;
-      if (open) rememberOpenFramePanel(frame);
-      else forgetOpenFramePanel();
-    });
-
-    const panelCommand = (message: unknown): DelegatedCommand | undefined => {
-      if (isOpenAutofillOverlayMessage(message)) return "autofill";
-      if (isOpenInPageProfilePanelMessage(message)) return "open";
-      if (isToggleInPageProfilePanelMessage(message)) return "toggle";
-      return undefined;
-    };
-    const receiveMessage = (message: unknown) => {
-      const command = panelCommand(message);
-      if (!command) return undefined;
-      const frame = selectAutofillFrame(document);
-      if (!frame) return runCommand[command]();
-      return delegateToFrame(frame, command).then((accepted) =>
-        accepted ? undefined : runCommand[command](),
+      syncLauncher();
+      const receiveFrameLoad = (event: Event) => {
+        const target = event.target as Element | null;
+        if (target?.localName === "iframe" || target?.localName === "frame")
+          syncLauncher();
+      };
+      document.addEventListener("load", receiveFrameLoad, true);
+      ctx.onInvalidated(() =>
+        document.removeEventListener("load", receiveFrameLoad, true),
       );
+    }
+    const receiveMessage = (message: unknown) => {
+      const command = panelCommandOf(message);
+      if (!command) return undefined;
+      // The selected application frame answers instead, unless this window's
+      // panel is open or the frame handed the request back.
+      if (
+        !panelOpen &&
+        !isTopFramePanelMessage(message) &&
+        selectAutofillFrame(document) !== null
+      )
+        return undefined;
+      return runCommand[command]();
     };
 
     browser.runtime.onMessage.addListener(receiveMessage);
     ctx.onInvalidated(() => {
-      document.removeEventListener("load", receiveFrameLoad, true);
-      stopPanelState();
-      forgetOpenFramePanel();
       browser.runtime.onMessage.removeListener(receiveMessage);
     });
   },

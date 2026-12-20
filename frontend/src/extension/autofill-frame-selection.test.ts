@@ -2,7 +2,11 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import {
   countFillableControls,
+  isSelectedAutofillFrame,
+  isSubFrame,
   selectAutofillFrame,
+  topDocument,
+  type AutofillFrame,
 } from "./autofill-frame-selection";
 
 // jsdom computes no layout, so visibility is stated on each element.
@@ -45,10 +49,10 @@ function addFrame({
   height = 300,
   parent = document,
 }: FrameOptions = {}) {
-  const frame = parent.createElement(tag === "iframe" ? "iframe" : "frame");
+  const frame = parent.createElement(tag) as AutofillFrame;
   parent.body.append(frame);
   rendered(frame, width, height);
-  const frameDocument = (frame as HTMLIFrameElement).contentDocument!;
+  const frameDocument = frame.contentDocument!;
   Object.defineProperty(frameDocument, "URL", {
     configurable: true,
     value: url,
@@ -162,5 +166,51 @@ describe("selectAutofillFrame", () => {
     addFrame({ html: APPLICATION, url: "https://other.example.test/apply" });
 
     expect(selectAutofillFrame(document)).toBeNull();
+  });
+});
+
+describe("isSelectedAutofillFrame", () => {
+  it("is true only in the window of the selected frame", () => {
+    const { frame: empty } = addFrame();
+    const { frame: application } = addFrame({ html: APPLICATION });
+
+    expect(isSelectedAutofillFrame(application.contentWindow!)).toBe(true);
+    expect(isSelectedAutofillFrame(empty.contentWindow!)).toBe(false);
+    expect(isSelectedAutofillFrame(window)).toBe(false);
+  });
+
+  it("recognises a nested selected frame", () => {
+    const { frameDocument: outer } = addFrame();
+    const { frame: inner } = addFrame({ parent: outer, html: APPLICATION });
+
+    expect(isSelectedAutofillFrame(inner.contentWindow!)).toBe(true);
+  });
+
+  it("is false while the page itself has fillable controls", () => {
+    setBody(document, APPLICATION);
+    const { frame } = addFrame({ html: APPLICATION });
+
+    expect(isSelectedAutofillFrame(frame.contentWindow!)).toBe(false);
+  });
+
+  it("is false when the top document is out of reach", () => {
+    const crossOrigin = {
+      get top(): Window {
+        throw new DOMException("Blocked a frame", "SecurityError");
+      },
+    } as unknown as Window;
+
+    expect(isSelectedAutofillFrame(crossOrigin)).toBe(false);
+    expect(topDocument(crossOrigin)).toBeUndefined();
+  });
+});
+
+describe("frame identity", () => {
+  it("tells sub frames from the top window and reaches the top document", () => {
+    const { frame } = addFrame();
+
+    expect(isSubFrame(window)).toBe(false);
+    expect(isSubFrame(frame.contentWindow!)).toBe(true);
+    expect(topDocument(frame.contentWindow!)).toBe(document);
   });
 });

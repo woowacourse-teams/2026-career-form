@@ -67,3 +67,54 @@ export function isOpenSidePanelMessage(
   if (typeof message !== "object" || message === null) return false;
   return "type" in message && message.type === OPEN_SIDE_PANEL_MESSAGE.type;
 }
+
+export type PanelCommand = "open" | "toggle" | "autofill";
+
+const PANEL_MESSAGES = {
+  open: OPEN_IN_PAGE_PROFILE_PANEL_MESSAGE,
+  toggle: TOGGLE_IN_PAGE_PROFILE_PANEL_MESSAGE,
+  autofill: OPEN_AUTOFILL_OVERLAY_MESSAGE,
+} as const;
+
+export function panelCommandOf(message: unknown): PanelCommand | undefined {
+  if (isOpenAutofillOverlayMessage(message)) return "autofill";
+  if (isOpenInPageProfilePanelMessage(message)) return "open";
+  if (isToggleInPageProfilePanelMessage(message)) return "toggle";
+  return undefined;
+}
+
+/** A panel message the top frame handles even while a frame holds the application. */
+export function topFramePanelMessage(command: PanelCommand) {
+  return { ...PANEL_MESSAGES[command], topFrame: true } as const;
+}
+
+export function isTopFramePanelMessage(message: unknown): boolean {
+  return (
+    typeof message === "object" &&
+    message !== null &&
+    "topFrame" in message &&
+    message.topFrame === true
+  );
+}
+
+const FRAME_DECLINED_PANEL_COMMAND_TYPE =
+  "career-form:frame-declined-panel-command";
+
+/** Sent by the selected frame when a company adapter, not the frame, must handle the page. */
+export function frameDeclinedPanelCommand(command: PanelCommand) {
+  return { type: FRAME_DECLINED_PANEL_COMMAND_TYPE, command } as const;
+}
+
+export function isFrameDeclinedPanelCommand(
+  message: unknown,
+): message is ReturnType<typeof frameDeclinedPanelCommand> {
+  return (
+    typeof message === "object" &&
+    message !== null &&
+    "type" in message &&
+    message.type === FRAME_DECLINED_PANEL_COMMAND_TYPE &&
+    "command" in message &&
+    typeof message.command === "string" &&
+    Object.hasOwn(PANEL_MESSAGES, message.command)
+  );
+}

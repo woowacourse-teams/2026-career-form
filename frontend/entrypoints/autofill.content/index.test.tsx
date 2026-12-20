@@ -5,11 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createEmptyProfile } from "../../src/profile/model";
 import type { PreparationAnalyzeResponse } from "../../src/autofill/api/types";
 import type { CompanyId } from "../../src/autofill/adapters/company";
-import { FRAME_DELEGATION_CHANNEL } from "../../src/extension/frame-delegation";
 import {
   OPEN_AUTOFILL_OVERLAY_MESSAGE,
   OPEN_IN_PAGE_PROFILE_PANEL_MESSAGE,
   TOGGLE_IN_PAGE_PROFILE_PANEL_MESSAGE,
+  frameDeclinedPanelCommand,
+  topFramePanelMessage,
 } from "../../src/autofill-demo/messages";
 
 const boundary = vi.hoisted(() => ({
@@ -20,15 +21,18 @@ const boundary = vi.hoisted(() => ({
   fields: vi.fn(),
   load: vi.fn(),
   loadPanelFont: vi.fn(),
+  sendMessage: vi.fn(),
   isSubFrame: vi.fn(),
-  delegate: vi.fn(),
-  delegateWhenReady: vi.fn(),
+  topDocument: vi.fn<() => Document | undefined>(),
+  isSelected: vi.fn(),
   company: vi.fn<(document: Document) => CompanyId>(),
+  actualCompany: undefined as unknown as (document: Document) => CompanyId,
 }));
 vi.mock("wxt/browser", () => ({
   browser: {
     runtime: {
       id: "test-extension",
+      sendMessage: boundary.sendMessage,
       onMessage: {
         addListener: boundary.addListener,
         removeListener: boundary.removeListener,
@@ -45,20 +49,23 @@ vi.mock("wxt/utils/content-script-ui/shadow-root", () => ({
 vi.mock("../../src/extension/panel-font", () => ({
   loadPanelFont: boundary.loadPanelFont,
 }));
-vi.mock("../../src/extension/frame-delegation", async (importOriginal) => ({
-  ...(await importOriginal<
-    typeof import("../../src/extension/frame-delegation")
-  >()),
-  isSubFrame: boundary.isSubFrame,
-  delegateToFrame: boundary.delegate,
-  delegateWhenReady: boundary.delegateWhenReady,
-}));
+vi.mock(
+  "../../src/extension/autofill-frame-selection",
+  async (importOriginal) => ({
+    ...(await importOriginal<
+      typeof import("../../src/extension/autofill-frame-selection")
+    >()),
+    isSubFrame: boundary.isSubFrame,
+    topDocument: boundary.topDocument,
+    isSelectedAutofillFrame: boundary.isSelected,
+  }),
+);
 vi.mock("../../src/autofill/adapters/company", async (importOriginal) => {
   const actual =
     await importOriginal<
       typeof import("../../src/autofill/adapters/company")
     >();
-  boundary.company.mockImplementation(actual.resolveDocumentCompany);
+  boundary.actualCompany = actual.resolveDocumentCompany;
   return { ...actual, resolveDocumentCompany: boundary.company };
 });
 vi.mock("../../src/autofill/api/runtime-client", () => ({
@@ -96,8 +103,10 @@ let receive: (message: unknown) => Promise<void> | undefined;
 beforeEach(() => {
   vi.clearAllMocks();
   boundary.isSubFrame.mockReturnValue(false);
-  boundary.delegate.mockResolvedValue(false);
-  boundary.delegateWhenReady.mockResolvedValue(false);
+  boundary.topDocument.mockReturnValue(document);
+  boundary.isSelected.mockReturnValue(false);
+  boundary.sendMessage.mockResolvedValue("handled in top frame");
+  boundary.company.mockImplementation(boundary.actualCompany);
   shells.length = queued.length = invalidators.length = 0;
   const profile = createEmptyProfile();
   profile.contact.email = "fixture@example.test";
@@ -415,39 +424,6 @@ function launcher() {
     "[data-career-form-side-panel-launcher]",
   );
 }
-// jsdom's postMessage carries no source or origin; commands arrive as a
-// browser would deliver them from the top window.
-async function command(
-  name: string,
-  { id = "c1", origin = location.origin } = {},
-) {
-  await act(async () => {
-    window.dispatchEvent(
-      new MessageEvent("message", {
-        data: {
-          channel: FRAME_DELEGATION_CHANNEL,
-          type: "command",
-          id,
-          command: name,
-        },
-        source: window.top,
-        origin,
-      }),
-    );
-    await Promise.resolve();
-  });
-}
-const ack = (id: string, accepted: boolean) => ({
-  channel: FRAME_DELEGATION_CHANNEL,
-  type: "ack",
-  id,
-  accepted,
-});
-const panelState = (open: boolean) => ({
-  channel: FRAME_DELEGATION_CHANNEL,
-  type: "panel-state",
-  open,
-});
 async function flushQueuedClose() {
   await act(async () => {
     await Promise.resolve();
@@ -455,71 +431,200 @@ async function flushQueuedClose() {
   });
 }
 
+const FRAME_PANEL_KEY = "career-form:frame-panel";
+
 describe("content script in a sub frame", () => {
+  // The frame's own document is `document`; the top window gets its own.
+  function topWindowDocument({
+    path = "/",
+    readyState = "complete",
+  }: { path?: string; readyState?: DocumentReadyState } = {}) {
+    const holder = document.createElement("iframe");
+    document.body.append(holder);
+    const top = holder.contentDocument!;
+    Object.defineProperty(top, "URL", {
+      configurable: true,
+      value: `${location.origin}${path}`,
+    });
+    Object.defineProperty(top, "readyState", {
+      configurable: true,
+      value: readyState,
+    });
+    boundary.topDocument.mockReturnValue(top);
+    return top;
+  }
+
   beforeEach(() => {
     boundary.isSubFrame.mockReturnValue(true);
+    boundary.isSelected.mockReturnValue(true);
     history.replaceState(null, "", "/apply");
   });
   afterEach(() => {
     history.replaceState(null, "", "/");
+    document.body.innerHTML = "";
+    sessionStorage.clear();
   });
 
-  it("stays dormant without a runtime listener, launcher or panel", async () => {
-    await start();
+  it("answers nothing and changes nothing while it is not the selected frame", async () => {
+    boundary.isSelected.mockReturnValue(false);
+    topWindowDocument();
+    sessionStorage.setItem(FRAME_PANEL_KEY, "open");
+    const mutations: MutationRecord[] = [];
+    const observer = new MutationObserver((records) =>
+      mutations.push(...records),
+    );
+    observer.observe(document, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+    });
 
-    expect(boundary.addListener).not.toHaveBeenCalled();
-    expect(launcher()).toBeNull();
+    await start();
+    const replies = [
+      receive(OPEN_IN_PAGE_PROFILE_PANEL_MESSAGE),
+      receive(TOGGLE_IN_PAGE_PROFILE_PANEL_MESSAGE),
+      receive(OPEN_AUTOFILL_OVERLAY_MESSAGE),
+    ];
+    await act(async () => {});
+    observer.disconnect();
+
+    expect(replies).toEqual([undefined, undefined, undefined]);
+    expect(mutations.concat(observer.takeRecords())).toHaveLength(0);
     expect(shells).toHaveLength(0);
+    expect(launcher()).toBeNull();
+    expect(boundary.sendMessage).not.toHaveBeenCalled();
+    expect(boundary.preparation).not.toHaveBeenCalled();
   });
 
-  it("opens and toggles the panel on delegated commands and reports its state", async () => {
-    const posted = vi.spyOn(window.top!, "postMessage");
+  it("opens and toggles its panel as the selected frame and remembers it for a reload", async () => {
+    topWindowDocument();
     await start();
 
-    await command("open");
-    await waitFor(() => expect(shells[0]?.mounted).toBe(true));
-    expect(posted).toHaveBeenCalledWith(ack("c1", true), location.origin);
-    expect(posted).toHaveBeenCalledWith(panelState(true), location.origin);
+    await send(OPEN_IN_PAGE_PROFILE_PANEL_MESSAGE);
+    expect(shells[0]!.mounted).toBe(true);
+    expect(sessionStorage.getItem(FRAME_PANEL_KEY)).toBe("open");
 
-    await command("toggle", { id: "c2" });
+    await send(TOGGLE_IN_PAGE_PROFILE_PANEL_MESSAGE);
     await flushQueuedClose();
     expect(shells[0]!.mounted).toBe(false);
-    expect(posted).toHaveBeenCalledWith(ack("c2", true), location.origin);
-    expect(posted).toHaveBeenCalledWith(panelState(false), location.origin);
+    expect(sessionStorage.getItem(FRAME_PANEL_KEY)).toBeNull();
   });
 
-  it("starts autofill and mounts the launcher on delegated commands", async () => {
+  it("starts autofill on the toolbar request as the selected frame", async () => {
+    topWindowDocument();
     await start();
 
-    await command("launcher");
-    expect(launcher()).not.toBeNull();
+    await send(OPEN_AUTOFILL_OVERLAY_MESSAGE);
 
-    await command("autofill", { id: "c2" });
     await waitFor(() => expect(boundary.preparation).toHaveBeenCalledOnce());
     expect(shells).toHaveLength(1);
   });
 
-  it("declines delegated commands on a page a company adapter handles", async () => {
-    boundary.company.mockReturnValueOnce("lotte");
-    const posted = vi.spyOn(window.top!, "postMessage");
+  it("leaves requests to the top window while the top window's panel is open", async () => {
+    const top = topWindowDocument();
+    top.documentElement.append(top.createElement("career-form-profile-panel"));
     await start();
 
-    await command("open");
-
-    await waitFor(() =>
-      expect(posted).toHaveBeenCalledWith(ack("c1", false), location.origin),
-    );
+    expect(receive(OPEN_IN_PAGE_PROFILE_PANEL_MESSAGE)).toBeUndefined();
     expect(shells).toHaveLength(0);
   });
 
-  it("ignores commands from another origin", async () => {
-    const posted = vi.spyOn(window.top!, "postMessage");
+  it("hands a request back to the top frame on a page a company adapter handles", async () => {
+    topWindowDocument();
+    boundary.company.mockReturnValue("lotte");
     await start();
 
-    await command("open", { origin: "https://evil.test" });
+    let reply: unknown;
+    await act(async () => {
+      reply = await receive(OPEN_AUTOFILL_OVERLAY_MESSAGE);
+    });
 
-    expect(posted).not.toHaveBeenCalled();
+    expect(boundary.sendMessage).toHaveBeenCalledWith(
+      frameDeclinedPanelCommand("autofill"),
+    );
+    expect(reply).toBe("handled in top frame");
     expect(shells).toHaveLength(0);
+    expect(boundary.preparation).not.toHaveBeenCalled();
+  });
+
+  it("mounts its launcher when its own address qualifies", async () => {
+    topWindowDocument({ path: "/" });
+    await start();
+
+    expect(launcher()).not.toBeNull();
+  });
+
+  it("mounts its launcher when the top address qualifies", async () => {
+    history.replaceState(null, "", "/form");
+    topWindowDocument({ path: "/recruit" });
+    await start();
+
+    expect(launcher()).not.toBeNull();
+  });
+
+  it("mounts no launcher when neither address qualifies or the page is an adapter's", async () => {
+    history.replaceState(null, "", "/form");
+    topWindowDocument({ path: "/" });
+    await start();
+    expect(launcher()).toBeNull();
+
+    for (const invalidate of invalidators.splice(0)) invalidate();
+    vi.clearAllMocks();
+    history.replaceState(null, "", "/apply");
+    boundary.company.mockReturnValue("hplace");
+    await start();
+    expect(launcher()).toBeNull();
+  });
+
+  it("decides on its launcher again once the top document loads", async () => {
+    const top = topWindowDocument({ readyState: "loading" });
+    boundary.isSelected.mockReturnValue(false);
+    await start();
+    expect(launcher()).toBeNull();
+
+    boundary.isSelected.mockReturnValue(true);
+    await act(async () => {
+      top.defaultView!.dispatchEvent(new Event("load"));
+    });
+
+    expect(launcher()).not.toBeNull();
+  });
+
+  it("reopens the start screen after a reload when its panel was open", async () => {
+    topWindowDocument();
+    sessionStorage.setItem(FRAME_PANEL_KEY, "open");
+
+    await start();
+
+    await waitFor(() => expect(shells[0]?.mounted).toBe(true));
+    expect(boundary.preparation).not.toHaveBeenCalled();
+  });
+
+  it("ignores panel commands posted by the page", async () => {
+    topWindowDocument();
+    await start();
+
+    await act(async () => {
+      for (const data of [
+        {
+          channel: "career-form/frame-delegation",
+          type: "command",
+          id: "x",
+          command: "autofill",
+        },
+        OPEN_AUTOFILL_OVERLAY_MESSAGE,
+      ])
+        window.dispatchEvent(
+          new MessageEvent("message", {
+            data,
+            source: window,
+            origin: location.origin,
+          }),
+        );
+    });
+
+    expect(shells).toHaveLength(0);
+    expect(boundary.preparation).not.toHaveBeenCalled();
   });
 });
 
@@ -529,62 +634,67 @@ describe("content script in the top window with an application frame", () => {
     history.replaceState(null, "", "/");
   });
 
-  it("delegates panel requests to the frame that holds the application", async () => {
-    const { frame } = sameOriginFrame();
-    boundary.delegate.mockResolvedValue(true);
+  it("leaves panel requests to the selected application frame", async () => {
+    sameOriginFrame();
     await start();
 
-    await send(OPEN_IN_PAGE_PROFILE_PANEL_MESSAGE);
-    await send(TOGGLE_IN_PAGE_PROFILE_PANEL_MESSAGE);
-    await send(OPEN_AUTOFILL_OVERLAY_MESSAGE);
-
-    expect(boundary.delegate.mock.calls).toEqual([
-      [frame, "open"],
-      [frame, "toggle"],
-      [frame, "autofill"],
-    ]);
+    expect(receive(OPEN_IN_PAGE_PROFILE_PANEL_MESSAGE)).toBeUndefined();
+    expect(receive(TOGGLE_IN_PAGE_PROFILE_PANEL_MESSAGE)).toBeUndefined();
+    expect(receive(OPEN_AUTOFILL_OVERLAY_MESSAGE)).toBeUndefined();
     expect(shells).toHaveLength(0);
     expect(boundary.preparation).not.toHaveBeenCalled();
   });
 
-  it("handles the request itself when the frame declines or does not answer", async () => {
-    sameOriginFrame();
-    boundary.delegate.mockResolvedValue(false);
+  it("keeps handling requests while its own panel is open", async () => {
     await start();
-
     await send(OPEN_IN_PAGE_PROFILE_PANEL_MESSAGE);
+    sameOriginFrame();
 
-    expect(boundary.delegate).toHaveBeenCalledOnce();
-    expect(shells[0]!.mounted).toBe(true);
+    await send(TOGGLE_IN_PAGE_PROFILE_PANEL_MESSAGE);
+    await flushQueuedClose();
+
+    expect(shells).toHaveLength(1);
+    expect(shells[0]!.mounted).toBe(false);
   });
 
-  it("does not delegate while the page itself has fillable controls", async () => {
+  it("handles a request the application frame handed back", async () => {
+    sameOriginFrame();
+    await start();
+
+    await send(topFramePanelMessage("autofill"));
+
+    expect(shells[0]!.mounted).toBe(true);
+    await waitFor(() => expect(boundary.preparation).toHaveBeenCalledOnce());
+  });
+
+  it("keeps handling requests while the page itself has fillable controls", async () => {
     fillableInput(document);
     sameOriginFrame();
     await start();
 
     await send(OPEN_IN_PAGE_PROFILE_PANEL_MESSAGE);
 
-    expect(boundary.delegate).not.toHaveBeenCalled();
     expect(shells[0]!.mounted).toBe(true);
   });
 
-  it("moves the launcher into the application frame at start", async () => {
+  it("hides its launcher while a frame is selected and shows it again when none is", async () => {
     history.replaceState(null, "", "/apply");
-    const { frame } = sameOriginFrame();
-    boundary.delegateWhenReady.mockResolvedValue(true);
+    const { frame, frameDocument } = sameOriginFrame();
     await start();
+    expect(launcher()!.style.display).toBe("none");
 
-    expect(boundary.delegateWhenReady).toHaveBeenCalledWith(frame, "launcher");
-    await waitFor(() => expect(launcher()!.style.display).toBe("none"));
+    frameDocument.body.innerHTML = "";
+    await act(async () => {
+      frame.dispatchEvent(new Event("load"));
+    });
+
+    expect(launcher()!.style.display).toBe("");
   });
 
-  it("moves the launcher once a frame loads an application", async () => {
+  it("hides its launcher once a frame loads an application", async () => {
     history.replaceState(null, "", "/apply");
     const { frame, frameDocument } = sameOriginFrame({ application: false });
-    boundary.delegateWhenReady.mockResolvedValue(true);
     await start();
-    expect(boundary.delegateWhenReady).not.toHaveBeenCalled();
     expect(launcher()!.style.display).toBe("");
 
     fillableInput(frameDocument);
@@ -592,118 +702,6 @@ describe("content script in the top window with an application frame", () => {
       frame.dispatchEvent(new Event("load"));
     });
 
-    expect(boundary.delegateWhenReady).toHaveBeenCalledWith(frame, "launcher");
-    await waitFor(() => expect(launcher()!.style.display).toBe("none"));
-  });
-
-  it("hands the launcher to an application frame whose own address qualifies", async () => {
-    const { frame, frameDocument } = sameOriginFrame({
-      application: false,
-      path: "/recruit/form",
-    });
-    boundary.delegateWhenReady.mockResolvedValue(true);
-    await start();
-    expect(launcher()).toBeNull();
-
-    fillableInput(frameDocument);
-    await act(async () => {
-      frame.dispatchEvent(new Event("load"));
-    });
-
-    expect(boundary.delegateWhenReady).toHaveBeenCalledWith(frame, "launcher");
-  });
-
-  it("keeps the launcher out of frames when neither address qualifies", async () => {
-    sameOriginFrame({ path: "/form" });
-    await start();
-
-    expect(boundary.delegateWhenReady).not.toHaveBeenCalled();
-    expect(launcher()).toBeNull();
-  });
-
-  it("keeps its own launcher when the frame does not take it", async () => {
-    history.replaceState(null, "", "/apply");
-    sameOriginFrame();
-    boundary.delegateWhenReady.mockResolvedValue(false);
-    await start();
-
-    await waitFor(() => expect(boundary.delegateWhenReady).toHaveBeenCalled());
-    expect(launcher()!.style.display).toBe("");
-  });
-});
-
-describe("content script in the top window after an application frame reloads", () => {
-  afterEach(() => {
-    document.body.innerHTML = "";
-  });
-
-  async function reportState(
-    frame: HTMLIFrameElement,
-    open: boolean,
-    origin = location.origin,
-  ) {
-    await act(async () => {
-      window.dispatchEvent(
-        new MessageEvent("message", {
-          data: panelState(open),
-          source: frame.contentWindow,
-          origin,
-        }),
-      );
-    });
-  }
-  async function reload(frame: HTMLIFrameElement) {
-    await act(async () => {
-      frame.dispatchEvent(new Event("load"));
-    });
-  }
-  const reopened = () =>
-    boundary.delegateWhenReady.mock.calls.filter(
-      ([, command]) => command === "open",
-    );
-
-  it("reopens the delegated panel in the reloaded frame", async () => {
-    const { frame } = sameOriginFrame({ path: "/form" });
-    boundary.delegateWhenReady.mockResolvedValue(true);
-    await start();
-
-    await reportState(frame, true);
-    await reload(frame);
-
-    expect(reopened()).toEqual([[frame, "open"]]);
-    expect(shells).toHaveLength(0);
-  });
-
-  it("leaves the reloaded frame alone once its panel was closed", async () => {
-    const { frame } = sameOriginFrame({ path: "/form" });
-    await start();
-
-    await reportState(frame, true);
-    await reportState(frame, false);
-    await reload(frame);
-
-    expect(reopened()).toEqual([]);
-  });
-
-  it("ignores panel states from another origin", async () => {
-    const { frame } = sameOriginFrame({ path: "/form" });
-    await start();
-
-    await reportState(frame, true, "https://evil.test");
-    await reload(frame);
-
-    expect(reopened()).toEqual([]);
-  });
-
-  it("reopens only once per reported open panel", async () => {
-    const { frame } = sameOriginFrame({ path: "/form" });
-    boundary.delegateWhenReady.mockResolvedValue(true);
-    await start();
-
-    await reportState(frame, true);
-    await reload(frame);
-    await reload(frame);
-
-    expect(reopened()).toHaveLength(1);
+    expect(launcher()!.style.display).toBe("none");
   });
 });

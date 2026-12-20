@@ -13,7 +13,7 @@ const NON_FILLABLE_INPUT_TYPES = new Set([
   "button",
 ]);
 
-type AutofillFrame = HTMLIFrameElement | HTMLFrameElement;
+export type AutofillFrame = HTMLIFrameElement | HTMLFrameElement;
 
 function computedStyle(element: Element): CSSStyleDeclaration | undefined {
   return element.ownerDocument.defaultView?.getComputedStyle(element);
@@ -99,4 +99,28 @@ export function selectAutofillFrame(top: Document): AutofillFrame | null {
   const candidates: AutofillFrame[] = [];
   collectCandidates(top, origin, candidates);
   return candidates.length === 1 ? candidates[0]! : null;
+}
+
+export function isSubFrame(view: Window = window): boolean {
+  return view !== view.top;
+}
+
+/** The top window's document; undefined when another origin keeps it out of reach. */
+export function topDocument(view: Window = window): Document | undefined {
+  try {
+    return view.top?.document ?? undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Sub frame side: whether the top document's selection is this very frame. */
+export function isSelectedAutofillFrame(view: Window = window): boolean {
+  const top = topDocument(view);
+  return (
+    top !== undefined &&
+    isSubFrame(view) &&
+    view.frameElement !== null &&
+    selectAutofillFrame(top) === view.frameElement
+  );
 }
