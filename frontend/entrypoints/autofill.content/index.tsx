@@ -164,20 +164,24 @@ export default defineContentScript({
       new URL(document.location.href),
     );
     if (showsLauncher) mountLauncher();
-    // The launcher belongs with the application: hand it to its frame.
+    // The launcher belongs with the application: hand it to its frame. A
+    // frameset's own address often lacks the keywords its application has.
     const placeLauncher = async () => {
       const frame = selectAutofillFrame(document);
-      if (!frame) return;
+      const frameUrl = frame?.contentDocument?.URL;
+      if (!frame || !frameUrl) return;
+      if (!showsLauncher && !shouldShowSidePanelLauncher(new URL(frameUrl)))
+        return;
       const delegated = await delegateWhenReady(frame, "launcher");
       if (!invalidated && !panelOpen)
         setFloatingSidePanelLauncherVisibility(document, !delegated);
     };
-    if (showsLauncher) void placeLauncher();
+    void placeLauncher();
     const receiveFrameLoad = (event: Event) => {
       const target = event.target as Element | null;
       if (target?.localName !== "iframe" && target?.localName !== "frame")
         return;
-      if (showsLauncher) void placeLauncher();
+      void placeLauncher();
     };
     document.addEventListener("load", receiveFrameLoad, true);
 

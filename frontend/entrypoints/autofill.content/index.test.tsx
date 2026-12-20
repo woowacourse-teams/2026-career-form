@@ -396,14 +396,14 @@ function fillableInput(target: Document) {
   rendered(input);
   return input;
 }
-function sameOriginFrame({ application = true } = {}) {
+function sameOriginFrame({ application = true, path = "/apply" } = {}) {
   const frame = document.createElement("iframe");
   document.body.append(frame);
   rendered(frame);
   const frameDocument = frame.contentDocument!;
   Object.defineProperty(frameDocument, "URL", {
     configurable: true,
-    value: `${location.origin}/apply`,
+    value: `${location.origin}${path}`,
   });
   if (application) fillableInput(frameDocument);
   return { frame, frameDocument };
@@ -587,6 +587,31 @@ describe("content script in the top window with an application frame", () => {
 
     expect(boundary.delegateWhenReady).toHaveBeenCalledWith(frame, "launcher");
     await waitFor(() => expect(launcher()!.style.display).toBe("none"));
+  });
+
+  it("hands the launcher to an application frame whose own address qualifies", async () => {
+    const { frame, frameDocument } = sameOriginFrame({
+      application: false,
+      path: "/recruit/form",
+    });
+    boundary.delegateWhenReady.mockResolvedValue(true);
+    await start();
+    expect(launcher()).toBeNull();
+
+    fillableInput(frameDocument);
+    await act(async () => {
+      frame.dispatchEvent(new Event("load"));
+    });
+
+    expect(boundary.delegateWhenReady).toHaveBeenCalledWith(frame, "launcher");
+  });
+
+  it("keeps the launcher out of frames when neither address qualifies", async () => {
+    sameOriginFrame({ path: "/form" });
+    await start();
+
+    expect(boundary.delegateWhenReady).not.toHaveBeenCalled();
+    expect(launcher()).toBeNull();
   });
 
   it("keeps its own launcher when the frame does not take it", async () => {
