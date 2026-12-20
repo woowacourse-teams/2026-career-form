@@ -1,4 +1,5 @@
 import contextlib
+import http.client
 import importlib.util
 import io
 import re
@@ -163,6 +164,13 @@ repo = "infra/run.timer"
         def offline(commit):
             raise urllib.error.URLError("no route")
 
+        def interrupted(commit):
+            raise http.client.IncompleteRead(b"")
+
+        def truncated(commit):
+            data = archive(self.repo).getvalue()
+            return io.BytesIO(data[: len(data) // 2])
+
         valid = ("--role", "db", "--commit", COMMIT)
         cases = {
             "unknown role": (("--role", "staging", "--commit", COMMIT), None),
@@ -171,6 +179,8 @@ repo = "infra/run.timer"
             "missing commit option": (("--role", "db"), None),
             "missing commit": (valid, missing),
             "no network": (valid, offline),
+            "connection lost while downloading": (valid, interrupted),
+            "truncated archive": (valid, truncated),
         }
         for name, (arguments, fetch) in cases.items():
             with self.subTest(name=name):
@@ -181,6 +191,8 @@ repo = "infra/run.timer"
         cases = {
             "blank reason": '\n[[db.allow]]\npath = "/opt/app/compose.yaml"\nreason = "  "\n',
             "missing reason": '\n[[db.allow]]\npath = "/opt/app/compose.yaml"\n',
+            "reason is not text": '\n[[db.allow]]\npath = "/opt/app/compose.yaml"\nreason = 1\n',
+            "allow is not a list": '\n[db]\nallow = "all"\npairs = []\n',
             "repository path does not exist": '\n[[db.pairs]]\nserver = "/opt/none"\nrepo = "infra/none"\n',
         }
         for name, extra in cases.items():
@@ -196,6 +208,12 @@ repo = "infra/run.timer"
         code, output = self.run_script()
         self.assertEqual(2, code, output)
         self.assertIn("sudo", output)
+
+    def test_broken_link_on_the_server_returns_two(self) -> None:
+        (self.root / "opt/app/link").symlink_to(self.root / "missing")
+        code, output = self.run_script()
+        self.assertEqual(2, code, output)
+        self.assertIn("/opt/app/link", output)
 
     def test_comparison_changes_nothing_on_the_server(self) -> None:
         before = {path: path.stat().st_mtime_ns for path in self.root.rglob("*")}

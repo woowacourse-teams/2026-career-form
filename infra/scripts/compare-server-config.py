@@ -14,6 +14,7 @@
 
 import argparse
 import fnmatch
+import http.client
 import os
 import re
 import sys
@@ -59,7 +60,7 @@ def read_config(repository: dict[str, bytes], role: str) -> tuple[list[dict], di
         section = tomllib.loads(repository[CONFIG].decode())[role]
         allowed = {item["path"]: item.get("reason", "").strip() for item in section.get("allow", [])}
         pairs = section["pairs"]
-    except (tomllib.TOMLDecodeError, KeyError) as error:
+    except (ValueError, KeyError, TypeError, AttributeError) as error:
         raise CannotCompare(f"{CONFIG}을 읽지 못했다: {error}") from error
     for path, reason in allowed.items():
         if not reason:
@@ -148,7 +149,7 @@ def compare(role: str, commit: str, fetch: Callable[[str], BinaryIO], root: Path
             repository = read_repository(stream)
     except urllib.error.HTTPError as error:
         raise CannotCompare(f"이 커밋의 파일을 받지 못했다(HTTP {error.code})") from error
-    except (OSError, tarfile.TarError) as error:
+    except (OSError, EOFError, http.client.HTTPException, tarfile.TarError) as error:
         raise CannotCompare(f"저장소 파일을 받지 못했다: {error}") from error
     pairs, allowed = read_config(repository, role)
     expected = expected_files(pairs, repository)
@@ -156,6 +157,8 @@ def compare(role: str, commit: str, fetch: Callable[[str], BinaryIO], root: Path
         actual = server_files(pairs, root)
     except PermissionError as error:
         raise CannotCompare(f"읽을 권한이 없다. sudo로 실행한다: {error.filename}") from error
+    except OSError as error:
+        raise CannotCompare(f"서버의 파일을 읽지 못했다: {error.filename}") from error
     return report(differences(expected, actual), allowed)
 
 

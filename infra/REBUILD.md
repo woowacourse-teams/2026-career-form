@@ -264,7 +264,7 @@ tar -C infra/monitoring --exclude='*.md' --exclude='./mongodb' -c . \
   | sudo tar -x -C /opt/career-form/monitoring --no-same-owner
 ```
 
-데이터 폴더를 컨테이너마다 다른 소유자로 만드는 명령은 [모니터링 운영](monitoring/README.md)의 "중앙 설정 복사와 영속 경로"에 있다. 트레이스 폴더는 [트레이스 운영](monitoring/tempo/README.md)의 "중앙 호스트 준비"에 있다. 빠뜨리면 해당 컨테이너가 시작하지 못한다.
+데이터 폴더를 컨테이너마다 다른 소유자로 만드는 명령은 [모니터링 운영](monitoring/README.md)의 "중앙 설정 복사와 영속 경로"에 있다. 빠뜨리면 해당 컨테이너가 시작하지 못한다.
 
 ### 5. 비밀값 파일
 
