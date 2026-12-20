@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 
 import { fixturePolicy } from "../test/fixtures/execution-policy";
+import { rendered } from "../test/rendered-box";
 import { installExecutionPolicy } from "../autofill/workflow/execution-policy";
 
 import {
@@ -11,18 +12,6 @@ import {
   topDocument,
   type AutofillFrame,
 } from "./autofill-frame-selection";
-
-// jsdom computes no layout, so visibility is stated on each element.
-function rendered(element: Element, width = 100, height = 100) {
-  Object.defineProperty(element, "getClientRects", {
-    configurable: true,
-    value: () => (width > 0 && height > 0 ? [{ width, height }] : []),
-  });
-  Object.defineProperty(element, "getBoundingClientRect", {
-    configurable: true,
-    value: () => ({ width, height }),
-  });
-}
 
 function renderControls(root: Document) {
   for (const control of root.querySelectorAll("input, select, textarea"))

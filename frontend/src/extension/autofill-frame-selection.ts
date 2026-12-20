@@ -1,5 +1,6 @@
 import { resolveDocumentCompany } from "../autofill/adapters/company";
 import { isPageChromeControl } from "../autofill/dom/page-chrome";
+import { webOrigin } from "../autofill/policy/sender-origin";
 
 // Frame documents live in another realm, so every check below reads names,
 // attributes, layout and computed style instead of using `instanceof`.
@@ -51,15 +52,6 @@ function isDisplayed(frame: Element): boolean {
   );
 }
 
-function webOrigin(document: Document): string | undefined {
-  try {
-    const url = new URL(document.URL);
-    return ["http:", "https:"].includes(url.protocol) ? url.origin : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 /** The loaded document of a displayed same-origin web frame, if any. */
 function reachableDocument(
   frame: AutofillFrame,
@@ -73,7 +65,7 @@ function reachableDocument(
   }
   if (!frameDocument || !isDisplayed(frame)) return undefined;
   // about:blank and srcdoc documents are placeholders, never the application.
-  return webOrigin(frameDocument) === origin ? frameDocument : undefined;
+  return webOrigin(frameDocument.URL) === origin ? frameDocument : undefined;
 }
 
 function collectCandidates(
@@ -97,7 +89,7 @@ function collectCandidates(
 export function selectAutofillFrame(top: Document): AutofillFrame | null {
   if (resolveDocumentCompany(top) !== "generic") return null;
   if (countFillableControls(top) > 0) return null;
-  const origin = webOrigin(top);
+  const origin = webOrigin(top.URL);
   if (!origin) return null;
   const candidates: AutofillFrame[] = [];
   collectCandidates(top, origin, candidates);

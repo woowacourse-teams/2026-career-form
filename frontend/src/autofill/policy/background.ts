@@ -1,28 +1,7 @@
 import { localWorkflowLog } from "../debug/local-workflow";
 import { browser } from "wxt/browser";
 import { validExecutionPolicy } from "../workflow/execution-policy";
-function tabOrigin(url: string | undefined): string | undefined {
-  try {
-    return new URL(url ?? "").origin;
-  } catch {
-    return undefined;
-  }
-}
-
-/** The tab's top document, or one of its frames from the same origin. */
-function isTabDocument(sender: {
-  origin?: string;
-  frameId?: number;
-  tab?: { url?: string };
-}): boolean {
-  if (sender.frameId === 0) return true;
-  return (
-    (sender.frameId ?? 0) > 0 &&
-    sender.origin !== undefined &&
-    sender.origin === tabOrigin(sender.tab?.url)
-  );
-}
-
+import { isSameOriginSubFrame } from "./sender-origin";
 export async function loadPolicyForSender(
   message: unknown,
   sender: {
@@ -43,7 +22,8 @@ export async function loadPolicyForSender(
     return undefined;
   if (
     sender.id !== browser.runtime.id ||
-    !isTabDocument(sender) ||
+    // The tab's top document, or one of its frames from the same origin.
+    (sender.frameId !== 0 && !isSameOriginSubFrame(sender)) ||
     sender.tab?.id === undefined ||
     !sender.url
   )

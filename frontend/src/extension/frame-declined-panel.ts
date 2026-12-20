@@ -2,7 +2,7 @@ import {
   isFrameDeclinedPanelCommand,
   topFramePanelMessage,
 } from "../autofill-demo/messages";
-import { isSameOriginSubFrame } from "./sender-origin";
+import { isSameOriginSubFrame } from "../autofill/policy/sender-origin";
 
 interface TabsApi {
   sendMessage(

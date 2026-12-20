@@ -3,6 +3,7 @@ import type { Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { createEmptyProfile } from "../../src/profile/model";
+import { rendered } from "../../src/test/rendered-box";
 import type { PreparationAnalyzeResponse } from "../../src/autofill/api/types";
 import type { CompanyId } from "../../src/autofill/adapters/company";
 import {
@@ -389,17 +390,6 @@ describe("content script panel lifecycle", () => {
   });
 });
 
-// jsdom computes no layout, so a rendered element states its own box.
-function rendered(element: Element) {
-  Object.defineProperty(element, "getClientRects", {
-    configurable: true,
-    value: () => [{ width: 100, height: 100 }],
-  });
-  Object.defineProperty(element, "getBoundingClientRect", {
-    configurable: true,
-    value: () => ({ width: 100, height: 100 }),
-  });
-}
 function fillableInput(target: Document) {
   const input = target.createElement("input");
   input.name = "name";
