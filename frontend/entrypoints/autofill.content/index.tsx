@@ -32,6 +32,8 @@ import "./style.css";
 
 export default defineContentScript({
   matches: ["http://*/*", "https://*/*"],
+  // Sub frames stay dormant until the top window delegates an application.
+  allFrames: true,
   cssInjectionMode: "ui",
 
   async main(ctx) {
