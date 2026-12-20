@@ -42,12 +42,6 @@ prometheus.relabel "mongodb" {
   }
   rule {
     source_labels = ["database"]
-    regex = sys.env("MONGODB_STAGING_DATABASE")
-    target_label = "env"
-    replacement = "staging"
-  }
-  rule {
-    source_labels = ["database"]
     regex = sys.env("MONGODB_PROD_DATABASE")
     target_label = "env"
     replacement = "prod"
@@ -163,7 +157,7 @@ loki.process "safe_mongo" {
   }
   stage.template {
     source = "env"
-    template = "{{ if eq .database \"" + sys.env("MONGODB_DEV_DATABASE") + "\" }}dev{{ else if eq .database \"" + sys.env("MONGODB_STAGING_DATABASE") + "\" }}staging{{ else if eq .database \"" + sys.env("MONGODB_PROD_DATABASE") + "\" }}prod{{ else }}shared{{ end }}"
+    template = "{{ if eq .database \"" + sys.env("MONGODB_DEV_DATABASE") + "\" }}dev{{ else if eq .database \"" + sys.env("MONGODB_PROD_DATABASE") + "\" }}prod{{ else }}shared{{ end }}"
   }
   stage.template {
     source = "safe_line"

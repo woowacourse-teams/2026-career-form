@@ -16,7 +16,7 @@
         "name": "env",
         "label": "환경",
         "type": "custom",
-        "query": "dev,staging,prod",
+        "query": "dev,prod",
         "current": {
           "text": "dev",
           "value": "dev"
@@ -26,11 +26,6 @@
             "text": "dev",
             "value": "dev",
             "selected": true
-          },
-          {
-            "text": "staging",
-            "value": "staging",
-            "selected": false
           },
           {
             "text": "prod",
