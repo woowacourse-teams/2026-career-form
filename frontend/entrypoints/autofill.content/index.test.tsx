@@ -605,33 +605,6 @@ describe("content script in a sub frame", () => {
     await waitFor(() => expect(shells[0]?.mounted).toBe(true));
     expect(boundary.preparation).not.toHaveBeenCalled();
   });
-
-  it("ignores panel commands posted by the page", async () => {
-    topWindowDocument();
-    await start();
-
-    await act(async () => {
-      for (const data of [
-        {
-          channel: "career-form/frame-delegation",
-          type: "command",
-          id: "x",
-          command: "autofill",
-        },
-        OPEN_AUTOFILL_OVERLAY_MESSAGE,
-      ])
-        window.dispatchEvent(
-          new MessageEvent("message", {
-            data,
-            source: window,
-            origin: location.origin,
-          }),
-        );
-    });
-
-    expect(shells).toHaveLength(0);
-    expect(boundary.preparation).not.toHaveBeenCalled();
-  });
 });
 
 describe("content script in the top window with an application frame", () => {
@@ -753,4 +726,70 @@ describe("content script in the top window with an application frame", () => {
 
     expect(launcher()!.style.display).toBe("none");
   });
+});
+
+describe("messages a page script puts on its window", () => {
+  // Every shape a page could try, including the flags only the background sets.
+  const PAGE_PAYLOADS = [
+    OPEN_AUTOFILL_OVERLAY_MESSAGE,
+    OPEN_IN_PAGE_PROFILE_PANEL_MESSAGE,
+    TOGGLE_IN_PAGE_PROFILE_PANEL_MESSAGE,
+    topFramePanelMessage("autofill"),
+    frameDeclinedPanelCommand("autofill"),
+    TOP_FRAME_LAUNCHER_MESSAGE,
+  ];
+
+  async function postFromPage(data: unknown) {
+    await act(async () => {
+      window.dispatchEvent(
+        new MessageEvent("message", {
+          data,
+          source: window,
+          origin: location.origin,
+        }),
+      );
+      // A real postMessage too; wait until the window has delivered it.
+      const delivered = new Promise((resolve) =>
+        window.addEventListener("message", resolve, { once: true }),
+      );
+      window.postMessage(data, "*");
+      await delivered;
+    });
+    await act(async () => {});
+  }
+
+  afterEach(() => {
+    document.body.innerHTML = "";
+    sessionStorage.clear();
+  });
+
+  it.each([
+    ["the top window", () => undefined],
+    [
+      "the selected frame",
+      () => {
+        boundary.isSubFrame.mockReturnValue(true);
+        boundary.isSelected.mockReturnValue(true);
+        const holder = document.createElement("iframe");
+        document.body.append(holder);
+        boundary.topDocument.mockReturnValue(holder.contentDocument!);
+      },
+    ],
+  ])(
+    "never open the panel in %s; only the runtime message does",
+    async (_, inWindow) => {
+      inWindow();
+      await start();
+
+      for (const payload of PAGE_PAYLOADS) await postFromPage(payload);
+
+      expect(boundary.createUi).not.toHaveBeenCalled();
+      expect(boundary.preparation).not.toHaveBeenCalled();
+      expect(boundary.sendMessage).not.toHaveBeenCalled();
+
+      await send(OPEN_AUTOFILL_OVERLAY_MESSAGE);
+      expect(shells[0]!.mounted).toBe(true);
+      await waitFor(() => expect(boundary.preparation).toHaveBeenCalledOnce());
+    },
+  );
 });
