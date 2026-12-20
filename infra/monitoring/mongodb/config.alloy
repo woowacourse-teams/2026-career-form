@@ -23,7 +23,7 @@ prometheus.relabel "mongodb" {
   forward_to = [prometheus.remote_write.central.receiver]
   rule {
     source_labels = ["__name__"]
-    regex = "mongodb_up|mongodb_ss_connections|mongodb_ss_opcounters|mongodb_ss_uptime|mongodb_ss_wt_cache_(bytes_currently_in_the_cache|maximum_bytes_configured|tracked_dirty_bytes_in_the_cache|modified_pages_evicted|unmodified_pages_evicted)|mongodb_dbstats_(dataSize|indexSize|storageSize|collections|indexes)"
+    regex = "up|mongodb_up|mongodb_ss_connections|mongodb_ss_opcounters|mongodb_ss_uptime|mongodb_ss_wt_cache_(bytes_currently_in_the_cache|maximum_bytes_configured|tracked_dirty_bytes_in_the_cache|modified_pages_evicted|unmodified_pages_evicted)|mongodb_dbstats_(dataSize|indexSize|storageSize|collections|indexes)"
     action = "keep"
   }
   rule {

@@ -108,6 +108,18 @@ class TracingCorrelationConfigTest(unittest.TestCase):
         for path in ('/api/v1/fields/analyze', '/actuators', '/api/actuator/health'):
             self.assertNotRegex(path, actuator)
 
+    def test_alloy_drops_probe_requests_by_route_and_database_handshakes(self):
+        import re
+        alloy = (ROOT / 'infra/monitoring/alloy/monitoring.alloy').read_text()
+        dropped = re.search(r'otelcol\.processor\.filter "safe_traces".*?span = \[(.*?)\n    \]', alloy, re.S).group(1)
+        route = re.search(r'IsMatch\(attributes\["http\.route"\], "([^"]+)"\)', dropped).group(1)
+        self.assertRegex('/actuator/health/**', route)
+        self.assertNotRegex('/api/v1/fields/analyze', route)
+        self.assertIn('Len(links) > 0', dropped)
+        # The driver sends hello every few seconds on each connection.
+        for key in ('db.operation.name', 'db.operation'):
+            self.assertIn(f'attributes["{key}"] == "hello"', dropped)
+
     def test_loki_links_log_trace_id_to_tempo(self):
         import re
         import yaml

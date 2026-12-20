@@ -27,7 +27,7 @@ class MonitoringEnvironmentsTest(unittest.TestCase):
             {rule["labels"].get("env") for rule in rules}, {"dev", "prod", "monitoring", None}
         )
 
-    def test_dashboards_offer_dev_and_prod_only(self) -> None:
+    def test_dashboards_offer_only_the_environments_they_can_show(self) -> None:
         for path in (
             GRAFANA / "dashboards/backend.json",
             GRAFANA / "dashboards/mongodb.json",
@@ -37,8 +37,10 @@ class MonitoringEnvironmentsTest(unittest.TestCase):
             with self.subTest(path=path.relative_to(GRAFANA)):
                 variables = json.loads(path.read_text(encoding="utf-8"))["templating"]["list"]
                 env = next(entry for entry in variables if entry["name"] == "env")
-                self.assertEqual("dev,prod", env["query"])
-                self.assertEqual(["dev", "prod"], [option["value"] for option in env["options"]])
+                # Load test data is labelled prod, so its dashboards need no other choice.
+                expected = ["prod"] if path.parent.name == "loadtest-dashboards" else ["dev", "prod"]
+                self.assertEqual(",".join(expected), env["query"])
+                self.assertEqual(expected, [option["value"] for option in env["options"]])
                 self.assertEqual(
                     [env["current"]["value"]],
                     [option["value"] for option in env["options"] if option["selected"]],

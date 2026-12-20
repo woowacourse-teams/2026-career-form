@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import subprocess
 import unittest
 from pathlib import Path
@@ -25,6 +26,12 @@ class MongoDBMonitoringAgentTest(unittest.TestCase):
         secret = next(mount for mount in service["volumes"] if mount["target"] == "/run/secrets/mongodb-uri")
         self.assertTrue(secret["read_only"])
         self.assertFalse(secret["bind"].get("create_host_path", False))
+
+    def test_collector_forwards_the_scrape_state_that_database_alerts_read(self):
+        kept = re.search(r'prometheus\.relabel "mongodb" \{.*?regex = "([^"]+)"',
+                         (AGENT / "config.alloy").read_text(), re.S).group(1)
+        self.assertRegex("up", f"^(?:{kept})$")
+        self.assertNotRegex("mongodb_ss_locks", f"^(?:{kept})$")
 
     def test_alloy_validates_with_protected_files_and_synthetic_database_names(self):
         import tempfile

@@ -79,7 +79,7 @@ class LoadtestDashboardsTest(unittest.TestCase):
 
     def test_dashboards_keep_missing_data_and_production_defaults(self):
         docs = [json.loads(p.read_text()) for p in (ROOT / 'grafana/loadtest-dashboards').glob('*.json')]
-        self.assertEqual({'운영서버 상태', 'DB 상태'}, {d['title'] for d in docs})
+        self.assertEqual({'서버 상태', 'DB 상태'}, {d['title'] for d in docs})
         self.assertEqual(2, len({d['uid'] for d in docs}))
         for d in docs:
             variables = {v['name']: v for v in d['templating']['list']}

@@ -21,7 +21,7 @@
               "datasourceUid": "prometheus",
               "model": {
                 "refId": "A",
-                "expr": "(max(up{job=\"backend\",env=\"prod\"}) or vector(1))",
+                "expr": "(max(up{deployment!=\"loadtest\",job=\"backend\",env=\"prod\"}) or vector(1))",
                 "instant": true,
                 "range": false,
                 "intervalMs": 30000,
@@ -79,7 +79,7 @@
               "datasourceUid": "prometheus",
               "model": {
                 "refId": "A",
-                "expr": "sum(absent_over_time(up{job=\"backend\",env=\"prod\"}[30s])) or vector(0)",
+                "expr": "sum(absent_over_time(up{deployment!=\"loadtest\",job=\"backend\",env=\"prod\"}[30s])) or vector(0)",
                 "instant": true,
                 "range": false,
                 "intervalMs": 30000,
@@ -137,7 +137,7 @@
               "datasourceUid": "prometheus",
               "model": {
                 "refId": "A",
-                "expr": "sum(increase(http_server_requests_seconds_count{env=\"prod\",status=~\"5..\"}[5m])) or vector(0)",
+                "expr": "sum(increase(http_server_requests_seconds_count{deployment!=\"loadtest\",env=\"prod\",status=~\"5..\"}[5m])) or vector(0)",
                 "instant": true,
                 "range": false,
                 "intervalMs": 30000,
@@ -195,7 +195,7 @@
               "datasourceUid": "prometheus",
               "model": {
                 "refId": "A",
-                "expr": "sum(increase(career_form_external_timeouts_total{env=\"prod\"}[5m])) or vector(0)",
+                "expr": "sum(increase(career_form_external_timeouts_total{deployment!=\"loadtest\",env=\"prod\"}[5m])) or vector(0)",
                 "instant": true,
                 "range": false,
                 "intervalMs": 30000,
@@ -253,7 +253,7 @@
               "datasourceUid": "prometheus",
               "model": {
                 "refId": "A",
-                "expr": "(sum(increase(http_server_requests_seconds_count{env=\"prod\",uri!~\"/api/v1/(fields|preparation)/analyze|/actuator/.*\"}[5m])) - sum(increase(http_server_requests_seconds_bucket{env=\"prod\",uri!~\"/api/v1/(fields|preparation)/analyze|/actuator/.*\",le=\"2.0\"}[5m]))) or vector(0)",
+                "expr": "(sum(increase(http_server_requests_seconds_count{deployment!=\"loadtest\",env=\"prod\",uri!~\"/api/v1/(fields|preparation)/analyze|/actuator/.*\"}[5m])) - sum(increase(http_server_requests_seconds_bucket{deployment!=\"loadtest\",env=\"prod\",uri!~\"/api/v1/(fields|preparation)/analyze|/actuator/.*\",le=\"2.0\"}[5m]))) or vector(0)",
                 "instant": true,
                 "range": false,
                 "intervalMs": 30000,
@@ -311,7 +311,7 @@
               "datasourceUid": "prometheus",
               "model": {
                 "refId": "A",
-                "expr": "(sum(increase(career_form_external_call_seconds_count{env=\"prod\",provider=\"openai\",operation=\"analysis\"}[5m])) - sum(increase(career_form_external_call_seconds_bucket{env=\"prod\",provider=\"openai\",operation=\"analysis\",le=\"20.0\"}[5m]))) or vector(0)",
+                "expr": "(sum(increase(career_form_external_call_seconds_count{deployment!=\"loadtest\",env=\"prod\",provider=\"openai\",operation=\"analysis\"}[5m])) - sum(increase(career_form_external_call_seconds_bucket{deployment!=\"loadtest\",env=\"prod\",provider=\"openai\",operation=\"analysis\",le=\"20.0\"}[5m]))) or vector(0)",
                 "instant": true,
                 "range": false,
                 "intervalMs": 30000,
@@ -369,7 +369,7 @@
               "datasourceUid": "prometheus",
               "model": {
                 "refId": "A",
-                "expr": "(sum(increase(career_form_external_call_seconds_count{env=\"prod\",provider=\"jev\"}[5m])) or vector(0)) + (sum(increase(career_form_external_call_seconds_count{env=\"prod\",provider=\"openai\",operation=\"interaction\"}[5m])) or vector(0)) - (sum(increase(career_form_external_call_seconds_bucket{env=\"prod\",provider=\"jev\",le=\"5.0\"}[5m])) or vector(0)) - (sum(increase(career_form_external_call_seconds_bucket{env=\"prod\",provider=\"openai\",operation=\"interaction\",le=\"5.0\"}[5m])) or vector(0))",
+                "expr": "(sum(increase(career_form_external_call_seconds_count{deployment!=\"loadtest\",env=\"prod\",provider=\"jev\"}[5m])) or vector(0)) + (sum(increase(career_form_external_call_seconds_count{deployment!=\"loadtest\",env=\"prod\",provider=\"openai\",operation=\"interaction\"}[5m])) or vector(0)) - (sum(increase(career_form_external_call_seconds_bucket{deployment!=\"loadtest\",env=\"prod\",provider=\"jev\",le=\"5.0\"}[5m])) or vector(0)) - (sum(increase(career_form_external_call_seconds_bucket{deployment!=\"loadtest\",env=\"prod\",provider=\"openai\",operation=\"interaction\",le=\"5.0\"}[5m])) or vector(0))",
                 "instant": true,
                 "range": false,
                 "intervalMs": 30000,
