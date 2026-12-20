@@ -51,9 +51,9 @@
 
 - 시험 표지: 구독 endpoint는 `http://<모의 서버>/fcm/send/loadtest-<실행 id>-…`, 공고 링크는 `https://loadtest.invalid/<실행 id>/<번호>`다.
 - `generate-subscriptions.py`와 `register-postings.py`는 대상 DB에 시험 표지가 없는 구독(https endpoint 전부 포함)이 하나라도 있으면 아무것도 쓰지 않고 종료 코드 3으로 멈춘다. 건수만 출력한다.
-- 이 안전장치는 실제 구독이 있는 DB만 막는다. 대상 DB는 사람이 고른다. dev, staging, prod가 함께 쓰는 MongoDB 호스트를 대상으로 돌리지 않는다.
-- `register-postings.py`는 등록 전에 관리 API 요약이 보는 구독 수와 안전장치가 확인한 DB의 구독 수를 대조한다. 다르면 `--api`와 `LOADTEST_MONGODB_URI`가 다른 곳을 가리키는 것이므로 등록하지 않고 종료 코드 3으로 멈춘다. 시험용 비밀번호로 인증하므로 운영·dev·staging API는 401에서 멈춘다.
-- 기본 포트는 28080(백엔드), 28081(모의 서버), 29091(관리 포트), 27018(MongoDB)이다. 18080·18081은 팀 관리 터널(dev·staging)의 로컬 포트라 쓰지 않는다.
+- 이 안전장치는 실제 구독이 있는 DB만 막는다. 대상 DB는 사람이 고른다. dev와 prod가 함께 쓰는 MongoDB 호스트를 대상으로 돌리지 않는다.
+- `register-postings.py`는 등록 전에 관리 API 요약이 보는 구독 수와 안전장치가 확인한 DB의 구독 수를 대조한다. 다르면 `--api`와 `LOADTEST_MONGODB_URI`가 다른 곳을 가리키는 것이므로 등록하지 않고 종료 코드 3으로 멈춘다. 시험용 비밀번호로 인증하므로 운영과 개발 API는 401에서 멈춘다.
+- 기본 포트는 28080(백엔드), 28081(모의 서버), 29091(관리 포트), 27018(MongoDB)이다. 18080·18081은 팀원이 개발 서버에 연결할 때 쓰던 로컬 포트라 쓰지 않는다.
 - MongoDB URI(`LOADTEST_MONGODB_URI`)와 관리 비밀번호(`LOADTEST_ADMIN_PASSWORD`)는 환경변수로만 받는다.
 
 `allowed-endpoint-hosts`는 바꾸지 않는다. 이 값은 구독 등록 API(`PushSubscriptionService`)에서만 검사하고, 발송기는 저장된 endpoint로 그대로 POST한다. 시험 구독은 MongoDB에 직접 넣으므로 이 값과 상관없이 모의 서버로 간다. 반대로 시험 DB에 실제 구독이 남아 있으면 시험 공고가 실제 FCM으로 나가므로, 안전장치가 이 경우를 막는다. prod의 `allowed-endpoint-hosts`에는 모의 서버 주소를 넣지 않는다.

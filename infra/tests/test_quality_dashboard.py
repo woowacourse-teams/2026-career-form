@@ -85,7 +85,7 @@ class QualityDashboardContractTest(unittest.TestCase):
         configuration = (ROOT / "infra/monitoring/compose.yaml").read_text()
         self.assertIn('GF_PLUGINS_PREINSTALL_SYNC: "yesoreyeram-infinity-datasource@4.1.1"', configuration)
         datasources = json.loads((ROOT / "infra/monitoring/grafana/provisioning/datasources/quality.yaml").read_text())
-        self.assertEqual(3, len(datasources["datasources"]))
+        self.assertEqual(2, len(datasources["datasources"]))
         for datasource in datasources["datasources"]:
             self.assertFalse(datasource["editable"])
             self.assertEqual("bearerToken", datasource["jsonData"]["auth_method"])
@@ -107,7 +107,7 @@ class QualityDashboardRuntimeTest(unittest.TestCase):
             def do_GET(self):
                 params = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
                 authorization = self.headers.get("Authorization", "")
-                env = next((value for value in ("dev", "staging", "prod") if authorization == "Bearer synthetic-quality-" + value + "-token"), None)
+                env = next((value for value in ("dev", "prod") if authorization == "Bearer synthetic-quality-" + value + "-token"), None)
                 if env is None:
                     self.send_response(401)
                     self.end_headers()

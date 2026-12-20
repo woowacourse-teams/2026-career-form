@@ -9,12 +9,14 @@ on:
       - "infra/compose.deploy.yaml"
       - "infra/scripts/deploy.sh"
       - ".github/workflows/deploy-development.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   build:
+    if: github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     outputs:
       digest: ${{ steps.image.outputs.digest }}

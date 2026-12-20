@@ -6,8 +6,6 @@ readonly SWAP_METADATA_TOLERANCE_KIB=16
 SWAPS_FILE="${SWAPS_FILE:-/proc/swaps}"
 DEPLOY_STATE_DIR="${DEPLOY_STATE_DIR:-/var/lib/career-form/deploy}"
 DEPLOY_RUNNER_GROUP="${DEPLOY_RUNNER_GROUP:-docker}"
-CLOUDFLARED_KEYRING_DIR="${CLOUDFLARED_KEYRING_DIR:-/usr/share/keyrings}"
-APT_SOURCES_DIR="${APT_SOURCES_DIR:-/etc/apt/sources.list.d}"
 
 usage() {
   printf 'usage: %s --check | --apply\n' "$0" >&2
@@ -75,7 +73,6 @@ check_host() {
   fi
   check_command "nginx" nginx
   check_command "certbot" certbot
-  check_command "cloudflared" cloudflared
   check_command "curl" curl
   check_command "jq" jq
   check_command "git" git
@@ -144,15 +141,6 @@ install_docker_repository() {
     > /etc/apt/sources.list.d/docker.sources
 }
 
-install_cloudflared_repository() {
-  install -m 0755 -d "$CLOUDFLARED_KEYRING_DIR" "$APT_SOURCES_DIR"
-  curl -fsSL https://pkg.cloudflare.com/cloudflare-main.gpg \
-    -o "$CLOUDFLARED_KEYRING_DIR/cloudflare-main.gpg"
-  printf '%s\n' \
-    "deb [signed-by=$CLOUDFLARED_KEYRING_DIR/cloudflare-main.gpg] https://pkg.cloudflare.com/cloudflared any main" \
-    > "$APT_SOURCES_DIR/cloudflared.list"
-}
-
 install_application_packages() {
   apt-get install --yes \
     ca-certificates \
@@ -185,10 +173,8 @@ apply_bootstrap() {
   apt-get update
   install_application_packages
   install_docker_repository
-  install_cloudflared_repository
   apt-get update
   apt-get install --yes \
-    cloudflared \
     containerd.io \
     docker-buildx-plugin \
     docker-ce \
@@ -199,7 +185,7 @@ apply_bootstrap() {
   systemctl enable --now docker nginx
   printf '%s\n' \
     'application host base installation completed' \
-    'configure Nginx HTTPS and the SSH-only cloudflared tunnel manually'
+    'configure Nginx HTTPS manually by following infra/REBUILD.md'
 }
 
 if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
