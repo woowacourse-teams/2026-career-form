@@ -133,9 +133,10 @@ sudo bash infra/scripts/bootstrap-app-host.sh --check
 sudo docker ps --format '{{.Names}} {{.Status}}'
 curl -s -o /dev/null -w '%{http_code}\n' http://127.0.0.1:18080/actuator/health
 curl -s -o /dev/null -w '%{http_code}\n' https://career-form.duckdns.org/api/v1/notifications/vapid-public-key
+sudo python3 infra/scripts/compare-server-config.py --role production --commit "$commit"
 ```
 
-두 요청이 200이면 끝이다. 개발은 `https://career-form-dev.duckdns.org/actuator/health`를 본다. Grafana에서 이 서버의 지표와 로그가 들어오는지도 확인한다.
+두 요청이 200이고 마지막 명령이 종료 코드 0이면 끝이다. 개발은 주소를 `https://career-form-dev.duckdns.org/actuator/health`로, 마지막 명령을 `--role development`로 바꾼다. Grafana에서 이 서버의 지표와 로그가 들어오는지도 확인한다.
 
 ## DB 서버
 
@@ -228,9 +229,10 @@ sudo docker ps --format '{{.Names}} {{.Status}}'
 sudo python3 /opt/career-form/mongodb-backup/mongodb-backup.py --check
 systemctl list-timers mongodb-backup.timer host-state.timer
 sudo sh -c 'set -a; . /etc/career-form-monitoring-db/alloy.env; python3 infra/scripts/validate-mongodb-monitoring.py'
+sudo python3 infra/scripts/compare-server-config.py --role db --commit "$commit"
 ```
 
-MongoDB 컨테이너가 `healthy`이고, 백업 점검이 모두 `ok`이며, 마지막 명령이 종료 코드 0이면 끝이다.
+MongoDB 컨테이너가 `healthy`이고, 백업 점검이 모두 `ok`이며, 마지막 두 명령이 종료 코드 0이면 끝이다.
 
 ## 모니터링 서버
 
@@ -258,7 +260,8 @@ echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
 
 ```bash
 sudo env BOOTSTRAP_CONFIRM=APPLY_MONITORING_HOST bash infra/scripts/bootstrap-monitoring-host.sh --apply
-sudo cp -R infra/monitoring/. /opt/career-form/monitoring/
+tar -C infra/monitoring --exclude='*.md' --exclude='./mongodb' -c . \
+  | sudo tar -x -C /opt/career-form/monitoring --no-same-owner
 ```
 
 데이터 폴더를 컨테이너마다 다른 소유자로 만드는 명령은 [모니터링 운영](monitoring/README.md)의 "중앙 설정 복사와 영속 경로"에 있다. 트레이스 폴더는 [트레이스 운영](monitoring/tempo/README.md)의 "중앙 호스트 준비"에 있다. 빠뜨리면 해당 컨테이너가 시작하지 못한다.
@@ -294,6 +297,28 @@ sudo docker compose -p career-form-monitoring --env-file /etc/career-form-monito
 sudo bash infra/scripts/bootstrap-monitoring-host.sh --check
 sudo docker ps --format '{{.Names}} {{.Status}}'
 curl -fsS --max-time 10 http://127.0.0.1:3000/api/health
+sudo python3 infra/scripts/compare-server-config.py --role monitoring --commit "$commit"
 ```
 
-컨테이너 6개(Grafana, Prometheus, Loki, Tempo, 수집 Nginx, 호스트 지표)가 떠 있으면 끝이다. Grafana에 로그인해 알림 규칙이 60개인지, 서버 4대의 지표가 들어오는지 확인한다.
+컨테이너 6개(Grafana, Prometheus, Loki, Tempo, 수집 Nginx, 호스트 지표)가 떠 있고 마지막 명령이 종료 코드 0이면 끝이다. Grafana에 로그인해 알림 규칙이 60개인지, 서버 4대의 지표가 들어오는지 확인한다.
+
+## 서버 설정이 저장소와 같은지 보는 방법
+
+서버의 설정을 바꾼 뒤와 release PR을 병합하기 전에 서버 4대에서 실행한다. 스크립트 하나만 받으면 되고, 서버의 파일은 바꾸지 않는다.
+
+```bash
+commit=<커밋 40자리>
+folder=$(mktemp -d)
+curl -fsSL "https://raw.githubusercontent.com/woowacourse-teams/2026-career-form/$commit/infra/scripts/compare-server-config.py" \
+  -o "$folder/compare-server-config.py"
+sudo python3 "$folder/compare-server-config.py" --role <production|development|db|monitoring> --commit "$commit"
+echo "종료 코드 $?"
+```
+
+| 종료 코드 | 뜻 | 할 일 |
+|---|---|---|
+| 0 | 같다 | 없음 |
+| 1 | 다른 파일이 있다. 이름과 "다름", "서버에만 있음", "저장소에만 있음"이 나온다 | 저장소가 맞으면 서버에 다시 반영한다. 서버가 맞으면 저장소에 옮긴다 |
+| 2 | 비교하지 못했다 | 커밋, 서버 종류, `sudo`를 확인한다 |
+
+서버에서 급히 고친 값을 바로 옮길 수 없으면 `infra/server-config.toml`의 허용 목록에 이유를 적고, 저장소에 옮긴 뒤 지운다. 설정을 바꾸기 전에 남기는 사본은 비교하는 폴더 밖에 둔다. 안에 두면 "서버에만 있음"으로 나온다.
