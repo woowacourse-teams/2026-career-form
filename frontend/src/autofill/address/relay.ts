@@ -83,7 +83,8 @@ export function createAddressRelay(
     if (port.name === "cf-address-top")
       valid =
         valid &&
-        s?.frameId === 0 &&
+        // An application frame qualifies only from the tab's own origin.
+        (s?.frameId ?? -1) >= 0 &&
         !!webOrigin(s?.url) &&
         s?.origin === webOrigin(s?.url) &&
         s?.origin === webOrigin(s?.tab?.url);
