@@ -47,13 +47,13 @@ class TracingComposeTest(unittest.TestCase):
     def test_profile_scoped_env_file_supplies_toggle_credentials_and_jvm_options(self):
         import json
         with tempfile.TemporaryDirectory() as directory:
-            settings = Path(directory) / 'staging.env'
+            settings = Path(directory) / 'dev.env'
             settings.write_text('CAREER_FORM_OTEL_ENABLED=true\n'
                                 'OTEL_EXPORTER_OTLP_ENDPOINT=http://ingest:4318\n'
                                 'OTEL_EXPORTER_OTLP_HEADERS=Authorization=synthetic\n'
                                 'JAVA_TOOL_OPTIONS=-Xmx256m\n')
             env = {**os.environ, 'CAREER_FORM_OTEL_ENV_FILE': str(settings),
-                'SPRING_PROFILES_ACTIVE': 'staging', 'SPRING_MONGODB_URI': 'mongodb://synthetic/db',
+                'SPRING_PROFILES_ACTIVE': 'dev', 'SPRING_MONGODB_URI': 'mongodb://synthetic/db',
                 'OPENAI_API_KEY': 'synthetic', 'BACKEND_PORT': '18081',
                 'BACKEND_IMAGE': 'synthetic@sha256:' + 'a' * 64}
             result = subprocess.run(['docker', 'compose', '-f', str(ROOT / 'infra/compose.deploy.yaml'),
@@ -63,7 +63,7 @@ class TracingComposeTest(unittest.TestCase):
             self.assertEqual('true', backend['CAREER_FORM_OTEL_ENABLED'])
             self.assertEqual('-Xmx256m', backend['JAVA_TOOL_OPTIONS'])
             self.assertEqual('Authorization=synthetic', backend['OTEL_EXPORTER_OTLP_HEADERS'])
-            self.assertEqual('deployment.environment.name=staging', backend['OTEL_RESOURCE_ATTRIBUTES'])
+            self.assertEqual('deployment.environment.name=dev', backend['OTEL_RESOURCE_ATTRIBUTES'])
 
     def test_tempo_requires_opt_in_and_has_no_public_ingest_or_query_port(self):
         import yaml

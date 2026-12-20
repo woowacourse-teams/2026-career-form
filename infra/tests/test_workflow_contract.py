@@ -53,59 +53,92 @@ class WorkflowContractTest(unittest.TestCase):
         self.assertIn("--maxWorkers=1", shard_step["run"])
         self.assertEqual("test", workflow["jobs"]["coverage"]["needs"])
 
-    def test_development_and_staging_build_arm64_then_deploy_digest(self) -> None:
-        cases = (
-            ("deploy-development.yml", "develop", "development", "dev"),
-            ("deploy-staging.yml", "release/**", "staging", "staging"),
+    def test_development_builds_arm64_then_deploys_digest(self) -> None:
+        workflow = self._workflow("deploy-development.yml")
+
+        self.assertEqual(["develop"], workflow["on"]["push"]["branches"])
+        build = workflow["jobs"]["build"]
+        deploy = workflow["jobs"]["deploy"]
+        image_step = next(
+            step for step in build["steps"] if step.get("id") == "image"
+        )
+        self.assertEqual(
+            "${{ steps.image.outputs.digest }}", build["outputs"]["digest"]
+        )
+        self.assertEqual("linux/arm64", image_step["with"]["platforms"])
+        self.assertEqual("true", image_step["with"]["push"])
+        self.assertIn("${{ github.sha }}", image_step["with"]["tags"])
+        self.assertEqual(
+            ["self-hosted", "linux", "ARM64", "development"], deploy["runs-on"]
+        )
+        self.assertEqual("development", deploy["environment"])
+        self.assertEqual("deploy-development", deploy["concurrency"]["group"])
+        self.assertEqual("false", deploy["concurrency"]["cancel-in-progress"])
+        self.assertEqual("dev", deploy["env"]["SPRING_PROFILES_ACTIVE"])
+        self.assertEqual(
+            "${{ vars.DOCKERHUB_IMAGE }}@${{ needs.build.outputs.digest }}",
+            deploy["env"]["BACKEND_IMAGE"],
+        )
+        checkout = next(
+            step
+            for step in deploy["steps"]
+            if step.get("uses", "").startswith("actions/checkout@")
+        )
+        self.assertEqual("${{ github.sha }}", checkout["with"]["ref"])
+        self.assertIn("infra/scripts/deploy.sh", deploy["steps"][-1]["run"])
+
+    def test_release_push_only_verifies_and_publishes_the_image(self) -> None:
+        workflow = self._workflow("release-image.yml")
+
+        self.assertEqual("릴리스 이미지 준비", workflow["name"])
+        self.assertEqual(["release/**"], workflow["on"]["push"]["branches"])
+        self.assertEqual({"contents": "read"}, workflow["permissions"])
+        self.assertEqual(["build"], list(workflow["jobs"]))
+        build = workflow["jobs"]["build"]
+        self.assertEqual("ubuntu-latest", build["runs-on"])
+        self.assertNotIn("environment", build)
+        steps = build["steps"]
+        gradle = next(step for step in steps if "./gradlew" in step.get("run", ""))
+        image = next(step for step in steps if step.get("id") == "image")
+        self.assertIn("clean check bootJar", gradle["run"])
+        self.assertLess(steps.index(gradle), steps.index(image))
+        self.assertEqual("linux/arm64", image["with"]["platforms"])
+        self.assertEqual("true", image["with"]["push"])
+
+    def test_no_workflow_targets_the_removed_staging_server(self) -> None:
+        for path in sorted(WORKFLOWS.glob("*.yml")):
+            workflow = self._workflow(path.name)
+            for name, job in workflow["jobs"].items():
+                with self.subTest(workflow=path.name, job=name):
+                    self.assertNotIn("staging", str(job.get("runs-on", "")))
+                    self.assertNotIn("staging", str(job.get("environment", "")))
+            with self.subTest(workflow=path.name):
+                text = path.read_text(encoding="utf-8")
+                self.assertNotRegex(text, r"(?i)staging|스테이징")
+
+    def test_production_looks_up_the_tag_that_release_publishes(self) -> None:
+        release = self._workflow("release-image.yml")
+        production = self._workflow("deploy-production.yml")
+        published = next(
+            step for step in release["jobs"]["build"]["steps"]
+            if step.get("id") == "image"
+        )
+        lookup = next(
+            step for step in production["jobs"]["image"]["steps"]
+            if step.get("id") == "release"
         )
 
-        for filename, branch, environment, profile in cases:
-            with self.subTest(filename=filename):
-                workflow = self._workflow(filename)
-                self.assertEqual(
-                    [branch], workflow["on"]["push"]["branches"], filename
-                )
-                build = workflow["jobs"]["build"]
-                deploy = workflow["jobs"]["deploy"]
-                image_step = next(
-                    step
-                    for step in build["steps"]
-                    if step.get("id") == "image"
-                )
-
-                self.assertEqual(
-                    "${{ steps.image.outputs.digest }}", build["outputs"]["digest"]
-                )
-                self.assertEqual("linux/arm64", image_step["with"]["platforms"])
-                self.assertEqual("true", image_step["with"]["push"])
-                expected_sha = "${{ github.sha }}"
-                self.assertIn(expected_sha, image_step["with"]["tags"])
-                self.assertEqual(
-                    ["self-hosted", "linux", "ARM64", environment],
-                    deploy["runs-on"],
-                )
-                self.assertEqual(environment, deploy["environment"])
-                self.assertEqual(
-                    f"deploy-{environment}", deploy["concurrency"]["group"]
-                )
-                self.assertEqual("false", deploy["concurrency"]["cancel-in-progress"])
-                self.assertEqual(profile, deploy["env"]["SPRING_PROFILES_ACTIVE"])
-                self.assertEqual(
-                    "${{ vars.DOCKERHUB_IMAGE }}@${{ needs.build.outputs.digest }}",
-                    deploy["env"]["BACKEND_IMAGE"],
-                )
-                checkout = next(
-                    step
-                    for step in deploy["steps"]
-                    if step.get("uses", "").startswith("actions/checkout@")
-                )
-                self.assertEqual(expected_sha, checkout["with"]["ref"])
-                self.assertIn("infra/scripts/deploy.sh", deploy["steps"][-1]["run"])
+        # release PR의 head SHA가 곧 release 이미지를 만든 커밋이다.
+        self.assertEqual(
+            published["with"]["tags"].replace(
+                "${{ github.sha }}", "${{ needs.classify.outputs.head_sha }}"
+            ),
+            lookup["env"]["IMAGE_TAG"],
+        )
 
     def test_deploy_jobs_inject_the_repository_openai_secret_only_at_runtime(self) -> None:
         for filename in (
             "deploy-development.yml",
-            "deploy-staging.yml",
             "deploy-production.yml",
         ):
             with self.subTest(filename=filename):
@@ -123,7 +156,6 @@ class WorkflowContractTest(unittest.TestCase):
     def test_deploy_jobs_alone_receive_address_search_key(self) -> None:
         for filename in (
             "deploy-development.yml",
-            "deploy-staging.yml",
             "deploy-production.yml",
         ):
             with self.subTest(filename=filename):
@@ -139,7 +171,6 @@ class WorkflowContractTest(unittest.TestCase):
     def test_deploy_jobs_alone_receive_jev_provider_settings(self) -> None:
         for filename in (
             "deploy-development.yml",
-            "deploy-staging.yml",
             "deploy-production.yml",
         ):
             with self.subTest(filename=filename):
@@ -160,7 +191,6 @@ class WorkflowContractTest(unittest.TestCase):
     def test_deploy_jobs_inject_llm_enabled_variable_only_at_runtime(self) -> None:
         for filename in (
             "deploy-development.yml",
-            "deploy-staging.yml",
             "deploy-production.yml",
         ):
             with self.subTest(filename=filename):
@@ -202,7 +232,9 @@ class WorkflowContractTest(unittest.TestCase):
         self.assertIn("--draft", script)
         self.assertIn("--base main", script)
         self.assertIn("--body-file", script)
-        self.assertIn("gh workflow run deploy-staging.yml", script)
+        dispatched = re.findall(r"gh workflow run (\S+)", script)
+        self.assertEqual(["release-image.yml"], dispatched)
+        self.assertTrue((WORKFLOWS / dispatched[0]).is_file())
         self.assertIn('--ref "$branch"', script)
 
     def test_start_release_accepts_optional_develop_base_commit(self) -> None:
@@ -308,14 +340,21 @@ class WorkflowContractTest(unittest.TestCase):
             self.assertEqual(0, result.returncode, result.stderr)
             body = (root / "release-pr.md").read_text(encoding="utf-8")
         self.assertIn(f"지정 커밋 `{release_sha}`", body)
+        checks = (
+            "가장 최근에 배포된 커밋", "개발 서버에서 동작을 확인",
+            "`develop`에서 고쳐", "Merge Commit",
+        )
+        positions = [body.find(check) for check in checks]
+        self.assertNotIn(-1, positions, dict(zip(checks, positions)))
+        self.assertEqual(sorted(positions), positions)
         validation = validate_pr({
             "title": "[Release] 1.2.0 운영 반영", "body": body,
             "head": {"ref": "release/1.2.0"}, "base": {"ref": "main"},
         })
         self.assertTrue(validation.is_valid, validation.errors)
 
-    def test_dispatched_staging_deploy_uses_the_dispatched_release_ref_sha(self) -> None:
-        workflow = self._workflow("deploy-staging.yml")
+    def test_dispatched_release_image_uses_the_dispatched_release_ref_sha(self) -> None:
+        workflow = self._workflow("release-image.yml")
 
         self.assertIn("workflow_dispatch", workflow["on"])
         self.assertNotIn("paths", workflow["on"]["push"])
@@ -326,14 +365,8 @@ class WorkflowContractTest(unittest.TestCase):
             if step.get("uses", "").startswith("actions/checkout@")
         )
         image = next(step for step in build["steps"] if step.get("id") == "image")
-        deploy_checkout = next(
-            step
-            for step in workflow["jobs"]["deploy"]["steps"]
-            if step.get("uses", "").startswith("actions/checkout@")
-        )
         self.assertEqual("${{ github.sha }}", checkout["with"]["ref"])
         self.assertIn("${{ github.sha }}", image["with"]["tags"])
-        self.assertEqual("${{ github.sha }}", deploy_checkout["with"]["ref"])
 
     def test_production_reuses_release_digest_and_builds_hotfix(self) -> None:
         workflow = self._workflow("deploy-production.yml")
@@ -479,7 +512,7 @@ class WorkflowContractTest(unittest.TestCase):
             "backend-ci.yml",
             "deploy-development.yml",
             "start-release.yml",
-            "deploy-staging.yml",
+            "release-image.yml",
             "deploy-production.yml",
             "complete-release-sync.yml",
             "cleanup-merged-branch.yml",

@@ -10,7 +10,7 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[2]
 IMAGE = "registry.example/career-form@sha256:" + "a" * 64
-WORKFLOWS = ("deploy-development.yml", "deploy-staging.yml", "deploy-production.yml")
+WORKFLOWS = ("deploy-development.yml", "deploy-production.yml")
 NOTIFICATION_PREFIXES = ("CAREER_FORM_NOTIFICATION_", "CAREER_FORM_PUSH_")
 DEFAULTS = {
     "CAREER_FORM_NOTIFICATION_ENABLED": "false",
@@ -60,7 +60,7 @@ class NotificationDeploymentTest(unittest.TestCase):
         return {key: value.replace("$$", "$") if isinstance(value, str) else value for key, value in rendered.items()}
 
     def test_missing_and_empty_notification_settings_keep_the_feature_disabled(self):
-        for profile in ("dev", "staging", "prod"):
+        for profile in ("dev", "prod"):
             for settings in ({}, dict.fromkeys(DEFAULTS, "")):
                 with self.subTest(profile=profile, empty=bool(settings)):
                     runtime = self.render(profile, settings)
@@ -68,7 +68,7 @@ class NotificationDeploymentTest(unittest.TestCase):
                         self.assertEqual(value, runtime.get(key), key)
 
     def test_injected_notification_settings_reach_each_runtime_without_altering_existing_settings(self):
-        for profile in ("dev", "staging", "prod"):
+        for profile in ("dev", "prod"):
             with self.subTest(profile=profile):
                 runtime = self.render(profile, SYNTHETIC)
                 for key, value in SYNTHETIC.items():
@@ -97,7 +97,7 @@ class NotificationDeploymentTest(unittest.TestCase):
             with self.subTest(filename=filename):
                 self.assertNotIn(REMOVED, (ROOT / ".github/workflows" / filename).read_text(encoding="utf-8"))
         self.assertNotIn(REMOVED, (ROOT / "infra/compose.deploy.yaml").read_text(encoding="utf-8"))
-        for profile in ("dev", "staging", "prod"):
+        for profile in ("dev", "prod"):
             with self.subTest(profile=profile):
                 self.assertNotIn(REMOVED, self.render(profile, {REMOVED: "true"}))
 

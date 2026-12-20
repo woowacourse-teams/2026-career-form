@@ -64,7 +64,7 @@ jobs:
           git diff --quiet \
             "${{ needs.classify.outputs.head_sha }}^{tree}" \
             "${GITHUB_SHA}^{tree}" || {
-              echo "main merge tree가 staging 검증 release tree와 다릅니다" >&2
+              echo "main에 병합된 파일이 release 커밋과 다릅니다" >&2
               exit 1
             }
       - name: 운영 소스 검증
@@ -77,7 +77,7 @@ jobs:
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - name: 스테이징 검증 digest 조회
+      - name: release 이미지 digest 조회
         id: release
         if: needs.classify.outputs.kind == 'release'
         env:
