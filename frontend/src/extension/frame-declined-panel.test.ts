@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   OPEN_AUTOFILL_OVERLAY_MESSAGE,
   TOGGLE_IN_PAGE_PROFILE_PANEL_MESSAGE,
+  TOP_FRAME_LAUNCHER_MESSAGE,
   frameDeclinedPanelCommand,
   isTopFramePanelMessage,
 } from "../autofill-demo/messages";
@@ -36,6 +37,32 @@ describe("createFrameDeclinedPanelHandler", () => {
     );
     const [, forwarded] = tabs.sendMessage.mock.calls[0]! as unknown[];
     expect(isTopFramePanelMessage(forwarded)).toBe(true);
+  });
+
+  it("hands the launcher back to the top frame of the tab", async () => {
+    const tabs = tabsApi();
+    const handle = createFrameDeclinedPanelHandler(tabs, EXTENSION_ID);
+
+    await handle(frameDeclinedPanelCommand("launcher"), sender);
+
+    expect(tabs.sendMessage).toHaveBeenCalledWith(
+      9,
+      TOP_FRAME_LAUNCHER_MESSAGE,
+      { frameId: 0 },
+    );
+  });
+
+  it("refuses a launcher hand-back from a frame of another origin", async () => {
+    const tabs = tabsApi();
+    const handle = createFrameDeclinedPanelHandler(tabs, EXTENSION_ID);
+
+    await expect(
+      handle(frameDeclinedPanelCommand("launcher"), {
+        ...sender,
+        origin: "https://ads.example.test",
+      }),
+    ).resolves.toBeNull();
+    expect(tabs.sendMessage).not.toHaveBeenCalled();
   });
 
   it("ignores other messages", () => {

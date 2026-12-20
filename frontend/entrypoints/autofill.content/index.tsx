@@ -7,6 +7,7 @@ import { InPageProfilePanel } from "../../src/extension/InPageProfilePanel";
 import { createProfilePanelController } from "../../src/extension/profile-panel-controller";
 import {
   frameDeclinedPanelCommand,
+  isTopFrameLauncherMessage,
   isTopFramePanelMessage,
   panelCommandOf,
   type PanelCommand,
@@ -187,15 +188,19 @@ export default defineContentScript({
           );
         return runCommand[command]();
       };
+      let launcherHandedBack = false;
       const activate = () => {
         const top = topDocument();
-        if (
-          invalidated ||
-          !top ||
-          !inCharge() ||
-          resolveDocumentCompany(document) !== "generic"
-        )
+        if (invalidated || !top || !inCharge()) return;
+        if (resolveDocumentCompany(document) !== "generic") {
+          // The top window hid its launcher for this frame; give it back.
+          if (!launcherHandedBack)
+            void browser.runtime.sendMessage(
+              frameDeclinedPanelCommand("launcher"),
+            );
+          launcherHandedBack = true;
           return;
+        }
         // A frameset's own address often lacks the keywords its application has.
         if (
           shouldShowSidePanelLauncher(new URL(top.URL)) ||
@@ -221,21 +226,26 @@ export default defineContentScript({
       return;
     }
 
+    // The selected application frame shows its own launcher instead, unless
+    // it handed the launcher back because a company adapter owns its page.
+    let frameHandedLauncherBack = false;
+    const syncLauncher = () => {
+      if (!panelOpen)
+        setFloatingSidePanelLauncherVisibility(
+          document,
+          frameHandedLauncherBack || selectAutofillFrame(document) === null,
+        );
+    };
     if (shouldShowSidePanelLauncher(new URL(document.location.href))) {
       mountLauncher();
-      // The selected application frame shows its own launcher instead.
-      const syncLauncher = () => {
-        if (!panelOpen)
-          setFloatingSidePanelLauncherVisibility(
-            document,
-            selectAutofillFrame(document) === null,
-          );
-      };
       syncLauncher();
       const receiveFrameLoad = (event: Event) => {
         const target = event.target as Element | null;
-        if (target?.localName === "iframe" || target?.localName === "frame")
-          syncLauncher();
+        if (target?.localName !== "iframe" && target?.localName !== "frame")
+          return;
+        // A new frame document decides about its launcher afresh.
+        frameHandedLauncherBack = false;
+        syncLauncher();
       };
       document.addEventListener("load", receiveFrameLoad, true);
       ctx.onInvalidated(() =>
@@ -243,6 +253,11 @@ export default defineContentScript({
       );
     }
     const receiveMessage = (message: unknown) => {
+      if (isTopFrameLauncherMessage(message)) {
+        frameHandedLauncherBack = true;
+        syncLauncher();
+        return Promise.resolve();
+      }
       const command = panelCommandOf(message);
       if (!command) return undefined;
       // The selected application frame answers instead, unless this window's

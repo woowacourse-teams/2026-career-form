@@ -97,11 +97,29 @@ export function isTopFramePanelMessage(message: unknown): boolean {
   );
 }
 
+/** The selected frame handed its launcher back: the top frame shows its own. */
+export const TOP_FRAME_LAUNCHER_MESSAGE = {
+  type: "career-form:show-top-frame-launcher",
+} as const;
+
+export function isTopFrameLauncherMessage(
+  message: unknown,
+): message is typeof TOP_FRAME_LAUNCHER_MESSAGE {
+  return (
+    typeof message === "object" &&
+    message !== null &&
+    "type" in message &&
+    message.type === TOP_FRAME_LAUNCHER_MESSAGE.type
+  );
+}
+
 const FRAME_DECLINED_PANEL_COMMAND_TYPE =
   "career-form:frame-declined-panel-command";
 
+export type DeclinedCommand = PanelCommand | "launcher";
+
 /** Sent by the selected frame when a company adapter, not the frame, must handle the page. */
-export function frameDeclinedPanelCommand(command: PanelCommand) {
+export function frameDeclinedPanelCommand(command: DeclinedCommand) {
   return { type: FRAME_DECLINED_PANEL_COMMAND_TYPE, command } as const;
 }
 
@@ -115,6 +133,7 @@ export function isFrameDeclinedPanelCommand(
     message.type === FRAME_DECLINED_PANEL_COMMAND_TYPE &&
     "command" in message &&
     typeof message.command === "string" &&
-    Object.hasOwn(PANEL_MESSAGES, message.command)
+    (message.command === "launcher" ||
+      Object.hasOwn(PANEL_MESSAGES, message.command))
   );
 }

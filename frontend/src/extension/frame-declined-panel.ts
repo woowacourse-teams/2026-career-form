@@ -1,4 +1,5 @@
 import {
+  TOP_FRAME_LAUNCHER_MESSAGE,
   isFrameDeclinedPanelCommand,
   topFramePanelMessage,
 } from "../autofill-demo/messages";
@@ -36,8 +37,10 @@ export function createFrameDeclinedPanelHandler(
       !isSameOriginSubFrame(sender)
     )
       return Promise.resolve(null);
-    return tabs.sendMessage(tabId, topFramePanelMessage(message.command), {
-      frameId: 0,
-    });
+    const forwarded =
+      message.command === "launcher"
+        ? TOP_FRAME_LAUNCHER_MESSAGE
+        : topFramePanelMessage(message.command);
+    return tabs.sendMessage(tabId, forwarded, { frameId: 0 });
   };
 }

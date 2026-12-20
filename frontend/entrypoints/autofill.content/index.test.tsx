@@ -10,6 +10,7 @@ import {
   OPEN_AUTOFILL_OVERLAY_MESSAGE,
   OPEN_IN_PAGE_PROFILE_PANEL_MESSAGE,
   TOGGLE_IN_PAGE_PROFILE_PANEL_MESSAGE,
+  TOP_FRAME_LAUNCHER_MESSAGE,
   frameDeclinedPanelCommand,
   topFramePanelMessage,
 } from "../../src/autofill-demo/messages";
@@ -542,6 +543,21 @@ describe("content script in a sub frame", () => {
     await start();
 
     expect(launcher()).not.toBeNull();
+    expect(boundary.sendMessage).not.toHaveBeenCalled();
+  });
+
+  it("hands the launcher back to the top window once on a page a company adapter handles", async () => {
+    const top = topWindowDocument({ readyState: "loading" });
+    boundary.company.mockReturnValue("lotte");
+    await start();
+    await act(async () => {
+      top.defaultView!.dispatchEvent(new Event("load"));
+    });
+
+    expect(boundary.sendMessage.mock.calls).toEqual([
+      [frameDeclinedPanelCommand("launcher")],
+    ]);
+    expect(launcher()).toBeNull();
   });
 
   it("mounts its launcher when the top address qualifies", async () => {
@@ -693,6 +709,35 @@ describe("content script in the top window with an application frame", () => {
     });
 
     expect(launcher()!.style.display).toBe("");
+  });
+
+  it("shows its launcher again when the selected frame hands it back", async () => {
+    history.replaceState(null, "", "/apply");
+    const { frame } = sameOriginFrame();
+    await start();
+    expect(launcher()!.style.display).toBe("none");
+
+    await send(TOP_FRAME_LAUNCHER_MESSAGE);
+    expect(launcher()!.style.display).toBe("");
+
+    await act(async () => {
+      frame.dispatchEvent(new Event("load"));
+    });
+    expect(launcher()!.style.display).toBe("none");
+  });
+
+  it("answers a launcher hand-back without mounting a launcher its address does not qualify for", async () => {
+    sameOriginFrame();
+    await start();
+
+    let reply: unknown;
+    await act(async () => {
+      reply = receive(TOP_FRAME_LAUNCHER_MESSAGE);
+      await reply;
+    });
+
+    expect(reply).toBeInstanceOf(Promise);
+    expect(launcher()).toBeNull();
   });
 
   it("hides its launcher once a frame loads an application", async () => {
