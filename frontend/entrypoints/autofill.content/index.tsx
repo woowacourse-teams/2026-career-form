@@ -18,6 +18,16 @@ import { shouldShowSidePanelLauncher } from "../../src/extension/side-panel-laun
 import { openOptionsPageFromContent } from "../../src/extension/navigation";
 import { loadPanelFont } from "../../src/extension/panel-font";
 import { syncAutofillDebugWithDeveloperMode } from "../../src/autofill/debug/developer-mode";
+import { resolveDocumentCompany } from "../../src/autofill/adapters/company";
+import { selectAutofillFrame } from "../../src/extension/autofill-frame-selection";
+import {
+  delegateToFrame,
+  delegateWhenReady,
+  isSubFrame,
+  listenForDelegation,
+  reportPanelState,
+  type DelegatedCommand,
+} from "../../src/extension/frame-delegation";
 import "./style.css";
 
 export default defineContentScript({
@@ -32,9 +42,15 @@ export default defineContentScript({
     let openGeneration = 0;
     let invalidated = false;
     let panelOpen = false;
+    const subFrame = isSubFrame();
+    const setPanelOpen = (open: boolean) => {
+      panelOpen = open;
+      // The top window tracks a delegated panel to reopen it after a reload.
+      if (subFrame) reportPanelState(open);
+    };
 
     const closeProfilePanel = () => {
-      panelOpen = false;
+      setPanelOpen(false);
       const closingGeneration = ++openGeneration;
       controller.reset();
       void profilePanelPromise?.then((ui) =>
@@ -93,7 +109,7 @@ export default defineContentScript({
         host.showPopover();
       }
       setFloatingSidePanelLauncherVisibility(document, false);
-      panelOpen = true;
+      setPanelOpen(true);
     };
     // Toolbar icon and panel shortcut close an open panel like its close button.
     // Answers with a settled promise like an open request; the background
@@ -106,28 +122,82 @@ export default defineContentScript({
       controller.startAutofill();
       await openProfilePanel();
     };
-    if (shouldShowSidePanelLauncher(new URL(document.location.href))) {
+    let launcherMounted = false;
+    const mountLauncher = () => {
+      if (launcherMounted) return;
+      launcherMounted = true;
       const removeLauncher = mountFloatingSidePanelLauncher(
         document,
         () => void openProfilePanel(),
         `chrome-extension://${browser.runtime.id}/side-panel-launcher-logo.png`,
       );
       ctx.onInvalidated(removeLauncher);
-    }
-    const receiveMessage = (message: unknown) => {
-      if (isOpenAutofillOverlayMessage(message)) return openAutofill();
-      if (isOpenInPageProfilePanelMessage(message)) return openProfilePanel();
-      if (isToggleInPageProfilePanelMessage(message))
-        return toggleProfilePanel();
-      return undefined;
     };
-
-    browser.runtime.onMessage.addListener(receiveMessage);
+    const runCommand: Record<DelegatedCommand, () => void | Promise<void>> = {
+      open: openProfilePanel,
+      toggle: toggleProfilePanel,
+      autofill: openAutofill,
+      launcher: mountLauncher,
+    };
     ctx.onInvalidated(() => {
       invalidated = true;
       ++openGeneration;
       controller.reset();
       void profilePanelPromise?.then((ui) => ui.remove());
+    });
+
+    if (subFrame) {
+      // Dormant until the top window hands over a generic application page;
+      // company adapters stay bound to the top document.
+      const stopListening = listenForDelegation((command) => {
+        if (resolveDocumentCompany(document) !== "generic") return false;
+        void runCommand[command]();
+        return true;
+      });
+      ctx.onInvalidated(stopListening);
+      return;
+    }
+
+    const showsLauncher = shouldShowSidePanelLauncher(
+      new URL(document.location.href),
+    );
+    if (showsLauncher) mountLauncher();
+    // The launcher belongs with the application: hand it to its frame.
+    const placeLauncher = async () => {
+      const frame = selectAutofillFrame(document);
+      if (!frame) return;
+      const delegated = await delegateWhenReady(frame, "launcher");
+      if (!invalidated && !panelOpen)
+        setFloatingSidePanelLauncherVisibility(document, !delegated);
+    };
+    if (showsLauncher) void placeLauncher();
+    const receiveFrameLoad = (event: Event) => {
+      const target = event.target as Element | null;
+      if (target?.localName !== "iframe" && target?.localName !== "frame")
+        return;
+      if (showsLauncher) void placeLauncher();
+    };
+    document.addEventListener("load", receiveFrameLoad, true);
+
+    const panelCommand = (message: unknown): DelegatedCommand | undefined => {
+      if (isOpenAutofillOverlayMessage(message)) return "autofill";
+      if (isOpenInPageProfilePanelMessage(message)) return "open";
+      if (isToggleInPageProfilePanelMessage(message)) return "toggle";
+      return undefined;
+    };
+    const receiveMessage = (message: unknown) => {
+      const command = panelCommand(message);
+      if (!command) return undefined;
+      const frame = selectAutofillFrame(document);
+      if (!frame) return runCommand[command]();
+      return delegateToFrame(frame, command).then((accepted) =>
+        accepted ? undefined : runCommand[command](),
+      );
+    };
+
+    browser.runtime.onMessage.addListener(receiveMessage);
+    ctx.onInvalidated(() => {
+      document.removeEventListener("load", receiveFrameLoad, true);
       browser.runtime.onMessage.removeListener(receiveMessage);
     });
   },
