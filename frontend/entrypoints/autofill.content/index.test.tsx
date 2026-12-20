@@ -667,6 +667,20 @@ describe("content script in the top window with an application frame", () => {
     await waitFor(() => expect(boundary.preparation).toHaveBeenCalledOnce());
   });
 
+  it("keeps handling requests and its launcher on a page a company adapter or policy handles", async () => {
+    history.replaceState(null, "", "/apply");
+    boundary.company.mockImplementation((target) =>
+      target === document ? "components" : boundary.actualCompany(target),
+    );
+    sameOriginFrame();
+    await start();
+    expect(launcher()!.style.display).toBe("");
+
+    await send(OPEN_IN_PAGE_PROFILE_PANEL_MESSAGE);
+
+    expect(shells[0]!.mounted).toBe(true);
+  });
+
   it("keeps handling requests while the page itself has fillable controls", async () => {
     fillableInput(document);
     sameOriginFrame();

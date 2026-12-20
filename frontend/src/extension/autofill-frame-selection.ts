@@ -1,3 +1,4 @@
+import { resolveDocumentCompany } from "../autofill/adapters/company";
 import { isPageChromeControl } from "../autofill/dom/page-chrome";
 
 // Frame documents live in another realm, so every check below reads names,
@@ -90,9 +91,11 @@ function collectCandidates(
 
 /**
  * The one same-origin frame that holds the application when the page itself
- * has nothing to fill; `null` keeps the page in charge.
+ * has nothing to fill; `null` keeps the page in charge. A page a company
+ * adapter or execution policy handles stays in charge regardless.
  */
 export function selectAutofillFrame(top: Document): AutofillFrame | null {
+  if (resolveDocumentCompany(top) !== "generic") return null;
   if (countFillableControls(top) > 0) return null;
   const origin = webOrigin(top);
   if (!origin) return null;

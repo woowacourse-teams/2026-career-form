@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 
+import { fixturePolicy } from "../test/fixtures/execution-policy";
+import { installExecutionPolicy } from "../autofill/workflow/execution-policy";
+
 import {
   countFillableControls,
   isSelectedAutofillFrame,
@@ -166,6 +169,18 @@ describe("selectAutofillFrame", () => {
     addFrame({ html: APPLICATION, url: "https://other.example.test/apply" });
 
     expect(selectAutofillFrame(document)).toBeNull();
+  });
+});
+
+describe("a top page a company adapter or policy handles", () => {
+  afterEach(() => installExecutionPolicy(document));
+
+  it("keeps the page in charge even without fillable controls of its own", () => {
+    installExecutionPolicy(document, fixturePolicy("greeting"));
+    const { frame } = addFrame({ html: APPLICATION });
+
+    expect(selectAutofillFrame(document)).toBeNull();
+    expect(isSelectedAutofillFrame(frame.contentWindow!)).toBe(false);
   });
 });
 
