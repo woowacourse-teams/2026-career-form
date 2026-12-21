@@ -864,6 +864,7 @@ function itemForResolvedAnalysis(
   }
   let itemIndex = nativeIndex ?? lookup.handle.itemIndex;
   let firstEntrySingleRow = false;
+  let spareRowIndex: number | undefined;
   // A mixed-section row is bound through its local assignment (C8).
   const mixed = lookup.handle.mixedSectionRow;
   if (mixed?.isKindSelect) {
@@ -962,6 +963,7 @@ function itemForResolvedAnalysis(
       itemIndex = entryOffset ?? 0;
     } else if (spareRows) {
       itemIndex = lookup.handle.itemIndex;
+      if (itemIndex! >= profileEntries.length) spareRowIndex = itemIndex;
     } else if (profileEntries.length === 1 && !unindexedRepeatRow) {
       itemIndex = entryOffset ?? 0;
     }
@@ -1014,11 +1016,12 @@ function itemForResolvedAnalysis(
       reason,
       analysis,
     );
-    // A native row bound to its own entry keeps that entry, so another
-    // entry's value is never reported as this row's saved value.
-    return typeof nativeIndex === "number"
-      ? { ...item, itemIndex: nativeIndex }
-      : item;
+    // A native row bound to its own entry, or a spare row past the last
+    // entry, keeps its index, so another entry's value is never reported as
+    // this row's saved value.
+    const ownIndex =
+      typeof nativeIndex === "number" ? nativeIndex : spareRowIndex;
+    return ownIndex === undefined ? item : { ...item, itemIndex: ownIndex };
   }
   const catalogSource =
     binding.type !== "DERIVED"

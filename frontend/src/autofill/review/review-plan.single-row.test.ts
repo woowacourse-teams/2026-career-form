@@ -12,6 +12,10 @@ import {
   type GenericFieldGrade,
 } from "../generic/generic-analysis";
 import { buildReviewPlan } from "./review-plan";
+import {
+  buildResultModel,
+  unfilledCandidateIds,
+} from "../workflow/result-model";
 
 vi.mock("../debug/local-workflow", () => ({ localWorkflowLog: vi.fn() }));
 
@@ -381,6 +385,56 @@ describe("fixed repeat rows without an add action", () => {
         expect(item.profileEntryId).toBeUndefined();
       }
     }
+  });
+});
+
+describe("spare rows of a fixed repeat table", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("keep their row index and stay out of the fields that need a check", () => {
+    const profile = createEmptyProfile();
+    profile.certifications = [0, 1].map((index) => ({
+      id: `certificate-${index}`,
+      sectionId: "certificate",
+      values: {
+        name: `Certificate ${index}`,
+        acquisitionDate: `202${index}-01-02`,
+      },
+    }));
+    const rows = fixedRowsPlan(5, profile, {
+      name: "certifications.certificate.name",
+      date: "certifications.certificate.acquisitionDate",
+    });
+    const spare = rows.filter(({ row }) => row >= 2);
+    for (const { row, item } of spare)
+      expect(item).toMatchObject({
+        status: "unavailable",
+        itemIndex: row,
+        reason: "입력할 프로필 값이 없습니다.",
+      });
+
+    const model = buildResultModel({
+      reviewItems: rows.map(({ item }) => item),
+      results: [],
+      profile,
+    });
+    const spareIds = spare.map(({ item }) => item.candidateId);
+    expect(
+      model.skipped
+        .filter(({ id }) => spareIds.includes(id))
+        .map(({ reason }) => reason),
+    ).toEqual(spareIds.map(() => "등록된 정보 없음"));
+    const pending = unfilledCandidateIds(model, undefined, {
+      pendingOnly: true,
+    });
+    expect(pending.filter((id) => spareIds.includes(id))).toEqual([]);
+    expect(pending).toEqual(
+      expect.arrayContaining(
+        rows.filter(({ row }) => row < 2).map(({ item }) => item.candidateId),
+      ),
+    );
   });
 });
 
