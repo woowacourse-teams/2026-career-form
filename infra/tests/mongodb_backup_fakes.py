@@ -26,8 +26,8 @@ IMAGE = "mongo:8.0.26-noble@sha256:" + "a" * 64
 IMAGE_ID = "sha256:" + "b" * 64
 PROD = "synthetic_prod"
 DEV = "synthetic_dev"
-STAGING = "synthetic_staging"
-REMOTE = "s3://techcourse-project-2026/career-form/mongodb-backups"
+UNLISTED = "synthetic_unlisted"
+REMOTE = "s3://career-form-backups-example/career-form/mongodb-backups"
 APP = {
     "execution_provider_policies": 1,
     "form_analysis_companies": 2,
@@ -73,7 +73,7 @@ def scenario() -> dict:
         "databases": {
             PROD: database(APP, "prod"),
             DEV: database({**APP, **EVALUATION}, "dev"),
-            STAGING: database(APP, "staging"),
+            UNLISTED: database(APP, "unlisted"),
         },
         "fail": {},
     }

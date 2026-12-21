@@ -3,6 +3,8 @@ name: 운영 환경 배포
 on:
   push:
     branches: [main]
+  # 손으로 실행하면 지금 main을 배포하고, 배포 뒤의 태그와 PR은 만들지 않는다.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -10,6 +12,7 @@ permissions:
 
 jobs:
   classify:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     outputs:
       kind: ${{ steps.classification.outputs.kind }}
@@ -32,7 +35,7 @@ jobs:
             --header "Accept: application/vnd.github+json" \
             --header "X-GitHub-Api-Version: 2022-11-28" \
             "repos/${GITHUB_REPOSITORY}/commits/${GITHUB_SHA}/pulls" > "$pulls"
-          result="$(python3 infra/scripts/classify-main-merge.py "$GITHUB_EVENT_PATH" "$pulls")"
+          result="$(python3 infra/scripts/classify-main-merge.py "$GITHUB_EVENT_PATH" "$pulls" "$GITHUB_SHA")"
           for name in kind head_ref head_sha version; do
             value="$(jq -r --arg name "$name" '.[$name] // ""' <<< "$result")"
             printf '%s=%s\n' "$name" "$value" >> "$GITHUB_OUTPUT"
@@ -40,7 +43,7 @@ jobs:
 
   image:
     needs: classify
-    if: needs.classify.outputs.kind != 'revert'
+    if: needs.classify.outputs.kind != 'revert' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     outputs:
       digest: ${{ steps.result.outputs.digest }}
@@ -64,20 +67,20 @@ jobs:
           git diff --quiet \
             "${{ needs.classify.outputs.head_sha }}^{tree}" \
             "${GITHUB_SHA}^{tree}" || {
-              echo "main merge tree가 staging 검증 release tree와 다릅니다" >&2
+              echo "main에 병합된 파일이 release 커밋과 다릅니다" >&2
               exit 1
             }
       - name: 운영 소스 검증
         working-directory: backend
         run: ./gradlew clean check bootJar --console=plain
       - uses: docker/setup-qemu-action@96fe6ef7f33517b61c61be40b68a1882f3264fb8 # v4.2.0
-        if: needs.classify.outputs.kind == 'hotfix'
+        if: needs.classify.outputs.kind != 'release'
       - uses: docker/setup-buildx-action@bb05f3f5519dd87d3ba754cc423b652a5edd6d2c # v4.2.0
       - uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
-      - name: 스테이징 검증 digest 조회
+      - name: release 이미지 digest 조회
         id: release
         if: needs.classify.outputs.kind == 'release'
         env:
@@ -91,9 +94,9 @@ jobs:
             exit 1
           fi
           printf 'digest=%s\n' "$digest" >> "$GITHUB_OUTPUT"
-      - name: hotfix ARM64 이미지 빌드와 push
+      - name: main ARM64 이미지 빌드와 push
         id: hotfix
-        if: needs.classify.outputs.kind == 'hotfix'
+        if: needs.classify.outputs.kind != 'release'
         uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
         with:
           context: backend
@@ -118,7 +121,7 @@ jobs:
 
   deploy:
     needs: [classify, image]
-    if: needs.classify.outputs.kind != 'revert'
+    if: needs.classify.outputs.kind != 'revert' || github.event_name == 'workflow_dispatch'
     runs-on: [self-hosted, linux, ARM64, production]
     environment: production
     concurrency:
@@ -175,6 +178,7 @@ jobs:
     needs: [classify, image, deploy]
     if: >-
       always() &&
+      github.event_name == 'push' &&
       needs.classify.outputs.kind != 'revert' &&
       needs.deploy.outputs.attempted == 'true' &&
       needs.deploy.result == 'failure'
@@ -242,6 +246,7 @@ jobs:
     needs: [classify, deploy]
     if: >-
       always() &&
+      github.event_name == 'push' &&
       needs.classify.outputs.kind == 'release' &&
       needs.deploy.result == 'success'
     runs-on: ubuntu-latest
@@ -314,6 +319,7 @@ jobs:
     needs: [classify, deploy]
     if: >-
       always() &&
+      github.event_name == 'push' &&
       needs.classify.outputs.kind == 'hotfix' &&
       needs.deploy.result == 'success'
     runs-on: ubuntu-latest
@@ -351,6 +357,12 @@ jobs:
             local base="$1"
             local title="$2"
             local existing
+            local ahead
+            ahead="$(gh api "repos/${GITHUB_REPOSITORY}/compare/${base}...main" --jq '.ahead_by')"
+            if [[ "$ahead" == "0" ]]; then
+              echo "$base 에 이미 main이 모두 들어 있어 동기화 PR을 만들지 않습니다"
+              return
+            fi
             existing="$(gh pr list --state open --base "$base" --head main --json number --jq '.[0].number // empty')"
             if [[ -z "$existing" ]]; then
               gh pr create --base "$base" --head main --title "$title" --body-file "$body"
@@ -372,7 +384,7 @@ jobs:
 
   revert-aligned:
     needs: classify
-    if: needs.classify.outputs.kind == 'revert'
+    if: github.event_name == 'push' && needs.classify.outputs.kind == 'revert'
     runs-on: ubuntu-latest
     steps:
       - name: 자동 rollback과 main 소스 정렬 확인

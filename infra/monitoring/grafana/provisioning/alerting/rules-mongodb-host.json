@@ -193,7 +193,7 @@
               "datasourceUid": "prometheus",
               "model": {
                 "refId": "A",
-                "expr": "max(1 - mongodb_up{job=\"mongodb\",instance=\"career-db\"}) and (max(time() - timestamp(mongodb_up{job=\"mongodb\",instance=\"career-db\"})) < 90)",
+                "expr": "max(1 - mongodb_up{deployment!=\"loadtest\",job=\"mongodb\",instance=\"career-db\"}) and (max(time() - timestamp(mongodb_up{deployment!=\"loadtest\",job=\"mongodb\",instance=\"career-db\"})) < 90)",
                 "instant": true,
                 "range": false,
                 "intervalMs": 30000,
@@ -263,7 +263,7 @@
               "datasourceUid": "prometheus",
               "model": {
                 "refId": "A",
-                "expr": "max(career_mongo_oom_active{job=\"mongodb-host\",instance=\"career-db\"}) and (max(time() - career_mongo_host_state_timestamp_seconds{job=\"mongodb-host\",instance=\"career-db\"}) < 60)",
+                "expr": "max(career_mongo_oom_active{deployment!=\"loadtest\",job=\"mongodb-host\",instance=\"career-db\"}) and (max(time() - career_mongo_host_state_timestamp_seconds{deployment!=\"loadtest\",job=\"mongodb-host\",instance=\"career-db\"}) < 60)",
                 "instant": true,
                 "range": false,
                 "intervalMs": 30000,
@@ -333,7 +333,7 @@
               "datasourceUid": "prometheus",
               "model": {
                 "refId": "A",
-                "expr": "(max(time() - last_over_time((timestamp(up{job=~\"mongodb|mongodb-host|mongodb-agent\",instance=\"career-db\"}) and (up{job=~\"mongodb|mongodb-host|mongodb-agent\",instance=\"career-db\"} == 1))[24h:30s])) and (count(count by(job) (last_over_time((timestamp(up{job=~\"mongodb|mongodb-host|mongodb-agent\",instance=\"career-db\"}) and (up{job=~\"mongodb|mongodb-host|mongodb-agent\",instance=\"career-db\"} == 1))[24h:30s]))) == 3)) or max(time() - career:mongodb:expected_start_timestamp_seconds)",
+                "expr": "(max(time() - last_over_time((timestamp(up{deployment!=\"loadtest\",job=~\"mongodb|mongodb-host|mongodb-agent\",instance=\"career-db\"}) and (up{deployment!=\"loadtest\",job=~\"mongodb|mongodb-host|mongodb-agent\",instance=\"career-db\"} == 1))[24h:30s])) and (count(count by(job) (last_over_time((timestamp(up{deployment!=\"loadtest\",job=~\"mongodb|mongodb-host|mongodb-agent\",instance=\"career-db\"}) and (up{deployment!=\"loadtest\",job=~\"mongodb|mongodb-host|mongodb-agent\",instance=\"career-db\"} == 1))[24h:30s]))) == 3)) or max(time() - career:mongodb:expected_start_timestamp_seconds)",
                 "instant": true,
                 "range": false,
                 "intervalMs": 30000,
@@ -409,7 +409,7 @@
               "datasourceUid": "prometheus",
               "model": {
                 "refId": "A",
-                "expr": "(max(time() - last_over_time((timestamp(up{job=~\"mongodb|mongodb-host|mongodb-agent\",instance=\"career-db\"}) and (up{job=~\"mongodb|mongodb-host|mongodb-agent\",instance=\"career-db\"} == 1))[24h:30s])) and (count(count by(job) (last_over_time((timestamp(up{job=~\"mongodb|mongodb-host|mongodb-agent\",instance=\"career-db\"}) and (up{job=~\"mongodb|mongodb-host|mongodb-agent\",instance=\"career-db\"} == 1))[24h:30s]))) == 3)) or max(time() - career:mongodb:expected_start_timestamp_seconds)",
+                "expr": "(max(time() - last_over_time((timestamp(up{deployment!=\"loadtest\",job=~\"mongodb|mongodb-host|mongodb-agent\",instance=\"career-db\"}) and (up{deployment!=\"loadtest\",job=~\"mongodb|mongodb-host|mongodb-agent\",instance=\"career-db\"} == 1))[24h:30s])) and (count(count by(job) (last_over_time((timestamp(up{deployment!=\"loadtest\",job=~\"mongodb|mongodb-host|mongodb-agent\",instance=\"career-db\"}) and (up{deployment!=\"loadtest\",job=~\"mongodb|mongodb-host|mongodb-agent\",instance=\"career-db\"} == 1))[24h:30s]))) == 3)) or max(time() - career:mongodb:expected_start_timestamp_seconds)",
                 "instant": true,
                 "range": false,
                 "intervalMs": 30000,
@@ -485,7 +485,7 @@
               "datasourceUid": "prometheus",
               "model": {
                 "refId": "A",
-                "expr": "max(time() - last_over_time(career_mongo_host_state_timestamp_seconds{job=\"mongodb-host\",instance=\"career-db\"}[24h])) or max(time() - career:mongodb:expected_start_timestamp_seconds)",
+                "expr": "max(time() - last_over_time(career_mongo_host_state_timestamp_seconds{deployment!=\"loadtest\",job=\"mongodb-host\",instance=\"career-db\"}[24h])) or max(time() - career:mongodb:expected_start_timestamp_seconds)",
                 "instant": true,
                 "range": false,
                 "intervalMs": 30000,
@@ -561,7 +561,7 @@
               "datasourceUid": "prometheus",
               "model": {
                 "refId": "A",
-                "expr": "max(time() - last_over_time(career_mongo_host_state_timestamp_seconds{job=\"mongodb-host\",instance=\"career-db\"}[24h])) or max(time() - career:mongodb:expected_start_timestamp_seconds)",
+                "expr": "max(time() - last_over_time(career_mongo_host_state_timestamp_seconds{deployment!=\"loadtest\",job=\"mongodb-host\",instance=\"career-db\"}[24h])) or max(time() - career:mongodb:expected_start_timestamp_seconds)",
                 "instant": true,
                 "range": false,
                 "intervalMs": 30000,
@@ -637,7 +637,7 @@
               "datasourceUid": "prometheus",
               "model": {
                 "refId": "A",
-                "expr": "((sum(rate(loki_write_batch_retries_total{job=\"mongodb-agent\"}[1m])) or vector(0)) + (sum(rate(loki_write_dropped_entries_total{job=\"mongodb-agent\"}[1m])) or vector(0)) + (sum(rate(loki_process_dropped_lines_total{job=\"mongodb-agent\"}[1m])) or vector(0))) and (max(up{job=\"mongodb-agent\",instance=\"career-db\"}) == 1) and (max(time() - timestamp(up{job=\"mongodb-agent\",instance=\"career-db\"})) < 90)",
+                "expr": "((sum(rate(loki_write_batch_retries_total{deployment!=\"loadtest\",job=\"mongodb-agent\"}[1m])) or vector(0)) + (sum(rate(loki_write_dropped_entries_total{deployment!=\"loadtest\",job=\"mongodb-agent\"}[1m])) or vector(0)) + (sum(rate(loki_process_dropped_lines_total{deployment!=\"loadtest\",job=\"mongodb-agent\"}[1m])) or vector(0))) and (max(up{deployment!=\"loadtest\",job=\"mongodb-agent\",instance=\"career-db\"}) == 1) and (max(time() - timestamp(up{deployment!=\"loadtest\",job=\"mongodb-agent\",instance=\"career-db\"})) < 90)",
                 "instant": true,
                 "range": false,
                 "intervalMs": 30000,
@@ -707,7 +707,7 @@
               "datasourceUid": "prometheus",
               "model": {
                 "refId": "A",
-                "expr": "((sum(rate(loki_write_batch_retries_total{job=\"mongodb-agent\"}[1m])) or vector(0)) + (sum(rate(loki_write_dropped_entries_total{job=\"mongodb-agent\"}[1m])) or vector(0)) + (sum(rate(loki_process_dropped_lines_total{job=\"mongodb-agent\"}[1m])) or vector(0))) and (max(up{job=\"mongodb-agent\",instance=\"career-db\"}) == 1) and (max(time() - timestamp(up{job=\"mongodb-agent\",instance=\"career-db\"})) < 90)",
+                "expr": "((sum(rate(loki_write_batch_retries_total{deployment!=\"loadtest\",job=\"mongodb-agent\"}[1m])) or vector(0)) + (sum(rate(loki_write_dropped_entries_total{deployment!=\"loadtest\",job=\"mongodb-agent\"}[1m])) or vector(0)) + (sum(rate(loki_process_dropped_lines_total{deployment!=\"loadtest\",job=\"mongodb-agent\"}[1m])) or vector(0))) and (max(up{deployment!=\"loadtest\",job=\"mongodb-agent\",instance=\"career-db\"}) == 1) and (max(time() - timestamp(up{deployment!=\"loadtest\",job=\"mongodb-agent\",instance=\"career-db\"})) < 90)",
                 "instant": true,
                 "range": false,
                 "intervalMs": 30000,

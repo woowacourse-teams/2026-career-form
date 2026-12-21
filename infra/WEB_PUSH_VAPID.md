@@ -7,7 +7,7 @@ VAPID 키 쌍을 만들어 GitHub Environment에 넣고, 환경별로 알림 기
 
 ## 전달 경로
 
-GitHub Environment(`development`, `staging`, `production`)의 변수·시크릿 → 세 deploy
+GitHub Environment(`development`, `production`)의 변수·시크릿 → 두 deploy
 workflow의 `deploy` job `env` → `infra/compose.deploy.yaml` → backend 컨테이너 환경변수 →
 Spring `career-form.notification.*` 설정. `infra/compose.deploy.yaml`에 열거된 이름만
 컨테이너에 전달되고, `infra/scripts/deploy.sh`의 필수값 목록은 바뀌지 않았다.
@@ -68,16 +68,15 @@ compose가 `${NAME:-기본값}`으로 backend `application.yml`과 같은 기본
 
 | 환경 | 재배포 방법 |
 |---|---|
-| development | `backend/**`, `compose.yaml`, `infra/compose.deploy.yaml`, `infra/scripts/deploy.sh`, 배포 workflow 중 하나를 바꾸는 `develop` push |
-| staging | `release/**` push 또는 `스테이징 환경 배포` workflow를 release 브랜치에서 수동 실행 |
-| production | `main` 병합(릴리스 또는 hotfix) |
+| development | `backend/**`, `compose.yaml`, `infra/compose.deploy.yaml`, `infra/scripts/deploy.sh`, 배포 workflow 중 하나를 바꾸는 `develop` push, 또는 `개발 환경 배포`를 `develop`에서 손으로 실행 |
+| production | `main` 병합(릴리스 또는 hotfix), 또는 `운영 환경 배포`를 `main`에서 손으로 실행. 되돌린 뒤에는 손으로 실행하지 않는다([이유](RELEASE.md#지금-버전을-다시-배포하기)) |
 
-## 스테이징 활성화 점검 순서
+## 개발 환경 활성화 점검 순서
 
-1. `staging` Environment에 시크릿 세 개를 등록한다.
-2. staging을 배포하고 `/actuator/health`를 확인한다.
+1. `development` Environment에 시크릿 세 개를 등록한다.
+2. 개발 환경을 배포하고 `/actuator/health`를 확인한다.
 3. `CAREER_FORM_NOTIFICATION_ENABLED=true`로 다시 배포하고 health와 기동 로그를 확인한다.
-4. `[FE]` #349의 스테이징 빌드 확장으로 구독한 뒤 합성 공고 한 건으로 FCM 수락 로그와
+4. 개발 서버를 쓰는 확장 빌드로 구독한 뒤 합성 공고 한 건으로 FCM 수락 로그와
    확장 수신을 종단 확인한다.
 
 ## 운영 활성화와 릴리스 점검표
@@ -87,7 +86,7 @@ compose가 `${NAME:-기본값}`으로 backend `application.yml`과 같은 기본
 - 운영 설정에 새 필수값이 없는지(`infra/compose.deploy.yaml`, `infra/scripts/deploy.sh`,
   deploy workflow를 `main`과 diff).
 - 이번 릴리스에서 운영 알림 토글(`CAREER_FORM_NOTIFICATION_ENABLED`)을 켤지. 켠다면
-  `production` 시크릿 세 개가 등록돼 있고 staging 종단 확인을 마쳤는지.
+  `production` 시크릿 세 개가 등록돼 있고 개발 환경에서 종단 확인을 마쳤는지.
 
 ## 공개키 배포
 

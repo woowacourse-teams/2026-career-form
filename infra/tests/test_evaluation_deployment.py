@@ -45,7 +45,7 @@ class EvaluationDeploymentTest(unittest.TestCase):
         return json.loads(result.stdout)["services"]["backend"]["environment"]
 
     def test_missing_and_empty_evaluation_settings_keep_the_feature_disabled(self):
-        for profile in ("dev", "staging", "prod"):
+        for profile in ("dev", "prod"):
             for settings in ({}, dict.fromkeys(DEFAULTS, "")):
                 with self.subTest(profile=profile, empty=bool(settings)):
                     runtime = self.render(profile, settings)
@@ -65,7 +65,7 @@ class EvaluationDeploymentTest(unittest.TestCase):
             source = "secrets" if key in SECRETS else "vars"
             self.assertEqual("${{ " + source + "." + key + " }}", deploy["env"].get(key), key)
             self.assertNotIn(key, str(workflow["jobs"]["build"]))
-        for filename in ("deploy-staging.yml", "deploy-production.yml"):
+        for filename in ("release-image.yml", "deploy-production.yml"):
             with self.subTest(filename=filename):
                 text = (ROOT / ".github/workflows" / filename).read_text()
                 self.assertNotIn("CAREER_FORM_EVALUATION_", text)

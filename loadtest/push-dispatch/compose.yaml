@@ -67,7 +67,7 @@ services:
       CAREER_FORM_PUSH_VAPID_SUBJECT: ${CAREER_FORM_PUSH_VAPID_SUBJECT:?run make-test-env.py and pass --env-file .env.loadtest}
       CAREER_FORM_QUALITY_PASSWORD_HASH: ${CAREER_FORM_QUALITY_PASSWORD_HASH:?run make-test-env.py and pass --env-file .env.loadtest}
     ports:
-      # 18080·18081은 팀 관리 터널(dev·staging)이 쓰는 로컬 포트라 피한다.
+      # 18080·18081은 팀원이 개발 서버에 연결할 때 쓰던 로컬 포트라 피한다.
       - "127.0.0.1:${LOADTEST_BACKEND_PORT:-28080}:8080"
       - "127.0.0.1:${LOADTEST_MANAGEMENT_PORT:-29091}:9091"
     healthcheck:

@@ -23,6 +23,10 @@ import {
   collectHplaceFields,
   collectHplacePreparation,
 } from "../adapters/hplace/collection";
+import {
+  collectLotteFields,
+  collectLottePreparation,
+} from "../adapters/lotte/collection";
 import type { CompanyId } from "../adapters/company";
 import type {
   ActionCandidate,
@@ -454,6 +458,12 @@ function collectFieldsSnapshotInternal(
         );
       if (companyId === "hplace")
         return collectHplaceFields(
+          document,
+          createSnapshotId("fields"),
+          siteOf(document),
+        );
+      if (companyId === "lotte")
+        return collectLotteFields(
           document,
           createSnapshotId("fields"),
           siteOf(document),
@@ -1300,6 +1310,12 @@ function collectPreparationSnapshotInternal(
     );
   if (companyId === "hplace")
     return collectHplacePreparation(
+      document,
+      createSnapshotId("preparation"),
+      siteOf(document),
+    );
+  if (companyId === "lotte")
+    return collectLottePreparation(
       document,
       createSnapshotId("preparation"),
       siteOf(document),

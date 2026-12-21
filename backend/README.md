@@ -153,7 +153,7 @@ WSL에서 `python3 scripts/local.py up`을 실행해 컨테이너를 재생성�
 ### Chat Completion 저장
 
 공통 `application.yml`은 `spring.ai.openai.chat.store=true`를 설정한다. 따라서
-`local`, `development`, `staging`, `production` 프로필은 모두 같은 저장 기본값을
+`local`, `dev`, `prod` 프로필은 모두 같은 저장 기본값을
 상속한다. `OpenAiClient`도 요청별 옵션에 `store=true`를 명시한다. Spring AI에서는
 요청별 옵션이 공통 설정을 덮어쓸 수 있으므로 두 위치의 값이 함께 켜져 있어야 한다.
 
@@ -168,10 +168,10 @@ endpoint를 각각 한 번 호출해 수행한다. 성공 여부와 비식별 �
 본문, 공급자 원문 응답과 key는 로그·Issue·PR에 남기지 않는다. 실제 지원서 클릭과 입력도
 smoke test 범위에 포함하지 않는다.
 
-원격 `development`, `staging`, `production` 배포는 `.env.local`을 사용하지 않는다.
+원격 `development`, `production` 배포는 `.env.local`을 사용하지 않는다.
 GitHub 저장소의 Settings → Environments에서 각 환경의 Variables에
 `CAREER_FORM_LLM_ENABLED`를 설정한다. 범용 기입을 사용할 환경에만 `true`를 지정한다.
-세 workflow의 `deploy` job만 `vars.CAREER_FORM_LLM_ENABLED`를 실행 환경에 주입하며,
+두 workflow의 `deploy` job만 `vars.CAREER_FORM_LLM_ENABLED`를 실행 환경에 주입하며,
 `infra/compose.deploy.yaml`은 값이 없거나 비어 있으면 `false`로 전달한다. 명시적인
 `false`도 범용 기입을 비활성화한다. `true`, `false` 외의 값은 백엔드 시작 실패를
 일으킬 수 있으므로 사용하지 않는다. 별도 모델 환경 변수가 없으면 위 기본 모델을 사용한다.
@@ -245,7 +245,7 @@ XML 보고서는 후속 CI에서 Codecov와 SonarCloud가 사용할 수 있다. 
 |---|---|---|---|
 | `local` | 로컬 개발 | 활성화 | Compose 내부 MongoDB |
 | `dev` | 공용 개발 환경 | 활성화 | 외부 MongoDB |
-| `staging` | 출시 전 검증 | 비활성화 | 외부 MongoDB |
+| `staging` | 쓰는 서버가 없다. 2026-12에 스테이징 서버를 없앴고 코드에만 남아 있다 | 비활성화 | 외부 MongoDB |
 | `prod` | 운영 | 비활성화 | 외부 MongoDB |
 
 표준 로컬 실행은 다음 절의 Docker Compose를 사용한다. JVM을 직접 실행하려면 별도로 접근 가능한 MongoDB가 있어야 하며 `SPRING_MONGODB_URI`를 함께 전달한다.
@@ -255,7 +255,7 @@ SPRING_MONGODB_URI=mongodb://127.0.0.1:27017/career-form \
   ./gradlew bootRun --args='--spring.profiles.active=local'
 ```
 
-다른 환경은 `local`을 `dev`, `staging` 또는 `prod`로 바꾸고 해당 환경의 secret manager나 런타임 환경에서 외부 MongoDB URI를 주입한다. 프로파일을 지정하지 않으면 Swagger와 OpenAPI는 비활성화된다.
+다른 환경은 `local`을 `dev` 또는 `prod`로 바꾸고 해당 환경의 secret manager나 런타임 환경에서 외부 MongoDB URI를 주입한다. 프로파일을 지정하지 않으면 Swagger와 OpenAPI는 비활성화된다.
 
 JAR로 실행할 수도 있다.
 
@@ -296,7 +296,7 @@ python3 scripts/local.py logs
 python3 scripts/local.py down
 ```
 
-Windows에서는 `python3` 대신 `py`를 사용한다. 이 스크립트는 로컬 개발 전용이며 CI/CD, staging 또는 prod 배포를 수행하지 않는다.
+Windows에서는 `python3` 대신 `py`를 사용한다. 이 스크립트는 로컬 개발 전용이며 CI/CD나 원격 배포를 수행하지 않는다.
 
 Compose 문제를 직접 진단해야 할 때만 다음 원본 검증 명령을 사용한다. `config`는 해석된 환경값을 출력할 수 있으므로 `--quiet`을 생략하지 않는다.
 
@@ -336,7 +336,7 @@ py scripts/local.py up
 
 `local.py down`은 Compose의 일반 `down`만 실행하므로 `mongodb-data` named volume을 삭제하지 않고 다음 실행에서도 데이터를 보존한다. volume 삭제는 로컬 데이터를 제거하는 파괴적 작업이므로 초기화가 필요할 때 사용자가 별도로 판단한다.
 
-`compose.yaml`은 공통 내부 포트와 Actuator healthcheck를 책임진다. `compose.local.yaml`만 MongoDB 컨테이너, 내부 연결 URI, healthcheck 의존성과 named volume을 책임진다. `dev`, `staging`, `prod`는 `infra/compose.deploy.yaml`을 조합해 외부 MongoDB URI, 공용 OpenAI key, 환경별 loopback port와 registry digest를 주입하며 DB 컨테이너를 추가하지 않는다.
+`compose.yaml`은 공통 내부 포트와 Actuator healthcheck를 책임진다. `compose.local.yaml`만 MongoDB 컨테이너, 내부 연결 URI, healthcheck 의존성과 named volume을 책임진다. `dev`, `prod`는 `infra/compose.deploy.yaml`을 조합해 외부 MongoDB URI, 공용 OpenAI key, 환경별 loopback port와 registry digest를 주입하며 DB 컨테이너를 추가하지 않는다.
 
 공개 Temurin 이미지 pull이 레이어 출력 전에 멈추고 `error getting credentials`를 반환하면 Dockerfile 문제가 아니라 Docker Desktop credential store 문제일 수 있다. Docker Desktop과 credential helper 상태를 복구한 뒤 다시 실행하며, 인증값이나 임시 우회 설정을 저장소에 기록하지 않는다.
 
@@ -345,7 +345,7 @@ py scripts/local.py up
 Spring Boot 4.1의 연결 속성은 `spring.mongodb.uri`이며 `application.yml`은 이를 필수 환경 변수 `SPRING_MONGODB_URI`에서 읽는다. 과거 Boot 버전의 `spring.data.mongodb.uri`는 사용하지 않는다.
 
 - `local`: Compose가 `.env.local`의 자격증명 없는 내부 URI를 주입하고 MongoDB 포트를 호스트에 공개하지 않는다.
-- `dev`, `staging`, `prod`: 관리형 또는 외부 MongoDB의 URI를 secret manager나 런타임 환경에서 주입한다.
+- `dev`, `prod`: 관리형 또는 외부 MongoDB의 URI를 secret manager나 런타임 환경에서 주입한다.
 - 원격 application 배포는 MongoDB를 함께 기동하지 않는다. DB host의 Docker bootstrap과
   Compose 계약은 `infra/mongodb/`와 [CI/CD 설정 Wiki](../llm-wiki/wiki/topics/cicd-setup.md)에 분리되어 있으며,
   실제 계정, 네트워크, backup, restore 작업은 관리자가 수행한다.
@@ -361,11 +361,11 @@ MongoDB URI가 없거나 connection string 형식이 잘못되면 설정 해석 
 - OpenAPI JSON: `http://localhost:8080/v3/api-docs`
 - Swagger UI: `http://localhost:8080/swagger-ui/index.html`
 
-Actuator의 HTTP 노출 범위는 모든 프로파일에서 `health`로 제한한다. OpenAPI JSON은 3.0.1 규격으로 생성된다. OpenAPI JSON과 Swagger UI는 `local`, `dev`에서만 노출되며 `staging`, `prod` 및 프로파일 미지정 실행에서는 404를 반환한다.
+Actuator의 HTTP 노출 범위는 모든 프로파일에서 `health`로 제한한다. OpenAPI JSON은 3.0.1 규격으로 생성된다. OpenAPI JSON과 Swagger UI는 `local`, `dev`에서만 노출되며 다른 프로파일과 프로파일 미지정 실행에서는 404를 반환한다.
 
 ## CI/CD와 원격 배포
 
-PR 백엔드 검증, development, staging, production digest 배포, release, hotfix 승격과
+PR 백엔드 검증, development와 production digest 배포, release, hotfix 승격과
 readiness rollback은 저장소 루트의 `.github/workflows/`와 `infra/`가 담당한다.
 애플리케이션 프로젝트는 환경 credential이나 원격 host 정보를 포함하지 않는다.
 

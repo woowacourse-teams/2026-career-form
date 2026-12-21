@@ -75,7 +75,7 @@ python3 scripts/evaluation_local.py reset-password
 개발 배포 워크플로가 이미지 빌드 때 `CAREER_FORM_COMMIT`을 넘기므로 롤백해도 그 이미지의 커밋으로 보이고, 커밋이 없는 빌드는 `CAREER_FORM_QUALITY_VERSION`을 쓴다.
 
 개발서버에서 켜는 값은 GitHub `development` Environment에 사람이 넣는다. 배포 워크플로와 `infra/compose.deploy.yaml`이
-이 값을 백엔드로 넘기고, 값이 없으면 모두 꺼진다. staging·production 워크플로는 평가 값을 넘기지 않는다.
+이 값을 백엔드로 넘기고, 값이 없으면 모두 꺼진다. 운영 배포 워크플로는 평가 값을 넘기지 않는다.
 
 | 종류 | 이름 | 값 |
 | --- | --- | --- |

@@ -10,6 +10,7 @@ import com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProv
 import com.careerform.formanalysis.policy.application.routing.GreetingDomainEvidence;
 import com.careerform.formanalysis.policy.application.port.GreetingPolicyProvider;
 import com.careerform.formanalysis.policy.application.port.HplacePolicyProvider;
+import com.careerform.formanalysis.policy.application.port.LottePolicyProvider;
 
 /** 테스트에서 필요한 협력 객체만 넘겨 router를 만든다. 나머지는 사용 불가나 없음이다. */
 public final class TestRouters {
@@ -59,7 +60,19 @@ public final class TestRouters {
         Optional<AnalysisRouteObserver> observer
     ) {
         CompanyPolicyLocator locator = new CompanyPolicyLocator(
-            policyProvider, greetingDomainEvidence, greetingPolicyProvider, hplacePolicyProvider);
+            policyProvider, greetingDomainEvidence, greetingPolicyProvider, hplacePolicyProvider, Unavailable::new);
         return new FormAnalysisRouter(locator, observer);
+    }
+
+    public static FormAnalysisRouter router(
+        CompanyFormPolicyProvider policyProvider,
+        GreetingDomainEvidence greetingDomainEvidence,
+        GreetingPolicyProvider greetingPolicyProvider,
+        HplacePolicyProvider hplacePolicyProvider,
+        LottePolicyProvider lottePolicyProvider
+    ) {
+        CompanyPolicyLocator locator = new CompanyPolicyLocator(
+            policyProvider, greetingDomainEvidence, greetingPolicyProvider, hplacePolicyProvider, lottePolicyProvider);
+        return new FormAnalysisRouter(locator, Optional.empty());
     }
 }

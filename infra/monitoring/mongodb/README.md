@@ -1,6 +1,6 @@
 # 공용 MongoDB 관측
 
-dev, staging, prod가 공유하는 MongoDB 호스트는 `instance=career-db`라는 논리 이름으로 한 번만 수집한다. 환경별 데이터베이스는 운영자가 지정한 이름을 dev, staging, prod로 변환한다. 앱 지표는 환경, 앱 인스턴스와 풀을 구분한다.
+dev와 prod가 공유하는 MongoDB 호스트는 `instance=career-db`라는 논리 이름으로 한 번만 수집한다. 환경별 데이터베이스는 운영자가 지정한 이름을 dev, prod로 변환한다. 앱 지표는 환경, 앱 인스턴스와 풀을 구분한다.
 
 ## 적용 위치
 
@@ -23,7 +23,7 @@ MongoDB 8.0.26, Alloy 1.20.1 내장 Percona exporter, Java driver 5.8.0을 기�
 | 가동 시간 | `serverStatus.uptime` → `mongodb_ss_uptime` | 초, 프로세스 재시작 시 초기화 |
 | 처리량 | `serverStatus.opcounters` → `mongodb_ss_opcounters` | 연산별 누적 건수의 rate, 초당 건수 |
 | 캐시 | `serverStatus.wiredTiger.cache` → `mongodb_ss_wt_cache_*` | 현재/최대/dirty bytes는 gauge; modified/unmodified pages evicted는 누적 페이지 건수의 rate |
-| DB별 용량 | `dbStats` → `mongodb_dbstats_dataSize`, `indexSize`, `storageSize` | bytes, gauge; 세 환경 외 DB 통계는 중앙 전송에서 제외 |
+| DB별 용량 | `dbStats` → `mongodb_dbstats_dataSize`, `indexSize`, `storageSize` | bytes, gauge; dev와 prod 외 DB 통계는 중앙 전송에서 제외 |
 | CPU | unix exporter `node_cpu_seconds_total` | 누적 CPU 초의 rate에서 idle 제외, % |
 | 메모리 | `MemAvailable`, `MemTotal` | 사용 가능한 비율 %, 파일 캐시 사용을 곧바로 부족으로 간주하지 않음 |
 | swap | `node_vmstat_pswpin`, `pswpout` | 누적 페이지 건수의 rate |
@@ -88,12 +88,12 @@ Discord는 같은 kind, 환경, 앱 인스턴스, 풀, 명령을 묶어 10분마
 
 ## 사람이 수행할 설치
 
-1. 현재 DB 경로, 컨테이너 이름, 세 DB 이름과 운영 버전을 확인한다. `HOST_INSTANCE=career-db`, 실제 내부 주소인 `MONITORING_PRIVATE_IP`, `MONGODB_DEV_DATABASE`, `MONGODB_STAGING_DATABASE`, `MONGODB_PROD_DATABASE`를 비민감 환경 파일로 관리한다. DB 이름은 영문/숫자/밑줄 식별자로 제한하고 세 이름은 서로 달라야 한다. 해당 환경을 export한 상태에서 `python3 infra/scripts/validate-mongodb-monitoring.py`로 검사한다.
+1. 현재 DB 경로, 컨테이너 이름, 두 DB 이름과 운영 버전을 확인한다. `HOST_INSTANCE=career-db`, 실제 내부 주소인 `MONITORING_PRIVATE_IP`, `MONGODB_DEV_DATABASE`, `MONGODB_PROD_DATABASE`를 비민감 환경 파일로 관리한다. DB 이름은 영문/숫자/밑줄 식별자로 제한하고 두 이름은 서로 달라야 한다. 해당 환경을 export한 상태에서 `python3 infra/scripts/validate-mongodb-monitoring.py`로 검사한다.
 2. 사람이 모니터링 전용 MongoDB 계정에 admin의 clusterMonitor와 local의 read 권한을 부여한다. 운영 root 계정을 수집기로 재사용하지 않는다. 전용 URI는 `/etc/career-form-monitoring-db/secrets/mongodb-uri`에 줄바꿈 없이 저장하고 권한을 제한한다. 중앙 ingest 암호는 같은 디렉토리의 ingest-password로 관리한다. 값은 Git, Issue, PR이나 로그에 기록하지 않는다.
 3. `/var/lib/career-form/alloy-db`, `/var/lib/career-form/mongodb-observation`, `/opt/career-form/mongodb-observation`을 준비한다. host-state 스크립트를 마지막 경로에 설치하고 host-state.env에 MONGODB_CONTAINER, MONGODB_STATE_DIR, MONGODB_DATA_DIR를 설정한다. DB 경로는 실제 Docker /data/db bind source여야 한다.
 4. host-state.service와 timer를 설치하고 사람이 timer를 활성화한다. 스크립트는 docker inspect에서 State와 RestartCount만 읽고 Env나 DB 인증값을 읽지 않는다. procfs의 oom_kill과 가용 메모리를 확인하며 상태와 prom 파일을 원자적으로 교체한다. Docker 소켓 접근은 강한 권한이므로 설치 계정과 파일 권한을 제한한다.
 5. DB 호스트에서 전용 compose와 Alloy 설정을 검토해 사람이 적용한다. 수집기는 host network를 사용하지만 HTTP 관리 포트는 127.0.0.1:12346에만 열린다. 시크릿과 준비된 경로가 없으면 bind mount를 자동 생성하지 않는다.
-6. 중앙 ingest-allow.conf와 보안 그룹에 DB 호스트 내부 IP를 사람이 추가한다. 기존 두 앱 호스트와 인증을 유지하고 공개 IP 허용으로 바꾸지 않는다. 현재 내부 HTTP 수집의 암호화 한계는 기존 구성과 같다.
+6. 중앙 ingest-allow.conf와 보안 그룹에 DB 호스트 내부 IP가 있는지 확인한다(지금은 10.0.100.13이 들어 있다). 기존 두 앱 호스트와 인증을 유지하고 공개 IP 허용으로 바꾸지 않는다. 현재 내부 HTTP 수집의 암호화 한계는 기존 구성과 같다.
 7. 중앙 prometheus.yaml, mongodb-metrics.yaml 및 Compose mount를 함께 적용하고 Grafana dashboard와 alert provisioning을 반영한다. 새 규칙이 기대하는 agent/앱 계측이 준비되기 전에 적용하면 수집 중단 알림이 발생한다.
 8. 각 앱 환경에 백엔드를 배포하고 단계적으로 수집과 실제 Discord 수신을 확인한다. 운영 장애를 만들기 위해 DB를 멈추거나 디스크를 채우지 않는다.
 

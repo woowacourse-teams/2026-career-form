@@ -36,7 +36,7 @@ class AnalysisFallbackDeploymentTest(unittest.TestCase):
         return json.loads(result.stdout)["services"]["backend"]["environment"]
 
     def test_missing_and_empty_switch_keep_the_fallback_disabled(self):
-        for profile in ("dev", "staging", "prod"):
+        for profile in ("dev", "prod"):
             for settings in ({}, {SWITCH: ""}):
                 with self.subTest(profile=profile, empty=bool(settings)):
                     self.assertEqual("false", self.render(profile, settings).get(SWITCH))
@@ -47,16 +47,16 @@ class AnalysisFallbackDeploymentTest(unittest.TestCase):
         self.assertEqual("synthetic-perplexity-key", runtime["PERPLEXITY_API_KEY"])
 
     def test_only_the_development_workflow_injects_the_switch(self):
-        # 스테이징과 운영은 Perplexity 데이터 정책을 확인하기 전까지 폴백을 켤 길을 두지 않는다.
+        # 운영은 Perplexity 데이터 정책을 확인하기 전까지 폴백을 켤 길을 두지 않는다.
         workflow = yaml.load((ROOT / ".github/workflows/deploy-development.yml").read_text(), Loader=yaml.BaseLoader)
         self.assertEqual("${{ vars." + SWITCH + " }}", workflow["jobs"]["deploy"]["env"].get(SWITCH))
-        for filename in ("deploy-staging.yml", "deploy-production.yml"):
+        for filename in ("deploy-production.yml",):
             with self.subTest(filename=filename):
                 self.assertNotIn(SWITCH, (ROOT / ".github/workflows" / filename).read_text())
 
     def test_missing_and_empty_tuning_values_keep_the_defaults(self):
         # 등록하지 않은 GitHub 변수는 빈 문자열로 넘어온다. 그대로 넣으면 숫자로 읽지 못해 서버가 뜨지 않는다.
-        for profile in ("dev", "staging", "prod"):
+        for profile in ("dev", "prod"):
             for settings in ({}, dict.fromkeys(TUNING, "")):
                 with self.subTest(profile=profile, empty=bool(settings)):
                     runtime = self.render(profile, settings)
@@ -77,7 +77,7 @@ class AnalysisFallbackDeploymentTest(unittest.TestCase):
                 self.assertEqual([default], re.findall(r"\$\{" + key + r":([^}]*)\}", application))
 
     def test_every_deploy_workflow_injects_the_tuning_values(self):
-        for filename in ("deploy-development.yml", "deploy-staging.yml", "deploy-production.yml"):
+        for filename in ("deploy-development.yml", "deploy-production.yml"):
             workflow = yaml.load((ROOT / ".github/workflows" / filename).read_text(), Loader=yaml.BaseLoader)
             for key in TUNING:
                 with self.subTest(filename=filename, key=key):

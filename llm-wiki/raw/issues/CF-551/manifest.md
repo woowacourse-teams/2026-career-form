@@ -20,7 +20,7 @@
 ## deployment-runbook
 
 > Payload: [CF-551 명시적 폴백과 서킷 브레이커](documents/adr/551-explicit-provider-fallback.md)
-> Supersedes: [CF-537 AI 호출 모듈과 자동 구성 스타터](../CF-537/documents/ai-module-split.md)
+> Supersedes: [CF-558 스테이징 서버 없는 배포 흐름](../CF-558/documents/release-without-staging.md)
 
 ## jev-single-analysis-provider
 

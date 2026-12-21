@@ -16,7 +16,7 @@ class DeployComposeContractTest(unittest.TestCase):
             **os.environ,
             "BACKEND_IMAGE": f"registry.example/career-form@{DIGEST}",
             "BACKEND_PORT": "18081",
-            "SPRING_PROFILES_ACTIVE": "staging",
+            "SPRING_PROFILES_ACTIVE": "dev",
             "SPRING_MONGODB_URI": "mongodb://redacted.invalid/career-form",
             "OPENAI_API_KEY": "synthetic-openai-key",
             "JUSO_API_KEY": "synthetic-juso-key",
@@ -55,7 +55,7 @@ class DeployComposeContractTest(unittest.TestCase):
             f"registry.example/career-form@{DIGEST}", backend["image"]
         )
         self.assertNotIn("build", backend)
-        self.assertEqual("staging", backend["environment"]["SPRING_PROFILES_ACTIVE"])
+        self.assertEqual("dev", backend["environment"]["SPRING_PROFILES_ACTIVE"])
         self.assertEqual(
             "mongodb://redacted.invalid/career-form",
             backend["environment"]["SPRING_MONGODB_URI"],
@@ -89,7 +89,7 @@ class DeployComposeContractTest(unittest.TestCase):
         self.assertEqual("json-file", backend["logging"]["driver"])
         self.assertEqual("10m", backend["logging"]["options"]["max-size"])
         self.assertEqual("3", backend["logging"]["options"]["max-file"])
-        self.assertEqual("staging", backend.get("labels", {}).get("career-form.env"))
+        self.assertEqual("dev", backend.get("labels", {}).get("career-form.env"))
         self.assertEqual("career-form-backend", backend.get("labels", {}).get("career-form.service"))
         self.assertEqual("true", backend.get("labels", {}).get("career-form.monitoring"))
         self.assertIn("9091", backend["expose"])
@@ -102,7 +102,7 @@ class DeployComposeContractTest(unittest.TestCase):
                     **os.environ,
                     "BACKEND_IMAGE": f"registry.example/career-form@{DIGEST}",
                     "BACKEND_PORT": "18081",
-                    "SPRING_PROFILES_ACTIVE": "staging",
+                    "SPRING_PROFILES_ACTIVE": "dev",
                     "SPRING_MONGODB_URI": "mongodb://redacted.invalid/career-form",
                     "OPENAI_API_KEY": "synthetic-openai-key",
                     "CAREER_FORM_LLM_ENABLED": value,
