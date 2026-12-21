@@ -1747,12 +1747,17 @@ function splitEmailMember(
   return !!element && rest.length === 0 && isSplitEmailMember(element);
 }
 
-function repeatedBindingKey(item: ReviewPlanItem): string | undefined {
-  if (item.analysis?.mappingStatus !== "LLM_SUGGESTED") return undefined;
-  const profileFieldKey =
+function repeatedProfileFieldKey(item: ReviewPlanItem): string | undefined {
+  return (
     item.analysis?.valueBinding?.profileFieldKey ??
     item.analysis?.profileFieldKey ??
-    item.profileFieldKey;
+    item.profileFieldKey
+  );
+}
+
+function repeatedBindingKey(item: ReviewPlanItem): string | undefined {
+  if (item.analysis?.mappingStatus !== "LLM_SUGGESTED") return undefined;
+  const profileFieldKey = repeatedProfileFieldKey(item);
   return item.profileEntryId && profileFieldKey
     ? `${item.profileEntryId}:${profileFieldKey}`
     : undefined;
@@ -1766,11 +1771,14 @@ function rejectDuplicateRepeatedBindings(
     const key = repeatedBindingKey(item);
     if (key) counts.set(key, (counts.get(key) ?? 0) + 1);
   });
-  return items.map((item) => {
+  const rejected = new Map<string, number>();
+  const result = items.map((item): ReviewPlanItem => {
     const key = repeatedBindingKey(item);
     if (!key || counts.get(key) === 1 || item.status === "unavailable") {
       return item;
     }
+    const category = repeatedProfileFieldKey(item)!.split(".")[0]!;
+    rejected.set(category, (rejected.get(category) ?? 0) + 1);
     return {
       ...item,
       status: "unavailable",
@@ -1780,6 +1788,9 @@ function rejectDuplicateRepeatedBindings(
         "같은 반복 프로필 항목이 여러 지원서 행에 연결되어 자동 입력하지 않았습니다.",
     };
   });
+  for (const [category, count] of rejected)
+    localWorkflowLog("repeat-duplicate-binding", { category, count });
+  return result;
 }
 
 export function buildReviewPlan({
