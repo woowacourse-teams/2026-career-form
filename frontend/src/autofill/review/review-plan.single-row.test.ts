@@ -580,3 +580,123 @@ describe("one entry bound from rows of two repeat groups", () => {
     }
   });
 });
+
+/**
+ * Two stage blocks, each a table under its own heading, both mapped to the one
+ * stored university entry. `identityIn` names the blocks whose school name
+ * field the analysis bound.
+ */
+function twoBlockPlan(identityIn: ReadonlyArray<"college" | "university">) {
+  const block = (title: string, prefix: string) =>
+    `<div><h4>${title}</h4><table><tbody>
+      <tr><th><label for="${prefix}School">학교명</label></th><td><input id="${prefix}School" name="${prefix}School" /></td></tr>
+      <tr><th><label for="${prefix}Status">졸업구분</label></th><td><select id="${prefix}Status" name="${prefix}Status"><option value="">선택</option><option>졸업</option><option>졸업예정</option></select></td>
+        <th><label for="${prefix}Credits">취득학점</label></th><td><input id="${prefix}Credits" name="${prefix}Credits" /></td></tr>
+    </tbody></table></div>`;
+  document.body.innerHTML = `<form>${block("전문대학", "college")}${block("대학교", "university")}</form>`;
+  const profile = createEmptyProfile();
+  profile.education = [
+    {
+      id: "university-0",
+      sectionId: "university",
+      values: {
+        schoolName: "합성대학교",
+        completionStatus: "졸업",
+        totalCredits: "130",
+      },
+    },
+  ];
+  const keys: Record<string, string> = {
+    School: "education.university.schoolName",
+    Status: "education.university.completionStatus",
+    Credits: "education.university.totalCredits",
+  };
+  const collected = collectFieldsSnapshot(document);
+  const placeOf = new Map<string, { block: string; field: string }>();
+  const fields: FieldsAnalyzeResponse["fields"] = collected.request.sections
+    .flatMap((section) => [
+      ...section.fields,
+      ...(section.items ?? []).flatMap((item) => item.fields),
+    ])
+    .flatMap(({ candidateId, domName, control }) => {
+      const match = /^(college|university)(School|Status|Credits)$/.exec(
+        domName ?? "",
+      );
+      if (!match) return [];
+      const block = match[1] as "college" | "university";
+      const field = match[2]!;
+      placeOf.set(candidateId, { block, field });
+      if (field === "School" && !identityIn.includes(block)) return [];
+      return [
+        {
+          candidateId,
+          matchType: "MATCH" as const,
+          valueBinding: {
+            type: "DIRECT" as const,
+            profileFieldKey: keys[field]!,
+          },
+          mappingStatus: "LLM_SUGGESTED" as const,
+          interactionStatus: "READY" as const,
+          autofillPolicy: "ALLOWED" as const,
+          writePlan: {
+            command:
+              control === "select"
+                ? ("SELECT_OPTION" as const)
+                : ("SET_TEXT" as const),
+          },
+        },
+      ];
+    });
+  const items = buildReviewPlan({
+    profile,
+    registry: collected.registry,
+    analysis: {
+      snapshotId: "two-blocks",
+      mode: "GENERIC",
+      analysisStatus: "COMPLETE",
+      fields,
+    },
+  }).items.map((item) => ({
+    ...placeOf.get(item.candidateId)!,
+    item: applyGenericGrade(item, { grade: "AUTO" }),
+  }));
+  return { items, profile };
+}
+
+describe("one entry bound from two stage blocks", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("keeps the block whose school name is bound to the entry and drops the other", () => {
+    const { items } = twoBlockPlan(["university"]);
+    expect(items).toHaveLength(5);
+    for (const { block, item } of items) {
+      if (block === "university")
+        expect(item).toMatchObject({
+          status: "available",
+          selected: true,
+          profileEntryId: "university-0",
+        });
+      else
+        expect(item).toMatchObject({
+          status: "unavailable",
+          selected: false,
+          disabled: true,
+          reason: OTHER_TABLE_REASON,
+        });
+    }
+  });
+
+  it.each([
+    ["both blocks bind the school name", ["college", "university"] as const],
+    ["neither block binds the school name", [] as const],
+  ])("rejects the shared fields of both blocks when %s", (_, identityIn) => {
+    const { items } = twoBlockPlan(identityIn);
+    for (const { item } of items)
+      expect(item).toMatchObject({
+        status: "unavailable",
+        reason: DUPLICATE_REASON,
+      });
+  });
+});

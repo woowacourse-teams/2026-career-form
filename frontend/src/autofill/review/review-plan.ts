@@ -49,6 +49,7 @@ import type {
 } from "../api/types";
 import type { CandidateRegistry } from "../dom/candidate-registry";
 import type { FieldCandidateHandle } from "../dom/types";
+import { enclosingBlockHeading } from "../dom/semantic-context";
 import { PROFILE_CATEGORIES } from "../../profile/field-definitions";
 import type {
   FieldValues,
@@ -140,6 +141,9 @@ export interface CalendarUnitProbe extends CalendarUnitProbeSurface {
   itemIndex?: number;
   repeatRow: CalendarRepeatRowIdentity;
 }
+
+/** Profile keys that name a stored entry: its school, test or certificate. */
+const CATALOG_IDENTITY_KEY = /\.(name|schoolName|testName)$/;
 
 export type UnavailableQualityReason =
   "UNSUPPORTED_FORMAT" | "UNSUPPORTED_CONTROL";
@@ -1050,7 +1054,7 @@ function itemForResolvedAnalysis(
       : undefined;
   if (
     binding.type !== "DERIVED" &&
-    /\.(name|schoolName|testName)$/.test(binding.profileFieldKey)
+    CATALOG_IDENTITY_KEY.test(binding.profileFieldKey)
   ) {
     const category = binding.profileFieldKey.split(".")[0];
     const pool =
@@ -1784,50 +1788,95 @@ function choiceMatchesEntry(
   );
 }
 
+interface EntryBinding {
+  item: ReviewPlanItem;
+  handle: FieldCandidateHandle;
+  /** The repeat group of rows the field belongs to. */
+  group: string;
+  /** The stage or group block around the field, or its repeat group. */
+  block: Element | string;
+}
+
+/** Some binding key of one entry is bound from more than one unit. */
+function sharedAcross(
+  bindings: readonly EntryBinding[],
+  unitOf: (binding: EntryBinding) => unknown,
+): boolean {
+  const unitsByKey = new Map<string, Set<unknown>>();
+  for (const binding of bindings) {
+    const key = repeatedBindingKey(binding.item)!;
+    unitsByKey.set(
+      key,
+      (unitsByKey.get(key) ?? new Set()).add(unitOf(binding)),
+    );
+  }
+  return [...unitsByKey.values()].some((units) => units.size > 1);
+}
+
+function unitsWith(
+  bindings: readonly EntryBinding[],
+  unitOf: (binding: EntryBinding) => unknown,
+  evidence: (binding: EntryBinding) => boolean,
+): Set<unknown> {
+  return new Set(bindings.filter(evidence).map(unitOf));
+}
+
+const choiceEvidence = ({ item, handle }: EntryBinding) =>
+  choiceMatchesEntry(item, handle);
+const identityEvidence = ({ item }: EntryBinding) =>
+  CATALOG_IDENTITY_KEY.test(repeatedProfileFieldKey(item)!);
+
 /**
- * One stored entry bound from rows of several repeat groups belongs to the
- * only group whose choice control offers that entry's value. Returns the
- * items of the other groups; without exactly one such group, none.
+ * One stored entry bound from several stage blocks belongs to the only block
+ * that binds its identity field, or, when no block does, to the only block
+ * whose choice control offers that entry's value. Inside that block, an entry
+ * bound from rows of several repeat groups belongs to the only group whose
+ * choice offers the value. Returns the items of the other blocks and groups;
+ * without exactly one owner, none.
  */
 function itemsOfOtherRepeatGroups(
   items: readonly ReviewPlanItem[],
   registry: CandidateRegistry,
 ): Set<ReviewPlanItem> {
-  const byEntry = new Map<
-    string,
-    Array<{ item: ReviewPlanItem; group: string; handle: FieldCandidateHandle }>
-  >();
+  const byEntry = new Map<string, EntryBinding[]>();
   for (const item of items) {
     if (!repeatedBindingKey(item) || item.status === "unavailable") continue;
     const lookup = registry.lookupField(item.candidateId);
     if (lookup.status !== "ready" && lookup.status !== "blocked") continue;
+    const { handle } = lookup;
     const entry = `${repeatedProfileFieldKey(item)!.split(".")[0]}:${item.profileEntryId}`;
+    const group = `${handle.sectionId}::${handle.itemGroupId ?? ""}`;
+    const element = handle.elements[0] ?? handle.customElements?.[0];
     const bindings = byEntry.get(entry) ?? [];
     bindings.push({
       item,
-      group: `${lookup.handle.sectionId}::${lookup.handle.itemGroupId ?? ""}`,
-      handle: lookup.handle,
+      handle,
+      group,
+      block: (element && enclosingBlockHeading(element)?.container) ?? group,
     });
     byEntry.set(entry, bindings);
   }
   const others = new Set<ReviewPlanItem>();
-  for (const bindings of byEntry.values()) {
-    const groupsByKey = new Map<string, Set<string>>();
-    for (const { item, group } of bindings) {
-      const key = repeatedBindingKey(item)!;
-      groupsByKey.set(key, (groupsByKey.get(key) ?? new Set()).add(group));
+  const blockOf = ({ block }: EntryBinding) => block;
+  const groupOf = ({ group }: EntryBinding) => group;
+  for (const entryBindings of byEntry.values()) {
+    let bindings = entryBindings;
+    if (sharedAcross(bindings, blockOf)) {
+      const identified = unitsWith(bindings, blockOf, identityEvidence);
+      const owners = identified.size
+        ? identified
+        : unitsWith(bindings, blockOf, choiceEvidence);
+      if (owners.size === 1) {
+        for (const binding of bindings)
+          if (!owners.has(binding.block)) others.add(binding.item);
+        bindings = bindings.filter(({ block }) => owners.has(block));
+      }
     }
-    const sharedAcrossGroups = [...groupsByKey.values()].some(
-      (groups) => groups.size > 1,
-    );
-    const matched = new Set(
-      bindings
-        .filter(({ item, handle }) => choiceMatchesEntry(item, handle))
-        .map(({ group }) => group),
-    );
-    if (!sharedAcrossGroups || matched.size !== 1) continue;
-    for (const { item, group } of bindings)
-      if (!matched.has(group)) others.add(item);
+    if (!sharedAcross(bindings, groupOf)) continue;
+    const owners = unitsWith(bindings, groupOf, choiceEvidence);
+    if (owners.size !== 1) continue;
+    for (const binding of bindings)
+      if (!owners.has(binding.group)) others.add(binding.item);
   }
   return others;
 }
