@@ -1402,3 +1402,11 @@
 - [배포 Runbook](topics/deployment-runbook.md), [CI/CD 설정](topics/cicd-setup.md), [앱 서버 접속과 OS 보안 업데이트](topics/app-host-maintenance.md), [서버 HTTPS 도메인과 인증서](topics/https-domains.md), [MongoDB 백업과 복구](topics/mongodb-backup-recovery.md), [공용 모니터링 시스템](topics/monitoring-system.md)의 현재 상태를 새 구성으로 바꿨다.
 - [회사 어댑터 개발](topics/adapter-development.md), [확장 품질 보고의 fetch 호출 문맥](topics/extension-fetch-context.md), [확장 프로그램 릴리스](topics/extension-release.md), [공고 알림 발송 시험](topics/push-dispatch-load-test.md), [이력서 글자 프로필 초안 API](topics/resume-profile-import.md)에서 스테이징 서버를 가리키던 부분을 바꿨다.
 - AWS 계정 번호, 서버의 공인 주소, 시크릿, 대화 전문은 저장하지 않았다.
+
+## [2026-12-21] ingest | CF-564 고정 반복 줄 인식
+
+- Approval-Digest: 2df291f4e8926838afb9c61fd00f5d33ce8f8eafd0b8b2e206ddcfec0425bcfd
+- Source-Revision: 9fb4bef7
+- 에이전트가 사람의 상시 지시(2026-11-19)에 따라 자동 승인한 후보 7개를 [CF-564 bundle](../raw/issues/CF-564/manifest.md)에 기록했다. 추가 버튼 없는 고정 반복 줄의 원인과 묶는 조건, 여러 표에 붙은 같은 항목의 선택지 일치 판정, 쓰지 않은 대안, 한계, 저장본 실측, 로컬 전체 테스트의 부하성 실패 기록이다.
+- [범용 고정 반복 줄 인식과 여러 표 충돌 판정](topics/generic-fixed-repeat-rows.md)를 새로 만들고 색인에 더했다.
+- 대화 전문, 지원 정보, 계정, 사이트 이름, 화면 원문, 선택자, 시크릿은 저장하지 않았다.

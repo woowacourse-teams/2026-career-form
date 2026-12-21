@@ -124,6 +124,7 @@ Issue raw를 주제별 현재 상태와 이력으로 연결한다.
 | [품질 관측 호출의 인터럽트 처리](topics/quality-observation-interruption.md) | 제출 전 인터럽트 검사, 상태 보존과 실행 중 취소 회귀 | 2026-10-13 |
 | [범용 지원서의 구조 행동 자동 실행](topics/generic-autonomous-structural-actions.md) | 구조 행동 자동 실행과 값 쓰기 승인 유지, 제안됨 ADR | 2026-10-16 |
 | [범용 구조 반복 실행과 학력 행 격리](topics/generic-structure-loop.md) | 기본 수집 보존, 구조 반복 실행, 단계별 행 식별, 숨은 다른 단계 control 제외와 국소 보류, 줄 하나만 보이는 반복 영역의 행 추가 | 2026-10-29 |
+| [범용 고정 반복 줄 인식과 여러 표 충돌 판정](topics/generic-fixed-repeat-rows.md) | 추가 버튼 없이 미리 그려진 반복 줄을 name 번호로 묶는 조건, 남는 줄 비우기, 여러 표에 붙은 같은 항목의 선택지 일치 판정과 진단 로그, 한계와 저장본 실측 | 2026-12-21 |
 | [범용 분석 provider의 JEV 단일화](topics/jev-single-analysis-provider.md) | JEV 단일 provider 결정과 데이터 정책 미검증 위험, 제안됨 ADR | 2026-10-16 |
 | [범용 전용 API 분리와 섹션 범주별 칸 매칭](topics/generic-api-section-category-matching.md) | 범용 API 분리와 섹션 분류 기반 범주별 매칭, 제안됨 ADR | 2026-10-16 |
 | [범용 범주 안 JEV 매칭 누락 원인과 의미 근거 보강](topics/generic-category-semantic-matching.md) | 라벨 손실 보강, 등급·점수 계약 보존과 합성 반례 출처 | 2026-10-19 |
