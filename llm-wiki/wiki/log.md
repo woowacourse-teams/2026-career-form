@@ -1394,6 +1394,14 @@
 - [롯데 어댑터](topics/adapter-lotte.md)를 새로 만들고 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 Current를 CF-549로 바꿨다.
 - 대화 전문, 지원 정보, 계정, 시크릿은 저장하지 않았다.
 
+## [2026-12-16] ingest | CF-551 명시적 폴백과 서킷 브레이커
+
+- Approval-Digest: ec090f98063d3ddd16fd69098f6b91ccd701078575b67b99a63d1490df9a7abc
+- Source-Revision: 8f84c533
+- 사람이 승인한 후보 4개를 [CF-551 bundle](../raw/issues/CF-551/manifest.md)에 기록했다. JEV 장애 때의 명시적 폴백 조건, 공통 실패 분류와 서킷, `careerform-ai` 모듈 합치기, 배포 변수로 값을 바꾸는 방법이다. ADR은 CF-222의 "다른 공급자로 대체하지 않는다"를 바꾼다.
+- [AI 호출 계층과 공급자 요청 본문 비교](topics/ai-provider-call-layer.md), [백엔드 패키지 구조와 책임 경계](topics/backend-package-structure.md), [배포 Runbook](topics/deployment-runbook.md), [범용 분석 provider의 JEV 단일화](topics/jev-single-analysis-provider.md)의 Current를 CF-551로 바꾸고 색인을 갱신했다.
+- 대화 전문, 지원 정보, 계정, 시크릿은 저장하지 않았다.
+
 ## [2026-12-20] ingest | CF-558 스테이징 없는 배포 흐름과 새 서버 구성
 
 - Approval-Digest: d5d83bd70b563fab75d90c1e870fc51d798eac4a7923eb69694e985e8bfd5ef8

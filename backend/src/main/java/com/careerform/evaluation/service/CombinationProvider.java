@@ -66,7 +66,7 @@ final class CombinationProvider {
         implements ChoiceModel {
 
         @Override
-        public Map<String, Judgement> answer(Object state, Map<String, Question> questions) {
+        public Answers answer(Object state, Map<String, Question> questions) {
             boolean classifying = state instanceof Map<?, ?> map && map.containsKey(SECTION_STATE);
             return (classifying ? sections : fields).answer(state, questions);
         }

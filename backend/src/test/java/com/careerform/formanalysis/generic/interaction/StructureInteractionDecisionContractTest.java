@@ -13,6 +13,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.Test;
 
+import com.careerform.formanalysis.ai.analyzer.choice.TimeBudget;
 import com.careerform.ai.model.ChoiceModel;
 import com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.generic.interaction.api.dto.request.InteractionDecisionRequest;
@@ -121,7 +122,8 @@ class StructureInteractionDecisionContractTest {
     }
 
     private static InteractionDecisionService service(JevClient client) {
-        return new InteractionDecisionService(Optional.of(new ChoiceInteractionAnalyzer(new JevChoiceModel(client))),
+        return new InteractionDecisionService(
+            Optional.of(new ChoiceInteractionAnalyzer(new JevChoiceModel(client), TimeBudget.unlimited())),
             TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
             new InteractionAliasMapper(),
             AnalysisProviderSelection.alwaysEnabled());

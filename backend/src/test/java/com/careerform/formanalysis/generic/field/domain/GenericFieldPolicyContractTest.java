@@ -169,8 +169,8 @@ class GenericFieldPolicyContractTest {
             testCase.commands().stream().map(WriteCommand::valueOf).toList());
         var http = new GenericFieldsJevHttp();
         http.respond(call -> answerAll(call, testCase.key(), 0.9));
-        ChoiceFieldAnalyzer analyzer = ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 3, 5, 10,
-            8000);
+        ChoiceFieldAnalyzer analyzer =
+            ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 3, 5);
         var service = new GenericFieldsService(Optional.of(analyzer), TestRouters.router(notRegistered()),
             new FieldInteractionPolicy(), new ProfileFields());
 

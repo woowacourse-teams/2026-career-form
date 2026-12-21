@@ -11,7 +11,6 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.lang.reflect.Field;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -57,9 +56,10 @@ class JevClientTest {
             var categories = new com.careerform.formanalysis.common.domain.SectionCategories(fields);
             var model = new JevChoiceModel(client);
             var parts = classification
-                ? new com.careerform.formanalysis.ai.analyzer.choice.ChoiceSectionAnalyzer(model, categories).promptParts()
+                ? new com.careerform.formanalysis.ai.analyzer.choice.ChoiceSectionAnalyzer(model, categories,
+                    com.careerform.formanalysis.ai.analyzer.choice.TimeBudget.unlimited()).promptParts()
                 : com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzers.of(model, fields, categories,
-                    1, 5, 10, 8000).promptParts();
+                    1, 5).promptParts();
             Map<String, ChoiceModel.Question> questions = Map.of(SECRET, new ChoiceModel.Question(
                 parts.get("instructions").replace("{questionId}", SECRET),
                 Map.of(choice, parts.get("criterion." + choice), "ABSTAIN", parts.get("criterion.ABSTAIN"))));
@@ -165,15 +165,13 @@ class JevClientTest {
     }
 
     @Test
-    void answerCompletesOneTraceAfterRateLimitRetryWithTheFinalStatus() throws Exception {
+    void answerCompletesOneTraceWithTheFinalStatus() throws Exception {
         for (int status : List.of(200, 503)) {
             var recorder = recorder();
             var client = tracedClient("", recorder, true);
-            FixedReplies http = new FixedReplies(List.of(Map.entry(429, "{}"),
+            FixedReplies http = new FixedReplies(List.of(
                 Map.entry(status, status == 200 ? choiceBody(0.6, 0.6, 0.4) : SECRET)));
-            var backoffs = new ArrayList<Duration>();
             setTransport(client, http);
-            setField(client, "sleeper", (JevClient.Sleeper) backoffs::add);
 
             if (status == 200) {
                 assertThat(client.answer(Map.of("sections", Map.of()), questions()).get("decision").confidence())
@@ -183,8 +181,7 @@ class JevClientTest {
                     .isInstanceOf(AnalysisFailedException.class);
             }
 
-            assertThat(http.calls()).isEqualTo(2);
-            assertThat(backoffs).containsExactly(Duration.ofMillis(500));
+            assertThat(http.calls()).isEqualTo(1);
             verify(recorder).begin(eq("jev"), eq("section-classification"), eq("jev-test"), any());
             verify(recorder).complete(any(), any(), any(), eq(status == 200 ? null : "HTTP_ERROR"), eq(status));
         }
@@ -327,7 +324,7 @@ class JevClientTest {
     void observesActualCallAndModelWithoutCountingOversizedUnsentPayload() throws Exception {
         var metrics = new com.careerform.monitoring.ExternalCallMetrics(new io.micrometer.core.instrument.simple.SimpleMeterRegistry(),
             Optional.of(new com.careerform.quality.service.QualityAiObserver()));
-        var client = JevClients.of("synthetic-key", "jev-test", 8000, 0.8, true, metrics, null, false, 2, null);
+        var client = JevClients.of("synthetic-key", "jev-test", 8000, 0.8, true, metrics, null, false, null);
         setTransport(client, new FixedReplies(response("decision", 0.9, Map.of(FIELD, 0.9, "ABSTAIN", 0.1)).replace(SECRET, "jev-test")));
         Map<String, ChoiceModel.Question> questions = Map.of("decision", new ChoiceModel.Question("synthetic", Map.of(FIELD, "synthetic", "ABSTAIN", "synthetic")));
         try (var scope = com.careerform.quality.service.QualityScope.open()) {
@@ -359,7 +356,7 @@ class JevClientTest {
     }
 
     private static JevClient tracedClient(String body, LangSmithTraceRecorder recorder, boolean enabled) throws Exception {
-        var client = JevClients.of("synthetic-key", "jev-test", 8000, 0.8, true, null, recorder, enabled, 2, null);
+        var client = JevClients.of("synthetic-key", "jev-test", 8000, 0.8, true, null, recorder, enabled, null);
         setTransport(client, new FixedReplies(body));
         return client;
     }
@@ -406,7 +403,7 @@ class JevClientTest {
     void answerReturnsProviderConfidenceAndProbabilitiesWithoutMinConfidenceCut() throws Exception {
         FixedReplies http = new FixedReplies(choiceBody(0.42, 0.6, 0.4));
 
-        var answers = answerClient(http, new ArrayList<>()).answer("safe-state", questions());
+        var answers = answerClient(http).answer("safe-state", questions());
 
         assertThat(answers).containsExactly(Map.entry("decision", new ChoiceModel.Judgement(
             "candidate", 0.42, Map.of("candidate", 0.6, JevClient.ABSTAIN, 0.4))));
@@ -418,7 +415,7 @@ class JevClientTest {
         for (double candidate : List.of(0.89, 0.87, 0.85, 0.95)) {
             FixedReplies http = new FixedReplies(choiceBody(0.9, candidate, 0.1));
 
-            assertThat(answerClient(http, new ArrayList<>()).answer("safe-state", questions()).get("decision"))
+            assertThat(answerClient(http).answer("safe-state", questions()).get("decision"))
                 .isEqualTo(new ChoiceModel.Judgement("candidate", 0.9,
                     Map.of("candidate", candidate, JevClient.ABSTAIN, 0.1)));
         }
@@ -427,10 +424,10 @@ class JevClientTest {
     @Test
     void answerRejectsProbabilitySumOutsideFivePercentWithDiagnostic(CapturedOutput output) throws Exception {
         for (double candidate : List.of(0.84, 0.8)) {
-            JevClient client = answerClient(new FixedReplies(choiceBody(0.9, candidate, 0.1)), new ArrayList<>());
+            JevClient client = answerClient(new FixedReplies(choiceBody(0.9, candidate, 0.1)));
 
             assertThatThrownBy(() -> client.answer("safe-state", questions()))
-                .isExactlyInstanceOf(AnalysisFailedException.class)
+                .isInstanceOf(AnalysisFailedException.class)
                 .hasMessage("Jev 분석 응답을 사용할 수 없습니다");
         }
         assertThat(output.getOut().lines().filter(line -> line.contains("JEV_INVALID_RESPONSE reason=PROBABILITY_SUM")))
@@ -443,7 +440,7 @@ class JevClientTest {
         var seen = new ArrayList<com.careerform.ai.observation.ModelCallRecording.Attempt>();
 
         assertThatThrownBy(() -> com.careerform.ai.observation.ModelCallRecording.within(seen::add,
-            () -> answerClient(http, new ArrayList<>()).answer("safe-state", questions())))
+            () -> answerClient(http).answer("safe-state", questions())))
             .isInstanceOf(TokenLimitExceededException.class);
 
         assertThat(seen).singleElement().satisfies(attempt -> {
@@ -456,13 +453,11 @@ class JevClientTest {
     void answerSurfacesTokenLimitWithoutLoggingTheProviderBody(CapturedOutput output) throws Exception {
         FixedReplies http = new FixedReplies(List.of(
             Map.entry(400, "{\"error_type\":\"max_tokens_exceeded\",\"detail\":\"" + SECRET + "\"}")));
-        var sleeps = new ArrayList<Duration>();
 
-        assertThatThrownBy(() -> answerClient(http, sleeps).answer("safe-state", questions()))
+        assertThatThrownBy(() -> answerClient(http).answer("safe-state", questions()))
             .isInstanceOf(TokenLimitExceededException.class);
 
         assertThat(http.calls()).isEqualTo(1);
-        assertThat(sleeps).isEmpty();
         assertThat(output).contains("JEV_UNAVAILABLE status=400 errorType=max_tokens_exceeded")
             .doesNotContain(SECRET);
     }
@@ -474,8 +469,8 @@ class JevClientTest {
             Map.entry(400, SECRET))) {
             FixedReplies http = new FixedReplies(List.of(reply));
 
-            assertThatThrownBy(() -> answerClient(http, new ArrayList<>()).answer("safe-state", questions()))
-                .isExactlyInstanceOf(AnalysisFailedException.class);
+            assertThatThrownBy(() -> answerClient(http).answer("safe-state", questions()))
+                .isInstanceOf(AnalysisFailedException.class);
             assertThat(http.calls()).isEqualTo(1);
         }
         assertThat(output).contains("JEV_UNAVAILABLE status=503 errorType=overloaded")
@@ -484,62 +479,17 @@ class JevClientTest {
     }
 
     @Test
-    void answerRetriesRateLimitWithExponentialBackoffByDefault() throws Exception {
-        FixedReplies http = new FixedReplies(List.of(
-            Map.entry(429, "{}"), Map.entry(429, "{}"), Map.entry(200, choiceBody(0.9, 0.9, 0.1))));
-        var sleeps = new ArrayList<Duration>();
-
-        var answers = answerClient(http, sleeps).answer("safe-state", questions());
-
-        assertThat(answers.get("decision").choice()).isEqualTo("candidate");
-        assertThat(http.calls()).isEqualTo(3);
-        assertThat(sleeps).containsExactly(Duration.ofMillis(500), Duration.ofMillis(1000));
-    }
-
-    @Test
-    void answerBecomesUnavailableWhenRateLimitRetriesAreExhausted() throws Exception {
-        FixedReplies http = new FixedReplies(List.of(
-            Map.entry(429, "{}"), Map.entry(429, "{}"), Map.entry(429, "{}")));
-        var sleeps = new ArrayList<Duration>();
-
-        assertThatThrownBy(() -> answerClient(http, sleeps).answer("safe-state", questions()))
-            .isExactlyInstanceOf(AnalysisFailedException.class)
-            .hasMessage("Jev 분석 응답을 사용할 수 없습니다");
-
-        assertThat(http.calls()).isEqualTo(3);
-        assertThat(sleeps).containsExactly(Duration.ofMillis(500), Duration.ofMillis(1000));
-    }
-
-    @Test
-    void answerUsesTheConfiguredRateLimitRetries() throws Exception {
-        FixedReplies http = new FixedReplies(List.of(
-            Map.entry(429, "{}"), Map.entry(200, choiceBody(0.9, 0.9, 0.1))));
-        var sleeps = new ArrayList<Duration>();
-        var client = JevClients.of("synthetic-key", "jev-test", 8000, 0.8, true,
-            (com.careerform.monitoring.ExternalCallMetrics) null, null, false, 0, null);
-        setField(client, "transport", http);
-        setField(client, "sleeper", (JevClient.Sleeper) sleeps::add);
-
-        assertThatThrownBy(() -> client.answer("safe-state", questions())).isInstanceOf(AnalysisFailedException.class);
-
-        assertThat(http.calls()).isEqualTo(1);
-        assertThat(sleeps).isEmpty();
-    }
-
-    @Test
-    void chooseKeepsStrictProbabilitySumAndDoesNotRetryRateLimit() throws Exception {
+    void chooseKeepsStrictProbabilitySumAndSendsOnce() throws Exception {
         JevClient strict = clientWith(choiceBody(0.9, 0.87, 0.1));
         assertThatThrownBy(() -> strict.choose("safe-state", questions())).isInstanceOf(AnalysisFailedException.class);
 
         FixedReplies http = new FixedReplies(List.of(
             Map.entry(429, "{}"), Map.entry(200, choiceBody(0.9, 0.9, 0.1))));
-        var sleeps = new ArrayList<Duration>();
-        JevClient client = answerClient(http, sleeps);
+        JevClient client = answerClient(http);
         assertThatThrownBy(() -> client.choose("safe-state", questions()))
             .isInstanceOf(AnalysisFailedException.class)
             .hasMessage("Jev 분석 응답을 사용할 수 없습니다");
         assertThat(http.calls()).isEqualTo(1);
-        assertThat(sleeps).isEmpty();
     }
 
     @ParameterizedTest(name = "candidate={0} + ABSTAIN 0.1")
@@ -557,7 +507,7 @@ class JevClientTest {
         JevClient client = clientWith(choiceBody(0.9, candidate, 0.1));
 
         assertThatThrownBy(() -> client.choose("safe-state", questions()))
-            .isExactlyInstanceOf(AnalysisFailedException.class)
+            .isInstanceOf(AnalysisFailedException.class)
             .hasMessage("Jev 분석 응답을 사용할 수 없습니다");
     }
 
@@ -567,7 +517,7 @@ class JevClientTest {
         var seen = new ArrayList<com.careerform.ai.observation.ModelCallRecording.Attempt>();
 
         var answers = com.careerform.ai.observation.ModelCallRecording.within(seen::add,
-            () -> answerClient(http, new ArrayList<>()).answer("safe-state", questions()));
+            () -> answerClient(http).answer("safe-state", questions()));
 
         assertThat(answers.get("decision").choice()).isEqualTo("candidate");
         assertThat(seen).singleElement().satisfies(attempt -> {
@@ -583,20 +533,18 @@ class JevClientTest {
     }
 
     @Test
-    void answerRecordsEachRateLimitAttemptWithUnknownTokens() throws Exception {
-        FixedReplies http = new FixedReplies(List.of(
-            Map.entry(429, "{}"), Map.entry(200, choiceBody(0.9, 0.9, 0.1))));
+    void answerRecordsARateLimitedAttemptWithUnknownTokens() throws Exception {
+        FixedReplies http = new FixedReplies(List.of(Map.entry(429, "{}")));
         var seen = new ArrayList<com.careerform.ai.observation.ModelCallRecording.Attempt>();
 
-        com.careerform.ai.observation.ModelCallRecording.within(seen::add,
-            () -> answerClient(http, new ArrayList<>()).answer("safe-state", questions()));
+        assertThatThrownBy(() -> com.careerform.ai.observation.ModelCallRecording.within(seen::add,
+            () -> answerClient(http).answer("safe-state", questions()))).isInstanceOf(AnalysisFailedException.class);
 
-        assertThat(seen).hasSize(2);
+        assertThat(seen).hasSize(1);
         assertThat(seen.get(0).httpStatus()).isEqualTo(429);
         assertThat(seen.get(0).outcome()).isEqualTo(com.careerform.ai.observation.ModelCallRecording.Outcome.HTTP_ERROR);
         assertThat(seen.get(0).inputTokens()).isNull();
         assertThat(seen.get(0).outputTokens()).isNull();
-        assertThat(seen.get(1).outcome()).isEqualTo(com.careerform.ai.observation.ModelCallRecording.Outcome.SUCCESS);
     }
 
     @Test
@@ -605,7 +553,7 @@ class JevClientTest {
         var seen = new ArrayList<com.careerform.ai.observation.ModelCallRecording.Attempt>();
 
         assertThatThrownBy(() -> com.careerform.ai.observation.ModelCallRecording.within(seen::add,
-            () -> answerClient(http, new ArrayList<>()).answer("safe-state", questions())))
+            () -> answerClient(http).answer("safe-state", questions())))
             .isInstanceOf(AnalysisFailedException.class);
 
         assertThat(seen).singleElement().satisfies(attempt -> {
@@ -634,10 +582,9 @@ class JevClientTest {
             + ",\"candidate\":" + candidate + "}}},\"usage\":{\"input_tokens\":1,\"output_tokens\":1}}";
     }
 
-    private static JevClient answerClient(JevTransport http, List<Duration> sleeps) throws Exception {
+    private static JevClient answerClient(JevTransport http) throws Exception {
         JevClient client = JevClients.of("synthetic-key", "jev-test", 8000, 0.8, true);
         setField(client, "transport", http);
-        setField(client, "sleeper", (JevClient.Sleeper) sleeps::add);
         return client;
     }
 
