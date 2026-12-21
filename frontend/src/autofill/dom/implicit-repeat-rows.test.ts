@@ -196,3 +196,86 @@ describe("implicit repeat rows (C13)", () => {
     expect(genericFormGroups(document)).toEqual(before.groups);
   });
 });
+
+// Fixed repeat rows: a page renders a set number of rows up front with no
+// add action; control names differ only by the row number.
+const FIXED_ROW = (n: string, score = `testScore${n}`) =>
+  `<tr><td><select name="testKind${n}"><option value="">구분</option></select></td><td><input name="${score}" type="text"></td><td><input name="testDate${n}" type="text"></td></tr>`;
+const HEADER_ROW = "<tr><th>구분</th><th>점수</th><th>일자</th></tr>";
+
+function mountTable(rows: string, after = ""): HTMLTableSectionElement {
+  document.body.innerHTML = `<form><table><tbody>${rows}</tbody></table>${after}</form>`;
+  return document.querySelector("tbody")!;
+}
+
+describe("fixed repeat rows without an add action", () => {
+  it("groups sibling rows whose names differ only by their number", () => {
+    const body = mountTable(
+      HEADER_ROW + ["1", "2", "3", "4"].map((n) => FIXED_ROW(n)).join(""),
+    );
+    const rows = Array.from(body.children).slice(1);
+    const groups = implicitRepeatGroups(document);
+    expect(groups).toHaveLength(1);
+    expect(groups[0]!.container).toBe(body);
+    expect(groups[0]!.rows).toEqual(rows);
+    expect(groups[0]!.action).toBeUndefined();
+    const input = rows[2]!.querySelector("input")!;
+    expect(genericRowFor(input)).toBe(rows[2]);
+    expect(genericRows(document.body)).toEqual(rows);
+  });
+
+  it.each([
+    [
+      "rows with a different control shape",
+      FIXED_ROW("1") +
+        '<tr><td><select name="testKind2"></select></td><td><textarea name="testScore2"></textarea></td><td><input name="testDate2"></td></tr>',
+    ],
+    ["rows with identical names", FIXED_ROW("1") + FIXED_ROW("1")],
+    [
+      "names that differ outside their numbers",
+      FIXED_ROW("1", "testScoreA") + FIXED_ROW("2", "testScoreB"),
+    ],
+    ["a single row", FIXED_ROW("1")],
+    ["rows with unnamed controls", FIXED_ROW("1", "") + FIXED_ROW("2", "")],
+    [
+      "a hidden row",
+      FIXED_ROW("1") + FIXED_ROW("2").replace("<tr>", "<tr hidden>"),
+    ],
+    [
+      "rows next to an add action",
+      FIXED_ROW("1") +
+        FIXED_ROW("2") +
+        '<tr><td><button type="button">추가</button></td></tr>',
+    ],
+  ])("does not detect %s", (_, rows) => {
+    mountTable(rows);
+    expect(implicitRepeatGroups(document)).toEqual([]);
+  });
+
+  it("does not detect rows inside a template", () => {
+    document.body.innerHTML = `<form><table data-template><tbody>${FIXED_ROW("1")}${FIXED_ROW("2")}</tbody></table></form>`;
+    expect(implicitRepeatGroups(document)).toEqual([]);
+  });
+
+  it("leaves a non-repeat table on the same page alone", () => {
+    const body = mountTable(
+      FIXED_ROW("1") + FIXED_ROW("2"),
+      '<table><tbody><tr><td><input name="name"></td><td><input name="email"></td></tr><tr><td><input name="phone1"></td><td><input name="phone2"></td></tr></tbody></table>',
+    );
+    const groups = implicitRepeatGroups(document);
+    expect(groups).toHaveLength(1);
+    expect(groups[0]!.container).toBe(body);
+    const other = document.querySelectorAll("tbody")[1]!;
+    expect(genericRowFor(other.querySelector("input")!)).toBeUndefined();
+  });
+
+  it("keeps an add action's group over numbered rows", () => {
+    const list = mount(
+      '<div class="r"><input name="a1"><input name="b1"><button type="button">내용추가</button></div><div class="r"><input name="a2"><input name="b2"></div>',
+    );
+    const groups = implicitRepeatGroups(document);
+    expect(groups).toHaveLength(1);
+    expect(groups[0]!.action).toBe(addButton());
+    expect(groups[0]!.rows).toEqual(Array.from(list.children));
+  });
+});
