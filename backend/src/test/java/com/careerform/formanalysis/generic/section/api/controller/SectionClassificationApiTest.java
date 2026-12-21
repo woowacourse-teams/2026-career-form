@@ -6,7 +6,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.lang.reflect.Field;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +26,7 @@ import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 import com.careerform.formanalysis.policy.domain.CompanyFormPolicyFixture;
@@ -117,23 +120,59 @@ class SectionClassificationApiTest {
     }
 
     @Test
-    @DisplayName("JEV 장애와 토큰 한도 초과는 분할 재시도 없이 섹션별 ABSTAIN으로 응답한다")
-    void providerFailureAbstainsEachSectionWithoutSplitRetry() throws Exception {
-        for (var failure : List.of(Map.entry(503, "{}"),
-            Map.entry(400, "{\"error_type\":\"max_tokens_exceeded\"}"))) {
-            captureJevHttp();
-            http.reply(failure.getKey(), failure.getValue());
+    @DisplayName("JEV 장애는 재시도 없이 섹션별 ABSTAIN으로 응답한다")
+    void providerFailureAbstainsEachSectionWithoutRetry() throws Exception {
+        http.reply(503, "{}");
 
-            mockMvc.perform(post("/api/v1/generic/sections/classify")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(requestJson("example.test")))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("COMPLETE"))
-                .andExpect(jsonPath("$.sections[0].category").value("ABSTAIN"))
-                .andExpect(jsonPath("$.sections[1].category").value("ABSTAIN"));
+        mockMvc.perform(post("/api/v1/generic/sections/classify")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestJson("example.test")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("COMPLETE"))
+            .andExpect(jsonPath("$.sections[0].category").value("ABSTAIN"))
+            .andExpect(jsonPath("$.sections[1].category").value("ABSTAIN"));
 
-            assertThat(http.bodies()).hasSize(1);
-        }
+        assertThat(http.bodies()).hasSize(1);
+    }
+
+    @Test
+    @DisplayName("토큰 한도 초과는 질문을 반으로 나눠 다시 묻고, 끝내 넘는 섹션만 ABSTAIN으로 응답한다")
+    void tokenLimitSplitsQuestionsAndAbstainsOnlySectionsStillOverLimit() throws Exception {
+        http.reply(400, "{\"error_type\":\"max_tokens_exceeded\"}");
+
+        mockMvc.perform(post("/api/v1/generic/sections/classify")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestJson("example.test")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("COMPLETE"))
+            .andExpect(jsonPath("$.sections[0].category").value("ABSTAIN"))
+            .andExpect(jsonPath("$.sections[1].category").value("ABSTAIN"));
+
+        List<String> bodies = http.bodies();
+        assertThat(bodies).hasSize(3);
+        assertSingleQuestionWithAllSections(bodies.get(1), "section_0");
+        assertSingleQuestionWithAllSections(bodies.get(2), "section_1");
+    }
+
+    @Test
+    @DisplayName("토큰 한도 초과 뒤 나눠 물은 질문에 답이 오면 섹션마다 그 범주로 응답한다")
+    void tokenLimitSplitAnswersClassifyEachSection() throws Exception {
+        http.replyNext(400, "{\"error_type\":\"max_tokens_exceeded\"}");
+        http.replyNext(200, providerResponse(Map.of("section_0", answer("EDUCATION", 0.55, 1.0))));
+        http.replyNext(200, providerResponse(Map.of("section_1", answer("LANGUAGE", 0.9, 0.97))));
+
+        mockMvc.perform(post("/api/v1/generic/sections/classify")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(requestJson("example.test")))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value("COMPLETE"))
+            .andExpect(jsonPath("$.sections[0].category").value("EDUCATION"))
+            .andExpect(jsonPath("$.sections[1].category").value("LANGUAGE"));
+
+        List<String> bodies = http.bodies();
+        assertThat(bodies).hasSize(3);
+        assertSingleQuestionWithAllSections(bodies.get(1), "section_0");
+        assertSingleQuestionWithAllSections(bodies.get(2), "section_1");
     }
 
     @Test
@@ -157,6 +196,13 @@ class SectionClassificationApiTest {
             .andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value("INVALID_REQUEST"));
         assertThat(http.bodies()).isEmpty();
+    }
+
+    /** 나눠 보낸 요청은 질문 하나만 담고 state에는 두 섹션을 모두 담는다. */
+    private static void assertSingleQuestionWithAllSections(String body, String questionId) {
+        JsonNode sent = JSON.readTree(body);
+        assertThat(sent.path("questions").propertyNames()).containsExactly(questionId);
+        assertThat(sent.path("state").path("sections").propertyNames()).containsExactly("section_0", "section_1");
     }
 
     private String requestJson(String host) {
@@ -224,12 +270,18 @@ class SectionClassificationApiTest {
 
     private static final class CapturingTransport implements JevTransport {
         private final List<String> bodies = new ArrayList<>();
+        private final Deque<Reply> queued = new ArrayDeque<>();
         private int status = 503;
         private String reply = "{}";
 
         void reply(int status, String reply) {
             this.status = status;
             this.reply = reply;
+        }
+
+        /** 호출 순서대로 한 번씩 쓸 응답을 쌓는다. 다 쓰면 {@link #reply}의 기본 응답을 쓴다. */
+        void replyNext(int status, String reply) {
+            queued.add(Reply.of(status, reply));
         }
 
         List<String> bodies() {
@@ -239,7 +291,8 @@ class SectionClassificationApiTest {
         @Override
         public Reply send(String body) {
             bodies.add(body);
-            return Reply.of(status, reply);
+            Reply next = queued.poll();
+            return next != null ? next : Reply.of(status, reply);
         }
     }
 }
