@@ -407,6 +407,57 @@ function contextLabels(
   return labels;
 }
 
+const MAX_HEADING_DEPTH = 8;
+
+function fixedText(node: Element | null): string | undefined {
+  return node ? formText(fixedTextChunks(node).join(" ")) : undefined;
+}
+
+/** The one heading text a container names, not one of a nested control group. */
+function singleHeadingText(container: Element): string | undefined {
+  const headings = [...container.querySelectorAll(`${DIRECT_HEADING}, ${WRAPPED_HEADING}`)]
+    .filter((heading) => heading.parentElement === container ||
+      !heading.parentElement?.querySelector("input, select, textarea"));
+  const texts = [...new Set(headings.map(fixedText).filter(Boolean))];
+  return texts.length === 1 ? texts[0] : undefined;
+}
+
+// A job posting title above the form names the page, not a section.
+// Read the page once per collection pass, not once per field.
+function pageTitleHeading(document: Document): (text: string | null | undefined) => boolean {
+  return cachedDomRead(document, "page-title-heading", () =>
+    pageTitleHeadingMatcher(document));
+}
+
+export interface BlockHeading {
+  container: Element;
+  text: string;
+}
+
+/**
+ * The heading of the block that holds a field: the first container above the
+ * field's row, or above its own nearest heading when it has no row, that names
+ * a single heading. None at the page title or past the depth limit.
+ */
+export function enclosingBlockHeading(element: Element): BlockHeading | undefined {
+  return cachedDomRead(element, "block-heading", () => {
+    const row = structuralRow(element);
+    const namesPage = pageTitleHeading(element.ownerDocument);
+    let nearestPassed = row !== undefined;
+    let current = (row ?? element).parentElement;
+    for (let depth = 0; current && depth < MAX_HEADING_DEPTH; depth += 1) {
+      const text = singleHeadingText(current);
+      if (text) {
+        if (namesPage(text)) return undefined;
+        if (nearestPassed) return { container: current, text };
+        nearestPassed = true;
+      }
+      current = current.parentElement;
+    }
+    return undefined;
+  });
+}
+
 interface ContextOptions {
   generic?: boolean;
   group?: readonly HTMLElement[];
@@ -432,15 +483,12 @@ function genericContextLabels(
       !labels.some((label) => label.source === source && label.text === text))
       labels.push({ source, text });
   };
-  const textOf = (node: Element | null) => node
-    ? formText(fixedTextChunks(node).join(" "))
-    : undefined;
   const linked = (attribute: string) => {
     const root = element.getRootNode() as Document | ShadowRoot;
     const ids = element.getAttribute(attribute)?.trim().split(/\s+/) ?? [];
     if (ids.length > 8) return undefined;
     return formText(ids.filter((id) => isTrustedId(root, id))
-      .map((id) => textOf(root.getElementById(id))).filter(Boolean).join(" "));
+      .map((id) => fixedText(root.getElementById(id))).filter(Boolean).join(" "));
   };
   const choice = element instanceof HTMLInputElement &&
     ["radio", "checkbox"].includes(element.type);
@@ -456,7 +504,7 @@ function genericContextLabels(
     const trusted = trustedLabels(element as HTMLInputElement);
     const owned = trusted.length ? trusted : [unassociatedLabelOf(element, recoverBrokenLabels)];
     add("label", owned.filter((label): label is HTMLLabelElement => Boolean(label))
-      .map(textOf).filter(Boolean).join(" "));
+      .map(fixedText).filter(Boolean).join(" "));
   }
   add("label", definitionListLabelOf(element, true));
   if (!group) {
@@ -468,26 +516,22 @@ function genericContextLabels(
   // existing label source so the shared API contract stays unchanged.
   if (titleNameCues && !group && !labels.some((label) => NAME_CUE_SOURCES.has(label.source)))
     add("label", element.getAttribute("title"));
-  add("legend", textOf(element.closest("fieldset")?.querySelector(":scope > legend") ?? null));
+  add("legend", fixedText(element.closest("fieldset")?.querySelector(":scope > legend") ?? null));
   const row = structuralRow(element);
-  // A job posting title above the form names the page, not a section.
-  // Read the page once per collection pass, not once per field.
-  const namesPage = cachedDomRead(element.ownerDocument, "page-title-heading", () =>
-    pageTitleHeadingMatcher(element.ownerDocument));
+  const namesPage = pageTitleHeading(element.ownerDocument);
   let current = element.parentElement;
-  for (let depth = 0; current && depth < 8; depth += 1) {
-    const headings = [...current.querySelectorAll(`${DIRECT_HEADING}, ${WRAPPED_HEADING}`)]
-      .filter((heading) => heading.parentElement === current ||
-        !heading.parentElement?.querySelector("input, select, textarea"));
-    const texts = [...new Set(headings.map(textOf).filter(Boolean))];
-    if (texts.length === 1) {
+  for (let depth = 0; current && depth < MAX_HEADING_DEPTH; depth += 1) {
+    const text = singleHeadingText(current);
+    if (text) {
       // Nothing above the page's own name is a narrower section.
-      if (!namesPage(texts[0])) add("section-heading", texts[0]);
+      if (!namesPage(text)) add("section-heading", text);
       break;
     }
     if (current === section || current === row) break;
     current = current.parentElement;
   }
+  // A row-level section leaves out the stage or group its block names.
+  add("section-heading", enclosingBlockHeading(element)?.text);
   add("description", linked("aria-describedby"));
   return labels;
 }
