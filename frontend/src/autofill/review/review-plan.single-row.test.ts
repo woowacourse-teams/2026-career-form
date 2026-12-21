@@ -403,3 +403,126 @@ describe("duplicate repeated bindings", () => {
     );
   });
 });
+
+const OTHER_TABLE_REASON =
+  "같은 프로필 항목이 다른 입력 표에 연결되어 이 표에는 자동 입력하지 않았습니다.";
+
+/** Two fixed tables in one section, both mapped to the same language keys. */
+function twoTablePlan(selectInA: boolean, selectInB: boolean) {
+  const exam = (table: string, n: number, select: boolean) =>
+    select
+      ? `<select name="exam${table}${n}"><option value="">선택</option><option>Test 0</option><option>Test 1</option></select>`
+      : `<input name="exam${table}${n}">`;
+  const table = (name: string, select: boolean) =>
+    `<table><tbody>${[1, 2, 3]
+      .map(
+        (n) =>
+          `<tr><td>${exam(name, n, select)}</td><td><input name="number${name}${n}"></td><td><input type="date" name="date${name}${n}"></td></tr>`,
+      )
+      .join("")}</tbody></table>`;
+  document.body.innerHTML = `<section><h3>어학</h3>${table("A", selectInA)}${table("B", selectInB)}</section>`;
+  const profile = createEmptyProfile();
+  profile.languages = [
+    {
+      id: "language-0",
+      sectionId: "languageTest",
+      values: {
+        testName: "Test 0",
+        registrationNo: "R-0",
+        acquisitionDate: "2020-01-02",
+      },
+    },
+  ];
+  const keys: Record<string, string> = {
+    exam: "languages.languageTest.testName",
+    number: "languages.languageTest.registrationNo",
+    date: "languages.languageTest.acquisitionDate",
+  };
+  const collected = collectFieldsSnapshot(document);
+  const placeOf = new Map<string, { table: string; row: number }>();
+  const fields: FieldsAnalyzeResponse["fields"] = collected.request.sections
+    .flatMap((section) => [
+      ...section.fields,
+      ...(section.items ?? []).flatMap((item) => item.fields),
+    ])
+    .flatMap(({ candidateId, domName, control }) => {
+      const match = /^(exam|number|date)([AB])(\d)$/.exec(domName ?? "");
+      if (!match) return [];
+      placeOf.set(candidateId, { table: match[2]!, row: Number(match[3]) - 1 });
+      return [
+        {
+          candidateId,
+          matchType: "MATCH" as const,
+          valueBinding: {
+            type: "DIRECT" as const,
+            profileFieldKey: keys[match[1]!]!,
+          },
+          mappingStatus: "LLM_SUGGESTED" as const,
+          interactionStatus: "READY" as const,
+          autofillPolicy: "ALLOWED" as const,
+          writePlan: {
+            command:
+              control === "select"
+                ? ("SELECT_OPTION" as const)
+                : ("SET_TEXT" as const),
+          },
+        },
+      ];
+    });
+  expect(fields).toHaveLength(18);
+  return buildReviewPlan({
+    profile,
+    registry: collected.registry,
+    analysis: {
+      snapshotId: "two-tables",
+      mode: "GENERIC",
+      analysisStatus: "COMPLETE",
+      fields,
+    },
+  }).items.map((item) => ({
+    ...placeOf.get(item.candidateId)!,
+    item: applyGenericGrade(item, { grade: "AUTO" }),
+  }));
+}
+
+describe("one entry bound from rows of two repeat groups", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+    vi.mocked(localWorkflowLog).mockClear();
+  });
+
+  it("keeps the table whose choice matches the entry and drops the other", () => {
+    for (const { table, row, item } of twoTablePlan(true, false)) {
+      if (table === "A" && row === 0)
+        expect(item).toMatchObject({
+          status: "available",
+          profileEntryId: "language-0",
+        });
+      else if (table === "A") {
+        expect(item.status).toBe("unavailable");
+        expect(item.profileEntryId).toBeUndefined();
+      } else {
+        expect(item).toMatchObject({
+          status: "unavailable",
+          selected: false,
+          disabled: true,
+        });
+        if (row === 0) expect(item.reason).toBe(OTHER_TABLE_REASON);
+      }
+    }
+    expect(vi.mocked(localWorkflowLog)).toHaveBeenCalledWith(
+      "repeat-duplicate-binding",
+      { category: "languages", count: 3, resolvedBy: "option-match" },
+    );
+  });
+
+  it.each([
+    ["both tables match the entry", true, true],
+    ["neither table has a choice", false, false],
+  ])("rejects both first rows when %s", (_, selectInA, selectInB) => {
+    for (const { row, item } of twoTablePlan(selectInA, selectInB)) {
+      expect(item.status).toBe("unavailable");
+      if (row === 0) expect(item.reason).toBe(DUPLICATE_REASON);
+    }
+  });
+});
