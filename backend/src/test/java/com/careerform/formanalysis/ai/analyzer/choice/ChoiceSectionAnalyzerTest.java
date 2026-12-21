@@ -29,9 +29,9 @@ class ChoiceSectionAnalyzerTest {
     @Test
     @DisplayName("섹션 60개가 토큰 한도를 넘으면 반으로 나눠 다시 묻고 60개 분류를 모두 돌려준다")
     void splitsSectionsInHalfWhenTokenLimitIsExceeded() {
-        var model = new RecordingModel(30, Set.of());
+        RecordingModel model = new RecordingModel(30, Set.of());
 
-        var results = new ChoiceSectionAnalyzer(model, CATEGORIES).classify(sections(60));
+        Map<String, Classification> results = new ChoiceSectionAnalyzer(model, CATEGORIES).classify(sections(60));
 
         assertThat(results).hasSize(60);
         assertThat(model.calls).extracting(call -> call.questionIds().size()).containsExactly(60, 30, 30);
@@ -40,9 +40,9 @@ class ChoiceSectionAnalyzerTest {
     @Test
     @DisplayName("한도 안의 섹션은 한 번만 묻고 모델 답을 그대로 분류로 돌려준다")
     void asksOnceWithinTokenLimit() {
-        var model = new RecordingModel(30, Set.of());
+        RecordingModel model = new RecordingModel(30, Set.of());
 
-        var results = new ChoiceSectionAnalyzer(model, CATEGORIES).classify(sections(5));
+        Map<String, Classification> results = new ChoiceSectionAnalyzer(model, CATEGORIES).classify(sections(5));
 
         assertThat(model.calls).hasSize(1);
         assertThat(results).hasSize(5);
@@ -53,9 +53,9 @@ class ChoiceSectionAnalyzerTest {
     @Test
     @DisplayName("질문 하나로도 한도를 넘는 섹션만 답 없이 두고 나머지 섹션 분류는 남긴다")
     void leavesOnlyTheOversizedSectionUnanswered() {
-        var model = new RecordingModel(30, Set.of("section_7"));
+        RecordingModel model = new RecordingModel(30, Set.of("section_7"));
 
-        var results = new ChoiceSectionAnalyzer(model, CATEGORIES).classify(sections(10));
+        Map<String, Classification> results = new ChoiceSectionAnalyzer(model, CATEGORIES).classify(sections(10));
 
         assertThat(results).doesNotContainKey("s7").hasSize(9);
         IntStream.range(0, 10).filter(index -> index != 7)
@@ -65,7 +65,7 @@ class ChoiceSectionAnalyzerTest {
     @Test
     @DisplayName("나눈 호출도 전체 섹션 state와 처음 정한 질문 id를 쓰므로 부모 참조가 유지된다")
     void splitCallsKeepFullStateAndOriginalQuestionIds() {
-        var model = new RecordingModel(2, Set.of());
+        RecordingModel model = new RecordingModel(2, Set.of());
         List<SectionShape> sections = List.of(
             section("parent", null), section("child", "parent"), section("other", null), section("last", null));
 
@@ -114,7 +114,8 @@ class ChoiceSectionAnalyzerTest {
         @Override
         @SuppressWarnings("unchecked")
         public Map<String, Judgement> answer(Object state, Map<String, Question> questions) {
-            var sections = (Map<String, Map<String, Object>>) ((Map<String, Object>) state).get("sections");
+            Map<String, Map<String, Object>> sections =
+                (Map<String, Map<String, Object>>) ((Map<String, Object>) state).get("sections");
             calls.add(new Call(sections, List.copyOf(questions.keySet())));
             if (questions.size() > limit || questions.keySet().stream().anyMatch(alwaysExceeding::contains)) {
                 throw new TokenLimitExceededException();

@@ -77,23 +77,6 @@ public final class ChoiceSectionAnalyzer implements SectionAnalyzer, PromptSourc
         return results;
     }
 
-    /** 묶음의 질문만 보내고 state는 전체 섹션을 그대로 보낸다. 질문 id가 바뀌지 않아 부모 참조가 유지된다. */
-    private Map<String, Judgement> call(
-        Map<String, Object> state,
-        List<String> batch,
-        Map<String, Question> questions
-    ) {
-        Map<String, Question> asked = new LinkedHashMap<>();
-        batch.forEach(questionId -> asked.put(questionId, questions.get(questionId)));
-        return model.answer(state, asked);
-    }
-
-    /** 질문 하나로도 토큰 한도를 넘은 섹션은 답 없이 둔다. 서비스가 그 섹션만 ABSTAIN으로 채운다. */
-    private static Map<String, Judgement> unanswered(String questionId) {
-        log.warn("GENERIC_SECTIONS_TOKEN_LIMIT_ABSTAINED questions=1");
-        return Map.of();
-    }
-
     @Override
     public String promptSourceId() {
         return "section-classification";
@@ -110,6 +93,23 @@ public final class ChoiceSectionAnalyzer implements SectionAnalyzer, PromptSourc
         parts.put("instructions", instructions(QUESTION_ID_PLACEHOLDER));
         categories.names().forEach(category -> parts.put("criterion." + category, criterion(category, categories)));
         return parts;
+    }
+
+    /** 묶음의 질문만 보내고 state는 전체 섹션을 그대로 보낸다. 질문 id가 바뀌지 않아 부모 참조가 유지된다. */
+    private Map<String, Judgement> call(
+        Map<String, Object> state,
+        List<String> batch,
+        Map<String, Question> questions
+    ) {
+        Map<String, Question> asked = new LinkedHashMap<>();
+        batch.forEach(questionId -> asked.put(questionId, questions.get(questionId)));
+        return model.answer(state, asked);
+    }
+
+    /** 질문 하나로도 토큰 한도를 넘은 섹션은 답 없이 둔다. 서비스가 그 섹션만 ABSTAIN으로 채운다. */
+    private static Map<String, Judgement> unanswered(String questionId) {
+        log.warn("GENERIC_SECTIONS_TOKEN_LIMIT_ABSTAINED questions=1");
+        return Map.of();
     }
 
     private static String instructions(String questionId) {
