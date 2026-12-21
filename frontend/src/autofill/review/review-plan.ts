@@ -175,6 +175,11 @@ export interface ReviewPlanItem {
   includedByDeveloper?: boolean;
   /** Generic-path only: why the address search left this field to the user. */
   addressManualReason?: string;
+  /**
+   * Generic-path only: the stored entry this field matched belongs to another
+   * table or block, so the field holds no saved value.
+   */
+  entryOfOtherGroup?: true;
   failureCode?: WriteFailureCode;
   /**
    * Why an unavailable item with a stored profile value cannot be written.
@@ -1902,6 +1907,10 @@ function rejectDuplicateRepeatedBindings(
       resolved.set(category, (resolved.get(category) ?? 0) + 1);
       return {
         ...item,
+        profileEntryId: undefined,
+        profileValue: undefined,
+        previewValue: "",
+        entryOfOtherGroup: true,
         status: "unavailable",
         selected: false,
         disabled: true,

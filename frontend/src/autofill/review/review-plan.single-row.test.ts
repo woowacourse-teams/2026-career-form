@@ -688,6 +688,30 @@ describe("one entry bound from two stage blocks", () => {
     }
   });
 
+  it("leaves the other block's fields out of the fields that need a check", () => {
+    const { items, profile } = twoBlockPlan(["university"]);
+    const model = buildResultModel({
+      reviewItems: items.map(({ item }) => item),
+      results: [],
+      profile,
+    });
+    const idsOf = (block: string) =>
+      items
+        .filter((entry) => entry.block === block)
+        .map(({ item }) => item.candidateId);
+
+    expect(
+      model.skipped
+        .filter(({ id }) => idsOf("college").includes(id))
+        .map(({ reason }) => reason),
+    ).toEqual(idsOf("college").map(() => "등록된 정보 없음"));
+    const pending = unfilledCandidateIds(model, undefined, {
+      pendingOnly: true,
+    });
+    expect(pending.filter((id) => idsOf("college").includes(id))).toEqual([]);
+    expect(pending).toEqual(expect.arrayContaining(idsOf("university")));
+  });
+
   it.each([
     ["both blocks bind the school name", ["college", "university"] as const],
     ["neither block binds the school name", [] as const],
