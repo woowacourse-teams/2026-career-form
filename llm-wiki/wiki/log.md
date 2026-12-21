@@ -1402,3 +1402,11 @@
 - [배포 Runbook](topics/deployment-runbook.md), [CI/CD 설정](topics/cicd-setup.md), [앱 서버 접속과 OS 보안 업데이트](topics/app-host-maintenance.md), [서버 HTTPS 도메인과 인증서](topics/https-domains.md), [MongoDB 백업과 복구](topics/mongodb-backup-recovery.md), [공용 모니터링 시스템](topics/monitoring-system.md)의 현재 상태를 새 구성으로 바꿨다.
 - [회사 어댑터 개발](topics/adapter-development.md), [확장 품질 보고의 fetch 호출 문맥](topics/extension-fetch-context.md), [확장 프로그램 릴리스](topics/extension-release.md), [공고 알림 발송 시험](topics/push-dispatch-load-test.md), [이력서 글자 프로필 초안 API](topics/resume-profile-import.md)에서 스테이징 서버를 가리키던 부분을 바꿨다.
 - AWS 계정 번호, 서버의 공인 주소, 시크릿, 대화 전문은 저장하지 않았다.
+
+## [2026-12-21] ingest | CF-561 영역 분류 토큰 한도 분할 재질문
+
+- Approval-Digest: 421760127995a1a31ba3878cb6274758d5ba9178c17f2a25ffa6b0039192213b
+- Source-Revision: efdd8bce
+- 에이전트가 사람의 상시 지시(2026-11-19)에 따라 자동 승인한 후보 5개를 [CF-561 bundle](../raw/issues/CF-561/manifest.md)에 기록했다. 영역 분류가 토큰 한도를 넘으면 질문을 반씩 나눠 다시 묻는 결정, 원인, 쓰지 않은 대안, 수정 전후 실측, 화면 결과로 확인할 교훈이다.
+- [범용 영역 분류의 토큰 한도 분할 재질문](topics/generic-section-classification-token-limit.md)를 새로 만들고 색인에 더했다.
+- 대화 전문, 지원 정보, 계정, 사이트 이름, 화면 원문, 선택자, 시크릿은 저장하지 않았다.
