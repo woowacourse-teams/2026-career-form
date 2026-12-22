@@ -81,6 +81,12 @@ function pageSections(document: Document): PageSection[] {
   return found;
 }
 
+const knownRows = (document: Document, section: CareerlinkSection) =>
+  reconciled(
+    memoryOf(document).get(section.code) ?? noRows,
+    sectionRows(document, section).length,
+  );
+
 /** 필수 자격 줄에 이미 있는 자격은 추가 자격에 다시 넣지 않는다. */
 function sectionEntries(
   document: Document,
@@ -90,11 +96,17 @@ function sectionEntries(
   const entries = section.entries(profile);
   const required = careerlinkSection(requiredCertificates);
   if (section.code !== additionalCertificates || !required) return entries;
-  const registered = sectionRows(document, required).map(
+  const saved = knownRows(document, required)?.saved;
+  // 페이지를 다시 열면 기억이 없어 줄 제목으로 본다. 제목에는 발급기관이 없으므로 같다고 본다.
+  const titles = sectionRows(document, required).map(
     (row) => row.querySelector("h6")?.textContent ?? "",
   );
   return entries.filter(
-    (entry) => !registered.some((name) => matchesCertificate(entry, name)),
+    (entry) =>
+      !saved?.has(entry.id) &&
+      !titles.some((title) =>
+        matchesCertificate(entry, `${title} | ${entry.values.issuer ?? ""}`),
+      ),
   );
 }
 
@@ -122,10 +134,7 @@ function sectionState(
 ): SectionState {
   const { section, title } = page;
   const entries = sectionEntries(document, section, profile);
-  const memory = reconciled(
-    memoryOf(document).get(section.code) ?? noRows,
-    sectionRows(document, section).length,
-  );
+  const memory = knownRows(document, section);
   if (!memory)
     return {
       memory,

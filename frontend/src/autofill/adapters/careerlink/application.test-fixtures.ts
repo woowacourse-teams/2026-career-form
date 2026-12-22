@@ -573,6 +573,8 @@ const wrappedRows = new Set([
 ]);
 
 export interface PageOptions {
+  /** 필수 자격 구역의 선택지. */
+  requiredCertificate?: string;
   /** 쓸 수 있는 기본정보 칸. */
   personal?: readonly (keyof typeof personalFields)[];
   /** 이 구역의 저장은 실패한다: 알림만 뜨고 창이 남는다. */
@@ -644,8 +646,9 @@ export function mountApplication(
       const element = holder.appendChild(document.createElement("div"));
       const values = rows[row];
       element.innerHTML = `<h6></h6><button type="button"><svg></svg></button>`;
+      // 필수 자격 줄의 제목에는 발급기관이 없다.
       element.querySelector("h6")!.textContent =
-        values?.requiredCertificate ??
+        values?.requiredCertificate?.split(" | ")[0] ??
         values?.certificate ??
         values?.school ??
         "";
@@ -752,8 +755,12 @@ export function mountApplication(
         const trigger = host.querySelector<HTMLElement>('[role="button"]')!;
         trigger.addEventListener("mousedown", () => {
           const menu = document.createElement("div");
-          menu.innerHTML = `<ul role="listbox">${field
-            .options!.map((label) => `<li role="option">${label}</li>`)
+          const labels =
+            key === "requiredCertificate" && options.requiredCertificate
+              ? [options.requiredCertificate]
+              : field.options!;
+          menu.innerHTML = `<ul role="listbox">${labels
+            .map((label) => `<li role="option">${label}</li>`)
             .join("")}</ul>`;
           menu.addEventListener("keydown", (event) => {
             if (event.key === "Escape") menu.remove();
