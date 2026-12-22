@@ -321,13 +321,45 @@ export async function dismissDialog(dialog: HTMLElement): Promise<void> {
   await waitFor(() => !dialog.isConnected, always, saveMs);
 }
 
-async function closeWithoutSaving(
+/** 확장이 연 입력 창을 저장하지 않고 닫는다. 남은 창이 없으면 true. */
+export async function closeWithoutSaving(
   document: Document,
   section: CareerlinkSection,
-  dialog: HTMLElement,
-): Promise<void> {
-  await dismissDialog(dialog);
+): Promise<boolean> {
+  const [dialog] = openDialogs(document);
+  if (dialog) await dismissDialog(dialog);
   await settledRowCount(document, section);
+  return !openDialogs(document).length;
+}
+
+/** 창이 모두 닫히거나 멈출 때까지 화면이 바뀔 때만 확인한다. */
+function dialogsClosed(document: Document, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const check = () => {
+      if (!signal.aborted && openDialogs(document).length) return;
+      observer.disconnect();
+      signal.removeEventListener("abort", check);
+      resolve();
+    };
+    const observer = new MutationObserver(check);
+    observer.observe(document.body, { childList: true, subtree: true });
+    signal.addEventListener("abort", check);
+    check();
+  });
+}
+
+/** 사용자가 창을 닫고 줄 수가 잠잠해질 때까지 시간 제한 없이 기다린다. 멈추면 false. */
+export async function userClosesDialogs(
+  document: Document,
+  section: CareerlinkSection,
+  signal: AbortSignal,
+): Promise<boolean> {
+  do {
+    await dialogsClosed(document, signal);
+    if (signal.aborted) return false;
+    await settledRowCount(document, section);
+  } while (openDialogs(document).length);
+  return !signal.aborted;
 }
 
 /** 넣을 수 있는 항목. 선택지가 정해진 구역은 화면의 선택지에 있는 것만 남긴다. */
@@ -351,13 +383,15 @@ async function acceptedEntries(
 
 /**
  * 추가 버튼으로 입력 창을 열어 항목 하나를 채우고 저장한다. 필수 칸이 비면 저장하지 않고
- * 창을 열어 둔다. 저장하기는 이 창 안의 것만, 많아야 한 번 누른다.
+ * 창을 열어 둔다. 저장하기는 이 창 안의 것만, 많아야 한 번 누른다. `saves`가 false면
+ * 채우기만 하고 저장은 사용자에게 맡긴다.
  */
 export async function addEntry(
   document: Document,
   section: CareerlinkSection,
   candidates: readonly ProfileEntry[],
   signal: AbortSignal,
+  saves = true,
 ): Promise<EntryOutcome> {
   const rowsBefore = sectionRows(document, section).length;
   const dialog = await openEntryDialog(document, section);
@@ -379,14 +413,15 @@ export async function addEntry(
   const [entry] = accepted;
   if (!current()) return halted(entry);
   if (!entry) {
-    await closeWithoutSaving(document, section, dialog);
+    await closeWithoutSaving(document, section);
     return { status: "no-choice" };
   }
   const failed = await fill(dialog, section.fields(entry), current);
   if (!current()) return halted(entry);
   const missing = missingRequired(dialog);
   const unfilled = failed.filter((label) => !missing.includes(label));
-  if (missing.length) return { status: "left-open", entry, missing, unfilled };
+  if (missing.length || !saves)
+    return { status: "left-open", entry, missing, unfilled };
   return (await save(document, section, dialog, rowsBefore))
     ? {
         status: "saved",

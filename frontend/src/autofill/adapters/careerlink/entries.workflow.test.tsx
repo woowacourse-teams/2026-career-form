@@ -93,17 +93,52 @@ it.each([
   },
 );
 
-it("lists the open entry and the entries left in 확인 필요 and counts the saved rows", async () => {
-  start({ personal: ["koreanName"] });
-  fireEvent.click(await appears(() => button("4줄 기입하기")));
-  await appears(result);
+const waiting = () =>
+  screen.queryByRole("status", { name: "이어서 채울 항목" });
 
+it("shows what is left and the empty required field, then opens the next entry after the user saves", async () => {
+  const { page } = start(
+    { personal: ["koreanName"] },
+    {
+      ...profile(),
+      careers: [
+        entries.career({ department: "" }),
+        entries.career({ companyName: "다음회사", department: "" }),
+      ],
+    },
+  );
+  fireEvent.click(await appears(() => button("4줄 기입하기")));
+  await appears(waiting);
+
+  expect(waiting()).toHaveTextContent("막힌 항목 2개 남음");
+  expect(waiting()).toHaveTextContent("빈 필수 칸: 근무부서");
   expect(screen.getByRole("tab", { name: "확인 필요 2개" })).toBeVisible();
   expect(screen.getByRole("tab", { name: "입력 완료 2개" })).toBeVisible();
-  const issues = screen.getByRole("region", { name: "경력사항" });
-  expect(issues).toHaveTextContent("모의회사");
-  expect(issues).toHaveTextContent("빈 필수 칸: 근무부서");
-  expect(issues).toHaveTextContent("다음회사");
+
+  page.userFills("department", "직접");
+  page.userSaves();
+  await appears(() => screen.queryByText("막힌 항목 1개 남음"));
+  expect(page.dialog()).not.toBeNull();
+  expect(screen.getByRole("tab", { name: "입력 완료 3개" })).toBeVisible();
+
+  page.userCloses();
+  await appears(() => (waiting() ? null : page));
+  expect(screen.getByRole("tab", { name: "확인 필요 1개" })).toBeVisible();
+  expect(screen.getByRole("region", { name: "경력사항" })).toHaveTextContent(
+    "다음회사",
+  );
+});
+
+it("opens nothing more when the panel closes while the user fills a blocked entry", async () => {
+  const { page, unmount } = start({ personal: ["koreanName"] });
+  fireEvent.click(await appears(() => button("4줄 기입하기")));
+  await appears(waiting);
+  const { add } = page.counts;
+  unmount();
+  page.userCloses();
+  await vi.advanceTimersByTimeAsync(30_000);
+
+  expect(page.counts.add).toBe(add);
 });
 
 it("keeps the written basic fields under 입력 완료 while a dialog stays open", async () => {
@@ -124,9 +159,9 @@ it("keeps the written basic fields under 입력 완료 while a dialog stays open
   await appears(result);
 
   expect(page.dialog()).not.toBeNull();
-  // 기본정보 6칸과 병역 하위 1칸, 저장한 자격 2줄. 열어 둔 경력과 남은 경력.
-  expect(screen.getByRole("tab", { name: "입력 완료 9개" })).toBeVisible();
-  expect(screen.getByRole("tab", { name: "확인 필요 2개" })).toBeVisible();
+  // 기본정보 6칸과 병역 하위 1칸, 저장한 자격 2줄과 경력 1줄. 열어 둔 경력.
+  expect(screen.getByRole("tab", { name: "입력 완료 10개" })).toBeVisible();
+  expect(screen.getByRole("tab", { name: "확인 필요 1개" })).toBeVisible();
 });
 
 it("adds no row when the user declines", async () => {

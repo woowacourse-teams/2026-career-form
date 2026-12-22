@@ -141,18 +141,29 @@ export interface EntryPlan {
 export interface EntryReport {
   saved: { section: string; count: number }[];
   issues: EntryIssue[];
+  /** Set while an entry dialog is open for the user to finish. */
+  waiting?: {
+    /** Entries left for the user, the open one included. */
+    remaining: number;
+    /** Empty required fields of the open dialog; absent when a page notice covers it. */
+    missing?: string[];
+  };
 }
 
 export interface WorkflowAdapter {
   /** Rows the page registers one by one in its own dialog. Read-only. */
   planEntries?(document: Document, profile: Profile): EntryPlan;
-  /** Adds the planned rows. Runs only after the user approved their number. */
+  /**
+   * Adds the planned rows. Runs only after the user approved their number.
+   * Yields a report whenever the user has to finish an open dialog; asking for
+   * the next one waits, without a time limit, until that dialog is closed.
+   */
   fillEntries?(
     document: Document,
     profile: Profile,
     signal: AbortSignal,
     onProgress: (done: number, section: string) => void,
-  ): Promise<EntryReport>;
+  ): AsyncGenerator<EntryReport, void, void>;
   // Explicit company/field policy only; never a general conflict bypass.
   prefersProfileValue?(
     handle: FieldCandidateHandle,

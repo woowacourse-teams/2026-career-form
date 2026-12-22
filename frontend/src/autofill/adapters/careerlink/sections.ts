@@ -43,6 +43,8 @@ export interface CareerlinkSection {
   title(entry: ProfileEntry): string;
   /** 넣는 순서대로. 다른 칸을 바꾸거나 지우는 칸이 먼저다. */
   fields(entry: ProfileEntry): EntryField[];
+  /** 고르면 외부 기관 조회 안내 창이 떠 사용자가 이어서 채워야 하는 항목. */
+  asksAgency?(entry: ProfileEntry): boolean;
   /** 선택지에 있는 항목만 받는 구역: 그 선택 칸과 비교 방법. */
   offered?: {
     name: string;
@@ -251,11 +253,18 @@ function gradeNames(testName: string, grade: string): string[] {
   return unique([grade, standard?.label ?? "", ...(standard?.aliases ?? [])]);
 }
 
+function testNames(entry: ProfileEntry): string[] {
+  const testName = valueOf(entry, "testName");
+  const test = testOption(testName);
+  return unique([testName, test?.label ?? "", ...(test?.aliases ?? [])]);
+}
+
+/** 공개 시험 목록을 하나씩 골라 확인한, 주관사 조회 안내가 뜨는 시험. */
+const agencyExams = ["TOEIC", "TOEIC Speaking", "TOEIC Writing Test"];
+
 function languageFields(entry: ProfileEntry): EntryField[] {
   const testName = valueOf(entry, "testName");
   const grade = valueOf(entry, "grade");
-  const test = testOption(testName);
-  const names = unique([testName, test?.label ?? "", ...(test?.aliases ?? [])]);
   const result: Optional = /^\d+(?:\.\d+)?$/.test(grade)
     ? { kind: "text", name: "max_scrg", value: grade, appears: true }
     : !!grade && {
@@ -267,7 +276,7 @@ function languageFields(entry: ProfileEntry): EntryField[] {
   // 시험을 고르면 화면이 점수·등급·취득일·등록번호를 비운다.
   return present([
     select("lang_gbcd", labelOf(entry, "language")),
-    search(/시험명/, nameSearch(names)),
+    search(/시험명/, nameSearch(testNames(entry))),
     result,
     text("EXAM_REG_NO", valueOf(entry, "registrationNo")),
     date(/^취득/, valueOf(entry, "acquisitionDate")),
@@ -415,6 +424,7 @@ const sections: readonly CareerlinkSection[] = [
     entries: ofSection("languages", "languageTest"),
     title: titled("testName"),
     fields: languageFields,
+    asksAgency: (entry) => agencyExams.some(sameName(testNames(entry))),
   },
   {
     ...certificate,
