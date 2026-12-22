@@ -864,6 +864,7 @@ function itemForResolvedAnalysis(
   }
   let itemIndex = nativeIndex ?? lookup.handle.itemIndex;
   let firstEntrySingleRow = false;
+  let spareRowIndex: number | undefined;
   // A mixed-section row is bound through its local assignment (C8).
   const mixed = lookup.handle.mixedSectionRow;
   if (mixed?.isKindSelect) {
@@ -962,6 +963,7 @@ function itemForResolvedAnalysis(
       itemIndex = entryOffset ?? 0;
     } else if (spareRows) {
       itemIndex = lookup.handle.itemIndex;
+      if (itemIndex! >= profileEntries.length) spareRowIndex = itemIndex;
     } else if (profileEntries.length === 1 && !unindexedRepeatRow) {
       itemIndex = entryOffset ?? 0;
     }
@@ -1014,11 +1016,12 @@ function itemForResolvedAnalysis(
       reason,
       analysis,
     );
-    // A native row bound to its own entry keeps that entry, so another
-    // entry's value is never reported as this row's saved value.
-    return typeof nativeIndex === "number"
-      ? { ...item, itemIndex: nativeIndex }
-      : item;
+    // A native row bound to its own entry, or a spare row past the last
+    // entry, keeps its index, so another entry's value is never reported as
+    // this row's saved value.
+    const ownIndex =
+      typeof nativeIndex === "number" ? nativeIndex : spareRowIndex;
+    return ownIndex === undefined ? item : { ...item, itemIndex: ownIndex };
   }
   const catalogSource =
     binding.type !== "DERIVED"
@@ -1747,30 +1750,118 @@ function splitEmailMember(
   return !!element && rest.length === 0 && isSplitEmailMember(element);
 }
 
-function repeatedBindingKey(item: ReviewPlanItem): string | undefined {
-  if (item.analysis?.mappingStatus !== "LLM_SUGGESTED") return undefined;
-  const profileFieldKey =
+function repeatedProfileFieldKey(item: ReviewPlanItem): string | undefined {
+  return (
     item.analysis?.valueBinding?.profileFieldKey ??
     item.analysis?.profileFieldKey ??
-    item.profileFieldKey;
+    item.profileFieldKey
+  );
+}
+
+function repeatedBindingKey(item: ReviewPlanItem): string | undefined {
+  if (item.analysis?.mappingStatus !== "LLM_SUGGESTED") return undefined;
+  const profileFieldKey = repeatedProfileFieldKey(item);
   return item.profileEntryId && profileFieldKey
     ? `${item.profileEntryId}:${profileFieldKey}`
     : undefined;
 }
 
+/** A writable choice item whose options hold exactly the value it writes. */
+function choiceMatchesEntry(
+  item: ReviewPlanItem,
+  handle: FieldCandidateHandle,
+): boolean {
+  const command = item.analysis?.writePlan?.command;
+  return (
+    item.status !== "unavailable" &&
+    (command === "SELECT_OPTION" || command === "CHECK_RADIO") &&
+    item.profileValue !== undefined &&
+    (handle.candidate.options ?? []).filter(
+      (option) =>
+        normalizeDisplayName(option.displayName) ===
+        normalizeDisplayName(item.profileValue!),
+    ).length === 1
+  );
+}
+
+/**
+ * One stored entry bound from rows of several repeat groups belongs to the
+ * only group whose choice control offers that entry's value. Returns the
+ * items of the other groups; without exactly one such group, none.
+ */
+function itemsOfOtherRepeatGroups(
+  items: readonly ReviewPlanItem[],
+  registry: CandidateRegistry,
+): Set<ReviewPlanItem> {
+  const byEntry = new Map<
+    string,
+    Array<{ item: ReviewPlanItem; group: string; handle: FieldCandidateHandle }>
+  >();
+  for (const item of items) {
+    if (!repeatedBindingKey(item) || item.status === "unavailable") continue;
+    const lookup = registry.lookupField(item.candidateId);
+    if (lookup.status !== "ready" && lookup.status !== "blocked") continue;
+    const entry = `${repeatedProfileFieldKey(item)!.split(".")[0]}:${item.profileEntryId}`;
+    const bindings = byEntry.get(entry) ?? [];
+    bindings.push({
+      item,
+      group: `${lookup.handle.sectionId}::${lookup.handle.itemGroupId ?? ""}`,
+      handle: lookup.handle,
+    });
+    byEntry.set(entry, bindings);
+  }
+  const others = new Set<ReviewPlanItem>();
+  for (const bindings of byEntry.values()) {
+    const groupsByKey = new Map<string, Set<string>>();
+    for (const { item, group } of bindings) {
+      const key = repeatedBindingKey(item)!;
+      groupsByKey.set(key, (groupsByKey.get(key) ?? new Set()).add(group));
+    }
+    const sharedAcrossGroups = [...groupsByKey.values()].some(
+      (groups) => groups.size > 1,
+    );
+    const matched = new Set(
+      bindings
+        .filter(({ item, handle }) => choiceMatchesEntry(item, handle))
+        .map(({ group }) => group),
+    );
+    if (!sharedAcrossGroups || matched.size !== 1) continue;
+    for (const { item, group } of bindings)
+      if (!matched.has(group)) others.add(item);
+  }
+  return others;
+}
+
 function rejectDuplicateRepeatedBindings(
   items: ReviewPlanItem[],
+  registry: CandidateRegistry,
 ): ReviewPlanItem[] {
+  const otherGroups = itemsOfOtherRepeatGroups(items, registry);
   const counts = new Map<string, number>();
   items.forEach((item) => {
     const key = repeatedBindingKey(item);
-    if (key) counts.set(key, (counts.get(key) ?? 0) + 1);
+    if (key && !otherGroups.has(item))
+      counts.set(key, (counts.get(key) ?? 0) + 1);
   });
-  return items.map((item) => {
+  const rejected = new Map<string, number>();
+  const resolved = new Map<string, number>();
+  const result = items.map((item): ReviewPlanItem => {
     const key = repeatedBindingKey(item);
-    if (!key || counts.get(key) === 1 || item.status === "unavailable") {
-      return item;
+    if (!key) return item;
+    const category = repeatedProfileFieldKey(item)!.split(".")[0]!;
+    if (otherGroups.has(item)) {
+      resolved.set(category, (resolved.get(category) ?? 0) + 1);
+      return {
+        ...item,
+        status: "unavailable",
+        selected: false,
+        disabled: true,
+        reason:
+          "같은 프로필 항목이 다른 입력 표에 연결되어 이 표에는 자동 입력하지 않았습니다.",
+      };
     }
+    if (counts.get(key) === 1 || item.status === "unavailable") return item;
+    rejected.set(category, (rejected.get(category) ?? 0) + 1);
     return {
       ...item,
       status: "unavailable",
@@ -1780,6 +1871,15 @@ function rejectDuplicateRepeatedBindings(
         "같은 반복 프로필 항목이 여러 지원서 행에 연결되어 자동 입력하지 않았습니다.",
     };
   });
+  for (const [category, count] of rejected)
+    localWorkflowLog("repeat-duplicate-binding", { category, count });
+  for (const [category, count] of resolved)
+    localWorkflowLog("repeat-duplicate-binding", {
+      category,
+      count,
+      resolvedBy: "option-match",
+    });
+  return result;
 }
 
 export function buildReviewPlan({
@@ -1860,10 +1960,10 @@ export function buildReviewPlan({
     items: [
       ...(components && analysis.mode === "ADAPTER"
         ? approveComponentGpaPairs(
-            rejectDuplicateRepeatedBindings(offered),
+            rejectDuplicateRepeatedBindings(offered, registry),
             registry,
           )
-        : rejectDuplicateRepeatedBindings(offered)),
+        : rejectDuplicateRepeatedBindings(offered, registry)),
       ...unoffered,
     ],
   };
