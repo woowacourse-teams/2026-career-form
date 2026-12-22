@@ -11,7 +11,7 @@ import {
   type PageOptions,
   type PageShape,
 } from "./application.test-fixtures";
-import { addEntry, type EntryOutcome } from "./entry-dialog";
+import { addEntry } from "./entry-dialog";
 import { careerlinkSection } from "./sections";
 
 beforeEach(() => void vi.useFakeTimers());
@@ -32,7 +32,7 @@ const add = (
   code: string,
   candidates: ProfileEntry[],
   controller = new AbortController(),
-): Promise<EntryOutcome> =>
+) =>
   finish(
     addEntry(document, careerlinkSection(code)!, candidates, controller.signal),
   );

@@ -1,20 +1,19 @@
 import type { ProfileEntry } from "../../../profile/model";
 import { isVisibleWriteElement } from "../../dom/write-target";
 import { waitFor } from "../hplace/v1-basic-write";
+import { dialogButton, v1Text } from "../hplace/v1-dialog";
 import {
   chooseSelect,
-  compactText,
   dateValueFor,
   isPressed,
   labelText,
   pressToggle,
   readSelectOptions,
   selectText,
-  settleTyping,
   toggleByLabel,
   toggleGroups,
   typeDate,
-  typeText,
+  writeText,
 } from "./controls";
 import { chooseFromSearch } from "./search-list";
 import type { CareerlinkSection, EntryField } from "./sections";
@@ -26,7 +25,7 @@ const saveMs = 8000;
 const rowsQuietMs = 500;
 const always = () => true;
 
-export type EntryOutcome =
+type EntryOutcome =
   | {
       status: "saved";
       entry: ProfileEntry;
@@ -51,10 +50,8 @@ export type EntryOutcome =
   /** 화면의 선택지에 맞는 항목이 없어 저장 없이 닫았다. */
   | { status: "no-choice" };
 
-export const sectionCard = (
-  document: Document,
-  code: string,
-): HTMLElement | null => document.getElementById(`center-${code}`);
+const sectionCard = (document: Document, code: string): HTMLElement | null =>
+  document.getElementById(`center-${code}`);
 
 export const openDialogs = (document: Document): HTMLElement[] => [
   ...document.querySelectorAll<HTMLElement>(
@@ -75,7 +72,7 @@ export function sectionRows(
 }
 
 /** 줄 수가 잠잠해질 때까지 기다린 값. */
-export async function settledRowCount(
+async function settledRowCount(
   document: Document,
   section: CareerlinkSection,
 ): Promise<number> {
@@ -96,11 +93,6 @@ export async function settledRowCount(
   return count;
 }
 
-const buttonsNamed = (root: ParentNode, name: string) =>
-  [...root.querySelectorAll<HTMLButtonElement>("button")].filter(
-    (button) => compactText(button.textContent) === name,
-  );
-
 async function openEntryDialog(
   document: Document,
   section: CareerlinkSection,
@@ -114,7 +106,7 @@ async function openEntryDialog(
   await waitFor(() => openDialogs(document).length > 0, always, dialogOpenMs);
   const dialogs = openDialogs(document);
   // 삭제하기가 있으면 이미 저장된 줄의 창이다.
-  return dialogs.length === 1 && !buttonsNamed(dialogs[0], "삭제하기").length
+  return dialogs.length === 1 && !dialogButton(dialogs[0], "삭제하기")
     ? dialogs[0]
     : undefined;
 }
@@ -131,26 +123,18 @@ const selectTrigger = (native: Element) =>
     '[role="button"][aria-haspopup="listbox"]',
   ) ?? undefined;
 
-function labelFor(dialog: HTMLElement, control: Control): Element | null {
-  const own = [...dialog.querySelectorAll("label")].find(
-    (label) => !!control.id && label.htmlFor === control.id,
-  );
-  return (
-    own ??
-    control.closest('[class*="FormControl-root"]')?.querySelector("label") ??
-    null
-  );
-}
-
-const toggleLabel = (buttons: readonly Element[]) =>
-  buttons.map((button) => button.textContent!.trim()).join("/");
+/** 이름 있는 칸의 라벨은 입력과 연결돼 있지 않고 같은 묶음 안에 있다. */
+const labelFor = (control: Control): Element | null =>
+  control.labels?.[0] ??
+  control.closest('[class*="FormControl-root"]')?.querySelector("label") ??
+  null;
 
 /** 화면에 보이는 입력 칸 전부. 자동 높이용으로 숨긴 복제 칸은 빠진다. */
 function visibleControls(dialog: HTMLElement): Located[] {
   const controls = [
     ...dialog.querySelectorAll<Control>("input, textarea"),
   ].flatMap((control): Located[] => {
-    const label = labelText(labelFor(dialog, control));
+    const label = labelText(labelFor(control));
     const trigger = selectTrigger(control);
     if (trigger && control.getAttribute("aria-hidden") === "true")
       return isVisibleWriteElement(trigger)
@@ -165,7 +149,7 @@ function visibleControls(dialog: HTMLElement): Located[] {
     .map((buttons): Located => ({
       kind: "toggle",
       buttons,
-      label: toggleLabel(buttons),
+      label: buttons.map((button) => v1Text(button)).join("/"),
     }));
   return [...controls, ...toggles];
 }
@@ -260,12 +244,7 @@ async function write(
     );
   const input = located.input;
   // 반영되기 전에 다음 칸을 바꾸면 화면이 다시 그리면서 넣은 글자를 잃을 수 있다.
-  if (field.kind === "text")
-    return (
-      typeText(input, field.value) &&
-      (await settleTyping(current)) &&
-      input.value === field.value
-    );
+  if (field.kind === "text") return writeText(input, field.value, current);
   if (!(input instanceof HTMLInputElement)) return false;
   if (field.kind === "check") {
     if (!input.checked) input.click();
@@ -297,10 +276,7 @@ async function fill(
   return unfilled;
 }
 
-const hasStar = (dialog: HTMLElement, control: Control) =>
-  /\*\s*$/.test(labelFor(dialog, control)?.textContent ?? "");
-
-function isRequired(dialog: HTMLElement, located: Located): boolean {
+function isRequired(located: Located): boolean {
   if (located.kind === "toggle")
     return (
       located.buttons[0]
@@ -310,13 +286,16 @@ function isRequired(dialog: HTMLElement, located: Located): boolean {
         .startsWith("필수") === true
     );
   const native = nativeOf(located);
-  return !!native && (native.required || hasStar(dialog, native));
+  return (
+    !!native &&
+    (native.required || /\*\s*$/.test(labelFor(native)?.textContent ?? ""))
+  );
 }
 
 /** 비어 있는 필수 칸의 라벨. 화면이 채우는 잠긴 칸도 비어 있으면 저장되지 않는다. */
 const missingRequired = (dialog: HTMLElement) =>
   visibleControls(dialog)
-    .filter((located) => isRequired(dialog, located) && isEmpty(located))
+    .filter((located) => isRequired(located) && isEmpty(located))
     .map(({ label }) => label);
 
 /** 저장하기를 한 번만 누르고, 창이 닫히고 줄이 하나 늘었는지 본다. */
@@ -327,9 +306,9 @@ async function save(
   rowsBefore: number,
 ): Promise<boolean> {
   const actions = dialog.querySelector('[class*="DialogActions-root"]');
-  const buttons = actions ? buttonsNamed(actions, "저장하기") : [];
-  if (buttons.length !== 1) return false;
-  buttons[0].click();
+  const button = actions && dialogButton(actions, "저장하기");
+  if (!button) return false;
+  button.click();
   return (
     (await waitFor(() => !openDialogs(document).length, always, saveMs)) &&
     (await settledRowCount(document, section)) === rowsBefore + 1

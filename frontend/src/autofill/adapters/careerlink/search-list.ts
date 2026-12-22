@@ -1,5 +1,5 @@
 import { waitFor } from "../hplace/v1-basic-write";
-import { setNativeValue } from "../lotte/text";
+import { typeWithData } from "./controls";
 
 /** 처음 여는 목록은 서버에서 받아 온다. */
 const listLoadMs = 8000;
@@ -51,11 +51,6 @@ const emptyNotice = (input: HTMLInputElement) =>
   input.ownerDocument.querySelector('[class*="Autocomplete-noOptions"]')
     ?.textContent ?? "";
 
-function type(input: HTMLInputElement, query: string): void {
-  setNativeValue(input, query);
-  input.dispatchEvent(new InputEvent("input", { bubbles: true, data: query }));
-}
-
 /** 빈 검색어로 열어 목록이 도착했는지 본다. 도착 전에는 직접입력만 보여 잘못 고를 수 있다. */
 function openList(
   input: HTMLInputElement,
@@ -92,12 +87,12 @@ async function settleQuery(
   let retypes = 0;
   let shown = "";
   let quietSince = Date.now();
-  type(input, query);
+  typeWithData(input, query);
   const settled = await waitFor(
     () => {
       if (input.value !== query && retypes < maxRetypes) {
         retypes++;
-        type(input, query);
+        typeWithData(input, query);
         quietSince = Date.now();
       }
       const texts = optionElements(input).map(optionText);
@@ -176,7 +171,7 @@ async function pick(
 
 /** 검색어만 남은 칸은 채워진 것처럼 보이므로 비운다. */
 function clear(input: HTMLInputElement): false {
-  type(input, "");
+  typeWithData(input, "");
   input.blur();
   return false;
 }

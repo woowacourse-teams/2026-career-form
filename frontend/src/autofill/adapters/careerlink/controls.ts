@@ -1,19 +1,15 @@
 import { formatProfileDate } from "../../profile/date-format";
 import { waitFor } from "../hplace/v1-basic-write";
-import { setNativeValue } from "../lotte/text";
+import { normalizedCatalogLabel } from "../../profile/catalog-match";
+import { v1Text } from "../hplace/v1-dialog";
+import { setNativeValue, writeLotteText } from "../lotte/text";
 
 /** 글 칸은 입력 뒤 약 250ms가 지나야 화면 상태에 반영된다. */
 const typingCommitMs = 300;
 
-export const compactText = (value: string | null | undefined) =>
-  (value ?? "").replace(/[\s\u200b]+/g, "");
-
 /** 화면에 보이는 라벨. 필수 표시(*)는 뺀다. */
 export const labelText = (label: Element | null | undefined) =>
-  (label?.textContent ?? "")
-    .replace(/\s+/g, " ")
-    .trim()
-    .replace(/\s*\*$/, "");
+  v1Text(label).replace(/\s*\*$/, "");
 
 export const isPressed = (button: Element) =>
   button.getAttribute("aria-pressed") === "true";
@@ -33,7 +29,9 @@ export function toggleByLabel(
   label: string,
 ): HTMLButtonElement | undefined {
   const matches = buttons.filter(
-    (button) => compactText(button.textContent) === compactText(label),
+    (button) =>
+      normalizedCatalogLabel(button.textContent!) ===
+      normalizedCatalogLabel(label),
   );
   return matches.length === 1 ? matches[0] : undefined;
 }
@@ -46,22 +44,18 @@ export async function pressToggle(
   return waitFor(() => isPressed(button), current);
 }
 
-type TextControl = HTMLInputElement | HTMLTextAreaElement;
-
-/** 글 칸에 쓴다. 최대 길이를 넘는 값은 잘리므로 쓰지 않는다. */
-export function typeText(control: TextControl, value: string): boolean {
-  if (control.maxLength >= 0 && value.length > control.maxLength) return false;
-  control.focus();
-  setNativeValue(control, value);
-  control.dispatchEvent(new Event("input", { bubbles: true }));
-  control.blur();
-  return true;
-}
-
-/** 입력이 화면 상태에 반영될 때까지 기다린다. 멈추면 false. */
-export async function settleTyping(current: () => boolean): Promise<boolean> {
+/** 글 칸에 쓰고 화면 상태에 반영된 뒤 다시 읽는다. */
+export async function writeText(
+  control: HTMLInputElement | HTMLTextAreaElement,
+  value: string,
+  current: () => boolean,
+): Promise<boolean> {
+  if (!(await writeLotteText(control, value, current))) return false;
   const committedAt = Date.now() + typingCommitMs;
-  return waitFor(() => Date.now() >= committedAt, current);
+  return (
+    (await waitFor(() => Date.now() >= committedAt, current)) &&
+    control.value === value
+  );
 }
 
 const menuWaitMs = 1500;
@@ -128,10 +122,10 @@ export async function chooseSelect(
     await dismissSelect(document);
     return false;
   }
-  const label = compactText(matches[0].textContent);
+  const label = matches[0].textContent!.trim();
   matches[0].click();
   await menuClosed(document);
-  return waitFor(() => compactText(selectText(trigger)) === label, current);
+  return waitFor(() => selectText(trigger) === label, current);
 }
 
 /** 날짜 칸의 안내 문구(YYYY.MM.DD 또는 YYYY/MM/DD) 형식으로 바꾼 프로필 날짜. */
@@ -145,15 +139,19 @@ export function dateValueFor(
   return formatted.status === "resolved" ? formatted.value : undefined;
 }
 
-/** 날짜 부품은 입력 이벤트의 data에 전체 날짜가 있어야 값을 받아들인다. */
+/** 날짜·검색 부품은 입력 이벤트의 data에 전체 글자가 있어야 값을 받아들인다. */
+export function typeWithData(input: HTMLInputElement, value: string): void {
+  setNativeValue(input, value);
+  input.dispatchEvent(new InputEvent("input", { bubbles: true, data: value }));
+}
+
 export async function typeDate(
   input: HTMLInputElement,
   value: string,
   current: () => boolean,
 ): Promise<boolean> {
   input.focus();
-  setNativeValue(input, value);
-  input.dispatchEvent(new InputEvent("input", { bubbles: true, data: value }));
+  typeWithData(input, value);
   input.blur();
   return waitFor(() => input.value === value, current);
 }

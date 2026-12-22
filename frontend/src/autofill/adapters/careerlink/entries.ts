@@ -1,13 +1,7 @@
 import type { Profile, ProfileEntry } from "../../../profile/model";
 import { kindOfEntry } from "../../profile/education-row-kind";
 import type { EntryIssue, EntryPlan, EntryReport } from "../workflow";
-import {
-  addEntry,
-  openDialogs,
-  sectionCard,
-  sectionRows,
-  type EntryOutcome,
-} from "./entry-dialog";
+import { addEntry, openDialogs, sectionRows } from "./entry-dialog";
 import {
   careerlinkSection,
   matchesCertificate,
@@ -163,10 +157,7 @@ const openDialogIssue: EntryIssue = {
 
 /** 전문대학인지 대학교인지 모르는 항목은 어느 구역에도 넣지 않는다. */
 function unknownSchools(document: Document, profile: Profile): EntryIssue[] {
-  if (
-    !sectionCard(document, "UNIV_INFO") &&
-    !sectionCard(document, "COLLEGE_INFO")
-  )
+  if (!document.querySelector("#center-UNIV_INFO, #center-COLLEGE_INFO"))
     return [];
   return profile.education
     .filter((entry) => entry.sectionId === "university" && !kindOfEntry(entry))
@@ -214,9 +205,6 @@ const stopReasons = {
 } as const;
 const notReached = "앞 항목에서 멈춰 넣지 않았어요.";
 
-const outcomeEntry = (outcome: EntryOutcome) =>
-  "entry" in outcome ? outcome.entry : undefined;
-
 /** 구역 하나를 채운다. 저장되지 않은 항목에서 멈추고 남은 항목을 이유와 함께 돌려준다. */
 async function fillSection(
   document: Document,
@@ -236,7 +224,7 @@ async function fillSection(
   remember(memory);
   while (remaining.length && !signal.aborted) {
     const outcome = await addEntry(document, section, remaining, signal);
-    const entry = outcomeEntry(outcome);
+    const entry = "entry" in outcome ? outcome.entry : undefined;
     if (outcome.status === "saved") {
       remember({
         ...memory,

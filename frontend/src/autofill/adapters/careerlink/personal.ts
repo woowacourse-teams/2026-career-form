@@ -1,17 +1,16 @@
 import type { FieldCandidateHandle } from "../../dom/types";
+import { normalizedCatalogLabel } from "../../profile/catalog-match";
 import type { ReviewPlanItem } from "../../review/review-plan";
 import { lotteMutationAllowed } from "../lotte/text";
 import {
-  compactText,
   dateValueFor,
   isPressed,
   labelText,
   pressToggle,
-  settleTyping,
   toggleByLabel,
   toggleGroups,
   typeDate,
-  typeText,
+  writeText,
 } from "./controls";
 import { openDialogs } from "./entry-dialog";
 import { isCareerlinkDocument } from "./fingerprint";
@@ -101,8 +100,6 @@ const specs: readonly Spec[] = [
   },
 ];
 
-const nameOf = (spec: Spec) => `careerlink.personal.${spec.key}`;
-
 export type CareerlinkPersonalControl = {
   name: string;
   label: string;
@@ -120,7 +117,11 @@ function locate(
   spec: Spec,
 ): CareerlinkPersonalControl | undefined {
   const found = spec.find(document);
-  const base = { name: nameOf(spec), label: spec.label, binding: spec.binding };
+  const base = {
+    name: `careerlink.personal.${spec.key}`,
+    label: spec.label,
+    binding: spec.binding,
+  };
   if (spec.kind === "toggle")
     return found.length &&
       found.every((b) => !(b as HTMLButtonElement).disabled)
@@ -212,7 +213,9 @@ function shows(
   profileValue: string,
 ): boolean {
   if (control.kind === "toggle")
-    return compactText(shown) === compactText(profileValue);
+    return (
+      normalizedCatalogLabel(shown) === normalizedCatalogLabel(profileValue)
+    );
   if (control.kind === "date")
     return shown === dateValueFor(control.input, profileValue);
   return shown.trim() === profileValue.trim();
@@ -264,7 +267,7 @@ async function writeControl(
     const date = dateValueFor(control.input, value);
     return !!date && typeDate(control.input, date, current);
   }
-  return typeText(control.input, value) && settleTyping(current);
+  return writeText(control.input, value, current);
 }
 
 /** 빈 칸에만 쓰고 화면 값을 다시 읽어 확인한다. */

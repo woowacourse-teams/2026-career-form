@@ -17,7 +17,6 @@ import {
 } from "../../profile/education-row-kind";
 import { buildLocalSearchValuePlan } from "../../profile/search-value-plan";
 import { sameCertificateName } from "../lotte/certificate-search";
-import { compactText } from "./controls";
 import type { SearchTarget } from "./search-list";
 
 /** 입력 창의 칸 하나와 넣을 값. 이름이 없는 날짜·검색 칸만 라벨로 찾는다. */
@@ -62,25 +61,22 @@ const labelOf = (entry: ProfileEntry, key: string) => {
   const value = valueOf(entry, key);
   return standardValueLabel(value) ?? value;
 };
-const same = (a: string, b: string) => compactText(a) === compactText(b);
-const oneOf = (labels: readonly string[]) => (option: string) =>
-  labels.some((label) => same(label, option));
+/** 띄어쓰기와 대소문자만 다른 이름은 같은 이름이다. */
+const sameName = (names: readonly string[]) => (option: string) =>
+  names.some(
+    (name) => normalizedCatalogLabel(name) === normalizedCatalogLabel(option),
+  );
 
 const text = (name: string, value: string): Optional =>
   !!value && { kind: "text", name, value };
 const date = (label: RegExp, value: string): Optional =>
   !!value && { kind: "date", label, value };
 const select = (name: string, label: string | undefined): Optional =>
-  !!label && { kind: "select", name, accepts: oneOf([label]) };
+  !!label && { kind: "select", name, accepts: sameName([label]) };
 
 const unique = (values: readonly string[]) => [
   ...new Set(values.map((value) => value.trim()).filter(Boolean)),
 ];
-const sameName = (names: readonly string[]) => (option: string) =>
-  names.some(
-    (name) => normalizedCatalogLabel(name) === normalizedCatalogLabel(option),
-  );
-
 /** 프로필 이름과, 카탈로그에서 고른 항목이면 그 항목으로 확인된 다른 표기. */
 function catalogNames(
   entry: ProfileEntry,
@@ -114,7 +110,7 @@ function schoolSearch(entry: ProfileEntry): SearchTarget | undefined {
       ? { name: match[1], region: match[2] }
       : { name: option, region: "" };
   };
-  const inRegion = oneOf(
+  const inRegion = sameName(
     schoolRegionSearchValues(valueOf(entry, "schoolRegion")),
   );
   return names.length
@@ -166,7 +162,7 @@ function schoolRegion(entry: ProfileEntry): Optional {
     region && {
       kind: "select",
       name: "sido_gbcd",
-      accepts: oneOf(schoolRegionSearchValues(region.value)),
+      accepts: sameName(schoolRegionSearchValues(region.value)),
     }
   );
 }
@@ -265,7 +261,7 @@ function languageFields(entry: ProfileEntry): EntryField[] {
     : !!grade && {
         kind: "select",
         name: "lvl_list",
-        accepts: oneOf(gradeNames(testName, grade)),
+        accepts: sameName(gradeNames(testName, grade)),
         appears: true,
       };
   // 시험을 고르면 화면이 점수·등급·취득일·등록번호를 비운다.
