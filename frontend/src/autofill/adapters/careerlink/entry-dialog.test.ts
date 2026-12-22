@@ -402,6 +402,43 @@ describe("화면 기본값과 다른 학력", () => {
     ).toBe("국외");
   });
 
+  it("chooses the country of an overseas graduate school", async () => {
+    const page = mount("GRDSCL_INFO");
+
+    expect(
+      await add("GRDSCL_INFO", [
+        entries.graduateSchool({
+          schoolRegion: "region:overseas",
+          country: "미국",
+        }),
+      ]),
+    ).toMatchObject({ status: "saved" });
+    expect(page.rows("GRDSCL_INFO")[0].country).toBe("미국");
+  });
+
+  it.each([
+    [{}, "국어국문학과"],
+    [
+      { doubleMajorStatus: "없음", minorStatus: "있음", minorName: "기계과" },
+      "기계과",
+    ],
+    [{ doubleMajorStatus: "없음" }, undefined],
+  ])(
+    "types the second major where the page has a text field",
+    async (values, name) => {
+      const { UNIV_INFO } = pageShapes.statusFirst;
+      const page = mountApplication({
+        UNIV_INFO: {
+          ...UNIV_INFO,
+          fields: [...UNIV_INFO.fields, ["secondNameText", "복수/부전공"]],
+        },
+      });
+      await add("UNIV_INFO", [entries.university(values)]);
+
+      expect(page.rows("UNIV_INFO")[0].secondNameText).toBe(name);
+    },
+  );
+
   it("checks 검정고시 for a qualification exam", async () => {
     const page = mount("HISC_INFO");
     await add("HISC_INFO", [

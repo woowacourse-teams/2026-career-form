@@ -21,7 +21,14 @@ import {
  * 추가를 누르면 빈 줄과 입력 창이 함께 생기고, 저장하면 창이 닫히며 줄이 남는다.
  */
 type FieldKind =
-  "date" | "toggle" | "search" | "select" | "text" | "area" | "check";
+  | "date"
+  | "toggle"
+  | "search"
+  | "select"
+  | "text"
+  | "area"
+  | "check"
+  | "rating";
 interface FieldModel {
   kind: FieldKind;
   name?: string;
@@ -107,6 +114,18 @@ const fields = {
   },
   reason: { kind: "text", name: "RETR_RSN" },
   salary: { kind: "text", name: "CARR_ANIC" },
+  secondNameText: { kind: "text", name: "ADD_1_NM" },
+  activityKind: {
+    kind: "select",
+    name: "expc_gbcd",
+    options: ["교내활동", "동아리", "기타"],
+  },
+  activityTitle: { kind: "text", name: "EXPC_TITL" },
+  activityRole: { kind: "text", name: "EXPC_MAIN_TSK" },
+  activityDetails: { kind: "area", name: "EXPC_CNTN" },
+  speaking: { kind: "rating", name: "CNVS_LVL" },
+  writing: { kind: "rating", name: "WRT_LVL" },
+  reading: { kind: "rating", name: "RDNG_LVL" },
 } satisfies Record<string, FieldModel>;
 type FieldKey = keyof typeof fields;
 
@@ -560,12 +579,38 @@ export const pageShapes = {
   },
 } as const satisfies Record<string, PageShape>;
 
+/** 필수 칸 일부가 프로필에 없어 늘 막히는 구역. */
+export const activityShapes = {
+  EXPC_INFO: {
+    title: "경험사항",
+    fields: [
+      ["activityKind", "활동구분", true],
+      ["activityTitle", "기관 및 조직명", true],
+      ["start", "활동기간(시작일)", true],
+      ["end", "활동기간(종료일)", true],
+      ["activityRole", "역할"],
+      ["activityDetails", "상세 내용"],
+    ],
+  },
+  LANG_USE_INFO: {
+    title: "외국어활용 능력",
+    fields: [
+      ["language", "언어명", true],
+      ["speaking", "회화수준", true],
+      ["writing", "작문수준", true],
+      ["reading", "독해수준", true],
+    ],
+  },
+} as const satisfies PageShape;
+
 /** 줄을 감싸는 요소가 하나 더 있는 구역(공개 화면 코드에서 확인). */
 const wrappedRows = new Set([
   "LANG_EXAM_INFO",
   "LIMIT_LCNS_1_INFO",
   "LCNS_INFO",
   "CARR_INFO",
+  "EXPC_INFO",
+  "LANG_USE_INFO",
 ]);
 
 export interface PageOptions {
@@ -698,7 +743,7 @@ export function mountApplication(
         const field: FieldModel = fields[key];
         wrapper(key).hidden = field.shownWhen?.(values) === false;
         const control = wrapper(key).querySelector<HTMLInputElement>(
-          "input:not([aria-hidden]):not([type=checkbox]), textarea",
+          "input:not([aria-hidden]):not([type=checkbox]):not([type=radio]), textarea",
         );
         if (control && document.activeElement !== control)
           control.value = values[key] ?? "";
@@ -729,6 +774,10 @@ export function mountApplication(
             key,
             host.querySelector('[aria-pressed="true"]')?.textContent ?? "",
           ),
+        );
+      if (field.kind === "rating")
+        host.addEventListener("change", (event) =>
+          set(key, (event.target as HTMLInputElement).value),
         );
       if (field.kind === "check")
         input!.addEventListener("change", () =>
@@ -846,6 +895,19 @@ function fieldHtml([key, label, required = false]: Layout): string {
     select: `<label>${label}${star}</label><div class="CareerInputBase-root"><div tabindex="0" role="button" aria-haspopup="listbox"></div><input name="${field.name}" aria-hidden="true" tabindex="-1"${required ? " required" : ""}></div>`,
     text: `<label>${label}${star}</label><input name="${field.name}" type="text"${required ? " required" : ""}${field.locked ? " disabled" : ""}>`,
     area: `<label>${label}${star}</label><textarea name="${field.name}" maxlength="1000"${required ? " required" : ""}></textarea><textarea aria-hidden="true" readonly tabindex="-1"></textarea>`,
+    rating: `<div><p>${label}</p>${required ? "<p>*</p>" : ""}</div><span class="CareerRating-root">${[
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "",
+    ]
+      .map(
+        (value) =>
+          `<label>${value} Stars<input type="radio" name="${field.name}" value="${value}"></label>`,
+      )
+      .join("")}</span>`,
     check: `<label class="CareerFormControlLabel-root"><input type="checkbox"><span>${label}</span></label>`,
   }[field.kind];
   return `<div class="CareerFormControl-root" data-key="${key}">${control}</div>`;
@@ -934,6 +996,22 @@ export const entries = {
       issuer: "가상공단",
       acquisitionDate: "2023-06-01",
       registrationNo: "FAKE-2",
+      ...values,
+    }),
+  project: (values: Values = {}) =>
+    entry("project", {
+      projectName: "합성 프로젝트",
+      organization: "합성기관",
+      role: "합성 역할",
+      activityDetails: "합성 활동",
+      startDate: "2022-03-02",
+      endDate: "2022-08-31",
+      ...values,
+    }),
+  languageSkill: (values: Values = {}) =>
+    entry("languageSkill", {
+      language: "영어",
+      conversationalLevel: "4",
       ...values,
     }),
   career: (values: Values = {}) =>

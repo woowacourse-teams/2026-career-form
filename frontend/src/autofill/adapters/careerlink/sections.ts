@@ -32,7 +32,9 @@ export type EntryField =
   | { kind: "search"; label: RegExp; target: SearchTarget; appears?: true }
   /** `group` 라벨의 버튼이 있는 묶음에서 `choice`를 누른다. */
   | { kind: "toggle"; group: string; choice: string }
-  | { kind: "check"; label: string };
+  | { kind: "check"; label: string }
+  /** 별점. `value`는 1부터 5까지의 숫자다. */
+  | { kind: "rating"; name: string; value: string };
 
 export interface CareerlinkSection {
   code: string;
@@ -169,6 +171,16 @@ function schoolRegion(entry: ProfileEntry): Optional {
   );
 }
 
+/** 국외를 고르면 나타난다. 프로필에는 대학원에만 국가가 있다. */
+function overseasCountry(entry: ProfileEntry): Optional {
+  const target = nameSearch(unique([valueOf(entry, "country")]));
+  return (
+    schoolRegionOption(valueOf(entry, "schoolRegion"))?.value ===
+      "region:overseas" &&
+    target && { kind: "search", label: /^국가/, target, appears: true }
+  );
+}
+
 const schoolPeriod = (entry: ProfileEntry): Optional[] => [
   date(/시작일/, valueOf(entry, "startDate")),
   date(/종료일/, valueOf(entry, "endDate")),
@@ -188,7 +200,9 @@ function secondMajor(entry: ProfileEntry): Optional[] {
           : undefined;
   if (!chosen) return [];
   const target = nameSearch(unique([chosen.name]));
+  // 회사에 따라 버튼과 검색 칸 대신 글자 칸 하나만 있다.
   return [
+    text("ADD_1_NM", chosen.name),
     { kind: "toggle", group: "복수전공", choice: chosen.choice },
     target && {
       kind: "search",
@@ -213,6 +227,7 @@ function transfer(entry: ProfileEntry): Optional {
 const collegeFields = (entry: ProfileEntry): EntryField[] =>
   present([
     origin(entry),
+    overseasCountry(entry),
     search(/학교명/, schoolSearch(entry)),
     schoolRegion(entry),
     select("grdscl_gbcd", valueOf(entry, "degreeLevel")),
@@ -377,6 +392,34 @@ function careerFields(entry: ProfileEntry): EntryField[] {
   ]);
 }
 
+/** 활동 구분은 프로필에 없어 사용자가 고른다. */
+function projectFields(entry: ProfileEntry): EntryField[] {
+  const project = valueOf(entry, "projectName");
+  const organization = valueOf(entry, "organization");
+  return present([
+    text("EXPC_TITL", organization || project),
+    date(/시작일/, valueOf(entry, "startDate")),
+    date(/종료일/, valueOf(entry, "endDate")),
+    text("EXPC_MAIN_TSK", valueOf(entry, "role")),
+    // 기관명을 제목에 쓰면 프로젝트 이름이 남을 곳이 없다.
+    text(
+      "EXPC_CNTN",
+      [organization && project, valueOf(entry, "activityDetails")]
+        .filter(Boolean)
+        .join("\n"),
+    ),
+  ]);
+}
+
+/** 회화 수준은 1~5 숫자로 적었을 때만 별점으로 옮긴다. 작문과 독해는 프로필에 없다. */
+function languageSkillFields(entry: ProfileEntry): EntryField[] {
+  const level = valueOf(entry, "conversationalLevel");
+  return present([
+    select("lang_gbcd", labelOf(entry, "language")),
+    /^[1-5]$/.test(level) && { kind: "rating", name: "CNVS_LVL", value: level },
+  ]);
+}
+
 const ofKind =
   (...kinds: EducationRowKind[]) =>
   ({ education }: Profile) =>
@@ -386,7 +429,8 @@ const ofKind =
     });
 const ofSection =
   (
-    category: "education" | "languages" | "certifications" | "careers",
+    category:
+      "education" | "languages" | "certifications" | "careers" | "projects",
     id: string,
   ) =>
   (profile: Profile) =>
@@ -455,6 +499,20 @@ const sections: readonly CareerlinkSection[] = [
     entries: ofSection("careers", "career"),
     title: titled("companyName"),
     fields: careerFields,
+  },
+  {
+    code: "EXPC_INFO",
+    wrapsRows: true,
+    entries: ofSection("projects", "project"),
+    title: titled("projectName"),
+    fields: projectFields,
+  },
+  {
+    code: "LANG_USE_INFO",
+    wrapsRows: true,
+    entries: ofSection("languages", "languageSkill"),
+    title: (entry) => labelOf(entry, "language"),
+    fields: languageSkillFields,
   },
 ];
 

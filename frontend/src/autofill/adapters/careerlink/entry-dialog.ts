@@ -116,6 +116,7 @@ type Located = { label: string } & (
   | { kind: "input"; input: Control }
   | { kind: "select"; trigger: HTMLElement }
   | { kind: "toggle"; buttons: HTMLButtonElement[] }
+  | { kind: "rating"; stars: HTMLInputElement[] }
 );
 
 export const selectTrigger = (native: Element) =>
@@ -129,10 +130,27 @@ export const labelFor = (control: Control): Element | null =>
   control.closest('[class*="FormControl-root"]')?.querySelector("label") ??
   null;
 
+/** 별점은 라벨 요소 대신 묶음의 첫 문단에 이름이 있다. */
+const ratingBox = (stars: readonly HTMLInputElement[]) =>
+  stars[0].closest('[class*="FormControl-root"]');
+const ratings = (dialog: HTMLElement): Located[] =>
+  [...dialog.querySelectorAll<HTMLElement>('[class*="Rating-root"]')]
+    .filter(isVisibleWriteElement)
+    .map((root) => {
+      const stars = [
+        ...root.querySelectorAll<HTMLInputElement>('input[type="radio"]'),
+      ];
+      return {
+        kind: "rating",
+        stars,
+        label: v1Text(ratingBox(stars)?.querySelector("p")),
+      };
+    });
+
 /** 화면에 보이는 입력 칸 전부. 자동 높이용으로 숨긴 복제 칸은 빠진다. */
 function visibleControls(dialog: HTMLElement): Located[] {
   const controls = [
-    ...dialog.querySelectorAll<Control>("input, textarea"),
+    ...dialog.querySelectorAll<Control>('input:not([type="radio"]), textarea'),
   ].flatMap((control): Located[] => {
     const label = labelText(labelFor(control));
     const trigger = selectTrigger(control);
@@ -151,7 +169,7 @@ function visibleControls(dialog: HTMLElement): Located[] {
       buttons,
       label: buttons.map((button) => v1Text(button)).join("/"),
     }));
-  return [...controls, ...toggles];
+  return [...controls, ...toggles, ...ratings(dialog)];
 }
 
 const nativeOf = (located: Located): Control | undefined =>
@@ -174,6 +192,8 @@ function matchesField(located: Located, field: EntryField): boolean {
       return (
         located.kind === "select" && nativeOf(located)?.name === field.name
       );
+    case "rating":
+      return located.kind === "rating" && located.stars[0].name === field.name;
     case "text":
       return located.kind === "input" && located.input.name === field.name;
     case "check":
@@ -213,6 +233,8 @@ async function locate(
 
 const isEmpty = (located: Located) => {
   if (located.kind === "toggle") return !located.buttons.some(isPressed);
+  if (located.kind === "rating")
+    return !located.stars.some(({ checked, value }) => checked && value);
   if (located.kind === "select") return selectText(located.trigger) === "";
   return located.input instanceof HTMLInputElement &&
     located.input.type === "checkbox"
@@ -221,8 +243,10 @@ const isEmpty = (located: Located) => {
 };
 
 const isLocked = (located: Located) =>
-  located.kind === "toggle"
-    ? located.buttons.some((button) => button.disabled)
+  located.kind === "toggle" || located.kind === "rating"
+    ? (located.kind === "toggle" ? located.buttons : located.stars).some(
+        ({ disabled }) => disabled,
+      )
     : nativeOf(located)?.disabled === true ||
       (located.kind === "select" &&
         located.trigger.getAttribute("aria-disabled") === "true");
@@ -236,6 +260,14 @@ async function write(
     const button =
       field.kind === "toggle" && toggleByLabel(located.buttons, field.choice);
     return !!button && pressToggle(button, current);
+  }
+  if (located.kind === "rating") {
+    const star =
+      field.kind === "rating" &&
+      located.stars.find(({ value }) => value === field.value);
+    if (!star) return false;
+    star.click();
+    return waitFor(() => star.checked, current);
   }
   if (located.kind === "select")
     return (
@@ -284,6 +316,10 @@ function isRequired(located: Located): boolean {
         ?.querySelector('[class*="FormHelperText-root"]')
         ?.textContent?.trim()
         .startsWith("필수") === true
+    );
+  if (located.kind === "rating")
+    return [...(ratingBox(located.stars)?.querySelectorAll("p") ?? [])].some(
+      (text) => v1Text(text) === "*",
     );
   const native = nativeOf(located);
   return (

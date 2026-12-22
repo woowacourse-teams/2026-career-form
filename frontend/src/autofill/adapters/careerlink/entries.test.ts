@@ -3,6 +3,7 @@ import type { Profile } from "../../../profile/model";
 import { resetHplacePage } from "../../workflow/test-utils/hplace.fixture";
 import type { EntryReport } from "../workflow";
 import {
+  activityShapes,
   entries,
   mountApplication,
   pageShapes,
@@ -393,6 +394,67 @@ describe("막힌 항목", () => {
     expect(names(page.rows("LCNS_INFO"), "certificate")).toEqual(["합성기사"]);
     expect(report.waiting).toEqual({ remaining: 1, missing: ["취득일자"] });
   });
+});
+
+describe("경험·활동과 외국어 활용", () => {
+  const { EXPC_INFO, LANG_USE_INFO } = activityShapes;
+
+  it("fills each project and leaves the kind of activity to the user", async () => {
+    const page = mountApplication({ EXPC_INFO });
+    const report = await run(
+      profileOf({
+        projects: [entries.project(), entries.project({ organization: "" })],
+      }),
+    );
+    expect(report.waiting).toEqual({ remaining: 2, missing: ["활동구분"] });
+
+    page.userFills("activityKind", "기타");
+    page.userSaves();
+    await untilWaiting();
+    page.userFills("activityKind", "기타");
+    page.userSaves();
+    await untilWaiting();
+
+    const common = {
+      activityKind: "기타",
+      activityRole: "합성 역할",
+      start: "2022/03/02",
+      end: "2022/08/31",
+    };
+    expect(page.rows("EXPC_INFO")).toEqual([
+      {
+        ...common,
+        activityTitle: "합성기관",
+        activityDetails: "합성 프로젝트\n합성 활동",
+      },
+      {
+        ...common,
+        activityTitle: "합성 프로젝트",
+        activityDetails: "합성 활동",
+      },
+    ]);
+  });
+
+  it.each([
+    ["4", ["작문수준", "독해수준"]],
+    ["상", ["회화수준", "작문수준", "독해수준"]],
+    ["6", ["회화수준", "작문수준", "독해수준"]],
+  ])(
+    "reads the speaking level %s only as one to five stars",
+    async (level, missing) => {
+      const page = mountApplication({ LANG_USE_INFO });
+      const report = await run(
+        profileOf({
+          languages: [entries.languageSkill({ conversationalLevel: level })],
+        }),
+      );
+
+      expect(report.waiting).toEqual({ remaining: 1, missing });
+      expect(
+        page.dialog()!.querySelector<HTMLInputElement>("input:checked")?.value,
+      ).toBe(level === "4" ? "4" : undefined);
+    },
+  );
 });
 
 describe("시험 안내 창", () => {
