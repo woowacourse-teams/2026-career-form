@@ -84,7 +84,7 @@ class MongoDBMonitoringRuntimeTest(unittest.TestCase):
                 "command": ["run", "--server.http.listen-addr=0.0.0.0:12345", "--storage.path=/var/lib/alloy", "/config.alloy"],
                 "environment": {"HOST_INSTANCE": "career-db", "MONITORING_PRIVATE_IP": "127.0.0.1",
                     "GOMEMLIMIT": "150MiB",
-                    "MONGODB_DEV_DATABASE": "synthetic_dev", "MONGODB_STAGING_DATABASE": "synthetic_staging",
+                    "MONGODB_DEV_DATABASE": "synthetic_dev",
                     "MONGODB_PROD_DATABASE": "synthetic_prod"},
                 "volumes": [f"{cls.root}/config.alloy:/config.alloy:ro", f"{cls.root / 'secrets'}:/run/secrets:ro",
                     f"{cls.root / 'state'}:/host/state:ro", "alloy-data:/var/lib/alloy", "/var/run/docker.sock:/var/run/docker.sock:ro",

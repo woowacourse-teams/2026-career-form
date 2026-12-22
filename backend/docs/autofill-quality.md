@@ -79,7 +79,7 @@ CF-288부터 분석 응답에서 품질 저장 완료와 Receipt 헤더를 기�
 
 ## 배포 환경 설정 연결
 
-GitHub Environment `development`, `staging`, `production`에서 해당 환경의 설정을 등록한다. 품질 설정은 각 workflow의 `deploy` job에만 전달하며 이미지 빌드와 검증 job에는 전달하지 않는다. 미등록 또는 빈 설정은 Compose의 기본값을 사용하므로 기존 배포는 유지하고 품질 기능은 비활성이다.
+GitHub Environment `development`, `production`에서 해당 환경의 설정을 등록한다. 품질 설정은 각 workflow의 `deploy` job에만 전달하며 이미지 빌드와 검증 job에는 전달하지 않는다. 미등록 또는 빈 설정은 Compose의 기본값을 사용하므로 기존 배포는 유지하고 품질 기능은 비활성이다.
 
 | 종류 | 설정 | 사람이 준비하는 값 |
 |---|---|---|
@@ -95,7 +95,7 @@ GitHub Environment `development`, `staging`, `production`에서 해당 환경의
 
 운영 주소는 `http://운영IP/quality/`이며 품질 기능을 위해 새 도메인, TLS 인증서와 Nginx HTTPS 구성을 준비하지 않는다. 기존 HTTP 프록시 연결을 유지한다. `SERVER_FORWARD_HEADERS_STRATEGY`는 기존 서비스의 프록시 요구에 따라 설정하고, 품질 기능 활성화만을 위해 framework로 변경하지 않는다. 관리 요청의 Origin 검사에서 실제 HTTP Host와 포트가 일치해야 한다.
 
-배포 버전은 사람이 등록하지 않는다. Compose가 현재 `BACKEND_IMAGE`의 digest 고정 이미지 식별자를 `CAREER_FORM_QUALITY_VERSION`으로 전달한다. 운영에서 스테이징 이미지를 재사용하거나 이전 이미지로 롤백해도 실제 이미지 식별자를 기록한다. GitHub Variable의 수동 품질 버전은 사용하지 않는다.
+배포 버전은 사람이 등록하지 않는다. Compose가 현재 `BACKEND_IMAGE`의 digest 고정 이미지 식별자를 `CAREER_FORM_QUALITY_VERSION`으로 전달한다. 운영에서 release 커밋으로 올린 이미지를 쓰거나 이전 이미지로 롤백해도 실제 이미지 식별자를 기록한다. GitHub Variable의 수동 품질 버전은 사용하지 않는다.
 
 Grafana 서버의 `/etc/career-form-monitoring/secrets/grafana.env`에는 환경별 `QUALITY_*_API_ORIGIN`과 `QUALITY_*_QUERY_TOKEN`을 등록한다. 조회 토큰 원문은 Grafana에만, 동일 토큰의 해시는 해당 백엔드 Environment Secret에 등록한다. 기존 운영 알림의 `DISCORD_WEBHOOK_URL`을 유지하며 품질 확인용 웹훅과 구분한다. 환경 파일 수정 뒤 Grafana 컨테이너를 재생성해야 환경변수가 반영된다.
 
@@ -155,4 +155,4 @@ P95는 고정 버킷의 근사 상한값이다. 버킷은 50, 100, 250, 500, 100
 
 일별 그래프는 조회한 사이트, 경로, 버전 조합에 대해 기간 내 없는 날짜를 빈 집계로 채운다. 비율은 null, 실행 건수는 0이며 Grafana는 null을 0으로 대체하거나 선으로 연결하지 않는다. 날짜를 채운 뒤에도 최대 500개 행 제한을 검사하므로 기간이나 사이트 수가 크면 필터를 좁혀야 한다. 실제 한 실행이라도 있는 날짜는 기존 집계에 따라 계산한다. `human`에는 사람 기준 단계별 분자(`collected`, `mapped`, `written`, `retained`), 분모(`denominator`)와 포함 실행 수(`executions`)를 제공한다. 계산할 수 없는 단계의 분자는 null이다. 사람이 확인한 입력 가능 칸 수 기준 표와 일별 그래프는 클라이언트 관측 비율과 구분하며 미등록, 범위 불일치, 필요한 보고 부족은 기존 커버리지 계약을 유지한다.
 
-스테이징에서 사이트 선택, 사이트별 비교, 일별 표와 그래프의 같은 날짜 건수, 빈 날짜, 사람 확인값 등록 전후를 사람이 확인한다. 자동 검증은 합성 Contribution과 격리 Grafana의 합성 API 응답을 사용하며 실제 지원서와 운영 서버를 호출하지 않는다.
+개발 서버에서 사이트 선택, 사이트별 비교, 일별 표와 그래프의 같은 날짜 건수, 빈 날짜, 사람 확인값 등록 전후를 사람이 확인한다. 자동 검증은 합성 Contribution과 격리 Grafana의 합성 API 응답을 사용하며 실제 지원서와 운영 서버를 호출하지 않는다.

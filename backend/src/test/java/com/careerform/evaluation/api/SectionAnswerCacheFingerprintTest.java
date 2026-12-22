@@ -72,7 +72,7 @@ class SectionAnswerCacheFingerprintTest {
         var withoutCache = new ServiceProductCallGateway.ProductParts(parts.router(), parts.categories(),
             parts.aliasMapper(), parts.interactionPolicy(), parts.fields(),
             (model, concurrency, batch) -> ChoiceFieldAnalyzers.of(model, parts.fields(), parts.categories(),
-                concurrency, batch, 10, 8000));
+                concurrency, batch));
 
         String fromProductCopies = new BehaviorFingerprint(mapper, validator, parts).digest(dataset, 3, 5);
         String repeated = new BehaviorFingerprint(mapper, validator, parts).digest(dataset, 3, 5);

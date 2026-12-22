@@ -22,7 +22,7 @@ class MonitoringRuntimeTest(MonitoringProxyChecks, MonitoringFixture, unittest.T
         self.assertEqual("career-form-monitoring", dashboard["dashboard"]["uid"])
         selected = next(entry for entry in dashboard["dashboard"]["templating"]["list"]
                         if entry["name"] == "env")
-        self.assertEqual("dev,staging,prod", selected["query"])
+        self.assertEqual("dev,prod", selected["query"])
 
     def test_ingest_requires_authentication_and_does_not_expose_queries(self) -> None:
         base = f"http://127.0.0.1:{self.ports['loki']}"
@@ -82,7 +82,7 @@ class MonitoringRuntimeTest(MonitoringProxyChecks, MonitoringFixture, unittest.T
         payload = {"streams": [
             {"stream": {"env": env, "service": "career-form-backend"},
              "values": [[timestamp, f"synthetic-{env}-{timestamp}"]]}
-            for env in ("dev", "staging", "prod")
+            for env in ("dev", "prod")
         ]}
         token = base64.b64encode(f"synthetic:{self.password}".encode()).decode()
         request = urllib.request.Request(
@@ -170,7 +170,7 @@ class MonitoringRuntimeTest(MonitoringProxyChecks, MonitoringFixture, unittest.T
 
     def test_environment_alerts_are_provisioned_independently_of_dashboard_selection(self) -> None:
         rules = self._get("/api/v1/provisioning/alert-rules")
-        for env in ("dev", "staging", "prod"):
+        for env in ("dev", "prod"):
             selected = [entry for entry in rules if entry["labels"].get("env") == env
                         and entry["labels"].get("service") == "career-form-backend"]
             self.assertEqual(7, len(selected))
@@ -198,7 +198,7 @@ class MonitoringRuntimeTest(MonitoringProxyChecks, MonitoringFixture, unittest.T
         self.assertEqual("discord", contact["type"])
         self.assertFalse(contact["disableResolveMessage"])
 
-    def test_alloy_discovers_three_synthetic_containers_and_forwards_logs_and_metrics(self) -> None:
+    def test_alloy_discovers_every_synthetic_container_and_forwards_logs_and_metrics(self) -> None:
         query = urllib.parse.urlencode({"query": 'synthetic_backend_ready{job="backend"}'})
         deadline = time.monotonic() + 90
         result = []
@@ -207,11 +207,11 @@ class MonitoringRuntimeTest(MonitoringProxyChecks, MonitoringFixture, unittest.T
                 f"http://127.0.0.1:{self.prometheus_query_port}/api/v1/query?{query}", timeout=5,
             ) as response:
                 result = json.load(response)["data"]["result"]
-            if len(result) == 3:
+            if len(result) == 2:
                 break
             time.sleep(0.5)
-        self.assertEqual({"dev", "staging", "prod"}, {entry["metric"]["env"] for entry in result})
-        for env in ("dev", "staging", "prod"):
+        self.assertEqual({"dev", "prod"}, {entry["metric"]["env"] for entry in result})
+        for env in ("dev", "prod"):
             query = urllib.parse.urlencode({
                 "query": f'{{env="{env}",service="career-form-backend"}} |= "{self.agent_marker}-{env}"',
             })
@@ -227,7 +227,7 @@ class MonitoringRuntimeTest(MonitoringProxyChecks, MonitoringFixture, unittest.T
     def test_discord_notifier_sends_each_environment_firing_and_recovery_to_mock_receiver(self) -> None:
         folder = self._request("/api/folders", "POST", {"uid": "synthetic-alerts", "title": "Synthetic alerts"})
         rules = []
-        for env in ("dev", "staging", "prod"):
+        for env in ("dev", "prod"):
             rule = {
                 "uid": f"synthetic-{env}", "title": f"synthetic-{env}", "folderUID": folder["uid"],
                 "ruleGroup": "synthetic", "condition": "B", "for": "0s",
@@ -252,7 +252,7 @@ class MonitoringRuntimeTest(MonitoringProxyChecks, MonitoringFixture, unittest.T
         self._assert_notifications("resolved")
         for notification in self.notifications:
             body = json.dumps(notification)
-            if any(f"synthetic-{env}" in body for env in ("dev", "staging", "prod")):
+            if any(f"synthetic-{env}" in body for env in ("dev", "prod")):
                 self.assertIn(self.public_url, body)
                 self.assertNotIn("http://localhost:13000/", body)
 
@@ -263,14 +263,14 @@ class MonitoringRuntimeTest(MonitoringProxyChecks, MonitoringFixture, unittest.T
             for notification in tuple(self.notifications):
                 body = json.dumps(notification).lower()
                 if status in body:
-                    found.update(env for env in ("dev", "staging", "prod") if f"synthetic-{env}" in body)
-            if found == {"dev", "staging", "prod"}:
+                    found.update(env for env in ("dev", "prod") if f"synthetic-{env}" in body)
+            if found == {"dev", "prod"}:
                 break
             time.sleep(0.5)
-        self.assertEqual({"dev", "staging", "prod"}, found, json.dumps(self.notifications))
+        self.assertEqual({"dev", "prod"}, found, json.dumps(self.notifications))
 
     def test_replaced_backend_and_restarted_agent_resume_after_ingest_outage(self) -> None:
-        recreated = self._compose("up", "-d", "--force-recreate", "synthetic-staging")
+        recreated = self._compose("up", "-d", "--force-recreate", "synthetic-dev")
         self.assertEqual(0, recreated.returncode, recreated.stderr)
         restarted = self._compose("restart", "agent")
         self.assertEqual(0, restarted.returncode, restarted.stderr)
@@ -278,13 +278,13 @@ class MonitoringRuntimeTest(MonitoringProxyChecks, MonitoringFixture, unittest.T
         stopped = self._compose("stop", "ingest")
         self.assertEqual(0, stopped.returncode, stopped.stderr)
         try:
-            generated = self._compose("exec", "-T", "synthetic-staging", "wget", "-q", "-O", "/dev/null",
+            generated = self._compose("exec", "-T", "synthetic-dev", "wget", "-q", "-O", "/dev/null",
                                       f"http://127.0.0.1:9091/actuator/prometheus?{marker}")
             self.assertEqual(0, generated.returncode, generated.stderr)
         finally:
             resumed = self._compose("start", "ingest")
             self.assertEqual(0, resumed.returncode, resumed.stderr)
-        query = urllib.parse.urlencode({"query": f'{{env="staging"}} |= "{marker}"'})
+        query = urllib.parse.urlencode({"query": f'{{env="dev"}} |= "{marker}"'})
         deadline = time.monotonic() + 90
         logs = []
         while time.monotonic() < deadline:
@@ -292,7 +292,7 @@ class MonitoringRuntimeTest(MonitoringProxyChecks, MonitoringFixture, unittest.T
             if logs:
                 break
             time.sleep(0.5)
-        self.assertEqual({"staging"}, {entry["stream"]["env"] for entry in logs})
+        self.assertEqual({"dev"}, {entry["stream"]["env"] for entry in logs})
 
     def test_prometheus_and_grafana_data_survive_container_recreation(self) -> None:
         query = urllib.parse.urlencode({"query": 'synthetic_backend_ready{job="backend"}'})
@@ -302,10 +302,10 @@ class MonitoringRuntimeTest(MonitoringProxyChecks, MonitoringFixture, unittest.T
                 f"http://127.0.0.1:{self.prometheus_query_port}/api/v1/query?{query}", timeout=5,
             ) as response:
                 result = json.load(response)["data"]["result"]
-            if len(result) == 3:
+            if len(result) == 2:
                 break
             time.sleep(0.5)
-        self.assertEqual({"dev", "staging", "prod"}, {entry["metric"]["env"] for entry in result})
+        self.assertEqual({"dev", "prod"}, {entry["metric"]["env"] for entry in result})
         saved = self._request("/api/dashboards/db", "POST", {
             "dashboard": {"uid": "synthetic-persistent", "title": "Synthetic persistent", "schemaVersion": 39},
         })
@@ -332,15 +332,15 @@ class MonitoringRuntimeTest(MonitoringProxyChecks, MonitoringFixture, unittest.T
                     f"http://127.0.0.1:{self.prometheus_query_port}/api/v1/query?{query}", timeout=5,
                 ) as response:
                     result = json.load(response)["data"]["result"]
-                if len(result) == 3:
+                if len(result) == 2:
                     break
             except (OSError, ValueError):
                 pass
             time.sleep(0.5)
-        self.assertEqual({"dev", "staging", "prod"}, {entry["metric"]["env"] for entry in result})
+        self.assertEqual({"dev", "prod"}, {entry["metric"]["env"] for entry in result})
 
     def _assert_logs(self, timestamp: str) -> None:
-        for env in ("dev", "staging", "prod"):
+        for env in ("dev", "prod"):
             with self.subTest(env=env):
                 query = urllib.parse.urlencode({
                     "query": f'{{env="{env}",service="career-form-backend"}}',

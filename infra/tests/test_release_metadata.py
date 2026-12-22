@@ -61,6 +61,42 @@ class MainMergeClassificationTest(unittest.TestCase):
             result,
         )
 
+    def test_manual_run_classifies_the_last_merge_by_the_given_commit(self) -> None:
+        for head_ref, kind in (
+            ("release/1.2.3", "release"),
+            ("hotfix/CF-19", "hotfix"),
+            (f"revert/{'d' * 40}", "revert"),
+        ):
+            with self.subTest(kind=kind):
+                completed = self._run(
+                    {"ref": "refs/heads/main", "inputs": None},
+                    [self._pull_request(head_ref, HOTFIX_SHA)],
+                    MAIN_SHA,
+                )
+
+                self.assertEqual(0, completed.returncode, completed.stderr)
+                self.assertEqual(kind, json.loads(completed.stdout)["kind"])
+
+    def test_merge_event_commit_wins_over_the_given_commit(self) -> None:
+        completed = self._run(
+            self._event(),
+            [self._pull_request("release/1.2.3", RELEASE_SHA)],
+            "f" * 40,
+        )
+
+        self.assertEqual(0, completed.returncode, completed.stderr)
+        self.assertEqual("release", json.loads(completed.stdout)["kind"])
+
+    def test_manual_run_is_rejected_without_a_commit_or_outside_main(self) -> None:
+        pulls = [self._pull_request("release/1.2.3", RELEASE_SHA)]
+        for event, commit in (
+            ({"ref": "refs/heads/main"}, ()),
+            ({"ref": "refs/heads/main"}, ("main",)),
+            ({"ref": "refs/heads/develop"}, (MAIN_SHA,)),
+        ):
+            with self.subTest(event=event, commit=commit):
+                self.assertNotEqual(0, self._run(event, pulls, *commit).returncode)
+
     def test_rejects_non_main_push(self) -> None:
         completed = self._run(
             self._event(ref="refs/heads/develop"),
@@ -111,7 +147,7 @@ class MainMergeClassificationTest(unittest.TestCase):
         return value
 
     def _run(
-        self, event: object, pulls: object
+        self, event: object, pulls: object, *commit: str
     ) -> subprocess.CompletedProcess[str]:
         with tempfile.TemporaryDirectory() as directory:
             event_path = Path(directory) / "event.json"
@@ -124,6 +160,7 @@ class MainMergeClassificationTest(unittest.TestCase):
                     str(SCRIPT),
                     str(event_path),
                     str(pulls_path),
+                    *commit,
                 ),
                 cwd=ROOT,
                 check=False,

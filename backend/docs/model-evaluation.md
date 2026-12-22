@@ -14,9 +14,9 @@
 | 등록 검사 | `evaluation/dataset/DatasetLoader` | 해시, 사람 검토, 입력 동일성, 형식, 분할을 통과한 데이터셋만 실행에 쓴다 |
 | 실행 | `evaluation/run/` | 등록(`RunService`), 작업자(`EvaluationWorker`), 제품 서비스 호출(`ServiceProductCallGateway`), 결과·재채점 저장 |
 | 채점 | `evaluation/scoring/` | 항목 채점(`CallScorer`), 항목 단위 집계(`RunAggregator`) |
-| 공급자 | `careerform-ai`의 `com.careerform.ai.model.ChoiceModel`, `evaluation/run/EvaluationProviders` | 범용 매칭이 모델에 묻는 유일한 포트와 평가에서 고를 수 있는 공급자 목록 |
-| 모델 호출 기록 | `careerform-ai`의 `com.careerform.ai.observation.ModelCallRecording`, `JevClient`, `OpenAiChoiceModel` | 평가 실행 범위 안의 모델 HTTP 시도별 시간·상태·토큰 |
-| 프롬프트 버전 | `careerform-ai`의 `com.careerform.ai.model.PromptSource`, `evaluation/prompt/` | 프롬프트 고정 문구 조각과 sha256 해시, 버전별 전문 |
+| 공급자 | `com.careerform.ai.model.ChoiceModel`, `evaluation/run/EvaluationProviders` | 범용 매칭이 모델에 묻는 유일한 포트와 평가에서 고를 수 있는 공급자 목록 |
+| 모델 호출 기록 | `com.careerform.ai.observation.ModelCallRecording`, `JevClient`, `OpenAiChoiceModel` | 평가 실행 범위 안의 모델 HTTP 시도별 시간·상태·토큰 |
+| 프롬프트 버전 | `com.careerform.ai.model.PromptSource`, `evaluation/prompt/` | 프롬프트 고정 문구 조각과 sha256 해시, 버전별 전문 |
 | 화면 | `src/main/resources/static/evaluations/` (`/evaluations/`) | 결과 비교, 데이터셋·정답 기준·프롬프트 보기, 실행 등록, 수집 지침 내려받기 |
 
 ## 쓰는 방법
@@ -58,7 +58,7 @@ python3 scripts/evaluation_local.py reset-password
 | --- | --- | --- |
 | `behavior` | 질문 구성, 칸 묶음, 후보 좁히기, 응답 후처리 | 데이터셋 요청을 제품 코드에 넣고 가짜 모델(첫 선택지, 판단 보류 두 벌)로 돌려 AI에 간 질문과 최종 응답을 해시(`BehaviorFingerprint`). 측정 시간은 뺀다 |
 | `prompt` | 공통·공급자 프롬프트 문구 | 프롬프트 스냅샷 지문 |
-| `settings` | 기본 모델, 동시 호출, 재시도, 시간 제한, 추론 강도 | 공급자별 실효 설정 |
+| `settings` | 기본 모델, 재시도, 시간 제한, 추론 강도 | 공급자별 실효 설정 |
 | `provider` | JEV·OpenAI 연결 코드 | 빌드 때 넣는 adapter 폴더의 Git 트리 지문(`CAREER_FORM_ADAPTER_DIGEST`) |
 | `dataset` | 화면 추가, 정답 변경 | 데이터셋 지문 |
 
@@ -75,7 +75,7 @@ python3 scripts/evaluation_local.py reset-password
 개발 배포 워크플로가 이미지 빌드 때 `CAREER_FORM_COMMIT`을 넘기므로 롤백해도 그 이미지의 커밋으로 보이고, 커밋이 없는 빌드는 `CAREER_FORM_QUALITY_VERSION`을 쓴다.
 
 개발서버에서 켜는 값은 GitHub `development` Environment에 사람이 넣는다. 배포 워크플로와 `infra/compose.deploy.yaml`이
-이 값을 백엔드로 넘기고, 값이 없으면 모두 꺼진다. staging·production 워크플로는 평가 값을 넘기지 않는다.
+이 값을 백엔드로 넘기고, 값이 없으면 모두 꺼진다. 운영 배포 워크플로는 평가 값을 넘기지 않는다.
 
 | 종류 | 이름 | 값 |
 | --- | --- | --- |
@@ -112,8 +112,7 @@ python3 scripts/evaluation_local.py reset-password
 
 ## 켜는 방법
 
-development 서버에서만 켠다. 평가 호출은 사용자 요청과 서버 동시 호출 상한(`career-form.analysis.jev.max-concurrent`)을
-나눠 쓴다. 운영 환경에서는 켜지 않는다.
+development 서버에서만 켠다. 평가 호출은 사용자 요청과 같은 공급자 한도를 쓴다. 운영 환경에서는 켜지 않는다.
 
 | 키 | 기본값 | 의미 |
 | --- | --- | --- |
@@ -216,7 +215,7 @@ API와 화면은 품질 확인 공용 비밀번호(`CAREER_FORM_QUALITY_PASSWORD
 
 ### 실행 조건과 구조 변경 비교
 
-- 실행마다 코드 버전(`codeVersion`, 커밋), 서버 설정(칸 묶음, 섹션 동시, 최대 동시 호출, 재시도, 시간 제한, 확신도 기준,
+- 실행마다 코드 버전(`codeVersion`, 커밋), 서버 설정(칸 묶음, 섹션 동시, 재시도, 시간 제한, 확신도 기준,
   추론 강도), 프롬프트 지문, 모델을 `versions`에 남긴다. 병렬·호출 구조처럼 프롬프트가 아닌 변경도 코드 버전이나 설정 차이로
   구분된다.
 - 화면은 실행 조건에 코드 버전과 칸 묶음·섹션 동시를 보이고, 전후 비교 탭은 모델마다 "달라진 조건"(코드, 프롬프트, 모델,
@@ -262,7 +261,7 @@ API와 화면은 품질 확인 공용 비밀번호(`CAREER_FORM_QUALITY_PASSWORD
 
 | 값 | 시작 | 끝 | 포함 | 제외 |
 | --- | --- | --- | --- | --- |
-| 제품 호출 시간 | 작업자가 제품 서비스 호출 | 서비스 반환 | 서버 내부 배치, 동시 호출 상한 대기, 모델 대기, 429 재시도 대기 | HTTP 전송, 확장·페이지 조작 |
+| 제품 호출 시간 | 작업자가 제품 서비스 호출 | 서비스 반환 | 서버 내부 배치, 모델 대기, 재시도 대기(429, 529, 5xx) | HTTP 전송, 확장·페이지 조작 |
 | 모델 시도 시간 | 모델 HTTP 전송 직전 | 전체 응답 수신 | 네트워크, 공급자 대기 | 응답 해석 |
 | 흐름 시간(자동기입 1번) | 같은 반복·같은 사이트에서 준비만 있는 처음 화면의 호출 + 칸 매핑이 있는 화면 하나의 호출 시간 합(처음 화면이 따로 없으면 사례 하나). 토큰·실패도 같은 단위 | | 준비·매핑 호출 | 호출 사이 작업자 처리 |
 | 처리량 | 완료 호출 수 ÷ 실행 경과 초 | | | |
@@ -271,7 +270,7 @@ API와 화면은 품질 확인 공용 비밀번호(`CAREER_FORM_QUALITY_PASSWORD
 
 토큰은 공급자가 응답에 준 값이다. 응답을 받지 못한 시도는 `null`이며 평균에서 빼고 미관측 수로 따로 센다. 비용은 서버가
 계산하지 않는다. 화면이 코드의 기본 단가(`pricing.js`의 `DEFAULT_PRICES`)로 계산하고, 사용자가 화면에서 고친 단가가 우선한다. 첫 반복과 나머지 반복의 평균 호출 시간을 따로 보고해 공급자 쪽
-캐시 영향을 구분한다. 동시 호출 상한을 사용자 요청과 나눠 쓰므로 그 시간대의 사용자 요청이 대기 시간에 섞일 수 있다.
+캐시 영향을 구분한다. 공급자 한도를 사용자 요청과 함께 쓰므로 그 시간대의 사용자 요청이 많으면 재시도 대기가 섞일 수 있다.
 
 ## 입력 동일성과 한계
 

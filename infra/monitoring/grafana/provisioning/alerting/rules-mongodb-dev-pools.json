@@ -193,7 +193,7 @@
               "datasourceUid": "prometheus",
               "model": {
                 "refId": "A",
-                "expr": "career:mongodb:checkout_p95{env=\"dev\"}",
+                "expr": "career:mongodb:checkout_p95{deployment!=\"loadtest\",env=\"dev\"}",
                 "instant": true,
                 "range": false,
                 "intervalMs": 30000,
@@ -263,7 +263,7 @@
               "datasourceUid": "prometheus",
               "model": {
                 "refId": "A",
-                "expr": "career:mongodb:checkout_p95{env=\"dev\"}",
+                "expr": "career:mongodb:checkout_p95{deployment!=\"loadtest\",env=\"dev\"}",
                 "instant": true,
                 "range": false,
                 "intervalMs": 30000,
@@ -333,7 +333,7 @@
               "datasourceUid": "prometheus",
               "model": {
                 "refId": "A",
-                "expr": "career:mongodb:command_p95{env=\"dev\"}",
+                "expr": "career:mongodb:command_p95{deployment!=\"loadtest\",env=\"dev\"}",
                 "instant": true,
                 "range": false,
                 "intervalMs": 30000,
@@ -403,7 +403,7 @@
               "datasourceUid": "prometheus",
               "model": {
                 "refId": "A",
-                "expr": "career:mongodb:command_p95{env=\"dev\"}",
+                "expr": "career:mongodb:command_p95{deployment!=\"loadtest\",env=\"dev\"}",
                 "instant": true,
                 "range": false,
                 "intervalMs": 30000,
@@ -473,7 +473,7 @@
               "datasourceUid": "prometheus",
               "model": {
                 "refId": "A",
-                "expr": "career:mongodb:checkout_timeouts{env=\"dev\"} and on(env,instance,pool) (sum by(env,instance,pool) (increase(career_form_mongo_checkout_seconds_count{job=\"backend\",env=\"dev\"}[5m])) > 0)",
+                "expr": "career:mongodb:checkout_timeouts{deployment!=\"loadtest\",env=\"dev\"} and on(env,instance,pool) (sum by(env,instance,pool) (increase(career_form_mongo_checkout_seconds_count{deployment!=\"loadtest\",job=\"backend\",env=\"dev\"}[5m])) > 0)",
                 "instant": true,
                 "range": false,
                 "intervalMs": 30000,
@@ -543,7 +543,7 @@
               "datasourceUid": "prometheus",
               "model": {
                 "refId": "A",
-                "expr": "career:mongodb:checkout_timeouts{env=\"dev\"} and on(env,instance,pool) (sum by(env,instance,pool) (increase(career_form_mongo_checkout_seconds_count{job=\"backend\",env=\"dev\"}[5m])) > 0)",
+                "expr": "career:mongodb:checkout_timeouts{deployment!=\"loadtest\",env=\"dev\"} and on(env,instance,pool) (sum by(env,instance,pool) (increase(career_form_mongo_checkout_seconds_count{deployment!=\"loadtest\",job=\"backend\",env=\"dev\"}[5m])) > 0)",
                 "instant": true,
                 "range": false,
                 "intervalMs": 30000,

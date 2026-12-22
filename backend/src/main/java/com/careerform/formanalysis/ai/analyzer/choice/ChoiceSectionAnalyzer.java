@@ -31,6 +31,7 @@ public final class ChoiceSectionAnalyzer implements SectionAnalyzer, PromptSourc
 
     private final ChoiceModel model;
     private final SectionCategories categories;
+    private final TimeBudget timeBudget;
 
     @Override
     public Map<String, Classification> classify(List<SectionShape> sections) {
@@ -49,7 +50,8 @@ public final class ChoiceSectionAnalyzer implements SectionAnalyzer, PromptSourc
             state.put(questionId, sectionState(section, questionIds));
             questions.put(questionId, Question.of(instructions(questionId), criteria));
         }
-        Map<String, Judgement> answers = model.answer(Map.of("sections", state), questions);
+        Map<String, Judgement> answers =
+            timeBudget.call(() -> model.answer(Map.of("sections", state), questions)).judgements();
         Map<String, Classification> results = new LinkedHashMap<>();
         for (SectionShape section : sections) {
             Judgement judgement = answers.get(questionIds.get(section.sectionId()));

@@ -9,11 +9,10 @@ Tempo 조회 API 3200과 직접 OTLP 수신 포트는 호스트에 공개하지 
 
 ## 적용 전 자원 확인
 
-중앙 호스트는 기존 문서상 t4g.micro(메모리 1GiB)다. 기존 서비스 제한 합계가
-704MiB인 상태에서 Tempo 256MiB를 추가하면 OS 여유가 부족할 수 있다.
-Tempo의 `tracing` profile은 기본으로 꺼져 있다. 운영자가 실제 RSS·디스크 여유와
-부하를 확인하고 필요하면 호스트 용량을 늘린 뒤 활성화한다. 256MiB 한도와
-24h 보존은 초기 검증값이며 처리량 보장이 아니다. 대용량 trace는 수집 실패할 수 있다.
+중앙 서버는 t4g.small(메모리 2GB)이고 Tempo의 한도는 768MiB다. 다른 서비스의 한도와
+합치면 서버 메모리와 같으므로 스왑 2GB를 둔다. Tempo의 `tracing` profile은 기본으로 꺼져
+있어 Compose 명령에 `--profile tracing`을 붙여야 시작한다. 한도와 24h 보존은 처리량 보장이
+아니다. 대용량 trace는 수집 실패할 수 있다.
 보존 시간은 디스크 최대 사용량 제한이 아니다. 디스크 여유와 WAL 증가도 확인한다.
 
 ## 중앙 호스트 준비 (운영자 수행)
@@ -24,9 +23,8 @@ Tempo의 `tracing` profile은 기본으로 꺼져 있다. 운영자가 실제 RS
 
 ```bash
 sudo install -d -m 0700 -o 10001 -g 10001 /srv/career-form-monitoring/tempo
-# 기존 모니터링 env와 자격 파일을 준비한 디렉터리에서 수행
-sudo docker compose --profile tracing config --quiet
-sudo docker compose --profile tracing up -d
+sudo docker compose -p career-form-monitoring --env-file /etc/career-form-monitoring/config.env -f /opt/career-form/monitoring/compose.yaml --profile tracing config --quiet
+sudo docker compose -p career-form-monitoring --env-file /etc/career-form-monitoring/config.env -f /opt/career-form/monitoring/compose.yaml --profile tracing up -d
 ```
 
 4318은 중앙 private IP에 bind하며 기존 허용 IP 목록과 ingest.htpasswd를 사용한다.
@@ -37,15 +35,15 @@ sudo docker compose --profile tracing up -d
 ## 앱 환경별 활성화 (운영자 수행)
 
 배포 Compose는 `/etc/career-form/otel/<Spring profile>.env`를 선택적으로 읽는다.
-파일이 없으면 agent는 로딩하지 않으므로 기존 배포도 동작한다. `dev.env`,
-`staging.env`, `prod.env`를 각각 구성한다. 테스트에서는 `CAREER_FORM_OTEL_ENV_FILE`로
+파일이 없으면 agent는 로딩하지 않으므로 기존 배포도 동작한다. 개발 서버에 `dev.env`,
+운영 서버에 `prod.env`를 구성한다. 테스트에서는 `CAREER_FORM_OTEL_ENV_FILE`로
 경로를 바꿀 수 있다. 배포 runner가 읽을 수 있는 최소 권한(예: root:docker 0640)을
 설정한다. 기존 JVM 옵션이 있다면 같은 파일의 JAVA_TOOL_OPTIONS에 보존한다.
 워크플로의 보호 영역을 바꾸지 않고 호스트의 환경별 파일로 설정을 전달한다.
 
 ```dotenv
 CAREER_FORM_OTEL_ENABLED=true
-OTEL_EXPORTER_OTLP_ENDPOINT=http://10.0.0.72:4318
+OTEL_EXPORTER_OTLP_ENDPOINT=http://10.0.0.35:4318
 OTEL_EXPORTER_OTLP_HEADERS=Authorization=Basic%20<운영자가 생성한 base64 사용자:암호>
 ```
 
@@ -60,8 +58,8 @@ agent가 http/protobuf 경로를 추가한다. service.name은 career-form-backe
 
 요청량이 적어 모든 요청을 수집한다(`always_on`). 저장량은 10% 표본 때의 약 10배이므로
 전환 뒤 Tempo 디스크와 WAL 증가를 확인하고, 요청량이 늘면 표본율을 다시 정한다.
-`/actuator/**` 요청의 HTTP span은 Alloy에서 버린다. 그 요청이 만든 DB 자식 span은
-부모 없이 남을 수 있다. HTTP·MongoDB·HTTP client 자동 계측에 더해
+`/actuator/**` 요청의 HTTP span과 MongoDB 연결 확인(`hello`) span은 Alloy에서 버린다.
+그 요청이 만든 다른 DB 자식 span은 부모 없이 남을 수 있다. HTTP·MongoDB·HTTP client 자동 계측에 더해
 agent.properties의 제한된 서비스·라우터·DNS·매핑 메서드를 계측한다.
 라이브러리나 메서드가 바뀌면 실제 span을 다시 검증한다.
 
@@ -112,8 +110,8 @@ HTTP·MongoDB·HTTP client 자동 계측 외에 agent.properties의 `otel.instru
 | `FormAnalysisRouter.route`, `routeGeneric` | 회사 정책 확인 구간 |
 | `ChoiceFieldAnalyzer.resolve` | 범용 칸 분석에서 모델에 묻는 단계 전체 |
 | `ChoiceFieldAnalyzer.resolveSection` | 섹션 하나. 자식 span 없이 짧게 끝나면 섹션 답 캐시에서 찾은 것이다 |
-| `ChoiceFieldAnalyzer.call` | 동시 호출 허가 대기와 모델 호출. 자식 `JevClient` span과의 차이가 대기 시간이다 |
-| `JevClient.choose`, `answer` | 429 재시도와 대기를 포함한 공급자 호출 한 번. 자식 HTTP client span이 시도 하나다 |
+| `ChoiceFieldAnalyzer.call` | 묶음 하나의 모델 호출 |
+| `JevClient.choose`, `answer` | 공급자 호출 한 번(HTTP 시도 하나). 다시 보내면 span이 시도마다 생긴다 |
 
 목록은 클래스와 메서드 이름 문자열이라 이름을 바꾸면 span이 사라진다. `infra/tests/test_tracing.py`가
 목록의 모든 메서드가 소스에 있는지 검사한다. 섹션 작업은 가상 스레드에서 돌지만 같은 trace로 이어진다.

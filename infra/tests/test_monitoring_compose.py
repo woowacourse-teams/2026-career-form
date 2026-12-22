@@ -1,3 +1,4 @@
+import ipaddress
 import json
 import os
 import re
@@ -49,6 +50,21 @@ class MonitoringComposeTest(unittest.TestCase):
         version = tuple(int(part) for part in matched.groups())
         self.assertGreaterEqual(version, PATCHED_NGINX, f"ingest nginx {version} is below {PATCHED_NGINX}")
 
+    def test_grafana_and_tempo_keep_the_memory_they_use_on_the_server(self) -> None:
+        services = self._render({"COMPOSE_PROFILES": "tracing"})["services"]
+        for name, soft_limit in (("grafana", "300MiB"), ("tempo", "200MiB")):
+            with self.subTest(service=name):
+                self.assertEqual(768 * 1024 * 1024, int(services[name]["mem_limit"]))
+                self.assertEqual(soft_limit, services[name]["environment"]["GOMEMLIMIT"])
+
+    def test_ingest_accepts_only_the_private_addresses_of_the_three_senders(self) -> None:
+        lines = (COMPOSE.parent / "ingest-allow.conf").read_text(encoding="utf-8").split("\n")
+        allowed = [line.removeprefix("allow ").removesuffix(";")
+                   for line in lines if line.startswith("allow ")]
+        self.assertEqual(3, len(set(allowed)))
+        self.assertTrue(all(ipaddress.ip_address(address).is_private for address in allowed))
+        self.assertEqual("deny all;", [line for line in lines if line][-1])
+
     def test_metrics_retention_and_receiver_are_enabled(self) -> None:
         command = self._render()["services"]["prometheus"]["command"]
         self.assertIn("--web.enable-remote-write-receiver", command)
@@ -83,8 +99,8 @@ class MonitoringComposeTest(unittest.TestCase):
         environment = json.loads(configured.stdout)["services"]["grafana"]["environment"]
         self.assertEqual("http://monitor.example.test/", environment["GF_SERVER_ROOT_URL"])
 
-    def _render(self) -> dict:
-        completed = self._config({})
+    def _render(self, overrides: dict | None = None) -> dict:
+        completed = self._config(overrides or {})
         self.assertEqual(0, completed.returncode, completed.stderr)
         return json.loads(completed.stdout)
 

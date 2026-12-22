@@ -117,9 +117,9 @@ class SectionClassificationApiTest {
     }
 
     @Test
-    @DisplayName("JEV 장애와 토큰 한도 초과는 분할 재시도 없이 섹션별 ABSTAIN으로 응답한다")
+    @DisplayName("JEV 실패와 토큰 한도 초과는 질문을 나눠 다시 묻지 않고 섹션별 ABSTAIN으로 응답한다")
     void providerFailureAbstainsEachSectionWithoutSplitRetry() throws Exception {
-        for (var failure : List.of(Map.entry(503, "{}"),
+        for (var failure : List.of(Map.entry(401, "{}"),
             Map.entry(400, "{\"error_type\":\"max_tokens_exceeded\"}"))) {
             captureJevHttp();
             http.reply(failure.getKey(), failure.getValue());

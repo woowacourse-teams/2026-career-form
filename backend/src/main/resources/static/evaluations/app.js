@@ -1921,7 +1921,7 @@ const GUIDES = {
       ["켜는 값(관리자)", "GitHub `development` Environment", "변수 `CAREER_FORM_QUALITY_ENABLED`, `CAREER_FORM_EVALUATION_ENABLED`, `CAREER_FORM_EVALUATION_AUTO_RUN_ENABLED`, `CAREER_FORM_EVALUATION_OPENAI_ENABLED`를 true로, 시크릿 `CAREER_FORM_QUALITY_PASSWORD_HASH`. Decider는 변수 `CAREER_FORM_EVALUATION_PERPLEXITY_ENABLED`와 시크릿 `PERPLEXITY_API_KEY`, OpenAI Decisions는 변수 `CAREER_FORM_EVALUATION_OPENAI_DECISIONS_ENABLED`"],
       ["로그인", "팀 공용 비밀번호", "비밀번호 원문은 서버에 없고 해시만 있습니다"],
       ["모델 단가", "토큰 사용량 탭의 모델 단가 설정", "기본 단가가 코드에 들어 있어 따로 넣지 않아도 됩니다. 고친 값은 이 브라우저에만 저장됩니다"],
-      ["운영·스테이징", "켜지 않음", "배포 설정이 평가 값을 넘기지 않습니다"],
+      ["운영", "켜지 않음", "배포 설정이 평가 값을 넘기지 않습니다"],
     ],
   },
 };

@@ -1401,3 +1401,19 @@
 - 에이전트가 사람의 상시 지시에 따라 자동 승인한 후보 3개를 [CF-559 bundle](../raw/issues/CF-559/manifest.md)에 기록했다. frame 실행 위치 ADR, realm 차이의 instanceof 위험, frameset 최상위 UI 비표시다.
 - [범용 frame 안 지원서 자동 기입](topics/generic-frame-scoped-autofill.md)을 새로 만들었다.
 - 대화 전문, 지원 정보, 계정, URL, 시크릿은 저장하지 않았다.
+## [2026-12-16] ingest | CF-551 명시적 폴백과 서킷 브레이커
+
+- Approval-Digest: ec090f98063d3ddd16fd69098f6b91ccd701078575b67b99a63d1490df9a7abc
+- Source-Revision: 8f84c533
+- 사람이 승인한 후보 4개를 [CF-551 bundle](../raw/issues/CF-551/manifest.md)에 기록했다. JEV 장애 때의 명시적 폴백 조건, 공통 실패 분류와 서킷, `careerform-ai` 모듈 합치기, 배포 변수로 값을 바꾸는 방법이다. ADR은 CF-222의 "다른 공급자로 대체하지 않는다"를 바꾼다.
+- [AI 호출 계층과 공급자 요청 본문 비교](topics/ai-provider-call-layer.md), [백엔드 패키지 구조와 책임 경계](topics/backend-package-structure.md), [배포 Runbook](topics/deployment-runbook.md), [범용 분석 provider의 JEV 단일화](topics/jev-single-analysis-provider.md)의 Current를 CF-551로 바꾸고 색인을 갱신했다.
+- 대화 전문, 지원 정보, 계정, 시크릿은 저장하지 않았다.
+
+## [2026-12-20] ingest | CF-558 스테이징 없는 배포 흐름과 새 서버 구성
+
+- Approval-Digest: d5d83bd70b563fab75d90c1e870fc51d798eac4a7923eb69694e985e8bfd5ef8
+- Source-Revision: 2088fa80
+- 사람이 승인한 후보 10개를 [CF-558 bundle](../raw/issues/CF-558/manifest.md)에 기록했다. 스테이징 서버 없이 release 브랜치로 내보내는 결정(ADR 558), 손 실행과 동기화 PR 조건, 새 AWS 계정의 서버 4대, MongoDB 백업 버킷과 커널 조건, 서버 설정 비교 명령, Grafana 규칙 삭제 방법이다.
+- [배포 Runbook](topics/deployment-runbook.md), [CI/CD 설정](topics/cicd-setup.md), [앱 서버 접속과 OS 보안 업데이트](topics/app-host-maintenance.md), [서버 HTTPS 도메인과 인증서](topics/https-domains.md), [MongoDB 백업과 복구](topics/mongodb-backup-recovery.md), [공용 모니터링 시스템](topics/monitoring-system.md)의 현재 상태를 새 구성으로 바꿨다.
+- [회사 어댑터 개발](topics/adapter-development.md), [확장 품질 보고의 fetch 호출 문맥](topics/extension-fetch-context.md), [확장 프로그램 릴리스](topics/extension-release.md), [공고 알림 발송 시험](topics/push-dispatch-load-test.md), [이력서 글자 프로필 초안 API](topics/resume-profile-import.md)에서 스테이징 서버를 가리키던 부분을 바꿨다.
+- AWS 계정 번호, 서버의 공인 주소, 시크릿, 대화 전문은 저장하지 않았다.

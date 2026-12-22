@@ -72,6 +72,7 @@ public final class ChoiceInteractionAnalyzer implements InteractionAnalyzer, Pro
     }
 
     private final ChoiceModel model;
+    private final TimeBudget timeBudget;
 
     @Override
     public String promptSourceId() { return "interaction-decisions"; }
@@ -119,7 +120,7 @@ public final class ChoiceInteractionAnalyzer implements InteractionAnalyzer, Pro
                 ? structureInstructions(decision.role(), decision.targetKind(), decision.decisionId())
                 : instructions(decision.role().name(), decision.decisionId()), criteria));
         }
-        Map<String, String> answers = model.choose(state, questions);
+        Map<String, String> answers = timeBudget.call(() -> model.choose(state, questions));
         List<Result> results = new ArrayList<>();
         for (Decision decision : batch.decisions()) {
             String selected = answers.get(decision.decisionId());

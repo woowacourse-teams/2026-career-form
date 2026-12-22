@@ -20,7 +20,7 @@
         "name": "env",
         "label": "앱 환경",
         "type": "custom",
-        "query": "dev,staging,prod",
+        "query": "dev,prod",
         "current": {
           "text": "prod",
           "value": "prod"
@@ -29,11 +29,6 @@
           {
             "text": "dev",
             "value": "dev",
-            "selected": false
-          },
-          {
-            "text": "staging",
-            "value": "staging",
             "selected": false
           },
           {
@@ -74,7 +69,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "up{job=~\"mongodb|mongodb-host|mongodb-agent\",instance=\"career-db\"}",
+          "expr": "up{deployment!=\"loadtest\",job=~\"mongodb|mongodb-host|mongodb-agent\",instance=\"career-db\"}",
           "legendFormat": "{{job}} scrape",
           "datasource": {
             "type": "prometheus",
@@ -83,7 +78,7 @@
         },
         {
           "refId": "B",
-          "expr": "mongodb_up{job=\"mongodb\",instance=\"career-db\"}",
+          "expr": "mongodb_up{deployment!=\"loadtest\",job=\"mongodb\",instance=\"career-db\"}",
           "legendFormat": "인증 포함 DB 응답",
           "datasource": {
             "type": "prometheus",
@@ -122,7 +117,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "career:mongodb:cpu_usage{instance=\"career-db\"}",
+          "expr": "career:mongodb:cpu_usage{deployment!=\"loadtest\",instance=\"career-db\"}",
           "legendFormat": "공용 DB",
           "datasource": {
             "type": "prometheus",
@@ -161,7 +156,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "career:mongodb:memory_available{instance=\"career-db\"}",
+          "expr": "career:mongodb:memory_available{deployment!=\"loadtest\",instance=\"career-db\"}",
           "legendFormat": "가용 메모리 (%)",
           "datasource": {
             "type": "prometheus",
@@ -200,7 +195,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "career:mongodb:data_usage{instance=\"career-db\"}",
+          "expr": "career:mongodb:data_usage{deployment!=\"loadtest\",instance=\"career-db\"}",
           "legendFormat": "사용률 (%)",
           "datasource": {
             "type": "prometheus",
@@ -239,7 +234,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(mongodb_ss_connections{job=\"mongodb\",instance=\"career-db\",conn_type=~\"current|active|available\"}) and on(instance) (max by(instance) (time() - timestamp(mongodb_ss_connections{job=\"mongodb\",instance=\"career-db\",conn_type=~\"current|active|available\"})) < 90) and on(instance) (mongodb_up{job=\"mongodb\"} == 1)",
+          "expr": "(mongodb_ss_connections{deployment!=\"loadtest\",job=\"mongodb\",instance=\"career-db\",conn_type=~\"current|active|available\"}) and on(instance) (max by(instance) (time() - timestamp(mongodb_ss_connections{deployment!=\"loadtest\",job=\"mongodb\",instance=\"career-db\",conn_type=~\"current|active|available\"})) < 90) and on(instance) (mongodb_up{deployment!=\"loadtest\",job=\"mongodb\"} == 1)",
           "legendFormat": "{{conn_type}}",
           "datasource": {
             "type": "prometheus",
@@ -278,7 +273,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(rate(mongodb_ss_connections{job=\"mongodb\",instance=\"career-db\",conn_type=\"totalCreated\"}[5m])) and on(instance) (max by(instance) (time() - timestamp(mongodb_ss_connections{job=\"mongodb\",instance=\"career-db\",conn_type=\"totalCreated\"})) < 90) and on(instance) (mongodb_up{job=\"mongodb\"} == 1)",
+          "expr": "(rate(mongodb_ss_connections{deployment!=\"loadtest\",job=\"mongodb\",instance=\"career-db\",conn_type=\"totalCreated\"}[5m])) and on(instance) (max by(instance) (time() - timestamp(mongodb_ss_connections{deployment!=\"loadtest\",job=\"mongodb\",instance=\"career-db\",conn_type=\"totalCreated\"})) < 90) and on(instance) (mongodb_up{deployment!=\"loadtest\",job=\"mongodb\"} == 1)",
           "legendFormat": "초당 생성",
           "datasource": {
             "type": "prometheus",
@@ -317,7 +312,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(mongodb_dbstats_dataSize{job=\"mongodb\",env=\"$env\"}) and on(instance) (max by(instance) (time() - timestamp(mongodb_dbstats_dataSize{job=\"mongodb\",env=\"$env\"})) < 90) and on(instance) (mongodb_up{job=\"mongodb\"} == 1)",
+          "expr": "(mongodb_dbstats_dataSize{deployment!=\"loadtest\",job=\"mongodb\",env=\"$env\"}) and on(instance) (max by(instance) (time() - timestamp(mongodb_dbstats_dataSize{deployment!=\"loadtest\",job=\"mongodb\",env=\"$env\"})) < 90) and on(instance) (mongodb_up{deployment!=\"loadtest\",job=\"mongodb\"} == 1)",
           "legendFormat": "{{env}} 데이터",
           "datasource": {
             "type": "prometheus",
@@ -326,7 +321,7 @@
         },
         {
           "refId": "B",
-          "expr": "(mongodb_dbstats_indexSize{job=\"mongodb\",env=\"$env\"}) and on(instance) (max by(instance) (time() - timestamp(mongodb_dbstats_indexSize{job=\"mongodb\",env=\"$env\"})) < 90) and on(instance) (mongodb_up{job=\"mongodb\"} == 1)",
+          "expr": "(mongodb_dbstats_indexSize{deployment!=\"loadtest\",job=\"mongodb\",env=\"$env\"}) and on(instance) (max by(instance) (time() - timestamp(mongodb_dbstats_indexSize{deployment!=\"loadtest\",job=\"mongodb\",env=\"$env\"})) < 90) and on(instance) (mongodb_up{deployment!=\"loadtest\",job=\"mongodb\"} == 1)",
           "legendFormat": "{{env}} 인덱스",
           "datasource": {
             "type": "prometheus",
@@ -335,7 +330,7 @@
         },
         {
           "refId": "C",
-          "expr": "(mongodb_dbstats_storageSize{job=\"mongodb\",env=\"$env\"}) and on(instance) (max by(instance) (time() - timestamp(mongodb_dbstats_storageSize{job=\"mongodb\",env=\"$env\"})) < 90) and on(instance) (mongodb_up{job=\"mongodb\"} == 1)",
+          "expr": "(mongodb_dbstats_storageSize{deployment!=\"loadtest\",job=\"mongodb\",env=\"$env\"}) and on(instance) (max by(instance) (time() - timestamp(mongodb_dbstats_storageSize{deployment!=\"loadtest\",job=\"mongodb\",env=\"$env\"})) < 90) and on(instance) (mongodb_up{deployment!=\"loadtest\",job=\"mongodb\"} == 1)",
           "legendFormat": "{{env}} 저장공간",
           "datasource": {
             "type": "prometheus",
@@ -374,7 +369,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(mongodb_ss_wt_cache_bytes_currently_in_the_cache{job=\"mongodb\"}) and on(instance) (max by(instance) (time() - timestamp(mongodb_ss_wt_cache_bytes_currently_in_the_cache{job=\"mongodb\"})) < 90) and on(instance) (mongodb_up{job=\"mongodb\"} == 1)",
+          "expr": "(mongodb_ss_wt_cache_bytes_currently_in_the_cache{deployment!=\"loadtest\",job=\"mongodb\"}) and on(instance) (max by(instance) (time() - timestamp(mongodb_ss_wt_cache_bytes_currently_in_the_cache{deployment!=\"loadtest\",job=\"mongodb\"})) < 90) and on(instance) (mongodb_up{deployment!=\"loadtest\",job=\"mongodb\"} == 1)",
           "legendFormat": "사용",
           "datasource": {
             "type": "prometheus",
@@ -383,7 +378,7 @@
         },
         {
           "refId": "B",
-          "expr": "(mongodb_ss_wt_cache_maximum_bytes_configured{job=\"mongodb\"}) and on(instance) (max by(instance) (time() - timestamp(mongodb_ss_wt_cache_maximum_bytes_configured{job=\"mongodb\"})) < 90) and on(instance) (mongodb_up{job=\"mongodb\"} == 1)",
+          "expr": "(mongodb_ss_wt_cache_maximum_bytes_configured{deployment!=\"loadtest\",job=\"mongodb\"}) and on(instance) (max by(instance) (time() - timestamp(mongodb_ss_wt_cache_maximum_bytes_configured{deployment!=\"loadtest\",job=\"mongodb\"})) < 90) and on(instance) (mongodb_up{deployment!=\"loadtest\",job=\"mongodb\"} == 1)",
           "legendFormat": "최대",
           "datasource": {
             "type": "prometheus",
@@ -392,7 +387,7 @@
         },
         {
           "refId": "C",
-          "expr": "(mongodb_ss_wt_cache_tracked_dirty_bytes_in_the_cache{job=\"mongodb\"}) and on(instance) (max by(instance) (time() - timestamp(mongodb_ss_wt_cache_tracked_dirty_bytes_in_the_cache{job=\"mongodb\"})) < 90) and on(instance) (mongodb_up{job=\"mongodb\"} == 1)",
+          "expr": "(mongodb_ss_wt_cache_tracked_dirty_bytes_in_the_cache{deployment!=\"loadtest\",job=\"mongodb\"}) and on(instance) (max by(instance) (time() - timestamp(mongodb_ss_wt_cache_tracked_dirty_bytes_in_the_cache{deployment!=\"loadtest\",job=\"mongodb\"})) < 90) and on(instance) (mongodb_up{deployment!=\"loadtest\",job=\"mongodb\"} == 1)",
           "legendFormat": "dirty",
           "datasource": {
             "type": "prometheus",
@@ -431,7 +426,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(rate(mongodb_ss_opcounters{job=\"mongodb\"}[5m])) and on(instance) (max by(instance) (time() - timestamp(mongodb_ss_opcounters{job=\"mongodb\"})) < 90) and on(instance) (mongodb_up{job=\"mongodb\"} == 1)",
+          "expr": "(rate(mongodb_ss_opcounters{deployment!=\"loadtest\",job=\"mongodb\"}[5m])) and on(instance) (max by(instance) (time() - timestamp(mongodb_ss_opcounters{deployment!=\"loadtest\",job=\"mongodb\"})) < 90) and on(instance) (mongodb_up{deployment!=\"loadtest\",job=\"mongodb\"} == 1)",
           "legendFormat": "{{legacy_op_type}}",
           "datasource": {
             "type": "prometheus",
@@ -470,7 +465,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(career_form_mongo_pool_in_use{env=\"$env\"}) and on(env,instance,pool) (max by(env,instance,pool) (time() - timestamp(career_form_mongo_pool_in_use{env=\"$env\"})) < 90)",
+          "expr": "(career_form_mongo_pool_in_use{deployment!=\"loadtest\",env=\"$env\"}) and on(env,instance,pool) (max by(env,instance,pool) (time() - timestamp(career_form_mongo_pool_in_use{deployment!=\"loadtest\",env=\"$env\"})) < 90)",
           "legendFormat": "{{instance}} 풀 {{pool}} 사용 중",
           "datasource": {
             "type": "prometheus",
@@ -479,7 +474,7 @@
         },
         {
           "refId": "B",
-          "expr": "(career_form_mongo_pool_idle{env=\"$env\"}) and on(env,instance,pool) (max by(env,instance,pool) (time() - timestamp(career_form_mongo_pool_idle{env=\"$env\"})) < 90)",
+          "expr": "(career_form_mongo_pool_idle{deployment!=\"loadtest\",env=\"$env\"}) and on(env,instance,pool) (max by(env,instance,pool) (time() - timestamp(career_form_mongo_pool_idle{deployment!=\"loadtest\",env=\"$env\"})) < 90)",
           "legendFormat": "{{instance}} 풀 {{pool}} 유휴",
           "datasource": {
             "type": "prometheus",
@@ -488,7 +483,7 @@
         },
         {
           "refId": "C",
-          "expr": "(career_form_mongo_pool_max{env=\"$env\"}) and on(env,instance,pool) (max by(env,instance,pool) (time() - timestamp(career_form_mongo_pool_max{env=\"$env\"})) < 90)",
+          "expr": "(career_form_mongo_pool_max{deployment!=\"loadtest\",env=\"$env\"}) and on(env,instance,pool) (max by(env,instance,pool) (time() - timestamp(career_form_mongo_pool_max{deployment!=\"loadtest\",env=\"$env\"})) < 90)",
           "legendFormat": "{{instance}} 풀 {{pool}} 최대",
           "datasource": {
             "type": "prometheus",
@@ -527,7 +522,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "career:mongodb:checkout_p95{env=\"$env\"}",
+          "expr": "career:mongodb:checkout_p95{deployment!=\"loadtest\",env=\"$env\"}",
           "legendFormat": "{{instance}} 풀 {{pool}} P95",
           "datasource": {
             "type": "prometheus",
@@ -536,7 +531,7 @@
         },
         {
           "refId": "B",
-          "expr": "career:mongodb:checkout_timeouts{env=\"$env\"}",
+          "expr": "career:mongodb:checkout_timeouts{deployment!=\"loadtest\",env=\"$env\"}",
           "legendFormat": "{{instance}} 풀 {{pool}} timeout 5분 건수",
           "datasource": {
             "type": "prometheus",
@@ -592,7 +587,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "career:mongodb:command_p95{env=\"$env\"}",
+          "expr": "career:mongodb:command_p95{deployment!=\"loadtest\",env=\"$env\"}",
           "legendFormat": "{{instance}} 명령 {{command}} 왕복",
           "datasource": {
             "type": "prometheus",
@@ -601,7 +596,7 @@
         },
         {
           "refId": "B",
-          "expr": "career:mongodb:operation_p95{env=\"$env\"}",
+          "expr": "career:mongodb:operation_p95{deployment!=\"loadtest\",env=\"$env\"}",
           "legendFormat": "{{instance}} 작업 {{operation}} 전체",
           "datasource": {
             "type": "prometheus",
@@ -640,7 +635,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "career:mongodb:command_failure_ratio{env=\"$env\"}",
+          "expr": "career:mongodb:command_failure_ratio{deployment!=\"loadtest\",env=\"$env\"}",
           "legendFormat": "{{instance}} 실패율 (%)",
           "datasource": {
             "type": "prometheus",
@@ -649,7 +644,7 @@
         },
         {
           "refId": "B",
-          "expr": "(sum by(instance) (increase(career_form_mongo_command_seconds_count{env=\"$env\"}[5m]))) and on(instance) (max by(instance) (time() - timestamp(career_form_mongo_command_seconds_count{env=\"$env\"})) < 90)",
+          "expr": "(sum by(instance) (increase(career_form_mongo_command_seconds_count{deployment!=\"loadtest\",env=\"$env\"}[5m]))) and on(instance) (max by(instance) (time() - timestamp(career_form_mongo_command_seconds_count{deployment!=\"loadtest\",env=\"$env\"})) < 90)",
           "legendFormat": "{{instance}} 명령 건수",
           "datasource": {
             "type": "prometheus",
@@ -705,7 +700,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "career:mongodb:io_read_seconds{instance=\"career-db\"}",
+          "expr": "career:mongodb:io_read_seconds{deployment!=\"loadtest\",instance=\"career-db\"}",
           "legendFormat": "{{device}} 읽기",
           "datasource": {
             "type": "prometheus",
@@ -714,7 +709,7 @@
         },
         {
           "refId": "B",
-          "expr": "career:mongodb:io_write_seconds{instance=\"career-db\"}",
+          "expr": "career:mongodb:io_write_seconds{deployment!=\"loadtest\",instance=\"career-db\"}",
           "legendFormat": "{{device}} 쓰기",
           "datasource": {
             "type": "prometheus",
@@ -753,7 +748,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(rate(mongodb_ss_wt_cache_modified_pages_evicted{job=\"mongodb\"}[5m])) and on(instance) (max by(instance) (time() - timestamp(mongodb_ss_wt_cache_modified_pages_evicted{job=\"mongodb\"})) < 90) and on(instance) (mongodb_up{job=\"mongodb\"} == 1)",
+          "expr": "(rate(mongodb_ss_wt_cache_modified_pages_evicted{deployment!=\"loadtest\",job=\"mongodb\"}[5m])) and on(instance) (max by(instance) (time() - timestamp(mongodb_ss_wt_cache_modified_pages_evicted{deployment!=\"loadtest\",job=\"mongodb\"})) < 90) and on(instance) (mongodb_up{deployment!=\"loadtest\",job=\"mongodb\"} == 1)",
           "legendFormat": "dirty eviction",
           "datasource": {
             "type": "prometheus",
@@ -762,7 +757,7 @@
         },
         {
           "refId": "B",
-          "expr": "(rate(mongodb_ss_wt_cache_unmodified_pages_evicted{job=\"mongodb\"}[5m])) and on(instance) (max by(instance) (time() - timestamp(mongodb_ss_wt_cache_unmodified_pages_evicted{job=\"mongodb\"})) < 90) and on(instance) (mongodb_up{job=\"mongodb\"} == 1)",
+          "expr": "(rate(mongodb_ss_wt_cache_unmodified_pages_evicted{deployment!=\"loadtest\",job=\"mongodb\"}[5m])) and on(instance) (max by(instance) (time() - timestamp(mongodb_ss_wt_cache_unmodified_pages_evicted{deployment!=\"loadtest\",job=\"mongodb\"})) < 90) and on(instance) (mongodb_up{deployment!=\"loadtest\",job=\"mongodb\"} == 1)",
           "legendFormat": "clean eviction",
           "datasource": {
             "type": "prometheus",
@@ -771,7 +766,7 @@
         },
         {
           "refId": "C",
-          "expr": "(rate(node_vmstat_pswpin{job=\"mongodb-host\"}[5m])) and on(instance) (max by(instance) (time() - timestamp(node_vmstat_pswpin{job=\"mongodb-host\"})) < 90)",
+          "expr": "(rate(node_vmstat_pswpin{deployment!=\"loadtest\",job=\"mongodb-host\"}[5m])) and on(instance) (max by(instance) (time() - timestamp(node_vmstat_pswpin{deployment!=\"loadtest\",job=\"mongodb-host\"})) < 90)",
           "legendFormat": "swap in 페이지/초",
           "datasource": {
             "type": "prometheus",
@@ -780,7 +775,7 @@
         },
         {
           "refId": "D",
-          "expr": "(rate(node_vmstat_pswpout{job=\"mongodb-host\"}[5m])) and on(instance) (max by(instance) (time() - timestamp(node_vmstat_pswpout{job=\"mongodb-host\"})) < 90)",
+          "expr": "(rate(node_vmstat_pswpout{deployment!=\"loadtest\",job=\"mongodb-host\"}[5m])) and on(instance) (max by(instance) (time() - timestamp(node_vmstat_pswpout{deployment!=\"loadtest\",job=\"mongodb-host\"})) < 90)",
           "legendFormat": "swap out 페이지/초",
           "datasource": {
             "type": "prometheus",
@@ -819,7 +814,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(career_mongo_container_running{job=\"mongodb-host\"}) and on(instance) (max by(instance) (time() - timestamp(career_mongo_container_running{job=\"mongodb-host\"})) < 90) and on(instance) (career_mongo_host_state_success{job=\"mongodb-host\"} == 1)",
+          "expr": "(career_mongo_container_running{deployment!=\"loadtest\",job=\"mongodb-host\"}) and on(instance) (max by(instance) (time() - timestamp(career_mongo_container_running{deployment!=\"loadtest\",job=\"mongodb-host\"})) < 90) and on(instance) (career_mongo_host_state_success{deployment!=\"loadtest\",job=\"mongodb-host\"} == 1)",
           "legendFormat": "실행 여부",
           "datasource": {
             "type": "prometheus",
@@ -828,7 +823,7 @@
         },
         {
           "refId": "B",
-          "expr": "(career_mongo_oom_active{job=\"mongodb-host\"}) and on(instance) (max by(instance) (time() - timestamp(career_mongo_oom_active{job=\"mongodb-host\"})) < 90) and on(instance) (career_mongo_host_state_success{job=\"mongodb-host\"} == 1)",
+          "expr": "(career_mongo_oom_active{deployment!=\"loadtest\",job=\"mongodb-host\"}) and on(instance) (max by(instance) (time() - timestamp(career_mongo_oom_active{deployment!=\"loadtest\",job=\"mongodb-host\"})) < 90) and on(instance) (career_mongo_host_state_success{deployment!=\"loadtest\",job=\"mongodb-host\"} == 1)",
           "legendFormat": "OOM 사건 미복구",
           "datasource": {
             "type": "prometheus",
@@ -837,7 +832,7 @@
         },
         {
           "refId": "C",
-          "expr": "(career_mongo_container_restarts{job=\"mongodb-host\"}) and on(instance) (max by(instance) (time() - timestamp(career_mongo_container_restarts{job=\"mongodb-host\"})) < 90) and on(instance) (career_mongo_host_state_success{job=\"mongodb-host\"} == 1)",
+          "expr": "(career_mongo_container_restarts{deployment!=\"loadtest\",job=\"mongodb-host\"}) and on(instance) (max by(instance) (time() - timestamp(career_mongo_container_restarts{deployment!=\"loadtest\",job=\"mongodb-host\"})) < 90) and on(instance) (career_mongo_host_state_success{deployment!=\"loadtest\",job=\"mongodb-host\"} == 1)",
           "legendFormat": "Docker 자동 재시작 누적",
           "datasource": {
             "type": "prometheus",
@@ -876,7 +871,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(rate(loki_write_dropped_entries_total{job=\"mongodb-agent\"}[5m])) and on(instance) (max by(instance) (time() - timestamp(loki_write_dropped_entries_total{job=\"mongodb-agent\"})) < 90)",
+          "expr": "(rate(loki_write_dropped_entries_total{deployment!=\"loadtest\",job=\"mongodb-agent\"}[5m])) and on(instance) (max by(instance) (time() - timestamp(loki_write_dropped_entries_total{deployment!=\"loadtest\",job=\"mongodb-agent\"})) < 90)",
           "legendFormat": "전송 drop",
           "datasource": {
             "type": "prometheus",
@@ -885,7 +880,7 @@
         },
         {
           "refId": "B",
-          "expr": "(rate(loki_write_batch_retries_total{job=\"mongodb-agent\"}[5m])) and on(instance) (max by(instance) (time() - timestamp(loki_write_batch_retries_total{job=\"mongodb-agent\"})) < 90)",
+          "expr": "(rate(loki_write_batch_retries_total{deployment!=\"loadtest\",job=\"mongodb-agent\"}[5m])) and on(instance) (max by(instance) (time() - timestamp(loki_write_batch_retries_total{deployment!=\"loadtest\",job=\"mongodb-agent\"})) < 90)",
           "legendFormat": "전송 retry",
           "datasource": {
             "type": "prometheus",
@@ -894,7 +889,7 @@
         },
         {
           "refId": "C",
-          "expr": "(rate(loki_process_dropped_lines_total{job=\"mongodb-agent\"}[5m])) and on(instance) (max by(instance) (time() - timestamp(loki_process_dropped_lines_total{job=\"mongodb-agent\"})) < 90)",
+          "expr": "(rate(loki_process_dropped_lines_total{deployment!=\"loadtest\",job=\"mongodb-agent\"}[5m])) and on(instance) (max by(instance) (time() - timestamp(loki_process_dropped_lines_total{deployment!=\"loadtest\",job=\"mongodb-agent\"})) < 90)",
           "legendFormat": "파싱 drop",
           "datasource": {
             "type": "prometheus",
@@ -933,7 +928,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "{service=\"mongodb\",instance=\"career-db\",env=~\"$env|shared\"}",
+          "expr": "{deployment!=\"loadtest\",service=\"mongodb\",instance=\"career-db\",env=~\"$env|shared\"}",
           "maxLines": 500,
           "datasource": {
             "type": "loki",
@@ -965,7 +960,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "{service=\"career-form-backend\",env=\"$env\"} |~ \"DB_(COMMAND|OPERATION|RESULT)\" | regexp \".*requestId=(?P<dbRequestId>[0-9a-fA-F-]{36}|none)\" | dbRequestId=~\"$requestId\"",
+          "expr": "{deployment!=\"loadtest\",service=\"career-form-backend\",env=\"$env\"} |~ \"DB_(COMMAND|OPERATION|RESULT)\" | regexp \".*requestId=(?P<dbRequestId>[0-9a-fA-F-]{36}|none)\" | dbRequestId=~\"$requestId\"",
           "maxLines": 500,
           "datasource": {
             "type": "loki",
@@ -997,7 +992,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "{service=\"mongodb-host\",instance=\"career-db\"}",
+          "expr": "{deployment!=\"loadtest\",service=\"mongodb-host\",instance=\"career-db\"}",
           "maxLines": 500,
           "datasource": {
             "type": "loki",
@@ -1043,12 +1038,12 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(career_mongo_data_available_bytes{job=\"mongodb-host\"}) and on(instance) (max by(instance) (time() - timestamp(career_mongo_data_available_bytes{job=\"mongodb-host\"})) < 90) and on(instance) (career_mongo_host_state_success{job=\"mongodb-host\"} == 1)",
+          "expr": "(career_mongo_data_available_bytes{deployment!=\"loadtest\",job=\"mongodb-host\"}) and on(instance) (max by(instance) (time() - timestamp(career_mongo_data_available_bytes{deployment!=\"loadtest\",job=\"mongodb-host\"})) < 90) and on(instance) (career_mongo_host_state_success{deployment!=\"loadtest\",job=\"mongodb-host\"} == 1)",
           "legendFormat": "남은 공간"
         },
         {
           "refId": "B",
-          "expr": "(career_mongo_data_size_bytes{job=\"mongodb-host\"}) and on(instance) (max by(instance) (time() - timestamp(career_mongo_data_size_bytes{job=\"mongodb-host\"})) < 90) and on(instance) (career_mongo_host_state_success{job=\"mongodb-host\"} == 1)",
+          "expr": "(career_mongo_data_size_bytes{deployment!=\"loadtest\",job=\"mongodb-host\"}) and on(instance) (max by(instance) (time() - timestamp(career_mongo_data_size_bytes{deployment!=\"loadtest\",job=\"mongodb-host\"})) < 90) and on(instance) (career_mongo_host_state_success{deployment!=\"loadtest\",job=\"mongodb-host\"} == 1)",
           "legendFormat": "파일시스템 전체"
         }
       ],
@@ -1082,12 +1077,12 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(mongodb_ss_uptime{job=\"mongodb\"}) and on(instance) (max by(instance) (time() - timestamp(mongodb_ss_uptime{job=\"mongodb\"})) < 90) and on(instance) (mongodb_up{job=\"mongodb\"} == 1)",
+          "expr": "(mongodb_ss_uptime{deployment!=\"loadtest\",job=\"mongodb\"}) and on(instance) (max by(instance) (time() - timestamp(mongodb_ss_uptime{deployment!=\"loadtest\",job=\"mongodb\"})) < 90) and on(instance) (mongodb_up{deployment!=\"loadtest\",job=\"mongodb\"} == 1)",
           "legendFormat": "MongoDB 가동 시간"
         },
         {
           "refId": "B",
-          "expr": "time()-career_mongo_host_state_timestamp_seconds{job=\"mongodb-host\"}",
+          "expr": "time()-career_mongo_host_state_timestamp_seconds{deployment!=\"loadtest\",job=\"mongodb-host\"}",
           "legendFormat": "호스트 상태 경과 시간"
         }
       ],
@@ -1121,7 +1116,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(deriv(mongodb_dbstats_dataSize{job=\"mongodb\",env=\"$env\"}[1h])*3600) and on(instance) (max by(instance) (time() - timestamp(mongodb_dbstats_dataSize{job=\"mongodb\",env=\"$env\"})) < 90) and on(instance) (mongodb_up{job=\"mongodb\"} == 1)",
+          "expr": "(deriv(mongodb_dbstats_dataSize{deployment!=\"loadtest\",job=\"mongodb\",env=\"$env\"}[1h])*3600) and on(instance) (max by(instance) (time() - timestamp(mongodb_dbstats_dataSize{deployment!=\"loadtest\",job=\"mongodb\",env=\"$env\"})) < 90) and on(instance) (mongodb_up{deployment!=\"loadtest\",job=\"mongodb\"} == 1)",
           "legendFormat": "{{env}} 데이터 증가 bytes/hour"
         }
       ],

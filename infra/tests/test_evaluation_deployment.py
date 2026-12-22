@@ -45,7 +45,7 @@ class EvaluationDeploymentTest(unittest.TestCase):
         return json.loads(result.stdout)["services"]["backend"]["environment"]
 
     def test_missing_and_empty_evaluation_settings_keep_the_feature_disabled(self):
-        for profile in ("dev", "staging", "prod"):
+        for profile in ("dev", "prod"):
             for settings in ({}, dict.fromkeys(DEFAULTS, "")):
                 with self.subTest(profile=profile, empty=bool(settings)):
                     runtime = self.render(profile, settings)
@@ -65,7 +65,7 @@ class EvaluationDeploymentTest(unittest.TestCase):
             source = "secrets" if key in SECRETS else "vars"
             self.assertEqual("${{ " + source + "." + key + " }}", deploy["env"].get(key), key)
             self.assertNotIn(key, str(workflow["jobs"]["build"]))
-        for filename in ("deploy-staging.yml", "deploy-production.yml"):
+        for filename in ("release-image.yml", "deploy-production.yml"):
             with self.subTest(filename=filename):
                 text = (ROOT / ".github/workflows" / filename).read_text()
                 self.assertNotIn("CAREER_FORM_EVALUATION_", text)
@@ -78,7 +78,7 @@ class EvaluationDeploymentTest(unittest.TestCase):
         self.assertEqual(["CAREER_FORM_COMMIT=${{ github.sha }}", "CAREER_FORM_ADAPTER_DIGEST=${{ steps.adapter.outputs.digest }}"],
             image["with"]["build-args"].strip().splitlines())
         adapter = next(step for step in steps if step.get("id") == "adapter")
-        self.assertIn("git rev-parse HEAD:backend/careerform-ai", adapter["run"])
+        self.assertIn("git rev-parse HEAD:backend/src/main/java/com/careerform/ai", adapter["run"])
         # echo 안의 명령 치환은 git이 실패해도 단계를 성공시켜 지문이 빈 값으로 나간다.
         self.assertNotRegex(adapter["run"], r"echo [^\n]*\$\(git rev-parse")
         self.assertLess(steps.index(adapter), steps.index(image))

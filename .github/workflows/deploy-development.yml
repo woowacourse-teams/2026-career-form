@@ -9,12 +9,14 @@ on:
       - "infra/compose.deploy.yaml"
       - "infra/scripts/deploy.sh"
       - ".github/workflows/deploy-development.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
   build:
+    if: github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     outputs:
       digest: ${{ steps.image.outputs.digest }}
@@ -39,7 +41,7 @@ jobs:
       - name: 공급자 연결 코드 지문
         id: adapter
         run: |
-          digest="$(git rev-parse HEAD:backend/careerform-ai)"
+          digest="$(git rev-parse HEAD:backend/src/main/java/com/careerform/ai)"
           echo "digest=${digest}" >> "$GITHUB_OUTPUT"
       - name: ARM64 이미지 빌드와 push
         id: image
@@ -97,6 +99,14 @@ jobs:
       JUSO_API_KEY: ${{ secrets.JUSO_API_KEY }}
       TYPESAFE_API_KEY: ${{ secrets.TYPESAFE_API_KEY }}
       CAREER_FORM_JEV_DATA_POLICY_REVIEWED: ${{ vars.CAREER_FORM_JEV_DATA_POLICY_REVIEWED }}
+      CAREER_FORM_JEV_TIMEOUT_MS: ${{ vars.CAREER_FORM_JEV_TIMEOUT_MS }}
+      CAREER_FORM_JEV_MAX_ATTEMPTS: ${{ vars.CAREER_FORM_JEV_MAX_ATTEMPTS }}
+      CAREER_FORM_JEV_SLOW_CALL: ${{ vars.CAREER_FORM_JEV_SLOW_CALL }}
+      CAREER_FORM_CIRCUIT_MINIMUM_CALLS: ${{ vars.CAREER_FORM_CIRCUIT_MINIMUM_CALLS }}
+      CAREER_FORM_ANALYSIS_SECTION_DEADLINE: ${{ vars.CAREER_FORM_ANALYSIS_SECTION_DEADLINE }}
+      CAREER_FORM_ANALYSIS_INTERACTION_DEADLINE: ${{ vars.CAREER_FORM_ANALYSIS_INTERACTION_DEADLINE }}
+      CAREER_FORM_ANALYSIS_FIELDS_DEADLINE: ${{ vars.CAREER_FORM_ANALYSIS_FIELDS_DEADLINE }}
+      CAREER_FORM_ANALYSIS_FALLBACK_ENABLED: ${{ vars.CAREER_FORM_ANALYSIS_FALLBACK_ENABLED }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
