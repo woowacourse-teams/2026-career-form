@@ -43,7 +43,7 @@ Issue raw를 주제별 현재 상태와 이력으로 연결한다.
 | [지원서 패널 안 자동 기입 흐름](topics/autofill-panel-workflow.md) | 단일 패널 실행,범용 실제 값 판정과 드롭다운 값 보존 | 2026-10-02 |
 | [미지원 지원서 페이지 안내](topics/unsupported-application-pages.md) | 미지원 준비 분석의 중단과 수동 복사 유지 | 2026-10-02 |
 | [선택적 이용 계측](topics/usage-analytics.md) | 24시간 첫 클릭률, Greeting과 이력서 파일 가져오기 계측, 공고 알림 이벤트와 posting_id·answer·trigger·delay_ms, 받을 직무 저장 role_count, 최초 저장 중복 방지와 개인정보 경계, Greeting 가져오기 이벤트 제거 | 2026-12-11 |
-| [범용 결과 화면 분류](topics/generic-result-classification.md) | 확인 필요 범위, 회색 묶음, 빨간 테두리와 수집 제외 | 2026-12-11 |
+| [범용 결과 화면 분류](topics/generic-result-classification.md) | 확인 필요 범위, 회색 묶음, 빨간 테두리와 수집 제외, 줄에 넣지 못한 프로필 항목의 확인 필요 표시 | 2026-12-22 |
 | [범용 버튼 드롭다운 안전성](topics/generic-button-dropdown-safety.md) | 입력 범위,목록 소유 관계,옵션 분석 전달과 실행 직전 재검증 | 2026-10-02 |
 | [범용 드롭다운의 구조 클릭 허용 경계](topics/generic-dropdown-click-gate.md) | accessible label 금지 판정 유지와 수집기의 클릭 정책 적용 | 2026-10-17 |
 | [범용 섹션 분석 캐시: 확장 쪽과 서버 쪽](topics/generic-section-analysis-cache.md) | 확장의 실행·URL 캐시와 서버의 섹션 결과 캐시(키, 저장 조건, Caffeine을 고르고 Redis를 쓰지 않은 까닭), 2026-11-17 실측과 같은 플랫폼 공유 기대의 정정 | 2026-11-17 |
@@ -123,9 +123,9 @@ Issue raw를 주제별 현재 상태와 이력으로 연결한다.
 | [시스템 PR 공유 파일 검사와 릴리스 본문 계약](topics/release-pr-contract.md) | 중앙 시스템 PR 분류, 일반 및 hotfix 보호와 릴리스 생성 본문 검증 | 2026-10-12 |
 | [품질 관측 호출의 인터럽트 처리](topics/quality-observation-interruption.md) | 제출 전 인터럽트 검사, 상태 보존과 실행 중 취소 회귀 | 2026-10-13 |
 | [범용 지원서의 구조 행동 자동 실행](topics/generic-autonomous-structural-actions.md) | 구조 행동 자동 실행과 값 쓰기 승인 유지, 제안됨 ADR | 2026-10-16 |
-| [범용 구조 반복 실행과 학력 행 격리](topics/generic-structure-loop.md) | 기본 수집 보존, 구조 반복 실행, 단계별 행 식별, 숨은 다른 단계 control 제외와 국소 보류, 줄 하나만 보이는 반복 영역의 행 추가 | 2026-10-29 |
-| [범용 고정 반복 줄 인식과 여러 표 충돌 판정](topics/generic-fixed-repeat-rows.md) | 추가 버튼 없이 미리 그려진 반복 줄을 name 번호로 묶는 조건, 남는 줄 비우기, 여러 표에 붙은 같은 항목의 선택지 일치 판정과 진단 로그, 한계와 저장본 실측, 식별 칸 우선의 묶음 단위 항목 배정과 빠진 칸의 등록된 정보 없음 분류 | 2026-12-21 |
-| [범용 바깥 묶음 제목 문맥과 묶음 단위 항목 배정](topics/generic-block-heading-context.md) | 범용 칸 문맥의 바깥 묶음 제목 라벨, 묶음 제목을 담은 섹션 캐시 키, 연·월 날짜 대상과 step 없는 숫자 칸의 소수 입력(사용자 결정), 요청 변화 범위와 저장본 실측 | 2026-12-21 |
+| [범용 구조 반복 실행과 학력 행 격리](topics/generic-structure-loop.md) | 기본 수집 보존, 구조 반복 실행, 단계별 행 식별, 숨은 다른 단계 control 제외와 국소 보류, 줄 하나만 보이는 반복 영역의 행 추가, 여러 섹션으로 나뉜 반복 단위의 행 추가와 첫 줄 추가 버튼 | 2026-12-22 |
+| [범용 고정 반복 줄 인식과 여러 표 충돌 판정](topics/generic-fixed-repeat-rows.md) | 추가 버튼 없이 미리 그려진 반복 줄을 name 번호로 묶는 조건, 남는 줄 비우기, 여러 표에 붙은 같은 항목의 선택지 일치 판정과 진단 로그, 한계와 저장본 실측, 식별 칸 우선의 묶음 단위 항목 배정과 빠진 칸의 등록된 정보 없음 분류 | 2026-12-22 |
+| [범용 바깥 묶음 제목 문맥과 묶음 단위 항목 배정](topics/generic-block-heading-context.md) | 범용 칸 문맥의 바깥 묶음 제목 라벨, 묶음 제목을 담은 섹션 캐시 키, 연·월 날짜 대상과 step 없는 숫자 칸의 소수 입력(사용자 결정), 요청 변화 범위와 저장본 실측, 단계 라디오 연결의 불안정 | 2026-12-22 |
 | [범용 분석 provider의 JEV 단일화](topics/jev-single-analysis-provider.md) | JEV 단일 provider 결정과 데이터 정책 미검증 위험, 제안됨 ADR | 2026-10-16 |
 | [범용 전용 API 분리와 섹션 범주별 칸 매칭](topics/generic-api-section-category-matching.md) | 범용 API 분리와 섹션 분류 기반 범주별 매칭, 제안됨 ADR | 2026-10-16 |
 | [범용 범주 안 JEV 매칭 누락 원인과 의미 근거 보강](topics/generic-category-semantic-matching.md) | 라벨 손실 보강, 등급·점수 계약 보존과 합성 반례 출처 | 2026-10-19 |

@@ -2,9 +2,9 @@
 
 > Topic: generic-block-heading-context
 > Status: Current
-> Current: [CF-566 범용 바깥 묶음 제목 문맥과 묶음 단위 항목 배정](../../raw/issues/CF-566/documents/block-heading-context.md)
-> History: [CF-566 범용 바깥 묶음 제목 문맥과 묶음 단위 항목 배정](../../raw/issues/CF-566/documents/block-heading-context.md)
-> Updated: 2026-12-21
+> Current: [CF-568 나뉜 묶음의 줄 추가와 넣지 못한 항목 표시](../../raw/issues/CF-568/documents/split-block-rows.md)
+> History: [CF-566 범용 바깥 묶음 제목 문맥과 묶음 단위 항목 배정](../../raw/issues/CF-566/documents/block-heading-context.md); [CF-568 나뉜 묶음의 줄 추가와 넣지 못한 항목 표시](../../raw/issues/CF-568/documents/split-block-rows.md)
+> Updated: 2026-12-22
 
 ## 현재 상태
 
@@ -18,7 +18,9 @@
 
 모든 범용 사이트의 분석 요청이 바뀐다. 실측 화면에서 204칸 중 199칸, 다른 기준 구조 1종에서 134칸 중 83칸에 라벨이 더해졌다. 서버 답 캐시가 새로 채워지고 서버 연결 정확도는 다시 평가하지 않았다. 정적 어댑터의 요청과 쓰기 검사는 바뀌지 않는다.
 
-저장본 로컬 실측에서 입력 완료가 13 → 18 → 23, 확인 필요가 23 → 14 → 9, 쓰기 실패가 1 → 0이 됐다. 두 번째 실제 사이트에서는 확인하지 않았다. 상세는 [CF-566 근거](../../raw/issues/CF-566/documents/block-heading-context.md)를 따른다.
+저장본 로컬 실측에서 입력 완료가 13 → 18 → 23, 확인 필요가 23 → 14 → 9, 쓰기 실패가 1 → 0이 됐다. 두 번째 실제 사이트에서는 확인하지 않았다. 고등학교 묶음 입력과 23칸은 숨은 단계 묶음을 드러내는 라디오가 서버에서 연결될 때의 결과다. 칸 설명이 똑같은데 2026-12-21에는 연결됐고(확신도 0.41) 2026-12-22에는 연결되지 않았다(0.5). 연결되지 않으면 그 묶음이 나타나지 않고 확인 필요에도 나오지 않는다([CF-568 근거](../../raw/issues/CF-568/documents/split-block-rows.md)). 상세는 [CF-566 근거](../../raw/issues/CF-566/documents/block-heading-context.md)를 따른다.
+
+CF-568부터 구조 반복 실행도 같은 `enclosingBlockHeading` 컨테이너로 나뉜 섹션을 한 단위로 합친다. 조건은 [범용 구조 반복 실행과 학력 행 격리](generic-structure-loop.md)에 있다.
 
 ## 변경 이유
 
