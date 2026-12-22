@@ -107,7 +107,13 @@ const fields = {
 type FieldKey = keyof typeof fields;
 
 /** 검색 목록. 선택지 글자와, 고르면 화면이 스스로 채우는 칸. */
-type ListItem = { text: string; label?: string; fills?: Values };
+type ListItem = {
+  text: string;
+  label?: string;
+  fills?: Values;
+  /** 직접입력 선택지. 목록에 있는 항목과 달리 구분 칩이 없다. */
+  direct?: true;
+};
 const fillers = (name: string) =>
   Array.from({ length: 40 }, (_, i) => ({ text: `${name} ${i + 1}분원` }));
 export const lists: Record<string, ListItem[]> = {
@@ -759,6 +765,7 @@ export function mountApplication(
             options.directEntry !== false &&
             key !== "exam" &&
             key !== "certificate",
+          unmarkedDirect: listOf(code, key) === "university",
           loaded: () => listsLoaded,
           load: () => (listsLoaded = true),
           asksForQuery: key === "company",
@@ -848,6 +855,8 @@ function fieldHtml([key, label, required = false]: Layout): string {
 
 interface SearchModel {
   direct: boolean;
+  /** 직접입력 선택지가 안내 문구 없이 입력한 글자만 보인다(대학교 학교명). */
+  unmarkedDirect: boolean;
   asksForQuery: boolean;
   loaded(): boolean;
   load(): void;
@@ -871,10 +880,19 @@ function wireSearch(
           text.toLowerCase().includes(query.toLowerCase()),
         )
       : [];
+    if (model.direct && model.unmarkedDirect && query)
+      return [{ text: query, direct: true }, ...found];
     return model.direct &&
       query &&
       !found.some(({ label, text }) => (label ?? text) === query)
-      ? [{ text: `직접입력시 클릭 "${query}"`, label: query }, ...found]
+      ? [
+          {
+            text: `직접입력시 클릭 "${query}"`,
+            label: query,
+            direct: true,
+          },
+          ...found,
+        ]
       : found;
   };
   const close = () => {
@@ -909,7 +927,7 @@ function wireSearch(
       const option = document.createElement("div");
       option.setAttribute("role", "option");
       option.dataset.optionIndex = String(first + offset);
-      option.innerHTML = "<div><p></p><span>구분</span></div>";
+      option.innerHTML = `<div><p></p>${item.direct ? "" : "<span>본교</span>"}</div>`;
       option.querySelector("p")!.textContent = item.text;
       option.addEventListener("click", () => {
         close();

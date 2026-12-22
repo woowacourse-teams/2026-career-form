@@ -318,6 +318,26 @@ describe("검색 목록", () => {
     expect(page.rows("HISC_INFO")[0].school).toBe("없는학교");
   });
 
+  it("chooses the listed school over a direct entry that shows the same name", async () => {
+    const page = mount("UNIV_INFO");
+    await add("UNIV_INFO", [
+      entries.university({ schoolRegion: "region:seoul" }),
+    ]);
+
+    // 소재지는 목록의 학교를 고를 때만 화면이 채운다.
+    expect(page.rows("UNIV_INFO")[0]).toMatchObject({
+      school: "합성대학교",
+      region: "경기",
+    });
+  });
+
+  it("uses the unmarked direct entry for a school the list does not have", async () => {
+    const page = mount("UNIV_INFO");
+    await add("UNIV_INFO", [entries.university({ schoolName: "없는대학교" })]);
+
+    expect(page.rows("UNIV_INFO")[0].school).toBe("없는대학교");
+  });
+
   it("leaves the field empty when several schools remain", async () => {
     mount("HISC_INFO");
     expect(

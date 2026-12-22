@@ -23,6 +23,8 @@ export interface SearchTarget {
 interface ListedOption {
   index: number;
   text: string;
+  /** 이름 옆에 본교·분교 같은 구분 칩이 있다. */
+  hasChip: boolean;
   /** 이 줄이 문서에 있던 스크롤 위치. */
   scrollTop: number;
 }
@@ -71,6 +73,15 @@ function openList(
   );
 }
 
+/**
+ * 학교명의 직접입력은 안내 문구 없이 입력한 글자만 첫 줄에 보인다. 목록의 학교에는 구분 칩이
+ * 있으므로, 이름이 같은 줄 가운데 칩 없는 첫 줄은 직접입력이다.
+ */
+const withoutUnmarkedDirectEntry = (same: readonly ListedOption[]) =>
+  same.some(({ hasChip }) => hasChip)
+    ? same.filter(({ index, hasChip }) => hasChip || index > 0)
+    : same;
+
 /** 검색어를 넣고 목록이 잠잠해질 때까지 기다린다. 화면이 글자를 지우면 다시 넣는다. */
 async function settleQuery(
   input: HTMLInputElement,
@@ -117,7 +128,12 @@ async function readAllOptions(
     for (const option of optionElements(input)) {
       const index = optionIndex(option);
       if (!seen.has(index))
-        seen.set(index, { index, text: optionText(option), scrollTop });
+        seen.set(index, {
+          index,
+          text: optionText(option),
+          hasChip: option.querySelector("span") !== null,
+          scrollTop,
+        });
     }
   };
   collect();
@@ -178,8 +194,10 @@ export async function chooseFromSearch(
   for (const query of target.queries) {
     if (!(await settleQuery(input, query, target.matches, current)))
       return clear(input);
-    const same = (await readAllOptions(input, current)).filter(({ text }) =>
-      target.matches(text),
+    const same = withoutUnmarkedDirectEntry(
+      (await readAllOptions(input, current)).filter(({ text }) =>
+        target.matches(text),
+      ),
     );
     const left =
       same.length > 1 ? same.filter(({ text }) => target.narrows(text)) : same;
