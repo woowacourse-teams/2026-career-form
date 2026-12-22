@@ -106,6 +106,7 @@ import {
   savedEntryOffsets,
 } from "./single-box-entries";
 import { recordOf, rowSaveFields } from "./row-save-fields";
+import { useEntryRows } from "./use-entry-rows";
 import { createReviewActions, sensitiveValueApproved } from "./review-actions";
 import {
   createSearchFollowUpRecorder,
@@ -330,8 +331,15 @@ function PolicyReadyWorkflow({
     );
   const writeController = useRef(new AbortController());
   const mounted = useRef(true);
-  const [stage, setStage] = useState<Stage>("analyzing");
+  const [fieldStage, setStage] = useState<Stage>("analyzing");
   const [profile, setProfile] = useState<Profile>();
+  const entryRows = useEntryRows({
+    stage: fieldStage,
+    adapter,
+    pageDocument,
+    profile,
+  });
+  const { stage } = entryRows;
   const [attachedFiles, setAttachedFiles] = useState<readonly AttachedFile[]>(
     [],
   );
@@ -1264,6 +1272,24 @@ function PolicyReadyWorkflow({
     }
   };
 
+  const fillEntryRows = async () => {
+    try {
+      if (JSON.stringify(await repository.load()) !== JSON.stringify(profile)) {
+        setExceptionTitle(
+          "확인 후 프로필이 변경되었습니다. 다시 시작해 주세요",
+        );
+        setStage("exception");
+        return;
+      }
+      await entryRows.fill();
+    } catch (error) {
+      if (!mounted.current) return;
+      setCaughtText(safeErrorTitle(error));
+      setExceptionTitle(interruptedStopReason(error));
+      setStage("exception");
+    }
+  };
+
   // In a reveal pass, fields an earlier pass already wrote stay visible as
   // done instead of being offered (and counted) again.
   useEffect(() => {
@@ -1463,8 +1489,8 @@ function PolicyReadyWorkflow({
     <WorkflowScreens
       progress={progress}
       developerMode={developerMode}
-      writeTotal={writeBatch.total}
-      writeDone={writeBatch.done}
+      writeTotal={entryRows.progress?.total ?? writeBatch.total}
+      writeDone={entryRows.progress?.done ?? writeBatch.done}
       activity={
         revealReview &&
         analysisSummary?.mode === "GENERIC" &&
@@ -1522,7 +1548,11 @@ function PolicyReadyWorkflow({
       onRestart={onRestart}
       onResultCounts={onResultCounts}
       exitInToolbar={exitInToolbar}
-      currentCategory={currentCategory}
+      currentCategory={entryRows.progress?.section ?? currentCategory}
+      entryPlan={entryRows.plan}
+      entryReport={entryRows.report}
+      fillEntryRows={fillEntryRows}
+      declineEntryRows={entryRows.decline}
       operatedCategories={operatedCategories}
       onLocateSection={(candidateIds, category) =>
         !!visibleRegistry &&

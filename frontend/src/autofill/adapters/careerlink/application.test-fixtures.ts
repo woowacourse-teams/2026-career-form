@@ -562,6 +562,8 @@ const wrappedRows = new Set([
 ]);
 
 export interface PageOptions {
+  /** 쓸 수 있는 기본정보 칸. */
+  personal?: readonly (keyof typeof personalFields)[];
   /** 이 구역의 저장은 실패한다: 알림만 뜨고 창이 남는다. */
   failSave?: string;
   /** 직접입력을 허용하지 않는 화면. */
@@ -585,18 +587,26 @@ export interface CareerlinkPage {
 const listRowHeight = 40;
 const renderedOptions = 13;
 
+let postings = 0;
+
 export function mountApplication(
   shape: PageShape,
   options: PageOptions = {},
 ): CareerlinkPage {
-  setHplacePage(careerlinkUrl);
+  // jsdom은 문서를 다시 쓴다. 공고 주소를 바꿔 새로 연 페이지로 만든다.
+  setHplacePage(`${careerlinkUrl}${++postings}`);
   document.head.replaceChildren();
   document.body.innerHTML = `<div id="root">
-    ${personalCard(personalFields.koreanName)}
+    ${personalCard(
+      (options.personal ?? ["koreanName"])
+        .map((key) => personalFields[key])
+        .join(""),
+    )}
     ${Object.entries(shape)
       .map(([code, { title }]) => emptySectionCard(code, title))
       .join("")}
     ${pageActions}</div>`;
+  wireToggles(document.body);
   const forbiddenClicks = countForbiddenClicks();
   const saved = new Map<string, Values[]>();
   const counts = { add: 0, save: 0, close: 0 };

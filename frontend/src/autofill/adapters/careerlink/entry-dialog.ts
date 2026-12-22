@@ -27,7 +27,13 @@ const rowsQuietMs = 500;
 const always = () => true;
 
 export type EntryOutcome =
-  | { status: "saved"; entry: ProfileEntry; unfilled: string[] }
+  | {
+      status: "saved";
+      entry: ProfileEntry;
+      unfilled: string[];
+      /** 선택지가 정해진 구역에서 다른 항목도 선택지에 있다. */
+      moreOffered: boolean;
+    }
   /** 필수 칸이 비어 저장하지 않고 창을 열어 두었다. */
   | {
       status: "left-open";
@@ -338,21 +344,21 @@ async function closeWithoutSaving(
   await settledRowCount(document, section);
 }
 
-/** 선택지가 정해진 구역은 화면의 선택지에 있는 첫 항목, 나머지는 다음 항목. */
-async function chooseEntry(
+/** 넣을 수 있는 항목. 선택지가 정해진 구역은 화면의 선택지에 있는 것만 남긴다. */
+async function acceptedEntries(
   dialog: HTMLElement,
   { offered }: CareerlinkSection,
   candidates: readonly ProfileEntry[],
   current: () => boolean,
-): Promise<ProfileEntry | undefined> {
-  if (!offered) return candidates[0];
+): Promise<readonly ProfileEntry[]> {
+  if (!offered) return candidates;
   const select = visibleControls(dialog).find(
     (located) =>
       located.kind === "select" && nativeOf(located)?.name === offered.name,
   );
-  if (select?.kind !== "select") return undefined;
+  if (select?.kind !== "select") return [];
   const labels = await readSelectOptions(select.trigger, current);
-  return candidates.find((entry) =>
+  return candidates.filter((entry) =>
     labels.some((label) => offered.matches(entry, label)),
   );
 }
@@ -383,7 +389,8 @@ export async function addEntry(
     ...(entry ? { entry } : {}),
   });
 
-  const entry = await chooseEntry(dialog, section, candidates, current);
+  const accepted = await acceptedEntries(dialog, section, candidates, current);
+  const [entry] = accepted;
   if (!current()) return halted(entry);
   if (!entry) {
     await closeWithoutSaving(document, section, dialog);
@@ -395,6 +402,11 @@ export async function addEntry(
   const unfilled = failed.filter((label) => !missing.includes(label));
   if (missing.length) return { status: "left-open", entry, missing, unfilled };
   return (await save(document, section, dialog, rowsBefore))
-    ? { status: "saved", entry, unfilled }
+    ? {
+        status: "saved",
+        entry,
+        unfilled,
+        moreOffered: !!section.offered && accepted.length > 1,
+      }
     : { status: "unconfirmed", entry };
 }

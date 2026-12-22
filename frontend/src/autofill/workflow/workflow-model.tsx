@@ -40,6 +40,7 @@ export type Stage =
   | "writing"
   | "preparation-review"
   | "review"
+  | "entry-review"
   | "result"
   | "unsupported"
   | "exception";

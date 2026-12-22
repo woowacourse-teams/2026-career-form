@@ -13,6 +13,7 @@ import {
   typeDate,
   typeText,
 } from "./controls";
+import { openDialogs } from "./entry-dialog";
 import { isCareerlinkDocument } from "./fingerprint";
 
 export const careerlinkPersonalSectionId = "careerlink-personal";
@@ -131,11 +132,12 @@ function locate(
     : undefined;
 }
 
-/** 화면에 있고 잠기지 않은 기본정보 칸. */
+/** 화면에 있고 잠기지 않은 기본정보 칸. 입력 창이 열려 있으면 뒤의 본문은 건드리지 않는다. */
 export function careerlinkPersonalControls(
   document: Document,
 ): CareerlinkPersonalControl[] {
-  if (!isCareerlinkDocument(document)) return [];
+  if (!isCareerlinkDocument(document) || openDialogs(document).length)
+    return [];
   return specs.flatMap((spec) => locate(document, spec) ?? []);
 }
 

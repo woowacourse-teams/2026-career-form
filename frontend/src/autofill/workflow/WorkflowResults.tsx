@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from "react";
 import styles from "./WorkflowResults.module.css";
 import resultCss from "./WorkflowResults.module.css?inline";
 import type { Profile } from "../../profile/model";
+import type { EntryIssue, EntryReport } from "../adapters/workflow";
 import type { WriteProgress } from "./progress-model";
 import { buildResultModel } from "./result-model";
 import { CompletedReview } from "./CompletedReview";
@@ -33,6 +34,8 @@ export interface WorkflowResultsProps {
   copyText?(value: string): Promise<void>;
   /** Reports how many fields ended in each tab, for a summary shown elsewhere. */
   onCounts?(counts: ResultCounts): void;
+  /** Rows added in the page's own dialogs and the entries left to the user. */
+  entryReport?: EntryReport;
 }
 export interface ResultCounts {
   completed: number;
@@ -56,6 +59,7 @@ export function WorkflowResults({
   copyText = (value) => navigator.clipboard.writeText(value),
   savedRowKeys,
   onCounts,
+  entryReport,
 }: WorkflowResultsProps) {
   const tabsId = useId();
   const [selectedTab, setSelectedTab] = useState<
@@ -73,8 +77,13 @@ export function WorkflowResults({
     ...(savedRowKeys ? { savedRowKeys } : {}),
   });
   const { completed, pending } = model;
-  const completedCount = completed.length;
-  const pendingCount = pending.length;
+  const savedRows = entryReport?.saved ?? [];
+  const entryIssues = entryReport?.issues ?? [];
+  const completedCount = savedRows.reduce(
+    (sum, { count }) => sum + count,
+    completed.length,
+  );
+  const pendingCount = pending.length + entryIssues.length;
   useEffect(() => {
     onCounts?.({ completed: completedCount, pending: pendingCount });
   }, [onCounts, completedCount, pendingCount]);
@@ -90,9 +99,8 @@ export function WorkflowResults({
       entry,
     ]);
   }
-  const activeTab =
-    selectedTab ?? (pending.length > 0 ? "pending" : "completed");
-  const noFieldResults = completed.length === 0 && pending.length === 0;
+  const activeTab = selectedTab ?? (pendingCount > 0 ? "pending" : "completed");
+  const noFieldResults = completedCount === 0 && pendingCount === 0;
   return (
     <section className={styles.results}>
       {/* Keep scoped selectors with their markup when entry CSS is fetched later. */}
@@ -117,12 +125,12 @@ export function WorkflowResults({
             type="button"
             role="tab"
             data-state={tab}
-            data-count={tab === "pending" ? pending.length : completed.length}
+            data-count={tab === "pending" ? pendingCount : completedCount}
             id={`${tabsId}-${tab}-tab`}
             aria-controls={`${tabsId}-${tab}-panel`}
             aria-selected={activeTab === tab}
             tabIndex={activeTab === tab ? 0 : -1}
-            aria-label={`${tab === "pending" ? "확인 필요" : "입력 완료"} ${tab === "pending" ? pending.length : completed.length}개`}
+            aria-label={`${tab === "pending" ? "확인 필요" : "입력 완료"} ${tab === "pending" ? pendingCount : completedCount}개`}
             onClick={() => setSelectedTab(tab)}
             onKeyDown={(event) => {
               if (
@@ -140,9 +148,7 @@ export function WorkflowResults({
             }}
           >
             {tab === "pending" ? "확인 필요" : "입력 완료"}{" "}
-            <strong>
-              {tab === "pending" ? pending.length : completed.length}
-            </strong>
+            <strong>{tab === "pending" ? pendingCount : completedCount}</strong>
           </button>
         ))}
       </div>
@@ -153,6 +159,7 @@ export function WorkflowResults({
         tabIndex={0}
         hidden={activeTab !== "pending"}
       >
+        <EntryIssues issues={entryIssues} />
         {pending.length > 0 ? (
           <section className={styles.review} aria-label="확인 필요한 항목">
             <p className={styles.reviewHint}>
@@ -196,7 +203,9 @@ export function WorkflowResults({
             </div>
           </section>
         ) : (
-          <p className={styles.empty}>확인할 항목이 없어요.</p>
+          entryIssues.length === 0 && (
+            <p className={styles.empty}>확인할 항목이 없어요.</p>
+          )
         )}
       </div>
       <div
@@ -206,6 +215,14 @@ export function WorkflowResults({
         tabIndex={0}
         hidden={activeTab !== "completed"}
       >
+        {savedRows.map(({ section, count }) => (
+          <div className={styles.row} key={section}>
+            <div className={styles.heading} data-has-values="true">
+              <span>{section}</span>
+              <strong>{count}줄 저장</strong>
+            </div>
+          </div>
+        ))}
         {completed.length > 0 ||
         !!operatedCategories?.length ||
         !!attachments?.length ? (
@@ -219,7 +236,7 @@ export function WorkflowResults({
             attachments={attachments}
             onLocateAttachments={onLocateAttachments}
           />
-        ) : (
+        ) : savedRows.length > 0 ? null : (
           <p className={styles.empty}>
             {noFieldResults
               ? "수동 복사로 돌아가 필요한 값을 복사해 주세요."
@@ -229,4 +246,26 @@ export function WorkflowResults({
       </div>
     </section>
   );
+}
+
+/** Entries of the page's own dialogs that need the user, grouped by section. */
+function EntryIssues({ issues }: { issues: readonly EntryIssue[] }) {
+  return [...new Set(issues.map(({ section }) => section))].map((section) => (
+    <section key={section} className={styles.pendingGroup} aria-label={section}>
+      <h4 className={styles.pendingCategory}>{section}</h4>
+      {issues
+        .filter((issue) => issue.section === section)
+        .map(({ entry, reason, missing }, index) => (
+          <article className={styles.row} key={index}>
+            {entry && <strong>{entry}</strong>}
+            <p className={styles.guidance}>{reason}</p>
+            {missing && (
+              <p className={styles.guidance}>
+                빈 필수 칸: {missing.join(", ")}
+              </p>
+            )}
+          </article>
+        ))}
+    </section>
+  ));
 }
