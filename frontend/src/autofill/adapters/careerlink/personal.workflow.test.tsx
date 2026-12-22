@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { AutofillWorkflow } from "../../workflow/AutofillWorkflow";
+import type { AddressSearch } from "../../address/types";
 import type { Profile } from "../../../profile/model";
 import { resetHplacePage } from "../../workflow/test-utils/hplace.fixture";
 import {
@@ -21,12 +22,17 @@ const pressed = (code: string) =>
     .filter((button) => button.getAttribute("aria-pressed") === "true")
     .map((button) => button.textContent);
 
-async function run(profile: Profile, mode: "ADAPTER" | "GENERIC" = "ADAPTER") {
+async function run(
+  profile: Profile,
+  mode: "ADAPTER" | "GENERIC" = "ADAPTER",
+  addressSearch?: AddressSearch,
+) {
   render(
     <AutofillWorkflow
       pageDocument={document}
       onExit={() => undefined}
       repository={{ load: async () => profile }}
+      addressSearch={addressSearch}
       apiClient={{
         loadExecutionPolicy: async () => undefined,
         analyzePreparation: async (request) => ({
@@ -223,6 +229,78 @@ it("opens the cards of an eligible applicant and leaves the veteran rate empty",
   expect(value('[name="vtrn_reg_no"]')).toBe("합성-2");
   expect(shown("vtrn_gbcd")).toBe("");
   expect(tab("입력 완료 7개")).toBeVisible();
+});
+
+const road = "제주특별자치도 제주시 첨단로 242";
+
+function mountAddress() {
+  mountPersonal(["gender", "address"]);
+  let searches = 0;
+  document
+    .querySelector("#center-ADR button")!
+    .addEventListener("click", () => searches++);
+  const profile = careerlinkProfile();
+  Object.assign(profile.contact, {
+    postalCode: "63309",
+    addressLine1: `${road} (영평동)`,
+  });
+  return { profile, searches: () => searches };
+}
+
+/** 결과를 고르면 화면이 두 칸을 채우고 검색 창을 닫는다. */
+const selectsAddress: AddressSearch = async (
+  _expected,
+  maySelect,
+  _signal,
+  onSelected,
+) => {
+  if (!(await maySelect())) return false;
+  onSelected?.({ address: road, postalCode: "63309" });
+  document.querySelector<HTMLInputElement>('[name="zip_no"]')!.value = "63309";
+  document.querySelector<HTMLInputElement>('[name="adr"]')!.value =
+    `${road} (영평동, 합성빌딩)`;
+  document.querySelector('[role="dialog"]')!.remove();
+  return true;
+};
+
+it("fills the postcode and address through one search and keeps the detail", async () => {
+  const { profile, searches } = mountAddress();
+  await run(profile, "ADAPTER", selectsAddress);
+  await finished();
+
+  expect(value('[name="zip_no"]')).toBe("63309");
+  expect(value('[name="adr"]')).toBe(`${road} (영평동, 합성빌딩)`);
+  expect(value('[name="adr_ptc"]')).toBe("합성동 101호");
+  expect(searches()).toBe(1);
+  expect(tab("입력 완료 4개")).toBeVisible();
+  expect(tab("확인 필요 0개")).toBeVisible();
+});
+
+it("closes an undecided search, reports both fields and writes the rest", async () => {
+  const { profile, searches } = mountAddress();
+  await run(profile, "ADAPTER", async () => false);
+  await finished();
+
+  expect(searches()).toBe(1);
+  expect(document.querySelector('[role="dialog"]')).toBeNull();
+  expect(pressed("SEX_GBCD")).toEqual(["여"]);
+  expect(value('[name="adr_ptc"]')).toBe("합성동 101호");
+  expect(tab("확인 필요 2개")).toBeVisible();
+});
+
+it.each([
+  ["the same", `${road} (영평동, 합성빌딩)`, 0],
+  ["another", "합성시 다른로 1", 1],
+])("does not search when %s address is there", async (_case, address, asks) => {
+  const { profile, searches } = mountAddress();
+  document.querySelector<HTMLInputElement>('[name="zip_no"]')!.value = "63309";
+  document.querySelector<HTMLInputElement>('[name="adr"]')!.value = address;
+  await run(profile, "ADAPTER", selectsAddress);
+  await finished();
+
+  expect(searches()).toBe(0);
+  expect(value('[name="adr"]')).toBe(address);
+  expect(tab(`확인 필요 ${asks}개`)).toBeVisible();
 });
 
 it("matches a toggle label that differs only in spacing", async () => {

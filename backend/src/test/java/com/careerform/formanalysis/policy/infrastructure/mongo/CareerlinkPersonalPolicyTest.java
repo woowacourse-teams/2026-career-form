@@ -58,6 +58,8 @@ class CareerlinkPersonalPolicyTest {
         bindings.put("englishName", new DerivedBinding(DerivedRecipe.ENGLISH_FULL_NAME_FAMILY_FIRST));
         bindings.put("hanjaName", new DerivedBinding(DerivedRecipe.HANJA_FULL_NAME));
         bindings.put("birthDate", new DirectBinding("personal.personal.birthDate"));
+        bindings.put("postalCode", new DirectBinding("contact.contact.postalCode"));
+        bindings.put("address", new DirectBinding("contact.contact.addressLine1"));
         bindings.put("addressDetail", new DirectBinding("contact.contact.addressLine2"));
         bindings.put("gender", new LookupBinding("personal.personal.gender", Map.of("남성", "남", "여성", "여")));
         bindings.put("militaryStatus", new LookupBinding("military.military.militaryStatus",

@@ -45,6 +45,8 @@ type AddressRun = {
   nativeDependents?: NativeDependentState;
   button?: Element;
   task?: Promise<AddressResult>;
+  /** The adapter's own address search runs at most once per run. */
+  addressSearched?: true;
   /** Address fields a manual generic address result leaves to the user. */
   genericAddressRows?: ReviewPlanItem[];
 };

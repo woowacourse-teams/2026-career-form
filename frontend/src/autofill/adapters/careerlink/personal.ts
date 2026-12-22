@@ -1,4 +1,5 @@
 import type { FieldCandidateHandle } from "../../dom/types";
+import { writtenAddressMatchesProfile } from "../../address/profile-address-check";
 import { normalizedCatalogLabel } from "../../profile/catalog-match";
 import type { ReviewPlanItem } from "../../review/review-plan";
 import { lotteMutationAllowed } from "../lotte/text";
@@ -25,8 +26,11 @@ export const careerlinkPersonalSectionId = "careerlink-personal";
 type InputKind = "text" | "date" | "search";
 interface Spec {
   key: string;
-  /** `card`는 누르면 입력 칸이 나타나는 가산점 카드다. */
-  kind: InputKind | "toggle" | "select" | "card";
+  /**
+   * `card`는 누르면 입력 칸이 나타나는 가산점 카드, `locked`는 주소 검색이 채우는 잠긴 칸이다.
+   * 잠긴 칸은 읽기만 한다.
+   */
+  kind: InputKind | "toggle" | "select" | "card" | "locked";
   label: string;
   /** 서버가 이 연결로 답할 때만 쓴다. */
   binding: { recipe: string } | { profile: string };
@@ -36,6 +40,8 @@ interface Spec {
   names?(value: string): string[];
   /** 검색 선택지에서 고른 뒤 칸에 남는 부분. */
   optionName?(option: string): string;
+  /** 화면이 덧붙이는 글자가 있어 따로 비교하는 칸. */
+  same?(shown: string, value: string): boolean;
   /** 숫자만 받는 칸에서 프로필 값의 구분 기호와 단위. */
   separators?: RegExp;
 }
@@ -131,6 +137,26 @@ const specs: readonly Spec[] = [
         '#center-BYMD input[placeholder^="YYYY"]',
       ),
     ],
+  },
+  {
+    key: "postalCode",
+    kind: "locked",
+    label: "우편번호",
+    binding: { profile: "contact.contact.postalCode" },
+    find: (document) => named(document, "ADR", "zip_no"),
+  },
+  {
+    key: "address",
+    kind: "locked",
+    label: "기본주소",
+    binding: { profile: "contact.contact.addressLine1" },
+    find: (document) => named(document, "ADR", "adr"),
+    // 화면은 도로명 뒤에 법정동과 건물명을 괄호로 붙인다.
+    same: (shown, value) =>
+      writtenAddressMatchesProfile(
+        { address: shown, postalCode: "" },
+        { address: value, postalCode: "" },
+      ),
   },
   {
     key: "addressDetail",
@@ -303,6 +329,7 @@ export type CareerlinkPersonalControl = { name: string; spec: Spec } & (
   | { kind: "toggle"; buttons: HTMLButtonElement[] }
   | { kind: "select"; trigger: HTMLElement }
   | { kind: "card"; card: HTMLElement }
+  | { kind: "locked"; locked: HTMLInputElement }
 );
 
 function locate(
@@ -323,6 +350,10 @@ function locate(
       ? undefined
       : { ...base, kind: "select", trigger: found[0] };
   const [input] = found as HTMLInputElement[];
+  if (spec.kind === "locked")
+    return input.disabled
+      ? { ...base, kind: "locked", locked: input }
+      : undefined;
   return !input.disabled && !input.readOnly
     ? { ...base, kind: spec.kind, input }
     : undefined;
@@ -344,6 +375,9 @@ export function elementsOf(control: CareerlinkPersonalControl): HTMLElement[] {
       return [control.trigger];
     case "card":
       return [control.card];
+    // 잠긴 입력은 수집기가 쓸 수 없는 칸으로 보므로 감싼 요소로 가리킨다.
+    case "locked":
+      return [control.locked.parentElement!];
     default:
       return [control.input];
   }
@@ -385,12 +419,14 @@ function shownValue(control: CareerlinkPersonalControl): string {
       return selectText(control.trigger);
     case "card":
       return isChecked(control.card) ? eligible : "";
+    case "locked":
+      return control.locked.value;
     default:
       return control.input.value;
   }
 }
 
-/** 입력 요소가 아닌 칸(버튼 묶음, 선택 칸, 카드)의 화면 값. 다른 칸은 undefined. */
+/** 직접 입력하지 않는 칸(버튼 묶음, 선택 칸, 카드, 잠긴 칸)의 화면 값. 다른 칸은 undefined. */
 export function careerlinkCustomValue(
   handle: FieldCandidateHandle,
 ): string | undefined {
@@ -437,6 +473,7 @@ function shows(
   profileValue: string,
 ): boolean {
   const { spec } = control;
+  if (spec.same) return spec.same(shown, profileValue);
   // 누르지 않은 카드는 비대상이라는 뜻이다.
   if (control.kind === "card")
     return (shown === eligible) === (profileValue === eligible);
@@ -494,6 +531,7 @@ async function writeControl(
     const button = toggleByLabel(control.buttons, value);
     return !!button && pressToggle(button, current);
   }
+  if (control.kind === "locked") return false;
   const accepts = (label: string) => shows(control, label, value);
   if (control.kind === "select")
     return chooseSelect(control.trigger, accepts, current);

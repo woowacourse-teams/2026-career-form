@@ -51,6 +51,8 @@ describe("커리어링크 기본정보 수집", () => {
       "englishName",
       "hanjaName",
       "birthDate",
+      "postalCode",
+      "address",
       "addressDetail",
       "gender",
       "militaryStatus",

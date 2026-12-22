@@ -71,6 +71,7 @@ import {
 } from "./lotte/history-write";
 import { lotteProfileCount } from "./lotte/profile-rows";
 import { markLotteNoCollege } from "./lotte/college";
+import { searchCareerlinkAddress } from "./careerlink/address";
 import {
   careerlinkPersonalRetained,
   isCareerlinkPersonalDriver,
@@ -197,6 +198,13 @@ export interface WorkflowAdapter {
   runAddress?(
     options: import("../address/types").AddressExecutionOptions,
   ): Promise<import("../address/types").AddressResult>;
+  /** Finds the page's own address controls and searches once; undefined when nothing is to be searched. */
+  searchAddress?(
+    options: Omit<
+      import("../address/types").AddressExecutionOptions,
+      "button" | "targets"
+    >,
+  ): Promise<import("../address/types").AddressResult | undefined>;
   // The detail field must never be written without its verified search.
   addressRequiresSearch?: boolean;
   diagnosticsTitle?: string;
@@ -486,6 +494,7 @@ const careerlinkWorkflowAdapter: WorkflowAdapter = {
   settleStateDriver: async (_document, handle, _report, context) =>
     !!context && careerlinkPersonalRetained(handle, context.item),
   continueAfterDriverFailure: () => true,
+  searchAddress: searchCareerlinkAddress,
   planEntries: planCareerlinkEntries,
   fillEntries: fillCareerlinkEntries,
 };

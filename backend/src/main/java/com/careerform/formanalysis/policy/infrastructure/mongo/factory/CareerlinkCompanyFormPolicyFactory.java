@@ -41,6 +41,9 @@ public final class CareerlinkCompanyFormPolicyFactory {
             rule(ENGLISH_NAME, FormControl.TEXT, new DerivedBinding(DerivedRecipe.ENGLISH_FULL_NAME_FAMILY_FIRST)),
             rule(NAME_PREFIX + "hanjaName", FormControl.TEXT, new DerivedBinding(DerivedRecipe.HANJA_FULL_NAME)),
             rule(NAME_PREFIX + "birthDate", FormControl.TEXT, new DirectBinding("personal.personal.birthDate")),
+            // 우편번호와 기본주소는 화면의 주소 검색이 채우고, 확장은 결과만 확인한다.
+            rule(NAME_PREFIX + "postalCode", FormControl.TEXT, new DirectBinding("contact.contact.postalCode")),
+            rule(NAME_PREFIX + "address", FormControl.TEXT, new DirectBinding("contact.contact.addressLine1")),
             rule(NAME_PREFIX + "addressDetail", FormControl.TEXT, new DirectBinding("contact.contact.addressLine2")),
             rule(NAME_PREFIX + "gender", FormControl.RADIO,
                 new LookupBinding("personal.personal.gender", Map.of("남성", "남", "여성", "여"))),

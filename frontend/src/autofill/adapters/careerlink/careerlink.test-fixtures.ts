@@ -139,9 +139,9 @@ export const personalFields = {
   veteran: pointCard("VTRN_GBCD", "보훈 대상 여부"),
   address: field(
     "ADR",
-    `<label>우편번호</label><input name="zip_no" type="text" disabled value=""><button type="button">찾기</button>
-      <label>주소</label><input name="adr" type="text" disabled value="">
-      <label>상세주소</label><input name="adr_ptc" type="text" maxlength="100" value="">`,
+    `${labelled("우편번호", textControl("zip_no", "disabled"))}<button type="button">찾기</button>
+      ${labelled("주소", textControl("adr", "disabled"))}
+      ${labelled("상세주소", textControl("adr_ptc", 'maxlength="100"'))}`,
   ),
 };
 type PersonalField = keyof typeof personalFields;
@@ -233,6 +233,16 @@ export function wirePersonal(root: ParentNode): void {
         choose: (item) => (chosen = item ? (item.label ?? item.text) : ""),
       });
   }
+  root.querySelector("#center-ADR button")?.addEventListener("click", () => {
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    dialog.innerHTML =
+      '<h2>우편번호 검색<button type="button" aria-label="닫기"></button></h2><iframe src="https://postcode.map.kakao.com/search"></iframe>';
+    dialog
+      .querySelector("button")!
+      .addEventListener("click", () => dialog.remove());
+    document.body.append(dialog);
+  });
   for (const [code, details] of Object.entries(pointDetails)) {
     const card = root.querySelector<HTMLElement>(`#center-${code}`);
     card

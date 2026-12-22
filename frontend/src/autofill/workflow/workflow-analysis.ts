@@ -554,6 +554,53 @@ export function createAnalyzeFields({
           : undefined,
     );
 
+    if (
+      analysis.mode === "ADAPTER" &&
+      adapter.searchAddress &&
+      !run.addressSearched
+    ) {
+      run.addressSearched = true;
+      onActivity?.("address");
+      const shownValue = (candidateId: string) =>
+        resultFieldState(snapshot.registry, pageDocument, candidateId)?.value ??
+        "";
+      const before = analysis.fields.map((field) =>
+        shownValue(field.candidateId),
+      );
+      const addressResult = await adapter.searchAddress({
+        document: pageDocument,
+        expected: addressValue(loadedProfile),
+        loadCurrent: async () => addressValue(await repository.load()),
+        signal: run.controller.signal,
+        search: addressSearch,
+      });
+      if (run.controller.signal.aborted) return;
+      if (addressResult) setAddressResult(addressResult);
+      // The plan below already sees the searched values; without this record
+      // they would count as values the page had before the run.
+      if (addressResult?.status === "written")
+        analysis.fields.forEach(({ candidateId }, index) => {
+          const value = shownValue(candidateId);
+          if (value === before[index]) return;
+          onWriteResult?.(
+            {
+              candidateId,
+              fieldLabel: "주소",
+              currentValue: before[index],
+              profileValue: value,
+              previewValue: value,
+              status: "available",
+              selected: true,
+              disabled: false,
+              revealed: true,
+              reason: addressResult.reason,
+            },
+            { candidateId, status: "written" },
+            snapshot.registry,
+          );
+        });
+      onActivity?.("matching");
+    }
     // The section flow writes nothing before the user approves the review.
     // Generic pages run the same address step: the vendor postcode widget is
     // site-independent, and runAddressAnalysis already fails closed when the

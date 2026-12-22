@@ -95,21 +95,23 @@ async function runGenericKakaoAddress(
     localWorkflowLog("address-stop", { stage, reason, generic: true });
     return { status: "manual", reason };
   };
-  const { postalCode: zip, address, detail } = targets;
+  const { postalCode: zip, address, detail, lockedBy } = targets;
   const fields = [zip, address, detail].filter(
     (field): field is HTMLInputElement => field !== undefined,
   );
+  const locked = (field: HTMLInputElement) =>
+    lockedBy === "disabled"
+      ? field.disabled
+      : field.readOnly && !field.disabled;
   const valid = () =>
     !signal.aborted &&
     button.isConnected &&
     !(button instanceof HTMLButtonElement && button.disabled) &&
     visible(button) &&
-    fields.every(
-      (field) => field.isConnected && !field.disabled && visible(field),
-    ) &&
-    address.readOnly &&
-    (!zip || zip.readOnly) &&
-    (!detail || !detail.readOnly);
+    fields.every((field) => field.isConnected && visible(field)) &&
+    locked(address) &&
+    (!zip || locked(zip)) &&
+    (!detail || (!detail.readOnly && !detail.disabled));
   if (!valid()) return manual();
   if (
     !/^\d{5}$/.test(expected.postalCode) ||
@@ -214,6 +216,8 @@ async function runGenericKakaoAddress(
       )!.set!;
       fields.forEach((field, index) => {
         if (field.value === originals[index]) return;
+        // The site owns a disabled input: an emptied box would hide the value it keeps.
+        if (lockedBy === "disabled" && field !== detail) return;
         setValue.call(field, originals[index]);
         field.dispatchEvent(new Event("input", { bubbles: true }));
         field.dispatchEvent(new Event("change", { bubbles: true }));

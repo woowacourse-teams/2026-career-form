@@ -15,6 +15,8 @@ export interface GenericAddressTargets {
   address: HTMLInputElement;
   /** Absent when the form has no detail-address field at all. */
   detail?: HTMLInputElement;
+  /** How the site keeps users from typing the postcode and address; read-only when absent. */
+  lockedBy?: "disabled";
 }
 export interface AddressExecutionOptions {
   document: Document;

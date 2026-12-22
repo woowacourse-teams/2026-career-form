@@ -315,13 +315,18 @@ async function save(
   );
 }
 
+/** 창 제목의 닫기만 누르고 사라지기를 기다린다. */
+export async function dismissDialog(dialog: HTMLElement): Promise<void> {
+  dialog.querySelector<HTMLButtonElement>('button[aria-label="닫기"]')?.click();
+  await waitFor(() => !dialog.isConnected, always, saveMs);
+}
+
 async function closeWithoutSaving(
   document: Document,
   section: CareerlinkSection,
   dialog: HTMLElement,
 ): Promise<void> {
-  dialog.querySelector<HTMLButtonElement>('button[aria-label="닫기"]')?.click();
-  await waitFor(() => !openDialogs(document).length, always, saveMs);
+  await dismissDialog(dialog);
   await settledRowCount(document, section);
 }
 
