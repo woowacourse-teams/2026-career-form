@@ -29,6 +29,8 @@ interface ScriptingApi {
 export const MAIN_WORLD_BRIDGE_SCRIPT =
   "content-scripts/verified-js-result-main.js";
 
+const AUTOFILL_CONTENT_SCRIPT = "content-scripts/autofill.js";
+
 interface OpenInPagePanelDependencies {
   tabs: ActiveTabApi;
   scripting: ScriptingApi;
@@ -77,10 +79,19 @@ export async function openInPagePanel(
         }),
       )
       .catch(() => undefined);
-    await dependencies.scripting.executeScript({
-      target: { tabId: tab.id },
-      files: ["content-scripts/autofill.js"],
-    });
+    // Every frame gets the panel script so an application frame can take
+    // over the panel; it falls back to the top frame like the bridge above.
+    await dependencies.scripting
+      .executeScript({
+        target: { tabId: tab.id, allFrames: true },
+        files: [AUTOFILL_CONTENT_SCRIPT],
+      })
+      .catch(() =>
+        dependencies.scripting.executeScript({
+          target: { tabId: tab.id! },
+          files: [AUTOFILL_CONTENT_SCRIPT],
+        }),
+      );
     await dependencies.tabs.sendMessage(tab.id, message);
   }
 }
