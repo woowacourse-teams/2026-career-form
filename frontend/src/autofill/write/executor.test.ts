@@ -1114,6 +1114,7 @@ describe("generic native write safety boundaries", () => {
     value: string,
     configure?: (input: HTMLInputElement) => void,
     currentValue = "",
+    mappingStatus: MatchedFieldAnalysis["mappingStatus"] = "LLM_SUGGESTED",
   ) {
     const input = document.createElement("input");
     input.type = type;
@@ -1124,7 +1125,11 @@ describe("generic native write safety boundaries", () => {
       control: "text",
       visibility: "visible",
     });
-    const analysis = { ...textAnalysis, candidateId: "format-field" };
+    const analysis = {
+      ...textAnalysis,
+      candidateId: "format-field",
+      mappingStatus,
+    };
     return {
       input,
       result: executeApprovedWrites({
@@ -1162,6 +1167,7 @@ describe("generic native write safety boundaries", () => {
     ["number", "not-a-number", undefined],
     ["number", "11", (input: HTMLInputElement) => (input.max = "10")],
     ["number", "1.5", (input: HTMLInputElement) => (input.step = "1")],
+    ["number", "4.6", (input: HTMLInputElement) => (input.max = "4.5")],
   ])(
     "rejects unsafe %s values without mutating the control",
     (type, value, configure) => {
@@ -1208,6 +1214,42 @@ describe("generic native write safety boundaries", () => {
     expect(input.value).toBe(value);
     expect(result).toMatchObject({ status: "written", code: "WRITTEN" });
   });
+
+  it("writes a decimal into a generic number box without a step attribute", () => {
+    const { input, result } = writeText("number", "4.3", (input) => {
+      input.min = "0";
+      input.max = "4.5";
+    });
+
+    expect(input.value).toBe("4.3");
+    expect(result).toMatchObject({ status: "written", code: "WRITTEN" });
+  });
+
+  it.each([
+    [
+      "4.3",
+      "",
+      {
+        status: "skipped",
+        reason: "날짜·숫자·길이 형식을 손실 없이 확인할 수 없습니다.",
+      },
+    ],
+    ["4", "4", { status: "written" }],
+  ])(
+    "keeps the static step check on a step-less number box: %s",
+    (value, written, outcome) => {
+      const { input, result } = writeText(
+        "number",
+        value,
+        undefined,
+        "",
+        "ADAPTER_VERIFIED",
+      );
+
+      expect(input.value).toBe(written);
+      expect(result).toEqual({ candidateId: "format-field", ...outcome });
+    },
+  );
 
   it("preserves an unobserved text value rather than overwriting it", () => {
     const { input, result } = writeText(

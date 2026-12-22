@@ -208,7 +208,8 @@ function isNonDateField(input: GradeFieldInput): boolean {
   return (
     input.inputType !== undefined &&
     input.inputType !== "text" &&
-    input.inputType !== "date"
+    input.inputType !== "date" &&
+    input.inputType !== "month"
   );
 }
 

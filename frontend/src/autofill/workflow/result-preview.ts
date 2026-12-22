@@ -13,6 +13,7 @@ export function savedResultValues(
   item: ReviewPlanItem,
   profile?: Profile,
 ): { value: string; sensitive: boolean }[] {
+  if (item.entryOfOtherGroup) return [];
   if (item.profileValue?.trim())
     return [{ value: item.profileValue, sensitive: false }];
   if (!profile) return [];

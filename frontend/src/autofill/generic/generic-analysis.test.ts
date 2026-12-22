@@ -651,6 +651,27 @@ describe("section cache", () => {
     expect(sent).toEqual(["school", "major"]);
   });
 
+  it("asks same-shaped sections under different block headings separately", async () => {
+    const block = (title: string, prefix: string) =>
+      `<div><h4>${title}</h4><table><tbody><tr><th>기간</th><td><fieldset><legend>기간</legend>
+        <label for="${prefix}Start">입학</label><input id="${prefix}Start" name="${prefix}Start" type="month" />
+        <label for="${prefix}End">졸업</label><input id="${prefix}End" name="${prefix}End" type="month" />
+      </fieldset></td></tr></tbody></table></div>`;
+    document.body.innerHTML = `<form>${block("전문대학", "college")}${block("대학교", "university")}</form>`;
+
+    const { analyzeRequests } = await run();
+
+    const sent = analyzeRequests.flatMap((request) =>
+      request.sections.map((section) =>
+        section.fields.map((field) => field.domName),
+      ),
+    );
+    expect(sent).toEqual([
+      ["collegeStart", "collegeEnd"],
+      ["universityStart", "universityEnd"],
+    ]);
+  });
+
   it("does not cache failed sections so a later analysis retries them", async () => {
     mountThreeSections();
     const cache = createGenericAnalysisCache();
