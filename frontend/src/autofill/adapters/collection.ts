@@ -50,6 +50,7 @@ export function collectionAdapterForHost(
     case "policy":
     case "hplace":
     case "lotte":
+    case "careerlink":
     case "generic":
       return genericCollectionAdapter;
   }

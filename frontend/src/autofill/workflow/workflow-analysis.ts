@@ -48,6 +48,7 @@ import { hasComponentFieldCandidates } from "../policy/components/fingerprint";
 import { observeQuality } from "../quality/safe-observation";
 import {
   resolveDocumentCompany,
+  requiresAdapterAnswer,
   isUnsupportedHplace,
 } from "../adapters/company";
 import type { CandidateRegistry } from "../dom/candidate-registry";
@@ -481,8 +482,7 @@ export function createAnalyzeFields({
     if (
       (executionPolicy(pageDocument)?.componentPolicy?.workflow
         .requireVerifiedMapping ||
-        resolveDocumentCompany(pageDocument) === "hplace" ||
-        resolveDocumentCompany(pageDocument) === "lotte" ||
+        requiresAdapterAnswer(pageDocument) ||
         nativePolicyRequired(pageDocument)) &&
       (analysis.mode !== "ADAPTER" ||
         analysis.fields.some(

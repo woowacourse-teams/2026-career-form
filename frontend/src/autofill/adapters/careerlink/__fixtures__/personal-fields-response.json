@@ -1,0 +1,101 @@
+{
+  "snapshotId": "fields",
+  "mode": "ADAPTER",
+  "analysisStatus": "COMPLETE",
+  "fields": [
+    {
+      "candidateId": "englishName",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DERIVED",
+        "recipe": "ENGLISH_FULL_NAME_FAMILY_FIRST"
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    },
+    {
+      "candidateId": "hanjaName",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DERIVED",
+        "recipe": "HANJA_FULL_NAME"
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    },
+    {
+      "candidateId": "birthDate",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DIRECT",
+        "profileFieldKey": "personal.personal.birthDate"
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    },
+    {
+      "candidateId": "addressDetail",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DIRECT",
+        "profileFieldKey": "contact.contact.addressLine2"
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    },
+    {
+      "candidateId": "gender",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "LOOKUP",
+        "profileFieldKey": "personal.personal.gender",
+        "optionMap": {
+          "남성": "남",
+          "여성": "여"
+        }
+      },
+      "autofillPolicy": "CONDITIONAL",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "CHECK_RADIO"
+      }
+    },
+    {
+      "candidateId": "militaryStatus",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "LOOKUP",
+        "profileFieldKey": "military.military.militaryStatus",
+        "optionMap": {
+          "군필": "군필",
+          "미필": "미필",
+          "비대상": "해당없음",
+          "면제": "면제"
+        }
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "CHECK_RADIO"
+      }
+    }
+  ]
+}

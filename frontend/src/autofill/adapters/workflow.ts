@@ -71,6 +71,11 @@ import {
 } from "./lotte/history-write";
 import { lotteProfileCount } from "./lotte/profile-rows";
 import { markLotteNoCollege } from "./lotte/college";
+import {
+  careerlinkPersonalRetained,
+  isCareerlinkPersonalDriver,
+  writeCareerlinkPersonal,
+} from "./careerlink/personal";
 import { startLocalTiming } from "../debug/local-timing";
 import { hiddenCodeAdapters } from "../policy/hidden-code";
 import { componentWorkflowAdapter } from "../policy/components/workflow";
@@ -427,6 +432,26 @@ const lotteWorkflowAdapter: WorkflowAdapter = {
     lotteProfileCount(actionDomId, profile),
 };
 
+// Every careerlink basic field is a state driver of one stage.
+const careerlinkWorkflowAdapter: WorkflowAdapter = {
+  ...genericWorkflowAdapter,
+  isStateDriver: (_item, name) =>
+    name?.startsWith("careerlink.personal.") === true,
+  stateDriverStage: (item, handle) =>
+    isCareerlinkPersonalDriver(handle, item) ? 1 : undefined,
+  executeStateDriver: (
+    _document,
+    handle,
+    item,
+    signal,
+    _report,
+    beforeMutation,
+  ) => writeCareerlinkPersonal(handle, item, signal, beforeMutation),
+  settleStateDriver: async (_document, handle, _report, context) =>
+    !!context && careerlinkPersonalRetained(handle, context.item),
+  continueAfterDriverFailure: () => true,
+};
+
 function resolveWorkflowAdapter(source: string | Document): WorkflowAdapter {
   if (typeof source !== "string") {
     const configured = hiddenCodeAdapters(source);
@@ -472,6 +497,8 @@ function resolveWorkflowAdapter(source: string | Document): WorkflowAdapter {
       return hplaceWorkflowAdapter;
     case "lotte":
       return lotteWorkflowAdapter;
+    case "careerlink":
+      return careerlinkWorkflowAdapter;
     case "components":
       return typeof source === "string"
         ? genericWorkflowAdapter

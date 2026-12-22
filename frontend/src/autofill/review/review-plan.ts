@@ -25,6 +25,7 @@ import {
 import { lottePersonalSameExistingValue } from "../adapters/lotte/personal-write";
 import { lotteHistorySameExistingValue } from "../adapters/lotte/history-write";
 import { lotteProfileAssignment } from "../adapters/lotte/profile-rows";
+import { careerlinkPersonalSameValue } from "../adapters/careerlink/personal";
 import {
   approveComponentGpaPairs,
   type ComponentGpaApproval,
@@ -1535,6 +1536,12 @@ function itemForResolvedAnalysis(
           resolvedProfileValue.value,
         ) &&
         !lotteHistorySameExistingValue(
+          lookup.handle,
+          { analysis },
+          pageValue,
+          resolvedProfileValue.value,
+        ) &&
+        !careerlinkPersonalSameValue(
           lookup.handle,
           { analysis },
           pageValue,

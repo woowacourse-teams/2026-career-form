@@ -16,6 +16,7 @@ import {
 } from "../adapters/hplace/v1-history-write";
 import { ownedDetailControl } from "../adapters/hplace/detail";
 import { lotteHistoryResultMatches } from "../adapters/lotte/history-write";
+import { careerlinkPersonalSameValue } from "../adapters/careerlink/personal";
 import { detailTargetValue } from "../adapters/hplace/detail-write";
 import { componentRules } from "../policy/runtime-rules";
 import { componentSelector } from "../policy/component-dom";
@@ -254,6 +255,10 @@ export function matchesResultValue(
   // and certificate names and issuers have aliases.
   const lotte = handle && lotteHistoryResultMatches(handle, item, left, right);
   if (lotte !== undefined) return lotte;
+  // careerlink: the birth date and toggle labels keep the page's own spelling.
+  const careerlink =
+    handle && careerlinkPersonalSameValue(handle, item, left, right);
+  if (careerlink !== undefined) return careerlink;
   const basic = handle && ownedBasicControl(handle);
   if (
     basic &&

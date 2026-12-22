@@ -18,6 +18,7 @@ import {
 import { componentBasicControls } from "../policy/components/fingerprint";
 import {
   resolveDocumentCompany,
+  requiresAdapterAnswer,
   isUnsupportedHplace,
   unsupportedHplaceKind,
 } from "../adapters/company";
@@ -620,8 +621,7 @@ function PolicyReadyWorkflow({
         if (
           (runtimeRules(pageDocument)?.components?.workflow
             .requireAdapterResponse ||
-            resolveDocumentCompany(pageDocument) === "hplace" ||
-            resolveDocumentCompany(pageDocument) === "lotte" ||
+            requiresAdapterAnswer(pageDocument) ||
             nativePolicyRequired(pageDocument)) &&
           analysis.mode !== "ADAPTER"
         )
@@ -879,8 +879,7 @@ function PolicyReadyWorkflow({
           followUpAnalysis.analysisStatus === "BLOCKED" ||
           ((runtimeRules(pageDocument)?.components?.workflow
             .requireAdapterResponse ||
-            resolveDocumentCompany(pageDocument) === "hplace" ||
-            resolveDocumentCompany(pageDocument) === "lotte" ||
+            requiresAdapterAnswer(pageDocument) ||
             nativePolicyRequired(pageDocument)) &&
             followUpAnalysis.mode !== "ADAPTER")
         )

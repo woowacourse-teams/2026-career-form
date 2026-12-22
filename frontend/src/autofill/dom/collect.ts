@@ -27,6 +27,10 @@ import {
   collectLotteFields,
   collectLottePreparation,
 } from "../adapters/lotte/collection";
+import {
+  collectCareerlinkFields,
+  collectCareerlinkPreparation,
+} from "../adapters/careerlink/collection";
 import type { CompanyId } from "../adapters/company";
 import type {
   ActionCandidate,
@@ -464,6 +468,12 @@ function collectFieldsSnapshotInternal(
         );
       if (companyId === "lotte")
         return collectLotteFields(
+          document,
+          createSnapshotId("fields"),
+          siteOf(document),
+        );
+      if (companyId === "careerlink")
+        return collectCareerlinkFields(
           document,
           createSnapshotId("fields"),
           siteOf(document),
@@ -1317,6 +1327,11 @@ function collectPreparationSnapshotInternal(
   if (companyId === "lotte")
     return collectLottePreparation(
       document,
+      createSnapshotId("preparation"),
+      siteOf(document),
+    );
+  if (companyId === "careerlink")
+    return collectCareerlinkPreparation(
       createSnapshotId("preparation"),
       siteOf(document),
     );
