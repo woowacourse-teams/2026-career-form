@@ -16,7 +16,7 @@ import {
   type EducationRowKind,
 } from "../../profile/education-row-kind";
 import { buildLocalSearchValuePlan } from "../../profile/search-value-plan";
-import { sameCertificateName } from "../lotte/certificate-search";
+import { nameParts, sameCertificateName } from "../lotte/certificate-search";
 import type { SearchTarget } from "./search-list";
 
 /** 입력 창의 칸 하나와 넣을 값. 이름이 없는 날짜·검색 칸만 라벨로 찾는다. */
@@ -323,8 +323,25 @@ function certificateNames(entry: ProfileEntry): string[] {
 }
 
 /**
- * 화면의 자격 이름이 프로필 자격과 같은지. 화면은 "SQL개발자(SQLD자격)"처럼 약칭을 괄호로
- * 덧붙인다. 괄호를 뺀 이름만 같으면 다른 자격일 수 있어 발급기관까지 같을 때만 같은 자격이다.
+ * 화면은 "SQL개발자(SQLD자격)"처럼 약칭을 괄호로 덧붙이고, 프로필은 "SQLD(SQL개발자)"처럼 괄호
+ * 안팎을 바꿔 적기도 한다. 한쪽이 괄호를 뺀 화면 이름과 같아도 남은 쪽이 화면의 괄호에 없으면
+ * 급수나 종류가 다른 자격이다.
+ */
+function sameBracketedName(profileName: string, listed: string): boolean {
+  const [outside, inside = ""] = nameParts(listed);
+  const parts = nameParts(profileName);
+  return parts.some((part, index) => {
+    const rest = parts[1 - index] ?? "";
+    return (
+      sameName([part])(outside) &&
+      normalizedCatalogLabel(inside).includes(normalizedCatalogLabel(rest))
+    );
+  });
+}
+
+/**
+ * 화면의 자격 이름이 프로필 자격과 같은지. 괄호까지 같지 않으면 다른 자격일 수 있어
+ * 발급기관까지 같을 때만 같은 자격이다.
  */
 export function matchesCertificate(
   entry: ProfileEntry,
@@ -335,7 +352,7 @@ export function matchesCertificate(
   return (
     sameName(names)(name) ||
     names.some((candidate) => sameCertificateName(candidate, name)) ||
-    (sameName([valueOf(entry, "name")])(name.replace(/\([^()]*\)$/, "")) &&
+    (sameBracketedName(valueOf(entry, "name"), name) &&
       sameIssuer(issuer, valueOf(entry, "issuer")))
   );
 }

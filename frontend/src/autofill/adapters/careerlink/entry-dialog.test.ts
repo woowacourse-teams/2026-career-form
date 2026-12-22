@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CATALOG_VERSION } from "../../../profile/catalog";
 import type { ProfileEntry } from "../../../profile/model";
 import { resetHplacePage } from "../../workflow/test-utils/hplace.fixture";
 import {
@@ -12,7 +13,7 @@ import {
   type PageShape,
 } from "./application.test-fixtures";
 import { addEntry } from "./entry-dialog";
-import { careerlinkSection } from "./sections";
+import { careerlinkSection, matchesCertificate } from "./sections";
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => {
@@ -481,6 +482,54 @@ describe("필수 자격", () => {
       status: "not-opened",
     });
     expect(page.counts.save).toBe(1);
+  });
+});
+
+describe("자격 이름의 괄호", () => {
+  const issuer = "한국데이터산업진흥원";
+  const listed = `SQL개발자(SQLD자격) | ${issuer}`;
+  const matches = (name: string, option = listed, by = issuer) =>
+    matchesCertificate(entries.certificate({ name, issuer: by }), option);
+
+  it.each(["SQLD(SQL개발자)", "SQL개발자(SQLD)", "SQL 개발자"])(
+    "takes %s for the listed name of the same issuer",
+    (name) => {
+      expect(matches(name)).toBe(true);
+      expect(matches(name, listed, "")).toBe(false);
+      expect(matches(name, listed, "다른협회")).toBe(false);
+    },
+  );
+
+  it("takes SQLD chosen from the catalog, which stores the catalog's name", () => {
+    const name = "SQL 개발자";
+    const chosen: ProfileEntry = {
+      ...entries.certificate({ name, issuer }),
+      identity: {
+        status: "selected",
+        catalogId: "certificate:kdata:sqld",
+        displayName: name,
+        originalText: "SQLD",
+        catalogVersion: CATALOG_VERSION,
+      },
+    };
+    expect(matchesCertificate(chosen, listed)).toBe(true);
+  });
+
+  it.each([
+    ["SQLP(SQL전문가)", listed],
+    ["합성능력(1급)", `합성능력(2급) | ${issuer}`],
+    ["합성면허(보통)", `합성면허(대형) | ${issuer}`],
+  ])("does not take %s for %s", (name, option) => {
+    expect(matches(name, option)).toBe(false);
+  });
+
+  it("searches and saves the swapped spelling", async () => {
+    const page = mount("LCNS_INFO");
+    await add("LCNS_INFO", [
+      entries.certificate({ name: "가상자격(가상개발자)" }),
+    ]);
+
+    expect(page.rows("LCNS_INFO")[0].certificate).toBe("가상개발자");
   });
 });
 

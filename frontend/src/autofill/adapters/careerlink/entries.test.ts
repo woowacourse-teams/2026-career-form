@@ -196,22 +196,31 @@ describe("필수 자격과 추가 자격", () => {
 
   const bracketed = "가상개발자(가상자격)";
 
-  it("does not add a certificate again that the required section spells differently", async () => {
-    const page = mountApplication(
-      { LIMIT_LCNS_1_INFO, LCNS_INFO },
-      { requiredCertificate: `${bracketed} | 가상공단` },
-    );
-    await run(certificates("가상 개발자"));
+  const spellings = [
+    "가상 개발자",
+    "가상자격(가상개발자)",
+    "가상개발자(가상자격)",
+  ];
 
-    expect(page.rows("LIMIT_LCNS_1_INFO")).toHaveLength(1);
-    expect(page.rows("LCNS_INFO")).toHaveLength(0);
-    expect(page.counts.add).toBe(1);
-  });
+  it.each(spellings)(
+    "does not add %s again after the required section saved it",
+    async (name) => {
+      const page = mountApplication(
+        { LIMIT_LCNS_1_INFO, LCNS_INFO },
+        { requiredCertificate: `${bracketed} | 가상공단` },
+      );
+      await run(certificates(name));
 
-  it("recognizes that certificate on a page opened again", async () => {
+      expect(page.rows("LIMIT_LCNS_1_INFO")).toHaveLength(1);
+      expect(page.rows("LCNS_INFO")).toHaveLength(0);
+      expect(page.counts.add).toBe(1);
+    },
+  );
+
+  it.each(spellings)("recognizes %s on a page opened again", async (name) => {
     const page = mountApplication({ LIMIT_LCNS_1_INFO, LCNS_INFO });
     page.userAddsRow("LIMIT_LCNS_1_INFO", { requiredCertificate: bracketed });
-    await run(certificates("가상 개발자"));
+    await run(certificates(name));
 
     expect(page.rows("LCNS_INFO")).toHaveLength(0);
   });
