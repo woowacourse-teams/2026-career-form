@@ -51,7 +51,9 @@ public final class FormAnalysisRouter {
     }
 
     public GenericRouteKind routeGeneric(String host, String pathPattern) {
-        LocatedPolicy found = locator.locate(host, pathPattern);
+        // 범용 전용 요청은 회사 정책의 구조가 아니므로, 범용 대체 정책은 여기서 물러난다.
+        LocatedPolicy found = locator.locate(host, pathPattern)
+            .checkStructure(policy -> !policy.fallsBackToGeneric());
         CompanyFormPolicy policy = found.policy();
         notifyObserver(Operation.INTERACTION, found.kind(), found.greeting(), policy);
         if (policy != null) {

@@ -1,0 +1,179 @@
+package com.careerform.formanalysis.policy.infrastructure.mongo;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
+
+import com.careerform.formanalysis.adapter.field.api.dto.request.FieldsAnalysisRequest;
+import com.careerform.formanalysis.adapter.field.api.dto.request.FieldsAnalysisRequest.FieldCandidate;
+import com.careerform.formanalysis.adapter.field.api.dto.request.FieldsAnalysisRequest.FormControl;
+import com.careerform.formanalysis.adapter.field.api.dto.request.FieldsAnalysisRequest.FormElement;
+import com.careerform.formanalysis.adapter.field.api.dto.request.FieldsAnalysisRequest.Option;
+import com.careerform.formanalysis.adapter.field.api.dto.request.FieldsAnalysisRequest.Section;
+import com.careerform.formanalysis.adapter.field.api.dto.request.FieldsAnalysisRequest.Site;
+import com.careerform.formanalysis.adapter.field.api.dto.request.FieldsAnalysisRequest.Visibility;
+import com.careerform.formanalysis.adapter.field.api.dto.response.FieldsAnalysisResponse;
+import com.careerform.formanalysis.adapter.field.api.dto.response.FieldsAnalysisResponse.MappingStatus;
+import com.careerform.formanalysis.adapter.field.api.dto.response.FieldsAnalysisResponse.MatchedFieldAnalysis;
+import com.careerform.formanalysis.adapter.field.application.mapper.FieldsAnalysisMapper;
+import com.careerform.formanalysis.adapter.field.application.service.FieldsAnalysisService;
+import com.careerform.formanalysis.adapter.preparation.api.dto.request.PreparationAnalysisRequest;
+import com.careerform.formanalysis.adapter.preparation.api.dto.response.PreparationAnalysisResponse;
+import com.careerform.formanalysis.adapter.preparation.application.service.PreparationAnalysisService;
+import com.careerform.formanalysis.common.domain.FieldInteractionPolicy;
+import com.careerform.formanalysis.common.domain.ProfileFields;
+import com.careerform.formanalysis.common.domain.binding.DerivedBinding;
+import com.careerform.formanalysis.common.domain.binding.DerivedRecipe;
+import com.careerform.formanalysis.common.domain.binding.DirectBinding;
+import com.careerform.formanalysis.common.domain.binding.LookupBinding;
+import com.careerform.formanalysis.common.domain.binding.ValueBinding;
+import com.careerform.formanalysis.common.domain.decision.WriteCommand;
+import com.careerform.formanalysis.policy.application.routing.FormAnalysisRouter;
+import com.careerform.formanalysis.policy.application.routing.GenericRouteKind;
+import com.careerform.formanalysis.policy.application.routing.RouteKind;
+import com.careerform.formanalysis.policy.application.routing.TestRouters;
+
+/** 커리어링크 지원서 기본정보(섹션 {@code careerlink-personal})의 코드 안 정책과 범용 대체. */
+class CareerlinkPersonalPolicyTest {
+    private static final String HOST = "sample.careerlink.kr";
+    private static final String PATH = "/jobs/apply";
+    private static final String SECTION = "careerlink-personal";
+    private static final FormControl TEXT = FormControl.TEXT;
+    private static final FormControl RADIO = FormControl.RADIO;
+
+    private final FormAnalysisRouter router = TestRouters.careerlinkRouter(
+        new InCodeCareerlinkPolicyProvider(new ProfileFields()));
+
+    private static Map<String, ValueBinding> bindings() {
+        LinkedHashMap<String, ValueBinding> bindings = new LinkedHashMap<String, ValueBinding>();
+        bindings.put("englishName", new DerivedBinding(DerivedRecipe.ENGLISH_FULL_NAME_FAMILY_FIRST));
+        bindings.put("hanjaName", new DerivedBinding(DerivedRecipe.HANJA_FULL_NAME));
+        bindings.put("birthDate", new DirectBinding("personal.personal.birthDate"));
+        bindings.put("addressDetail", new DirectBinding("contact.contact.addressLine2"));
+        bindings.put("gender", new LookupBinding("personal.personal.gender", Map.of("남성", "남", "여성", "여")));
+        bindings.put("militaryStatus", new LookupBinding("military.military.militaryStatus",
+            Map.of("군필", "군필", "미필", "미필", "면제", "면제", "비대상", "해당없음")));
+        return bindings;
+    }
+
+    @Test
+    void personalFieldsMapToTheirProfileKeys() {
+        List<FieldCandidate> fields = bindings().keySet().stream().map(key -> candidate(key, control(key))).toList();
+
+        FieldsAnalysisResponse response = analyze(request(HOST, PATH, section(SECTION, fields)));
+
+        assertThat(response.mode()).isEqualTo(FieldsAnalysisResponse.Mode.ADAPTER);
+        Map<String, MatchedFieldAnalysis> mapped = response.fields().stream()
+            .filter(MatchedFieldAnalysis.class::isInstance).map(MatchedFieldAnalysis.class::cast)
+            .collect(Collectors.toMap(MatchedFieldAnalysis::candidateId, field -> field));
+        assertThat(mapped.keySet()).containsExactlyInAnyOrderElementsOf(bindings().keySet());
+        bindings().forEach((key, binding) -> {
+            MatchedFieldAnalysis field = mapped.get(key);
+            assertThat(field.valueBinding()).as(key).isEqualTo(binding);
+            assertThat(field.mappingStatus()).as(key).isEqualTo(MappingStatus.ADAPTER_VERIFIED);
+            assertThat(field.writePlan().command()).as(key)
+                .isEqualTo(control(key) == RADIO ? WriteCommand.CHECK_RADIO : WriteCommand.SET_TEXT);
+        });
+    }
+
+    @Test
+    void aPageWithoutWritablePersonalFieldsStaysWithTheAdapter() {
+        FieldsAnalysisResponse response = analyze(request(HOST, PATH, section(SECTION, List.of())));
+
+        assertThat(response.mode()).isEqualTo(FieldsAnalysisResponse.Mode.ADAPTER);
+        assertThat(response.fields()).isEmpty();
+    }
+
+    @Test
+    void preparationNeedsNoAction() {
+        PreparationAnalysisResponse response = new PreparationAnalysisService(router).analyze(preparation(SECTION));
+
+        assertThat(response.mode()).isEqualTo(PreparationAnalysisResponse.Mode.ADAPTER);
+        assertThat(response.preparationPlans()).isEmpty();
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "careerlink.kr, /jobs/apply",
+        "samplecareerlink.kr, /jobs/apply",
+        ".careerlink.kr, /jobs/apply",
+        "sample.careerlink.kr.example.com, /jobs/apply",
+        "sample.careerlink.kr, /jobs",
+        "sample.careerlink.kr, /jobs/apply/*"
+    })
+    void lookAlikeHostsAndOtherPathsKeepTheGenericRoute(String host, String path) {
+        Section section = section(SECTION, List.of(candidate("englishName", TEXT)));
+
+        assertThat(router.route(request(host, path, section)).kind()).isEqualTo(RouteKind.GENERIC);
+    }
+
+    @Test
+    void theHostIsMatchedCaseInsensitivelyWithoutItsTrailingDot() {
+        Section section = section(SECTION, List.of(candidate("englishName", TEXT)));
+
+        assertThat(router.route(request("Sample.CareerLink.kr.", PATH, section)).kind()).isEqualTo(RouteKind.ADAPTER);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"generic-section", "unknown-field", "duplicate-field", "two-sections"})
+    void aDifferentFieldStructureUsesTheGenericRoute(String change) {
+        FieldCandidate name = candidate("englishName", TEXT);
+        List<Section> sections = switch (change) {
+            case "generic-section" -> List.of(section("section-1", List.of(name)));
+            case "unknown-field" -> List.of(section(SECTION, List.of(name, candidate("hobby", TEXT))));
+            case "duplicate-field" -> List.of(section(SECTION, List.of(name, name)));
+            default -> List.of(section(SECTION, List.of(name)), section("section-2", List.of()));
+        };
+
+        assertThat(router.route(new FieldsAnalysisRequest(2, "fields", new Site(HOST, PATH), sections)).kind())
+            .isEqualTo(RouteKind.GENERIC);
+    }
+
+    @Test
+    void aDifferentPreparationStructureUsesTheGenericRoute() {
+        assertThat(router.route(preparation("section-1")).kind()).isEqualTo(RouteKind.GENERIC);
+    }
+
+    @Test
+    void genericOnlyRequestsStayAllowed() {
+        assertThat(router.routeGeneric(HOST, PATH)).isEqualTo(GenericRouteKind.GENERIC);
+    }
+
+    private FieldsAnalysisResponse analyze(FieldsAnalysisRequest request) {
+        return new FieldsAnalysisService(router,
+            new FieldsAnalysisMapper(new FieldInteractionPolicy(), new ProfileFields()), new ProfileFields(),
+            (siteHost, sitePath) -> null).analyze(request);
+    }
+
+    private static FormControl control(String key) {
+        return key.equals("gender") || key.equals("militaryStatus") ? RADIO : TEXT;
+    }
+
+    private static FieldsAnalysisRequest request(String host, String path, Section section) {
+        return new FieldsAnalysisRequest(2, "fields", new Site(host, path), List.of(section));
+    }
+
+    private static Section section(String id, List<FieldCandidate> fields) {
+        return new Section(id, null, null, fields, null);
+    }
+
+    private static PreparationAnalysisRequest preparation(String sectionId) {
+        return new PreparationAnalysisRequest(2, "prep", new PreparationAnalysisRequest.Site(HOST, PATH),
+            List.of(new PreparationAnalysisRequest.Section(sectionId, null, null, List.of(), null)));
+    }
+
+    private static FieldCandidate candidate(String key, FormControl control) {
+        List<Option> options = control == TEXT ? null : List.of(new Option("01", "남"), new Option("02", "여"));
+        String name = "careerlink.personal." + key;
+        return new FieldCandidate(key, FormElement.INPUT, control, Visibility.VISIBLE, null, name, name,
+            null, null, null, null, options);
+    }
+}
