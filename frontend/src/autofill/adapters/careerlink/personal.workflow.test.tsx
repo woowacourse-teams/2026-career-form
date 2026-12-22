@@ -259,7 +259,9 @@ const selectsAddress: AddressSearch = async (
   document.querySelector<HTMLInputElement>('[name="zip_no"]')!.value = "63309";
   document.querySelector<HTMLInputElement>('[name="adr"]')!.value =
     `${road} (영평동, 합성빌딩)`;
-  document.querySelector('[role="dialog"]')!.remove();
+  document
+    .querySelector<HTMLButtonElement>('[role="dialog"] [aria-label="닫기"]')!
+    .click();
   return true;
 };
 

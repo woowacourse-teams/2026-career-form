@@ -234,13 +234,17 @@ export function wirePersonal(root: ParentNode): void {
       });
   }
   root.querySelector("#center-ADR button")?.addEventListener("click", () => {
+    // 창이 열려 있는 동안 본문을 보조 기술에서 숨기고, 닫힌 뒤 조금 늦게 되돌린다.
+    const page = document.getElementById("root")!;
+    page.setAttribute("aria-hidden", "true");
     const dialog = document.createElement("div");
     dialog.setAttribute("role", "dialog");
     dialog.innerHTML =
       '<h2>우편번호 검색<button type="button" aria-label="닫기"></button></h2><iframe src="https://postcode.map.kakao.com/search"></iframe>';
-    dialog
-      .querySelector("button")!
-      .addEventListener("click", () => dialog.remove());
+    dialog.querySelector("button")!.addEventListener("click", () => {
+      dialog.remove();
+      setTimeout(() => page.removeAttribute("aria-hidden"), 1500);
+    });
     document.body.append(dialog);
   });
   for (const [code, details] of Object.entries(pointDetails)) {

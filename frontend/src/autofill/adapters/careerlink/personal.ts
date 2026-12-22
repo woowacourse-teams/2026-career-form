@@ -1,4 +1,5 @@
 import type { FieldCandidateHandle } from "../../dom/types";
+import { isDisplayed } from "../../dom/write-target";
 import { writtenAddressMatchesProfile } from "../../address/profile-address-check";
 import { normalizedCatalogLabel } from "../../profile/catalog-match";
 import type { ReviewPlanItem } from "../../review/review-plan";
@@ -7,7 +8,6 @@ import { waitFor } from "../hplace/v1-basic-write";
 import {
   chooseSelect,
   dateValueFor,
-  isDisplayed,
   isPressed,
   labelText,
   pressToggle,

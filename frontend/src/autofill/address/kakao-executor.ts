@@ -1,5 +1,6 @@
 import { runtimeRules } from "../policy/runtime-rules";
 import { localWorkflowLog } from "../debug/local-workflow";
+import { isDisplayed } from "../dom/write-target";
 import { executionPolicy } from "../workflow/execution-policy";
 import type {
   AddressExecutionOptions,
@@ -20,17 +21,11 @@ import {
 } from "./in-page-search";
 
 function visible(element: Element): boolean {
-  for (let p: Element | null = element; p; p = p.parentElement) {
-    if (
-      p.hasAttribute("hidden") ||
-      p.hasAttribute("inert") ||
-      p.getAttribute("aria-hidden") === "true"
-    )
-      return false;
-    const style = getComputedStyle(p);
-    if (style.display === "none" || style.visibility === "hidden") return false;
-  }
-  return element.isConnected;
+  return (
+    element.isConnected &&
+    !element.closest('[aria-hidden="true"]') &&
+    isDisplayed(element)
+  );
 }
 // Kakao can embed its cross-origin search inside a same-origin blank wrapper.
 // Inspect only accessible wrapper documents; never access the provider document.
@@ -95,20 +90,21 @@ async function runGenericKakaoAddress(
     localWorkflowLog("address-stop", { stage, reason, generic: true });
     return { status: "manual", reason };
   };
-  const { postalCode: zip, address, detail, lockedBy } = targets;
+  const { postalCode: zip, address, detail, disabledBehindDialog } = targets;
   const fields = [zip, address, detail].filter(
     (field): field is HTMLInputElement => field !== undefined,
   );
   const locked = (field: HTMLInputElement) =>
-    lockedBy === "disabled"
+    disabledBehindDialog
       ? field.disabled
       : field.readOnly && !field.disabled;
+  const shown = disabledBehindDialog ? isDisplayed : visible;
   const valid = () =>
     !signal.aborted &&
     button.isConnected &&
     !(button instanceof HTMLButtonElement && button.disabled) &&
-    visible(button) &&
-    fields.every((field) => field.isConnected && visible(field)) &&
+    shown(button) &&
+    fields.every((field) => field.isConnected && shown(field)) &&
     locked(address) &&
     (!zip || locked(zip)) &&
     (!detail || (!detail.readOnly && !detail.disabled));
@@ -217,7 +213,7 @@ async function runGenericKakaoAddress(
       fields.forEach((field, index) => {
         if (field.value === originals[index]) return;
         // The site owns a disabled input: an emptied box would hide the value it keeps.
-        if (lockedBy === "disabled" && field !== detail) return;
+        if (disabledBehindDialog && field !== detail) return;
         setValue.call(field, originals[index]);
         field.dispatchEvent(new Event("input", { bubbles: true }));
         field.dispatchEvent(new Event("change", { bubbles: true }));

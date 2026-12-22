@@ -780,6 +780,7 @@ export function mountApplication(
                 values[filled] = value;
             set(key, item ? (item.label ?? item.text) : "");
             if (item && item.text === options.noticeExam) {
+              root.setAttribute("aria-hidden", "true");
               const notice = document.createElement("div");
               notice.setAttribute("role", "dialog");
               notice.innerHTML =
