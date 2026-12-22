@@ -51,7 +51,7 @@ class ProfileImportControllerTest {
         var calls = new AtomicInteger();
         var controller = new ProfileImportController(service(body -> {
             calls.incrementAndGet();
-            return new OpenAiTransport.Reply(200, REPLY);
+            return OpenAiTransport.Reply.of(200, REPLY);
         }), new ProfileImportRateLimit(new AddressRateLimiter(1, Duration.ofHours(1), 100, Clock.systemUTC())));
 
         var first = controller.importResume(new ProfileImportRequest(TEXT), client("192.0.2.1"));

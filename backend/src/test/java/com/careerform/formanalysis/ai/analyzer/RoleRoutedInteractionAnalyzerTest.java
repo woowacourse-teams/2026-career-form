@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
+import com.careerform.formanalysis.ai.analyzer.choice.TimeBudget;
 import com.careerform.formanalysis.ai.provider.AnalysisProviderRegistry;
 import com.careerform.formanalysis.ai.analyzer.RoleRoutedInteractionAnalyzer;
 import com.careerform.formanalysis.generic.interaction.api.dto.request.InteractionDecisionRequest.Role;
@@ -38,7 +39,7 @@ class RoleRoutedInteractionAnalyzerTest {
         when(jev.choose(any(), any())).thenReturn(Map.of("structure", JevClient.ABSTAIN));
         AnalysisProviderRegistry registry = new AnalysisProviderRegistry(List.of(
             provider("openai", new StructuredInteractionAnalyzer(openai)),
-            provider("jev", new ChoiceInteractionAnalyzer(new JevChoiceModel(jev)))));
+            provider("jev", new ChoiceInteractionAnalyzer(new JevChoiceModel(jev), TimeBudget.unlimited()))));
         RoleRoutedInteractionAnalyzer analyzer = new RoleRoutedInteractionAnalyzer(
             new AnalysisProviderSelection(true, "openai", "openai", "jev"), registry);
 

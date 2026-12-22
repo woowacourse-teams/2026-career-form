@@ -42,7 +42,8 @@ class JevProviderRequestGoldenTest {
     @BeforeEach
     void captureJevHttp() throws Exception {
         http = new GenericFieldsJevHttp();
-        http.respond(call -> new GenericFieldsJevHttp.Reply(500, "{}"));
+        // 다시 보내지 않는 실패로 답해 요청 본문이 호출마다 하나씩만 남게 한다.
+        http.respond(call -> new GenericFieldsJevHttp.Reply(400, "{}"));
         ProviderRequestGolden.replaceField(ProviderRequestGolden.bean(context, "JevClient"), "transport", http);
     }
 

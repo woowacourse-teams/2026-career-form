@@ -124,11 +124,11 @@ public final class BehaviorFingerprint {
         }
 
         @Override
-        public Map<String, Judgement> answer(Object state, Map<String, Question> questions) {
+        public Answers answer(Object state, Map<String, Question> questions) {
             record(state, questions);
             Map<String, Judgement> result = new LinkedHashMap<>();
             questions.forEach((id, question) -> result.put(id, new Judgement(pick(question), abstain ? 0.0 : 0.95, Map.of())));
-            return result;
+            return Answers.of(provider(), result);
         }
 
         @Override

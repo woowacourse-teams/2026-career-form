@@ -43,6 +43,7 @@ public final class ChoiceSectionAnalyzer implements SectionAnalyzer, PromptSourc
 
     private final ChoiceModel model;
     private final SectionCategories categories;
+    private final TimeBudget timeBudget;
 
     @Override
     public Map<String, Classification> classify(List<SectionShape> sections) {
@@ -62,11 +63,15 @@ public final class ChoiceSectionAnalyzer implements SectionAnalyzer, PromptSourc
             questions.put(questionId, Question.of(instructions(questionId), criteria));
         }
         Map<String, Object> sectionsState = Map.of("sections", state);
-        Map<String, Judgement> answers = new HashMap<>();
-        SPLITTER.ask(List.copyOf(questions.keySet()),
-            batch -> call(sectionsState, batch, questions),
-            ChoiceSectionAnalyzer::unanswered,
-            answers);
+        // 시한 하나가 나눈 호출 전체를 덮는다. 답 맵은 안에서 만들어, 시한을 넘긴 일이 호출한 쪽의 맵을 건드리지 않는다.
+        Map<String, Judgement> answers = timeBudget.call(() -> {
+            Map<String, Judgement> collected = new HashMap<>();
+            SPLITTER.ask(List.copyOf(questions.keySet()),
+                batch -> call(sectionsState, batch, questions),
+                ChoiceSectionAnalyzer::unanswered,
+                collected);
+            return collected;
+        });
         Map<String, Classification> results = new LinkedHashMap<>();
         for (SectionShape section : sections) {
             Judgement judgement = answers.get(questionIds.get(section.sectionId()));
@@ -103,7 +108,7 @@ public final class ChoiceSectionAnalyzer implements SectionAnalyzer, PromptSourc
     ) {
         Map<String, Question> asked = new LinkedHashMap<>();
         batch.forEach(questionId -> asked.put(questionId, questions.get(questionId)));
-        return model.answer(state, asked);
+        return model.answer(state, asked).judgements();
     }
 
     /** 질문 하나로도 토큰 한도를 넘은 섹션은 답 없이 둔다. 서비스가 그 섹션만 ABSTAIN으로 채운다. */

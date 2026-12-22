@@ -186,11 +186,10 @@ class GenericFieldsApiTest {
     }
 
     @Test
-    @DisplayName("섹션 동시 3개, 배치 5개, 서버 동시 10개가 기본 설정이다")
+    @DisplayName("섹션 동시 3개, 배치 5개가 기본 설정이다")
     void defaultsAreFixedInConfiguration() {
         assertThat(environment.getProperty("career-form.analysis.jev.section-concurrency", Integer.class)).isEqualTo(3);
         assertThat(environment.getProperty("career-form.analysis.jev.field-batch-size", Integer.class)).isEqualTo(5);
-        assertThat(environment.getProperty("career-form.analysis.jev.max-concurrent", Integer.class)).isEqualTo(10);
     }
 
     private static String requestJson(String host, boolean withValues) {

@@ -120,9 +120,9 @@ class SectionClassificationApiTest {
     }
 
     @Test
-    @DisplayName("JEV 장애는 재시도 없이 섹션별 ABSTAIN으로 응답한다")
-    void providerFailureAbstainsEachSectionWithoutRetry() throws Exception {
-        http.reply(503, "{}");
+    @DisplayName("다시 보내지 않는 JEV 실패(401)는 한 번만 묻고 섹션별 ABSTAIN으로 응답한다")
+    void nonRetryableProviderFailureAbstainsEachSectionAfterOneCall() throws Exception {
+        http.reply(401, "{}");
 
         mockMvc.perform(post("/api/v1/generic/sections/classify")
                 .contentType(MediaType.APPLICATION_JSON)

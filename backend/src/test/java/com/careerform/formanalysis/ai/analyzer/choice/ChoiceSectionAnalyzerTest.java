@@ -1,17 +1,23 @@
 package com.careerform.formanalysis.ai.analyzer.choice;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import com.careerform.ai.model.AnalysisFailedException;
 import com.careerform.ai.model.ChoiceModel;
 import com.careerform.ai.model.ChoiceModel.Judgement;
 import com.careerform.ai.model.TokenLimitExceededException;
@@ -31,7 +37,7 @@ class ChoiceSectionAnalyzerTest {
     void splitsSectionsInHalfWhenTokenLimitIsExceeded() {
         RecordingModel model = new RecordingModel(30, Set.of());
 
-        Map<String, Classification> results = new ChoiceSectionAnalyzer(model, CATEGORIES).classify(sections(60));
+        Map<String, Classification> results = analyzer(model).classify(sections(60));
 
         assertThat(results).hasSize(60);
         assertThat(model.calls).extracting(call -> call.questionIds().size()).containsExactly(60, 30, 30);
@@ -42,7 +48,7 @@ class ChoiceSectionAnalyzerTest {
     void asksOnceWithinTokenLimit() {
         RecordingModel model = new RecordingModel(30, Set.of());
 
-        Map<String, Classification> results = new ChoiceSectionAnalyzer(model, CATEGORIES).classify(sections(5));
+        Map<String, Classification> results = analyzer(model).classify(sections(5));
 
         assertThat(model.calls).hasSize(1);
         assertThat(results).hasSize(5);
@@ -55,7 +61,7 @@ class ChoiceSectionAnalyzerTest {
     void leavesOnlyTheOversizedSectionUnanswered() {
         RecordingModel model = new RecordingModel(30, Set.of("section_7"));
 
-        Map<String, Classification> results = new ChoiceSectionAnalyzer(model, CATEGORIES).classify(sections(10));
+        Map<String, Classification> results = analyzer(model).classify(sections(10));
 
         assertThat(results).doesNotContainKey("s7").hasSize(9);
         IntStream.range(0, 10).filter(index -> index != 7)
@@ -69,7 +75,7 @@ class ChoiceSectionAnalyzerTest {
         List<SectionShape> sections = List.of(
             section("parent", null), section("child", "parent"), section("other", null), section("last", null));
 
-        new ChoiceSectionAnalyzer(model, CATEGORIES).classify(sections);
+        analyzer(model).classify(sections);
 
         assertThat(model.calls).hasSize(3);
         assertThat(model.calls).extracting(Call::questionIds).containsExactly(
@@ -80,6 +86,50 @@ class ChoiceSectionAnalyzerTest {
             assertThat(call.sections()).containsOnlyKeys("section_0", "section_1", "section_2", "section_3");
             assertThat(call.sections().get("section_1")).containsEntry("parent", "section_0");
         });
+    }
+
+    /** 시한이 걸린 일은 시한마다 새 스레드에서 돈다. 모든 호출의 스레드가 같으면 시한 하나로 묶인 것이다. */
+    @Test
+    @DisplayName("나눠 묻는 도중 시한을 넘기면 분석 실패로 돌리고, 나눈 호출마다 시한을 새로 주지 않는다")
+    void failsWhenOneBudgetForTheWholeSplitRunsOut() throws Exception {
+        CountDownLatch secondHalfAsked = new CountDownLatch(1);
+        CountDownLatch release = new CountDownLatch(1);
+        List<Thread> callThreads = new CopyOnWriteArrayList<>();
+        RecordingModel model = new RecordingModel(2, Set.of()) {
+            @Override
+            public Answers answer(Object state, Map<String, Question> questions) {
+                callThreads.add(Thread.currentThread());
+                if (List.copyOf(questions.keySet()).equals(List.of("section_2", "section_3"))) {
+                    secondHalfAsked.countDown();
+                    awaitQuietly(release);
+                }
+                return super.answer(state, questions);
+            }
+        };
+
+        try {
+            assertThatThrownBy(() -> new ChoiceSectionAnalyzer(model, CATEGORIES, TimeBudget.of(Duration.ofMillis(200)))
+                .classify(sections(4))).isInstanceOf(AnalysisFailedException.class);
+
+            assertThat(secondHalfAsked.await(10, TimeUnit.SECONDS)).isTrue();
+            assertThat(callThreads).hasSize(3).containsOnly(callThreads.getFirst());
+        }
+        finally {
+            release.countDown();
+        }
+    }
+
+    private static ChoiceSectionAnalyzer analyzer(ChoiceModel model) {
+        return new ChoiceSectionAnalyzer(model, CATEGORIES, TimeBudget.unlimited());
+    }
+
+    private static void awaitQuietly(CountDownLatch latch) {
+        try {
+            latch.await(10, TimeUnit.SECONDS);
+        }
+        catch (InterruptedException exception) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     private static List<SectionShape> sections(int count) {
@@ -94,7 +144,7 @@ class ChoiceSectionAnalyzerTest {
     }
 
     /** 질문 수가 한도를 넘거나 늘 넘는 질문이 들어 있으면 토큰 초과를 던지고, 아니면 질문마다 같은 답을 준다. */
-    private static final class RecordingModel implements ChoiceModel {
+    private static class RecordingModel implements ChoiceModel {
 
         static final String CHOICE = "EDUCATION";
 
@@ -113,7 +163,7 @@ class ChoiceSectionAnalyzerTest {
 
         @Override
         @SuppressWarnings("unchecked")
-        public Map<String, Judgement> answer(Object state, Map<String, Question> questions) {
+        public Answers answer(Object state, Map<String, Question> questions) {
             Map<String, Map<String, Object>> sections =
                 (Map<String, Map<String, Object>>) ((Map<String, Object>) state).get("sections");
             calls.add(new Call(sections, List.copyOf(questions.keySet())));
@@ -122,7 +172,7 @@ class ChoiceSectionAnalyzerTest {
             }
             Map<String, Judgement> answers = new LinkedHashMap<>();
             questions.keySet().forEach(id -> answers.put(id, Judgement.of(CHOICE, confidence(id), Map.of())));
-            return answers;
+            return Answers.of(provider(), answers);
         }
 
         @Override
