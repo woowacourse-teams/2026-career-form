@@ -211,4 +211,35 @@ describe("a repeated unit whose block the page splits into several sections", ()
     expect(clicks).toEqual([]);
     expect(result.context.repeatRows.size).toBe(0);
   });
+
+  it("reads a block's heading as often for many fields as for few", async () => {
+    const headingReads = async (extraRows: number) => {
+      install();
+      const block = document.querySelector(".unit")!;
+      block
+        .querySelector("tbody")!
+        .insertAdjacentHTML(
+          "beforeend",
+          Array.from(
+            { length: extraRows },
+            (_, index) =>
+              `<tr><th>항목${index}</th><td><input name="extra${index}" aria-label="항목${index}"></td></tr>`,
+          ).join(""),
+        );
+      const matches = vi.spyOn(block.querySelector("h3")!, "matches");
+      const { client } = api();
+      await runGenericStructureLoop({
+        document,
+        profile: profile(1),
+        apiClient: client,
+      });
+      return matches.mock.calls.filter(([selector]) =>
+        selector.startsWith("legend, h1"),
+      ).length;
+    };
+
+    const few = await headingReads(0);
+    expect(few).toBeGreaterThan(0);
+    expect(await headingReads(12)).toBe(few);
+  });
 });

@@ -30,6 +30,7 @@ import {
 } from "../profile/education-row-kind";
 import { genericRowFor } from "../dom/repeatable-rows";
 import { iconGlyphLabel } from "../dom/icon-glyph";
+import { withDomReadPass } from "../dom/read-pass";
 import { enclosingBlockHeading } from "../dom/semantic-context";
 import {
   ADD_LABEL,
@@ -1476,7 +1477,8 @@ export async function runGenericStructureLoop(
       const box = rowBoxOf(unit, sections);
       return box ? [{ unit: unit as RowUnit, box }] : [];
     });
-    const split = splitBlocks(sections)
+    // Every field looks up its block; one read pass shares the page-wide reads.
+    const split = withDomReadPass(() => splitBlocks(sections))
       .filter(({ split }) =>
         split!.members.every((member) =>
           own.every(({ unit }) => unit !== member),
