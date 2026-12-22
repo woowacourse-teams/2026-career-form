@@ -57,6 +57,19 @@ it("writes the names, birth date, detail address, gender and military status", a
   expect(page.forbiddenClicks()).toBe(0);
 });
 
+it("counts an English name the page turned into capitals as written", async () => {
+  mountPersonal(["englishName"]);
+  const input = document.querySelector<HTMLInputElement>('[name="APLT_ENM"]')!;
+  input.addEventListener("input", () => {
+    input.value = input.value.toUpperCase();
+  });
+  await run(careerlinkProfile());
+  await finished();
+
+  expect(value('[name="APLT_ENM"]')).toBe("TESTER SYNTH");
+  expect(screen.getByRole("tab", { name: "입력 완료 1개" })).toBeVisible();
+});
+
 it("matches a toggle label that differs only in spacing", async () => {
   mountPersonal(["military"]);
   toggles("MSRV")[0].textContent = "해당 없음";

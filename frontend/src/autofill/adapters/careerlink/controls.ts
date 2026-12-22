@@ -49,12 +49,13 @@ export async function writeText(
   control: HTMLInputElement | HTMLTextAreaElement,
   value: string,
   current: () => boolean,
+  shows: (shown: string) => boolean = (shown) => shown === value,
 ): Promise<boolean> {
-  if (!(await writeLotteText(control, value, current))) return false;
+  if (!(await writeLotteText(control, value, current, shows))) return false;
   const committedAt = Date.now() + typingCommitMs;
   return (
     (await waitFor(() => Date.now() >= committedAt, current)) &&
-    control.value === value
+    shows(control.value)
   );
 }
 

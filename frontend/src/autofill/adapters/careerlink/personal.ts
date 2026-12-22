@@ -51,12 +51,14 @@ function onlyToggleGroup(document: Document, code: string) {
   return groups.length === 1 ? groups[0] : [];
 }
 
+const englishNameRecipe = "ENGLISH_FULL_NAME_FAMILY_FIRST";
+
 const specs: readonly Spec[] = [
   {
     key: "englishName",
     kind: "text",
     label: "영문 이름",
-    binding: { recipe: "ENGLISH_FULL_NAME_FAMILY_FIRST" },
+    binding: { recipe: englishNameRecipe },
     find: (document) => named(document, "APLT_ENM", "APLT_ENM"),
   },
   {
@@ -206,7 +208,10 @@ function approved(
   );
 }
 
-/** 화면 값이 프로필 값과 같은 뜻인지. 날짜는 화면 형식, 버튼은 띄어쓰기를 맞춰 본다. */
+/**
+ * 화면 값이 프로필 값과 같은 뜻인지. 날짜는 화면 형식, 버튼은 띄어쓰기를 맞춰 본다.
+ * 영문 이름은 화면이 대문자로 바꾸므로 대소문자를 가리지 않는다.
+ */
 function shows(
   control: CareerlinkPersonalControl,
   shown: string,
@@ -218,6 +223,9 @@ function shows(
     );
   if (control.kind === "date")
     return shown === dateValueFor(control.input, profileValue);
+  const { binding } = control;
+  if ("recipe" in binding && binding.recipe === englishNameRecipe)
+    return shown.trim().toLowerCase() === profileValue.trim().toLowerCase();
   return shown.trim() === profileValue.trim();
 }
 
@@ -267,7 +275,9 @@ async function writeControl(
     const date = dateValueFor(control.input, value);
     return !!date && typeDate(control.input, date, current);
   }
-  return writeText(control.input, value, current);
+  return writeText(control.input, value, current, (shown) =>
+    shows(control, shown, value),
+  );
 }
 
 /** 빈 칸에만 쓰고 화면 값을 다시 읽어 확인한다. */
