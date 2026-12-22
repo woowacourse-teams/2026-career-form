@@ -1,4 +1,3 @@
-import { isVisibleWriteElement } from "../../dom/write-target";
 import { formatProfileDate } from "../../profile/date-format";
 import { waitFor } from "../hplace/v1-basic-write";
 import { setNativeValue } from "../lotte/text";
@@ -19,10 +18,9 @@ export const labelText = (label: Element | null | undefined) =>
 export const isPressed = (button: Element) =>
   button.getAttribute("aria-pressed") === "true";
 
-/** `root` 안에서 보이는 토글 버튼 묶음. */
+/** `root` 안의 토글 버튼 묶음. */
 export function toggleGroups(root: ParentNode): HTMLButtonElement[][] {
   return [...root.querySelectorAll<HTMLElement>('[role="group"]')]
-    .filter(isVisibleWriteElement)
     .map((group) => [
       ...group.querySelectorAll<HTMLButtonElement>("button[aria-pressed]"),
     ])

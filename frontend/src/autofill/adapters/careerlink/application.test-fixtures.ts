@@ -613,6 +613,7 @@ export function mountApplication(
       .join("")}
     ${pageActions}</div>`;
   wireToggles(document.body);
+  wireDates(document.body);
   const forbiddenClicks = countForbiddenClicks();
   const saved = new Map<string, Values[]>();
   const counts = { add: 0, save: 0, close: 0 };
@@ -658,6 +659,7 @@ export function mountApplication(
     const code = open!.code;
     open!.root.remove();
     open = undefined;
+    document.getElementById("root")!.removeAttribute("aria-hidden");
     drawRows(code);
   };
 
@@ -687,6 +689,8 @@ export function mountApplication(
       <div class="CareerDialogContent-root">${layout.map((entry) => fieldHtml(entry)).join("")}</div>
       <div class="CareerDialogActions-root"><button type="button">저장하기</button></div></div>`;
     document.body.append(root);
+    // 창이 열려 있는 동안 화면은 뒤의 본문을 보조 기술에서 숨긴다.
+    document.getElementById("root")!.setAttribute("aria-hidden", "true");
     const wrapper = (key: string) =>
       root.querySelector<HTMLElement>(`[data-key="${key}"]`)!;
     const draw = () => {

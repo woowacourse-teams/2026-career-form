@@ -132,12 +132,11 @@ function locate(
     : undefined;
 }
 
-/** 화면에 있고 잠기지 않은 기본정보 칸. 입력 창이 열려 있으면 뒤의 본문은 건드리지 않는다. */
+/** 화면에 있고 잠기지 않은 기본정보 칸. */
 export function careerlinkPersonalControls(
   document: Document,
 ): CareerlinkPersonalControl[] {
-  if (!isCareerlinkDocument(document) || openDialogs(document).length)
-    return [];
+  if (!isCareerlinkDocument(document)) return [];
   return specs.flatMap((spec) => locate(document, spec) ?? []);
 }
 
@@ -159,6 +158,14 @@ export function ownedCareerlinkPersonal(
     live.every((element, index) => element === collected[index])
     ? control
     : undefined;
+}
+
+/** 입력 창이 열려 있으면 화면이 본문 전체를 aria-hidden으로 둔다. 숨은 칸이 아니다. */
+export function behindCareerlinkDialog(handle: FieldCandidateHandle): boolean {
+  const control = ownedCareerlinkPersonal(handle);
+  return (
+    !!control && openDialogs(elementsOf(control)[0].ownerDocument).length > 0
+  );
 }
 
 function shownValue(control: CareerlinkPersonalControl): string {
@@ -276,6 +283,7 @@ export async function writeCareerlinkPersonal(
     !signal.aborted &&
     item.selected &&
     !item.disabled &&
+    !openDialogs(elementsOf(control)[0].ownerDocument).length &&
     ownedCareerlinkPersonal(handle) !== undefined;
   return (
     (await lotteMutationAllowed(current, beforeMutation)) &&

@@ -106,6 +106,26 @@ it("lists the open entry and the entries left in 확인 필요 and counts the sa
   expect(issues).toHaveTextContent("다음회사");
 });
 
+it("keeps the written basic fields under 입력 완료 while a dialog stays open", async () => {
+  const { page } = start({
+    personal: [
+      "englishName",
+      "hanjaName",
+      "birthDate",
+      "gender",
+      "military",
+      "address",
+    ],
+  });
+  fireEvent.click(await appears(() => button("4줄 기입하기")));
+  await appears(result);
+
+  expect(page.dialog()).not.toBeNull();
+  // 기본정보 6칸과 저장한 자격 2줄, 열어 둔 경력과 남은 경력.
+  expect(screen.getByRole("tab", { name: "입력 완료 8개" })).toBeVisible();
+  expect(screen.getByRole("tab", { name: "확인 필요 2개" })).toBeVisible();
+});
+
 it("adds no row when the user declines", async () => {
   const { page } = start({ personal: ["koreanName"] });
   fireEvent.click(await appears(() => button("줄 추가하지 않기")));

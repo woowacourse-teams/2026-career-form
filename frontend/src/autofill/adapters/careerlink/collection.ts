@@ -13,6 +13,7 @@ import type {
   PreparationCollectedSnapshot,
 } from "../../dom/collect";
 import type { FieldCandidateHandle } from "../../dom/types";
+import { openDialogs } from "./entry-dialog";
 import {
   careerlinkPersonalControls,
   careerlinkPersonalSectionId,
@@ -51,7 +52,11 @@ export function collectCareerlinkFields(
   site: SiteDescriptor,
 ): CollectedSnapshot<FieldsAnalyzeRequest> {
   const registry = new CandidateRegistry();
-  const fields = careerlinkPersonalControls(document).map((control, index) => {
+  // 입력 창이 열려 있으면 뒤의 본문은 건드리지 않는다.
+  const controls = openDialogs(document).length
+    ? []
+    : careerlinkPersonalControls(document);
+  const fields = controls.map((control, index) => {
     const candidate = candidateOf(control, `field-${index + 1}`);
     const buttons = control.kind === "toggle" ? control.buttons : [];
     const inputs = control.kind === "toggle" ? [] : [control.input];

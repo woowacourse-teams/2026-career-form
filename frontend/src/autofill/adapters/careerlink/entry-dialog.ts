@@ -160,11 +160,13 @@ function visibleControls(dialog: HTMLElement): Located[] {
       ? [{ kind: "input", input: control, label }]
       : [];
   });
-  const toggles = toggleGroups(dialog).map((buttons): Located => ({
-    kind: "toggle",
-    buttons,
-    label: toggleLabel(buttons),
-  }));
+  const toggles = toggleGroups(dialog)
+    .filter(([button]) => isVisibleWriteElement(button))
+    .map((buttons): Located => ({
+      kind: "toggle",
+      buttons,
+      label: toggleLabel(buttons),
+    }));
   return [...controls, ...toggles];
 }
 
