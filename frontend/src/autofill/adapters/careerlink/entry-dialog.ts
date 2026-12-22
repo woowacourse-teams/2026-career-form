@@ -1,0 +1,400 @@
+import type { ProfileEntry } from "../../../profile/model";
+import { isVisibleWriteElement } from "../../dom/write-target";
+import { waitFor } from "../hplace/v1-basic-write";
+import {
+  chooseSelect,
+  compactText,
+  dateValueFor,
+  isPressed,
+  labelText,
+  pressToggle,
+  readSelectOptions,
+  selectText,
+  settleTyping,
+  toggleByLabel,
+  toggleGroups,
+  typeDate,
+  typeText,
+} from "./controls";
+import { chooseFromSearch } from "./search-list";
+import type { CareerlinkSection, EntryField } from "./sections";
+
+const dialogOpenMs = 3000;
+const fieldAppearMs = 1000;
+const saveMs = 8000;
+/** 저장·닫기 뒤 화면이 줄을 다시 읽는 동안 줄 수가 잠깐 달라진다. */
+const rowsQuietMs = 500;
+const always = () => true;
+
+export type EntryOutcome =
+  | { status: "saved"; entry: ProfileEntry; unfilled: string[] }
+  /** 필수 칸이 비어 저장하지 않고 창을 열어 두었다. */
+  | {
+      status: "left-open";
+      entry: ProfileEntry;
+      missing: string[];
+      unfilled: string[];
+    }
+  /** 저장하기를 눌렀지만 줄이 늘지 않았다. */
+  | { status: "unconfirmed"; entry: ProfileEntry }
+  /** 안내 창이 뜨거나 입력 창이 사라졌다. */
+  | { status: "interrupted"; entry?: ProfileEntry }
+  | { status: "stopped"; entry?: ProfileEntry }
+  /** 추가 버튼으로 입력 창이 열리지 않았다. */
+  | { status: "not-opened" }
+  /** 화면의 선택지에 맞는 항목이 없어 저장 없이 닫았다. */
+  | { status: "no-choice" };
+
+export const sectionCard = (
+  document: Document,
+  code: string,
+): HTMLElement | null => document.getElementById(`center-${code}`);
+
+export const openDialogs = (document: Document): HTMLElement[] => [
+  ...document.querySelectorAll<HTMLElement>(
+    '[role="dialog"], [role="alertdialog"]',
+  ),
+];
+
+/** 저장된 줄. 추가를 누른 순간 빈 줄이 생기므로 입력 창이 닫혀 있을 때만 센다. */
+export function sectionRows(
+  document: Document,
+  { code, wrapsRows }: CareerlinkSection,
+): Element[] {
+  const content = sectionCard(document, code)?.querySelector(
+    '[class*="CardContent-root"]',
+  );
+  const holder = wrapsRows ? content?.firstElementChild : content;
+  return [...(holder?.children ?? [])];
+}
+
+/** 줄 수가 잠잠해질 때까지 기다린 값. */
+export async function settledRowCount(
+  document: Document,
+  section: CareerlinkSection,
+): Promise<number> {
+  let count = -1;
+  let since = Date.now();
+  await waitFor(
+    () => {
+      const now = sectionRows(document, section).length;
+      if (now !== count) {
+        count = now;
+        since = Date.now();
+      }
+      return Date.now() - since >= rowsQuietMs;
+    },
+    always,
+    saveMs,
+  );
+  return count;
+}
+
+const buttonsNamed = (root: ParentNode, name: string) =>
+  [...root.querySelectorAll<HTMLButtonElement>("button")].filter(
+    (button) => compactText(button.textContent) === name,
+  );
+
+async function openEntryDialog(
+  document: Document,
+  section: CareerlinkSection,
+): Promise<HTMLElement | undefined> {
+  const buttons = sectionCard(
+    document,
+    section.code,
+  )?.querySelectorAll<HTMLButtonElement>('[class*="CardHeader-root"] button');
+  if (openDialogs(document).length || buttons?.length !== 1) return undefined;
+  buttons[0].click();
+  await waitFor(() => openDialogs(document).length > 0, always, dialogOpenMs);
+  const dialogs = openDialogs(document);
+  // 삭제하기가 있으면 이미 저장된 줄의 창이다.
+  return dialogs.length === 1 && !buttonsNamed(dialogs[0], "삭제하기").length
+    ? dialogs[0]
+    : undefined;
+}
+
+type Control = HTMLInputElement | HTMLTextAreaElement;
+type Located = { label: string } & (
+  | { kind: "input"; input: Control }
+  | { kind: "select"; trigger: HTMLElement }
+  | { kind: "toggle"; buttons: HTMLButtonElement[] }
+);
+
+const selectTrigger = (native: Element) =>
+  native.parentElement?.querySelector<HTMLElement>(
+    '[role="button"][aria-haspopup="listbox"]',
+  ) ?? undefined;
+
+function labelFor(dialog: HTMLElement, control: Control): Element | null {
+  const own = [...dialog.querySelectorAll("label")].find(
+    (label) => !!control.id && label.htmlFor === control.id,
+  );
+  return (
+    own ??
+    control.closest('[class*="FormControl-root"]')?.querySelector("label") ??
+    null
+  );
+}
+
+const toggleLabel = (buttons: readonly Element[]) =>
+  buttons.map((button) => button.textContent!.trim()).join("/");
+
+/** 화면에 보이는 입력 칸 전부. 자동 높이용으로 숨긴 복제 칸은 빠진다. */
+function visibleControls(dialog: HTMLElement): Located[] {
+  const controls = [
+    ...dialog.querySelectorAll<Control>("input, textarea"),
+  ].flatMap((control): Located[] => {
+    const label = labelText(labelFor(dialog, control));
+    const trigger = selectTrigger(control);
+    if (trigger && control.getAttribute("aria-hidden") === "true")
+      return isVisibleWriteElement(trigger)
+        ? [{ kind: "select", trigger, label }]
+        : [];
+    return isVisibleWriteElement(control)
+      ? [{ kind: "input", input: control, label }]
+      : [];
+  });
+  const toggles = toggleGroups(dialog).map((buttons): Located => ({
+    kind: "toggle",
+    buttons,
+    label: toggleLabel(buttons),
+  }));
+  return [...controls, ...toggles];
+}
+
+const nativeOf = (located: Located): Control | undefined =>
+  located.kind === "input"
+    ? located.input
+    : located.kind === "select"
+      ? (located.trigger.parentElement?.querySelector<Control>(
+          'input[aria-hidden="true"]',
+        ) ?? undefined)
+      : undefined;
+
+function matchesField(located: Located, field: EntryField): boolean {
+  switch (field.kind) {
+    case "toggle":
+      return (
+        located.kind === "toggle" &&
+        toggleByLabel(located.buttons, field.group) !== undefined
+      );
+    case "select":
+      return (
+        located.kind === "select" && nativeOf(located)?.name === field.name
+      );
+    case "text":
+      return located.kind === "input" && located.input.name === field.name;
+    case "check":
+      return (
+        located.kind === "input" &&
+        located.input.type === "checkbox" &&
+        located.label === field.label
+      );
+    case "date":
+      return (
+        located.kind === "input" &&
+        located.input.placeholder.startsWith("YYYY") &&
+        field.label.test(located.label)
+      );
+    case "search":
+      return (
+        located.kind === "input" &&
+        located.input.getAttribute("role") === "combobox" &&
+        field.label.test(located.label)
+      );
+  }
+}
+
+/** 칸이 하나로 정해질 때만 돌려준다. 다른 칸에 따라 나타나는 칸은 잠시 기다린다. */
+async function locate(
+  dialog: HTMLElement,
+  field: EntryField,
+  current: () => boolean,
+): Promise<Located | undefined> {
+  const find = () =>
+    visibleControls(dialog).filter((located) => matchesField(located, field));
+  if ("appears" in field && field.appears)
+    await waitFor(() => find().length > 0, current, fieldAppearMs);
+  const found = find();
+  return found.length === 1 ? found[0] : undefined;
+}
+
+const isEmpty = (located: Located) => {
+  if (located.kind === "toggle") return !located.buttons.some(isPressed);
+  if (located.kind === "select") return selectText(located.trigger) === "";
+  return located.input instanceof HTMLInputElement &&
+    located.input.type === "checkbox"
+    ? !located.input.checked
+    : located.input.value.trim() === "";
+};
+
+const isLocked = (located: Located) =>
+  located.kind === "toggle"
+    ? located.buttons.some((button) => button.disabled)
+    : nativeOf(located)?.disabled === true ||
+      (located.kind === "select" &&
+        located.trigger.getAttribute("aria-disabled") === "true");
+
+async function write(
+  located: Located,
+  field: EntryField,
+  current: () => boolean,
+): Promise<boolean> {
+  if (located.kind === "toggle") {
+    const button =
+      field.kind === "toggle" && toggleByLabel(located.buttons, field.choice);
+    return !!button && pressToggle(button, current);
+  }
+  if (located.kind === "select")
+    return (
+      field.kind === "select" &&
+      chooseSelect(located.trigger, field.accepts, current)
+    );
+  const input = located.input;
+  // 반영되기 전에 다음 칸을 바꾸면 화면이 다시 그리면서 넣은 글자를 잃을 수 있다.
+  if (field.kind === "text")
+    return (
+      typeText(input, field.value) &&
+      (await settleTyping(current)) &&
+      input.value === field.value
+    );
+  if (!(input instanceof HTMLInputElement)) return false;
+  if (field.kind === "check") {
+    if (!input.checked) input.click();
+    return waitFor(() => input.checked, current);
+  }
+  if (field.kind === "date") {
+    const value = dateValueFor(input, field.value);
+    return !!value && typeDate(input, value, current);
+  }
+  return (
+    field.kind === "search" && chooseFromSearch(input, field.target, current)
+  );
+}
+
+/** 기본값이 눌려 있는 토글을 빼면, 이미 값이 있는 칸은 화면이 채운 것이라 그대로 둔다. */
+async function fill(
+  dialog: HTMLElement,
+  fields: readonly EntryField[],
+  current: () => boolean,
+): Promise<string[]> {
+  const unfilled: string[] = [];
+  for (const field of fields) {
+    if (!current()) break;
+    const located = await locate(dialog, field, current);
+    if (!located || isLocked(located)) continue;
+    if (located.kind !== "toggle" && !isEmpty(located)) continue;
+    if (!(await write(located, field, current))) unfilled.push(located.label);
+  }
+  return unfilled;
+}
+
+const hasStar = (dialog: HTMLElement, control: Control) =>
+  /\*\s*$/.test(labelFor(dialog, control)?.textContent ?? "");
+
+function isRequired(dialog: HTMLElement, located: Located): boolean {
+  if (located.kind === "toggle")
+    return (
+      located.buttons[0]
+        .closest('[class*="FormControl-root"]')
+        ?.querySelector('[class*="FormHelperText-root"]')
+        ?.textContent?.trim()
+        .startsWith("필수") === true
+    );
+  const native = nativeOf(located);
+  return !!native && (native.required || hasStar(dialog, native));
+}
+
+/** 비어 있는 필수 칸의 라벨. 화면이 채우는 잠긴 칸도 비어 있으면 저장되지 않는다. */
+const missingRequired = (dialog: HTMLElement) =>
+  visibleControls(dialog)
+    .filter((located) => isRequired(dialog, located) && isEmpty(located))
+    .map(({ label }) => label);
+
+/** 저장하기를 한 번만 누르고, 창이 닫히고 줄이 하나 늘었는지 본다. */
+async function save(
+  document: Document,
+  section: CareerlinkSection,
+  dialog: HTMLElement,
+  rowsBefore: number,
+): Promise<boolean> {
+  const actions = dialog.querySelector('[class*="DialogActions-root"]');
+  const buttons = actions ? buttonsNamed(actions, "저장하기") : [];
+  if (buttons.length !== 1) return false;
+  buttons[0].click();
+  return (
+    (await waitFor(() => !openDialogs(document).length, always, saveMs)) &&
+    (await settledRowCount(document, section)) === rowsBefore + 1
+  );
+}
+
+async function closeWithoutSaving(
+  document: Document,
+  section: CareerlinkSection,
+  dialog: HTMLElement,
+): Promise<void> {
+  dialog.querySelector<HTMLButtonElement>('button[aria-label="닫기"]')?.click();
+  await waitFor(() => !openDialogs(document).length, always, saveMs);
+  await settledRowCount(document, section);
+}
+
+/** 선택지가 정해진 구역은 화면의 선택지에 있는 첫 항목, 나머지는 다음 항목. */
+async function chooseEntry(
+  dialog: HTMLElement,
+  { offered }: CareerlinkSection,
+  candidates: readonly ProfileEntry[],
+  current: () => boolean,
+): Promise<ProfileEntry | undefined> {
+  if (!offered) return candidates[0];
+  const select = visibleControls(dialog).find(
+    (located) =>
+      located.kind === "select" && nativeOf(located)?.name === offered.name,
+  );
+  if (select?.kind !== "select") return undefined;
+  const labels = await readSelectOptions(select.trigger, current);
+  return candidates.find((entry) =>
+    labels.some((label) => offered.matches(entry, label)),
+  );
+}
+
+/**
+ * 추가 버튼으로 입력 창을 열어 항목 하나를 채우고 저장한다. 필수 칸이 비면 저장하지 않고
+ * 창을 열어 둔다. 저장하기는 이 창 안의 것만, 많아야 한 번 누른다.
+ */
+export async function addEntry(
+  document: Document,
+  section: CareerlinkSection,
+  candidates: readonly ProfileEntry[],
+  signal: AbortSignal,
+): Promise<EntryOutcome> {
+  const rowsBefore = sectionRows(document, section).length;
+  const dialog = await openEntryDialog(document, section);
+  if (!dialog)
+    return {
+      status: openDialogs(document).length > 1 ? "interrupted" : "not-opened",
+    };
+  const alone = () => {
+    const dialogs = openDialogs(document);
+    return dialogs.length === 1 && dialogs[0] === dialog;
+  };
+  const current = () => !signal.aborted && alone();
+  const halted = (entry?: ProfileEntry): EntryOutcome => ({
+    status: alone() ? "stopped" : "interrupted",
+    ...(entry ? { entry } : {}),
+  });
+
+  const entry = await chooseEntry(dialog, section, candidates, current);
+  if (!current()) return halted(entry);
+  if (!entry) {
+    await closeWithoutSaving(document, section, dialog);
+    return { status: "no-choice" };
+  }
+  const failed = await fill(dialog, section.fields(entry), current);
+  if (!current()) return halted(entry);
+  const missing = missingRequired(dialog);
+  const unfilled = failed.filter((label) => !missing.includes(label));
+  if (missing.length) return { status: "left-open", entry, missing, unfilled };
+  return (await save(document, section, dialog, rowsBefore))
+    ? { status: "saved", entry, unfilled }
+    : { status: "unconfirmed", entry };
+}

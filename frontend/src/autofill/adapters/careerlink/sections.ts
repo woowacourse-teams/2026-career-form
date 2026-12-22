@@ -1,0 +1,447 @@
+import type { Profile, ProfileEntry } from "../../../profile/model";
+import {
+  LANGUAGE_TEST_OPTIONS,
+  languageGradeOptions,
+  schoolRegionOption,
+  schoolRegionSearchValues,
+  standardValueLabel,
+} from "../../../profile/standard-values";
+import { sameIssuer } from "../../../profile/certificate-issuer";
+import {
+  approveCatalogMatch,
+  normalizedCatalogLabel,
+} from "../../profile/catalog-identity";
+import {
+  kindOfEntry,
+  type EducationRowKind,
+} from "../../profile/education-row-kind";
+import { buildLocalSearchValuePlan } from "../../profile/search-value-plan";
+import { sameCertificateName } from "../lotte/certificate-search";
+import { compactText } from "./controls";
+import type { SearchTarget } from "./search-list";
+
+/** 입력 창의 칸 하나와 넣을 값. 이름이 없는 날짜·검색 칸만 라벨로 찾는다. */
+export type EntryField =
+  | { kind: "text"; name: string; value: string; appears?: true }
+  | {
+      kind: "select";
+      name: string;
+      accepts: (label: string) => boolean;
+      appears?: true;
+    }
+  | { kind: "date"; label: RegExp; value: string }
+  | { kind: "search"; label: RegExp; target: SearchTarget; appears?: true }
+  /** `group` 라벨의 버튼이 있는 묶음에서 `choice`를 누른다. */
+  | { kind: "toggle"; group: string; choice: string }
+  | { kind: "check"; label: string };
+
+export interface CareerlinkSection {
+  code: string;
+  /** 줄들이 CardContent 바로 아래가 아니라 그 안의 요소 하나에 모여 있다. */
+  wrapsRows: boolean;
+  entries(profile: Profile): ProfileEntry[];
+  /** 확인 필요에 적을 항목 이름. */
+  title(entry: ProfileEntry): string;
+  /** 넣는 순서대로. 다른 칸을 바꾸거나 지우는 칸이 먼저다. */
+  fields(entry: ProfileEntry): EntryField[];
+  /** 선택지에 있는 항목만 받는 구역: 그 선택 칸과 비교 방법. */
+  offered?: {
+    name: string;
+    matches(entry: ProfileEntry, label: string): boolean;
+  };
+}
+
+type Optional = EntryField | undefined | false;
+const present = (fields: readonly Optional[]): EntryField[] =>
+  fields.filter((field): field is EntryField => !!field);
+
+const valueOf = (entry: ProfileEntry, key: string) =>
+  entry.values[key]?.trim() ?? "";
+/** 저장된 표준값 id를 라벨로 바꾼다. */
+const labelOf = (entry: ProfileEntry, key: string) => {
+  const value = valueOf(entry, key);
+  return standardValueLabel(value) ?? value;
+};
+const same = (a: string, b: string) => compactText(a) === compactText(b);
+const oneOf = (labels: readonly string[]) => (option: string) =>
+  labels.some((label) => same(label, option));
+
+const text = (name: string, value: string): Optional =>
+  !!value && { kind: "text", name, value };
+const date = (label: RegExp, value: string): Optional =>
+  !!value && { kind: "date", label, value };
+const select = (name: string, label: string | undefined): Optional =>
+  !!label && { kind: "select", name, accepts: oneOf([label]) };
+
+const unique = (values: readonly string[]) => [
+  ...new Set(values.map((value) => value.trim()).filter(Boolean)),
+];
+const sameName = (names: readonly string[]) => (option: string) =>
+  names.some(
+    (name) => normalizedCatalogLabel(name) === normalizedCatalogLabel(option),
+  );
+
+/** 프로필 이름과, 카탈로그에서 고른 항목이면 그 항목으로 확인된 다른 표기. */
+function catalogNames(
+  entry: ProfileEntry,
+  fieldKey: string,
+  name: string,
+): string[] {
+  const approval = approveCatalogMatch(entry.identity, fieldKey, name);
+  return unique([
+    name,
+    ...(approval.status === "selected" ? approval.match.labels : []),
+  ]);
+}
+
+const nameSearch = (names: readonly string[]): SearchTarget | undefined =>
+  names.length
+    ? { queries: names, matches: sameName(names), narrows: () => false }
+    : undefined;
+const search = (label: RegExp, target: SearchTarget | undefined): Optional =>
+  target && { kind: "search", label, target };
+
+/** 고등학교 선택지는 "이름(시도)", 대학교 선택지는 이름만 보인다. */
+function schoolSearch(entry: ProfileEntry): SearchTarget | undefined {
+  const names = catalogNames(
+    entry,
+    `education.${entry.sectionId}.schoolName`,
+    valueOf(entry, "schoolName"),
+  );
+  const parts = (option: string) => {
+    const match = /^(.+)\(([^()]+)\)$/.exec(option);
+    return entry.sectionId === "highSchool" && match
+      ? { name: match[1], region: match[2] }
+      : { name: option, region: "" };
+  };
+  const inRegion = oneOf(
+    schoolRegionSearchValues(valueOf(entry, "schoolRegion")),
+  );
+  return names.length
+    ? {
+        queries: names,
+        matches: (option) => sameName(names)(parts(option).name),
+        narrows: (option) => {
+          const { region } = parts(option);
+          return !!region && inRegion(region);
+        },
+      }
+    : undefined;
+}
+
+const completionLabels: Readonly<Record<string, string>> = {
+  졸업: "졸업",
+  졸업예정: "졸업예정",
+  재학중: "재학중",
+  휴학: "휴학중",
+  수료: "수료",
+  중퇴: "중퇴",
+};
+
+function gradeScale(entry: ProfileEntry): Optional {
+  const scale = Number(valueOf(entry, "gpaScale"));
+  return (
+    scale > 0 && {
+      kind: "select",
+      name: "bsic_grd_scrg_gbcd",
+      accepts: (label) => Number(label) === scale,
+    }
+  );
+}
+
+function origin(entry: ProfileEntry): Optional {
+  const region = schoolRegionOption(valueOf(entry, "schoolRegion"));
+  return (
+    region && {
+      kind: "toggle",
+      group: "국내",
+      choice: region.value === "region:overseas" ? "국외" : "국내",
+    }
+  );
+}
+
+function schoolRegion(entry: ProfileEntry): Optional {
+  const region = schoolRegionOption(valueOf(entry, "schoolRegion"));
+  return (
+    region && {
+      kind: "select",
+      name: "sido_gbcd",
+      accepts: oneOf(schoolRegionSearchValues(region.value)),
+    }
+  );
+}
+
+const schoolPeriod = (entry: ProfileEntry): Optional[] => [
+  date(/시작일/, valueOf(entry, "startDate")),
+  date(/종료일/, valueOf(entry, "endDate")),
+];
+
+/** 복수전공과 부전공이 둘 다 있거나 있는지 모르면 고르지 않는다. */
+function secondMajor(entry: ProfileEntry): Optional[] {
+  const double = valueOf(entry, "doubleMajorStatus");
+  const minor = valueOf(entry, "minorStatus");
+  const chosen =
+    double === "없음" && minor === "없음"
+      ? { choice: "해당없음", name: "" }
+      : double === "있음" && minor === "없음"
+        ? { choice: "복수전공", name: valueOf(entry, "additionalMajorName") }
+        : double === "없음" && minor === "있음"
+          ? { choice: "부전공", name: valueOf(entry, "minorName") }
+          : undefined;
+  if (!chosen) return [];
+  const target = nameSearch(unique([chosen.name]));
+  return [
+    { kind: "toggle", group: "복수전공", choice: chosen.choice },
+    target && {
+      kind: "search",
+      label: /부전공|복수전공/,
+      target,
+      appears: true,
+    },
+  ];
+}
+
+const transferChoices: Readonly<Record<string, string>> = {
+  비해당: "신규입학",
+  해당: "편입",
+};
+
+function transfer(entry: ProfileEntry): Optional {
+  const choice = transferChoices[valueOf(entry, "transferStatus")];
+  return !!choice && { kind: "toggle", group: "편입", choice };
+}
+
+/** 학교를 고르면 화면이 소재지·본분교·주야간을, 전공을 고르면 계열을 채운다. */
+const collegeFields = (entry: ProfileEntry): EntryField[] =>
+  present([
+    origin(entry),
+    search(/학교명/, schoolSearch(entry)),
+    schoolRegion(entry),
+    select("grdscl_gbcd", valueOf(entry, "degreeLevel")),
+    search(/주전공/, nameSearch(unique([valueOf(entry, "majorName")]))),
+    select("univ_line_gbcd", valueOf(entry, "majorField")),
+    ...secondMajor(entry),
+    transfer(entry),
+    select("grdt_gbcd", completionLabels[valueOf(entry, "completionStatus")]),
+    gradeScale(entry),
+    text("GRD_SCRG", valueOf(entry, "gpaScore")),
+    select("dnn_gbcd", labelOf(entry, "attendanceType")),
+    ...schoolPeriod(entry),
+  ]);
+
+const highSchoolFields = (entry: ProfileEntry): EntryField[] =>
+  present([
+    valueOf(entry, "academicProcess") === "대입 검정고시" && {
+      kind: "check",
+      label: "검정고시",
+    },
+    search(/학교명/, schoolSearch(entry)),
+    schoolRegion(entry),
+    select("grdt_gbcd", completionLabels[valueOf(entry, "completionStatus")]),
+    ...schoolPeriod(entry),
+  ]);
+
+const testOption = (name: string) =>
+  LANGUAGE_TEST_OPTIONS.find((option) =>
+    sameName([option.label, ...(option.aliases ?? [])])(name),
+  );
+
+/** 프로필 등급(IH)과 화면 등급(Intermediate High)은 시험별 표준 등급의 다른 표기다. */
+function gradeNames(testName: string, grade: string): string[] {
+  const test = testOption(testName);
+  const standard = languageGradeOptions(test?.value ?? "").find((option) =>
+    sameName([option.value, option.label, ...(option.aliases ?? [])])(grade),
+  );
+  return unique([grade, standard?.label ?? "", ...(standard?.aliases ?? [])]);
+}
+
+function languageFields(entry: ProfileEntry): EntryField[] {
+  const testName = valueOf(entry, "testName");
+  const grade = valueOf(entry, "grade");
+  const test = testOption(testName);
+  const names = unique([testName, test?.label ?? "", ...(test?.aliases ?? [])]);
+  const result: Optional = /^\d+(?:\.\d+)?$/.test(grade)
+    ? { kind: "text", name: "max_scrg", value: grade, appears: true }
+    : !!grade && {
+        kind: "select",
+        name: "lvl_list",
+        accepts: oneOf(gradeNames(testName, grade)),
+        appears: true,
+      };
+  // 시험을 고르면 화면이 점수·등급·취득일·등록번호를 비운다.
+  return present([
+    select("lang_gbcd", labelOf(entry, "language")),
+    search(/시험명/, nameSearch(names)),
+    result,
+    text("EXAM_REG_NO", valueOf(entry, "registrationNo")),
+    date(/^취득/, valueOf(entry, "acquisitionDate")),
+  ]);
+}
+
+/** 자격 선택지는 "이름 | 발급기관"으로 적는다. */
+const certificateParts = (option: string) => {
+  const [name, issuer = ""] = option.split("|").map((part) => part.trim());
+  return { name, issuer };
+};
+
+function certificateNames(entry: ProfileEntry): string[] {
+  const name = valueOf(entry, "name");
+  const plan = buildLocalSearchValuePlan({
+    profileEntryId: entry.id,
+    originalName: name,
+    gradeCandidates: [
+      { profileEntryId: entry.id, grade: valueOf(entry, "grade") },
+    ],
+  });
+  return unique([
+    name,
+    ...plan.forms
+      .filter((form) => form.kind === "name-with-grade")
+      .map((form) => form.name),
+    ...catalogNames(entry, "certifications.certificate.name", name),
+  ]);
+}
+
+/** 화면의 자격 이름이 프로필 자격과 같은지. 발급기관은 보지 않는다. */
+export function matchesCertificate(
+  entry: ProfileEntry,
+  option: string,
+): boolean {
+  const { name } = certificateParts(option);
+  const names = certificateNames(entry);
+  return (
+    sameName(names)(name) ||
+    names.some((candidate) => sameCertificateName(candidate, name))
+  );
+}
+
+function certificateSearch(entry: ProfileEntry): SearchTarget | undefined {
+  const names = certificateNames(entry);
+  return names.length
+    ? {
+        queries: unique(names.flatMap((name) => [name, name.split("(")[0]])),
+        matches: (option) => matchesCertificate(entry, option),
+        narrows: (option) =>
+          sameIssuer(certificateParts(option).issuer, valueOf(entry, "issuer")),
+      }
+    : undefined;
+}
+
+/** 발급기관(LCNS_PBLC)은 잠겨 있고 자격을 고르면 화면이 채운다. */
+const certificateDetails = (entry: ProfileEntry): Optional[] => [
+  date(/^취득/, valueOf(entry, "acquisitionDate")),
+  text("LCNS_REG_NO", valueOf(entry, "registrationNo")),
+];
+
+const hireLabels: Readonly<Record<string, string>> = {
+  정규: "정규직",
+  계약: "계약직",
+  인턴: "인턴직",
+  파견: "파견직",
+  기타: "기타",
+};
+const employmentLabels: Readonly<Record<string, string>> = {
+  재직중: "재직 중",
+  퇴직: "퇴사",
+};
+
+function careerFields(entry: ProfileEntry): EntryField[] {
+  const status = valueOf(entry, "employmentStatus");
+  return present([
+    search(/회사명/, nameSearch(unique([valueOf(entry, "companyName")]))),
+    select("hire_form_gbcd", hireLabels[valueOf(entry, "employmentType")]),
+    select("hlof_gbcd", employmentLabels[status]),
+    date(/시작일/, valueOf(entry, "startDate")),
+    // 재직 중이면 화면이 공고 마감일만 받는다. 사용자가 넣는다.
+    status !== "재직중" && date(/종료일/, valueOf(entry, "endDate")),
+    text("CARR_DEPT", valueOf(entry, "department")),
+    text("PSTN", valueOf(entry, "position")),
+    text("RSPT_TSK", valueOf(entry, "responsibilities")),
+    text("RETR_RSN", valueOf(entry, "terminationReason")),
+  ]);
+}
+
+const ofKind =
+  (...kinds: EducationRowKind[]) =>
+  ({ education }: Profile) =>
+    education.filter((entry) => {
+      const kind = kindOfEntry(entry);
+      return kind !== undefined && kinds.includes(kind);
+    });
+const ofSection =
+  (
+    category: "education" | "languages" | "certifications" | "careers",
+    id: string,
+  ) =>
+  (profile: Profile) =>
+    profile[category].filter((entry) => entry.sectionId === id);
+const titled = (key: string) => (entry: ProfileEntry) => valueOf(entry, key);
+
+const school = {
+  wrapsRows: false,
+  title: titled("schoolName"),
+  fields: collegeFields,
+};
+const certificate = {
+  wrapsRows: true,
+  entries: ofSection("certifications", "certificate"),
+  title: titled("name"),
+};
+
+const sections: readonly CareerlinkSection[] = [
+  {
+    ...school,
+    code: "HISC_INFO",
+    entries: ofKind("HIGH_SCHOOL"),
+    fields: highSchoolFields,
+  },
+  { ...school, code: "COLLEGE_INFO", entries: ofKind("JUNIOR_COLLEGE") },
+  { ...school, code: "UNIV_INFO", entries: ofKind("UNIVERSITY") },
+  {
+    ...school,
+    code: "GRDSCL_INFO",
+    entries: ofSection("education", "graduateSchool"),
+  },
+  {
+    code: "LANG_EXAM_INFO",
+    wrapsRows: true,
+    entries: ofSection("languages", "languageTest"),
+    title: titled("testName"),
+    fields: languageFields,
+  },
+  {
+    ...certificate,
+    code: "LIMIT_LCNS_1_INFO",
+    fields: (entry) =>
+      present([
+        {
+          kind: "select",
+          name: "lcns_cd",
+          accepts: (label) => matchesCertificate(entry, label),
+        },
+        ...certificateDetails(entry),
+      ]),
+    offered: { name: "lcns_cd", matches: matchesCertificate },
+  },
+  {
+    ...certificate,
+    code: "LCNS_INFO",
+    fields: (entry) =>
+      present([
+        search(/자격증명/, certificateSearch(entry)),
+        ...certificateDetails(entry),
+      ]),
+  },
+  {
+    code: "CARR_INFO",
+    wrapsRows: true,
+    entries: ofSection("careers", "career"),
+    title: titled("companyName"),
+    fields: careerFields,
+  },
+];
+
+export const careerlinkSection = (
+  code: string,
+): CareerlinkSection | undefined =>
+  sections.find((section) => section.code === code);
