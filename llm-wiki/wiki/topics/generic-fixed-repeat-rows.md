@@ -2,9 +2,9 @@
 
 > Topic: generic-fixed-repeat-rows
 > Status: Current
-> Current: [CF-566 범용 바깥 묶음 제목 문맥과 묶음 단위 항목 배정](../../raw/issues/CF-566/documents/block-heading-context.md)
-> History: [CF-564 범용 고정 반복 줄 인식과 여러 표 충돌 판정](../../raw/issues/CF-564/documents/fixed-repeat-rows.md); [CF-566 범용 바깥 묶음 제목 문맥과 묶음 단위 항목 배정](../../raw/issues/CF-566/documents/block-heading-context.md)
-> Updated: 2026-12-21
+> Current: [CF-568 나뉜 묶음의 줄 추가와 넣지 못한 항목 표시](../../raw/issues/CF-568/documents/split-block-rows.md)
+> History: [CF-564 범용 고정 반복 줄 인식과 여러 표 충돌 판정](../../raw/issues/CF-564/documents/fixed-repeat-rows.md); [CF-566 범용 바깥 묶음 제목 문맥과 묶음 단위 항목 배정](../../raw/issues/CF-566/documents/block-heading-context.md); [CF-568 나뉜 묶음의 줄 추가와 넣지 못한 항목 표시](../../raw/issues/CF-568/documents/split-block-rows.md)
+> Updated: 2026-12-22
 
 ## 현재 상태
 
@@ -16,9 +16,9 @@ CF-566부터 한 프로필 항목이 여러 바깥 묶음(`enclosingBlockHeading
 
 주인 묶음 안에서 한 프로필 항목이 서로 다른 반복 묶음의 줄에 연결되면 선택지 증거가 있는 묶음이 정확히 하나일 때만 그 묶음을 남긴다. 증거는 입력 가능한 SELECT_OPTION 또는 CHECK_RADIO 칸에서 프로필 값과 같은 선택지가 정확히 하나인 것이고, 글자 입력 칸은 증거가 아니다. 그 밖에는 모두 막는다. 한 묶음 안의 중복 거부는 그대로다. 다른 묶음이나 표에 배정돼 빠진 칸은 `entryOfOtherGroup`을 달고 항목과 값을 지워, 확인 필요가 아니라 "등록된 정보 없음"으로 분류된다. 거부와 판정은 `repeat-duplicate-binding {category, count[, resolvedBy: "option-match"]}` 로그에 범주와 개수만 남긴다.
 
-화면 순서로 항목 나눠 주기, 표 제목 글자로 표 가르기, 숫자 없는 name의 줄 묶기는 쓰지 않았다. 단계별 고정 학력 묶음은 CF-566의 묶음 단위 배정으로 풀렸다. 글자 입력만 있는 두 표의 한 항목 공유, 숫자 없는 name은 여전히 막힌다. 뜻이 다른 두 줄이 번호만 다른 name을 쓰면 잘못 묶일 수 있고, 서버가 그 칸을 반복 범주로 연결했을 때만 영향이 있다.
+화면 순서로 항목 나눠 주기, 표 제목 글자로 표 가르기, 숫자 없는 name의 줄 묶기는 쓰지 않았다. 단계별 고정 학력 묶음은 CF-566의 묶음 단위 배정으로 풀렸다. 다만 숨은 단계 묶음은 그것을 드러내는 라디오가 서버에서 연결될 때만 나타나 입력되며, 이 연결은 때에 따라 달라진다(CF-568 기록). 글자 입력만 있는 두 표의 한 항목 공유, 숫자 없는 name은 여전히 막힌다. 뜻이 다른 두 줄이 번호만 다른 name을 쓰면 잘못 묶일 수 있고, 서버가 그 칸을 반복 범주로 연결했을 때만 영향이 있다.
 
-지원서 구조 저장본의 로컬 실측에서 입력 완료가 2칸에서 10칸, 13칸으로 늘었다. CF-566 뒤 같은 저장본에서 23칸이 됐다. 두 번째 실제 사이트에서는 확인하지 않았다. 상세는 [CF-564 근거](../../raw/issues/CF-564/documents/fixed-repeat-rows.md)와 [CF-566 근거](../../raw/issues/CF-566/documents/block-heading-context.md)를 따른다.
+지원서 구조 저장본의 로컬 실측에서 입력 완료가 2칸에서 10칸, 13칸으로 늘었다. CF-566 뒤 같은 저장본에서 그 라디오가 연결됐을 때 23칸이 됐다. 두 번째 실제 사이트에서는 확인하지 않았다. 상세는 [CF-564 근거](../../raw/issues/CF-564/documents/fixed-repeat-rows.md), [CF-566 근거](../../raw/issues/CF-566/documents/block-heading-context.md), [CF-568 근거](../../raw/issues/CF-568/documents/split-block-rows.md)를 따른다.
 
 ## 변경 이유
 

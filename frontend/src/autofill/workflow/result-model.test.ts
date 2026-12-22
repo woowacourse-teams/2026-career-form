@@ -869,3 +869,94 @@ describe("fields of a row the extension saved", () => {
     expect(result.pending).toEqual([]);
   });
 });
+
+describe("stored entries no row on the page received", () => {
+  const careers = (count: number) => ({
+    ...createEmptyProfile(),
+    careers: Array.from({ length: count }, (_, index) => ({
+      id: `career-${index}`,
+      sectionId: "career",
+      values: { companyName: `회사${index}` },
+    })),
+  });
+  const companyField = (index: number): ReviewPlanItem => ({
+    candidateId: `company-${index}`,
+    fieldLabel: "회사명",
+    profileFieldKey: "careers.career.companyName",
+    profileEntryId: `career-${index}`,
+    itemIndex: index,
+    currentValue: "",
+    profileValue: `회사${index}`,
+    previewValue: `회사${index}`,
+    status: "available",
+    selected: true,
+    disabled: false,
+    revealed: true,
+    reason: "",
+    genericGrade: "AUTO",
+  });
+  const writtenAll = (items: ReviewPlanItem[]) =>
+    items.map(({ candidateId }) => ({
+      candidateId,
+      status: "written" as const,
+    }));
+
+  it("keeps the filled row and lists the entry that got no row as needing a check", () => {
+    const reviewItems = [companyField(0)];
+    const model = buildResultModel({
+      reviewItems,
+      results: writtenAll(reviewItems),
+      profile: careers(2),
+    });
+    expect(model.completed.map(({ candidateId }) => candidateId)).toEqual([
+      "company-0",
+    ]);
+    expect(model.pending).toMatchObject([
+      {
+        reason: "입력 못함",
+        written: false,
+        item: { itemIndex: 1, fieldLabel: "직장경력 (2)" },
+      },
+    ]);
+    expect(unfilledCandidateIds(model)).toEqual([]);
+  });
+
+  it("lists nothing when every entry got a row", () => {
+    const reviewItems = [companyField(0), companyField(1)];
+    const model = buildResultModel({
+      reviewItems,
+      results: writtenAll(reviewItems),
+      profile: careers(2),
+    });
+    expect(model.pending).toEqual([]);
+  });
+
+  it("lists nothing when the page shows no row of the category", () => {
+    const model = buildResultModel({
+      reviewItems: [],
+      results: [],
+      profile: careers(2),
+    });
+    expect(model.pending).toEqual([]);
+  });
+
+  it("lists nothing on a static adapter path", () => {
+    const { genericGrade: _grade, ...staticField } = companyField(0);
+    const model = buildResultModel({
+      reviewItems: [staticField],
+      results: writtenAll([staticField]),
+      profile: careers(2),
+    });
+    expect(model.pending).toEqual([]);
+  });
+
+  it("lists nothing for a single box refilled from a later entry", () => {
+    const reviewItems = [companyField(1)];
+    const model = buildResultModel({
+      reviewItems,
+      results: writtenAll(reviewItems),
+      profile: careers(3),
+    });
+    expect(model.pending).toEqual([]);
+  });
+});

@@ -1439,3 +1439,11 @@
 - 에이전트가 사람의 상시 지시(2026-11-19)에 따라 자동 승인한 후보 11개를 [CF-566 bundle](../raw/issues/CF-566/manifest.md)에 기록했다. 바깥 묶음 제목 문맥, 묶음 제목을 담은 캐시 키, 식별 칸 우선의 묶음 단위 배정, 연·월 날짜 대상, step 없는 숫자 칸의 소수 입력(사용자 결정), 요청 변화 범위, 저장본 실측, 쓰지 않은 대안, 검증 교훈이다.
 - [범용 바깥 묶음 제목 문맥과 묶음 단위 항목 배정](topics/generic-block-heading-context.md)를 새로 만들었다. [고정 반복 줄 인식과 여러 표 충돌 판정](topics/generic-fixed-repeat-rows.md)의 Current를 CF-566으로 바꾸고 "단계별 고정 학력 묶음은 여전히 막힌다"는 한계를 고쳤다.
 - 대화 전문, 지원 정보, 계정, 사이트 이름, 화면 원문, 선택자, 시크릿은 저장하지 않았다.
+
+## [2026-12-22] ingest | CF-568 나뉜 묶음의 줄 추가 판정
+
+- Approval-Digest: b54224e843f60b57c558f6d57c46bb0150fe9e26afa3bac33c4746fce7c7422a
+- Source-Revision: 3e6e0d7b
+- 에이전트가 사람의 상시 지시(2026-11-19)에 따라 자동 승인한 후보 8개를 [CF-568 bundle](../raw/issues/CF-568/manifest.md)에 기록했다. 나뉜 반복 단위가 줄 후보가 되지 못한 원인, 묶음 단위로 합치는 조건, 첫 줄 추가 버튼, 넣지 못한 항목의 확인 필요 표시와 한계, 저장본 실측, 단계 라디오 연결의 불안정, 쓰지 않은 대안, 검증 방법이다.
+- [구조 반복 실행과 학력 행 격리](topics/generic-structure-loop.md), [결과 화면 분류](topics/generic-result-classification.md), [바깥 묶음 제목 문맥](topics/generic-block-heading-context.md), [고정 반복 줄 인식](topics/generic-fixed-repeat-rows.md)의 Current를 CF-568로 바꿨다. 뒤의 두 문서에는 CF-566 입력 결과가 단계 라디오 연결에 달려 있다는 한계를 더했다.
+- 대화 전문, 지원 정보, 계정, 사이트 이름, 화면 원문, 선택자, 시크릿은 저장하지 않았다.

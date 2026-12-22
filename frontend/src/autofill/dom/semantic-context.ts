@@ -408,6 +408,7 @@ function contextLabels(
 }
 
 const MAX_HEADING_DEPTH = 8;
+const HEADING = "h1, h2, h3, h4, h5, h6, [role='heading']";
 
 function fixedText(node: Element | null): string | undefined {
   return node ? formText(fixedTextChunks(node).join(" ")) : undefined;
@@ -415,11 +416,22 @@ function fixedText(node: Element | null): string | undefined {
 
 /** The one heading text a container names, not one of a nested control group. */
 function singleHeadingText(container: Element): string | undefined {
-  const headings = [...container.querySelectorAll(`${DIRECT_HEADING}, ${WRAPPED_HEADING}`)]
-    .filter((heading) => heading.parentElement === container ||
-      !heading.parentElement?.querySelector("input, select, textarea"));
-  const texts = [...new Set(headings.map(fixedText).filter(Boolean))];
-  return texts.length === 1 ? texts[0] : undefined;
+  return cachedDomRead(container, "single-heading", () => {
+    // Walk the two levels that can match; a selector would scan the whole subtree.
+    const headings = [...container.children].flatMap((child) => {
+      const wrapped = [...child.children].filter((inner) =>
+        inner.matches(HEADING),
+      );
+      return [
+        ...(child.matches(`legend, ${HEADING}`) ? [child] : []),
+        ...(wrapped.length && !child.querySelector("input, select, textarea")
+          ? wrapped
+          : []),
+      ];
+    });
+    const texts = [...new Set(headings.map(fixedText).filter(Boolean))];
+    return texts.length === 1 ? texts[0] : undefined;
+  });
 }
 
 // A job posting title above the form names the page, not a section.

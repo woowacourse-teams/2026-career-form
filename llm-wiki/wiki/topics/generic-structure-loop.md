@@ -2,9 +2,9 @@
 
 > Topic: generic-structure-loop
 > Status: Current
-> Current: [CF-355 줄 하나만 보이는 반복 영역의 행 추가](../../raw/issues/CF-355/documents/generic-structure-loop.md)
-> History: [CF-260 구조 반복 실행](../../raw/issues/CF-260/documents/generic-structure-loop.md); [CF-307 고등학교 행 단계 검사 후속 조사](../../raw/issues/CF-307/documents/generic-structure-loop.md); [CF-312 숨은 다른 단계 control의 단계 검사 제외](../../raw/issues/CF-312/documents/generic-structure-loop.md); [CF-355 줄 하나만 보이는 반복 영역의 행 추가](../../raw/issues/CF-355/documents/generic-structure-loop.md)
-> Updated: 2026-10-29
+> Current: [CF-568 나뉜 묶음의 줄 추가와 넣지 못한 항목 표시](../../raw/issues/CF-568/documents/split-block-rows.md)
+> History: [CF-260 구조 반복 실행](../../raw/issues/CF-260/documents/generic-structure-loop.md); [CF-307 고등학교 행 단계 검사 후속 조사](../../raw/issues/CF-307/documents/generic-structure-loop.md); [CF-312 숨은 다른 단계 control의 단계 검사 제외](../../raw/issues/CF-312/documents/generic-structure-loop.md); [CF-355 줄 하나만 보이는 반복 영역의 행 추가](../../raw/issues/CF-355/documents/generic-structure-loop.md); [CF-568 나뉜 묶음의 줄 추가와 넣지 못한 항목 표시](../../raw/issues/CF-568/documents/split-block-rows.md)
+> Updated: 2026-12-22
 
 ## 현재 상태
 
@@ -24,7 +24,17 @@
 
 반복 영역이 줄 하나만 보이고 추가 버튼에 글자가 없으면 기존 반복 행 판정이 영역을 읽지 못한다. 구조 반복 실행은 `heading` 구간의 행 상자(첫 칸과 마지막 칸을 품고 다른 구간 칸은 품지 않는 가장 작은 상자)에 추가 이름이나 + 그림 버튼이 있으면 분류 후보로 삼는다. 반복 범주이고 프로필 항목이 줄보다 많으면 마지막 줄의 버튼을 `REPEAT_ADD`로 묻고 누른다. − 그림 버튼은 후보에서 뺀다. 누를 때마다 같은 배치 줄이 하나 늘었는지와 기존 값 유지를 확인하고, 다 늘린 뒤 줄 i를 프로필 i번째 항목에 묶는다. 글자 없는 아이콘 버튼 수집은 범용 수집 어댑터 전용이며 정적 어댑터는 바뀌지 않는다. 조건과 검증 경계는 [CF-355 근거](../../raw/issues/CF-355/documents/generic-structure-loop.md)를 따른다.
 
+## 여러 섹션으로 나뉜 반복 단위
+
+CF-568부터 같은 바깥 묶음(`enclosingBlockHeading` 컨테이너)의 섹션이 둘 이상이면 한 단위로 합쳐 묶음 제목과 모든 라벨로 한 번 분류한다. 줄 상자는 묶음 컨테이너까지만 넓히고 다른 묶음의 칸이 들어오면 멈춘다. 묶음의 섹션 중 하나라도 자기 줄 상자가 있으면 합치지 않아 기존 화면은 기존 경로를 쓴다.
+
+마지막 줄에 누를 수 있는 추가 버튼이 없을 때만 첫 줄의 버튼을 쓴다. 목록 상자형 학력 줄에도 적용된다. 서버 결정, 안전 클릭 검사, 한 번에 한 줄, 기존 값 유지, 행동 한도 10회는 그대로다. 추가 버튼을 페이지 전체에서 찾지는 않는다. 다른 영역의 줄을 늘릴 수 있어서다.
+
+저장본 로컬 실측에서 경력 1·2·3개일 때 추가 클릭 0·1·2회, 입력 6·12·18칸, 쓰기 실패 0이었다. 두 번째 실제 사이트에서는 확인하지 않았다. 줄에 넣지 못한 항목의 표시는 [범용 결과 화면 분류](generic-result-classification.md)에, 상세는 [CF-568 근거](../../raw/issues/CF-568/documents/split-block-rows.md)에 있다.
+
 ## 변경 이유
+
+반복 단위 하나가 줄 단위 섹션 여러 개로 나뉘고 추가 버튼이 그 바깥에 있는 화면에서는 줄 후보가 생기지 않아 첫 항목만 입력됐다(CF-568).
 
 회사 유래 혼합 학력 규칙을 범용 준비에서 분리하면서 기본 수집과 정적 정책의 동작을 보존하기 위해서다. 한 행의 잘못된 매핑이 다른 단계의 유효한 행까지 중복 대상으로 보류하지 않게 한다.
 

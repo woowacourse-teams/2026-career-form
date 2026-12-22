@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Profile } from "../../profile/model";
-import type { ResultModel } from "./result-model";
+import { isUnplacedEntry, type ResultModel } from "./result-model";
 import { savedResultValues } from "./result-preview";
 import { resultGuidance } from "./result-guidance";
 import { resultTagLabel } from "./result-tag";
@@ -33,7 +33,11 @@ export function PendingResultRow({
   const [copied, setCopied] = useState<number>();
   const [copyFailed, setCopyFailed] = useState(false);
   const values = item ? savedResultValues(item, profile) : [];
-  const canLocate = !!onLocate && !unavailable && !id.startsWith("progress:");
+  const canLocate =
+    !!onLocate &&
+    !unavailable &&
+    !id.startsWith("progress:") &&
+    !isUnplacedEntry(id);
   async function copy(value: string, index: number) {
     setCopyFailed(false);
     setCopied(undefined);
