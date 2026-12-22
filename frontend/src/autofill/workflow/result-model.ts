@@ -1,6 +1,7 @@
 import { recordOf } from "./row-save-fields";
 import type { FieldCandidateHandle } from "../dom/types";
-import type { Profile } from "../../profile/model";
+import type { Profile, RepeatedProfileCategoryId } from "../../profile/model";
+import { PROFILE_CATEGORIES } from "../../profile/field-definitions";
 import type { ReviewPlanItem } from "../review/review-plan";
 import type { ApprovedWriteResult } from "../write/executor";
 import type { WriteFailureCode } from "../write/failure";
@@ -102,6 +103,70 @@ function inSavedSection(
   if (!key || !savedRowKeys?.size) return false;
   const section = key.slice(0, key.lastIndexOf("#") + 1);
   return [...savedRowKeys].some((saved) => saved.startsWith(section));
+}
+
+const UNPLACED_ENTRY = "unplaced:";
+
+/** A pending row for a stored entry that has no field on the page. */
+export function isUnplacedEntry(id: string): boolean {
+  return id.startsWith(UNPLACED_ENTRY);
+}
+
+/**
+ * Generic path: the stored entries of a repeated profile section past the
+ * rows the page gave it. The rows took entries 0..n-1 in order, so entries
+ * n.. are listed without a field. A box refilled from a later entry (row
+ * save) does not start at 0 and lists nothing.
+ */
+function unplacedEntries(
+  items: Iterable<ReviewPlanItem>,
+  profile: Profile | undefined,
+): ResultModel["pending"] {
+  if (!profile) return [];
+  const placed = new Map<string, Set<number>>();
+  for (const item of items) {
+    const key =
+      item.analysis?.valueBinding?.profileFieldKey ?? item.profileFieldKey;
+    if (!item.genericGrade || item.itemIndex === undefined || !key) continue;
+    const section = key.split(".").slice(0, 2).join(".");
+    placed.set(section, (placed.get(section) ?? new Set()).add(item.itemIndex));
+  }
+  return [...placed].flatMap(([key, indices]) => {
+    const [categoryId, sectionId] = key.split(".");
+    const category = PROFILE_CATEGORIES.find(({ id }) => id === categoryId);
+    const section = category?.repeatable
+      ? category.sections.find(({ id }) => id === sectionId)
+      : undefined;
+    const rows = indices.size;
+    if (!section || [...indices].some((index) => index < 0 || index >= rows))
+      return [];
+    return profile[categoryId as RepeatedProfileCategoryId]
+      .filter((entry) => entry.sectionId === sectionId)
+      .slice(rows)
+      .map((_, offset) => {
+        const index = rows + offset;
+        const id = `${UNPLACED_ENTRY}${key}:${index}`;
+        return {
+          id,
+          reason: "입력 못함",
+          written: false,
+          detail: "입력 불가(이 항목을 넣을 칸 없음)",
+          item: {
+            candidateId: id,
+            fieldLabel: `${section.label} (${index + 1})`,
+            profileFieldKey: key,
+            itemIndex: index,
+            currentValue: "",
+            previewValue: "",
+            status: "unavailable" as const,
+            selected: false,
+            disabled: true,
+            revealed: false,
+            reason: "",
+          },
+        };
+      });
+  });
 }
 
 export function buildResultModel(input: ResultModelInput): ResultModel {
@@ -325,6 +390,7 @@ export function buildResultModel(input: ResultModelInput): ResultModel {
       },
     });
   }
+  pending.push(...unplacedEntries(items.values(), profile));
   return {
     completed: [...completed.values()],
     pending: mergeSameControl(pending, fieldStateFor),
@@ -387,7 +453,10 @@ export function unfilledCandidateIds(
   valueOf: (id: string) => string | undefined = () => undefined,
   options: { pendingOnly?: boolean } = {},
 ): string[] {
-  const pending = model.pending.map(({ id }) => id);
+  // A stored entry without a field has nothing on the page to mark.
+  const pending = model.pending
+    .map(({ id }) => id)
+    .filter((id) => !isUnplacedEntry(id));
   if (options.pendingOnly) return pending;
   return [
     ...pending,
