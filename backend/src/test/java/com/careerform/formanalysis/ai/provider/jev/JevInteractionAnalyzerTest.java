@@ -14,6 +14,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.ArgumentCaptor;
 
+import com.careerform.formanalysis.ai.analyzer.choice.TimeBudget;
 import com.careerform.ai.model.ChoiceModel;
 import com.careerform.formanalysis.generic.interaction.application.port.InteractionAnalyzer;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceInteractionAnalyzer;
@@ -39,7 +40,9 @@ class JevInteractionAnalyzerTest {
     void retainsRequestedResultRoleAndExplicitAbstention(Role role) {
         JevClient client = mock(JevClient.class);
         when(client.choose(any(), any())).thenReturn(Map.of("shape", "candidate", "unknown-shape", JevClient.ABSTAIN));
-        var result = new ChoiceInteractionAnalyzer(new JevChoiceModel(client)).decide(new InteractionAnalyzer.Batch(2,
+        ChoiceInteractionAnalyzer analyzer =
+            new ChoiceInteractionAnalyzer(new JevChoiceModel(client), TimeBudget.unlimited());
+        var result = analyzer.decide(new InteractionAnalyzer.Batch(2,
             List.of(new InteractionAnalyzer.Decision("shape", role, "education.university.schoolName", List.of()),
                 new InteractionAnalyzer.Decision("unknown-shape", role, "education.university.schoolName", List.of()))));
         assertThat(result.results()).containsExactly(
@@ -126,7 +129,7 @@ class JevInteractionAnalyzerTest {
         ArgumentCaptor<Object> state = ArgumentCaptor.captor();
         ArgumentCaptor<Map<String, ChoiceModel.Question>> questions = ArgumentCaptor.captor();
         when(client.choose(state.capture(), questions.capture())).thenReturn(answers);
-        var result = new ChoiceInteractionAnalyzer(new JevChoiceModel(client)).decide(batch);
+        var result = new ChoiceInteractionAnalyzer(new JevChoiceModel(client), TimeBudget.unlimited()).decide(batch);
         return new Captured(state.getValue(), questions.getValue(), result);
     }
 

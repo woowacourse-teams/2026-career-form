@@ -17,8 +17,8 @@ import com.careerform.formanalysis.ai.provider.openai.tracing.OpenAiCallTracer;
 import com.careerform.monitoring.tracing.LangSmithTraceRecorder;
 
 /**
- * careerform-ai 스타터가 만드는 클라이언트에 폼 분석 추적을 붙인다. 무엇을 추적에 남겨도 되는지는 폼 분석 어휘를
- * 아는 이 앱만 정할 수 있어서, 스타터에는 훅 빈만 내준다.
+ * 클라이언트 자동 구성이 만드는 클라이언트에 폼 분석 추적을 붙인다. 무엇을 추적에 남겨도 되는지는 폼 분석 어휘를
+ * 아는 이 패키지만 정할 수 있어서, 자동 구성에는 훅 빈만 내준다.
  */
 @Configuration(proxyBeanMethods = false)
 public class ModelCallTracingConfiguration {

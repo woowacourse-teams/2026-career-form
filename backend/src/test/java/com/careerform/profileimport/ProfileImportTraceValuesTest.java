@@ -72,7 +72,7 @@ class ProfileImportTraceValuesTest {
         var choice = reply.putArray("choices").addObject();
         choice.put("finish_reason", "stop");
         choice.putObject("message").put("content", DRAFT);
-        OpenAiTransport transport = body -> new OpenAiTransport.Reply(200, reply.toString());
+        OpenAiTransport transport = body -> OpenAiTransport.Reply.of(200, reply.toString());
         return new ProfileImportService(new ResumeExtractionModel(transport, "gpt-synthetic-469", "none", 1024, schema),
             schema, 20_000, "gpt-synthetic-469", null, recorder(), traceValues);
     }

@@ -26,6 +26,11 @@ import com.careerform.formanalysis.ai.provider.jev.tracing.JevClients;
 @DisplayName("평가 공급자 목록 조립")
 class EvaluationProvidersConfigurationTest {
 
+    /** 실행 기록에 남는 횟수는 2번이지만 테스트에서 실제로 다시 보내지는 않는다. */
+    private static final io.github.resilience4j.retry.RetryRegistry RETRIES =
+        io.github.resilience4j.retry.RetryRegistry.of(io.github.resilience4j.retry.RetryConfig.custom()
+            .maxAttempts(3).retryOnException(failure -> false).build());
+
     private final EvaluationConfiguration configuration = new EvaluationConfiguration();
     private final JevChoiceModel jev = new JevChoiceModel(JevClients.of("synthetic-key", "jev-latest", 8000, 0.8, true));
 
@@ -33,7 +38,7 @@ class EvaluationProvidersConfigurationTest {
     private final ProviderRegistry registry = new ProviderRegistry(registered,
         new EndpointPolicy(ProviderKeys.empty(), true, host -> List.of(java.net.InetAddress.getByName("127.0.0.1"))),
         ProviderKeys.empty(), java.time.Clock.systemUTC(), OpenAiTransport::http,
-        com.careerform.ai.observation.ModelCallObserver.NONE);
+        com.careerform.ai.observation.ModelCallObserver.NONE, RETRIES.retry("evaluation"));
 
     private EvaluationProviders providers(Optional<JevChoiceModel> jev, boolean openAiEnabled, String key) {
         return providers(jev, openAiEnabled, key, perplexity(false, ""));
@@ -45,18 +50,20 @@ class EvaluationProvidersConfigurationTest {
         String key,
         PerplexityEvaluation perplexity
     ) {
-        return configuration.evaluationProviders(jev, perplexity, decisions(false, ""), registry, 8000, 2, openAiEnabled, key,
-            List.of("gpt-6-luna", "gpt-5.6-luna"), "none", 30000, 0.8, 2, com.careerform.ai.observation.ModelCallObserver.NONE);
+        return configuration.evaluationProviders(jev, perplexity, decisions(false, ""), registry, 8000,
+            openAiEnabled, key,
+            List.of("gpt-6-luna", "gpt-5.6-luna"), "none", 30000, 0.8, RETRIES,
+            com.careerform.ai.observation.ModelCallObserver.NONE);
     }
 
     private static OpenAiDecisionEvaluation decisions(boolean enabled, String key) {
         return new OpenAiDecisionEvaluationConfiguration().openAiDecisionEvaluation(enabled, key, "gpt-6-luna", 8000,
-            0.8, 2, ModelCallObserver.NONE);
+            0.8, RETRIES, ModelCallObserver.NONE);
     }
 
     private static PerplexityEvaluation perplexity(boolean enabled, String key) {
         return new PerplexityEvaluationConfiguration().perplexityEvaluation(enabled, key,
-            List.of("pplx-decider-v1.3", "pplx-decider-flash-v1.3"), 8000, 0.8, 2, ModelCallObserver.NONE);
+            List.of("pplx-decider-v1.3", "pplx-decider-flash-v1.3"), 8000, 0.8, RETRIES, ModelCallObserver.NONE);
     }
 
     @Test
@@ -80,7 +87,8 @@ class EvaluationProvidersConfigurationTest {
         EvaluationProviders.Provider jevProvider = providers.find("jev").orElseThrow();
         assertThat(jevProvider.models()).containsExactly("jev-latest");
         assertThat(jevProvider.settings()).containsEntry("timeout-ms", "8000").containsEntry("rate-limit-retries", "2");
-        assertThat(jevProvider.model().apply("jev-latest")).isSameAs(jev);
+        assertThat(jevProvider.model().apply("jev-latest").provider()).isEqualTo(jev.provider());
+        assertThat(jevProvider.model().apply("jev-latest").model()).isEqualTo(jev.model());
         EvaluationProviders.Provider openAi = providers.find("openai").orElseThrow();
         assertThat(openAi.defaultModel()).isEqualTo("gpt-6-luna");
         assertThat(openAi.settings()).containsEntry("reasoning-effort", "none").containsEntry("timeout-ms", "30000")

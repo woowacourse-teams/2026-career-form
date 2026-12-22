@@ -94,7 +94,7 @@ class GenericCertificateDateContractTest {
         var http = new GenericFieldsJevHttp();
         http.respond(call -> answerAll(call, choice, "ABSTAIN".equals(choice) ? 0.46 : 0.48));
         ChoiceFieldAnalyzer analyzer = ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES,
-            3, 5, 10, 8000);
+            3, 5);
         var service = new GenericFieldsService(Optional.of(analyzer),
             TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
             new FieldInteractionPolicy(), FIELDS);

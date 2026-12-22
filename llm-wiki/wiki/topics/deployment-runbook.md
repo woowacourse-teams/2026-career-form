@@ -2,8 +2,8 @@
 
 > Topic: deployment-runbook
 > Status: Current
-> Current: [CF-558 스테이징 서버 없는 배포 흐름](../../raw/issues/CF-558/documents/release-without-staging.md)
-> History: [근거 1](../../raw/issues/CF-41/documents/docs/operations/deployment-runbook.md); [CF-327 운영 배포 파이프라인 근거](../../raw/issues/CF-327/documents/deployment-pipeline.md); [CF-323 릴리스 시작 기준 커밋 선택](../../raw/issues/CF-323/documents/start-release-base-commit.md); [CF-333 정책 활성 버전과 배포 뒤 전환](../../raw/issues/CF-333/documents/policy-active-version-and-deploy.md); [CF-337 정책 활성 버전은 배포 커밋의 seed를 따른다](../../raw/issues/CF-337/documents/policy-active-version-follows-seed.md); [CF-350 릴리스 점검표의 운영 알림 토글 결정](../../raw/issues/CF-350/documents/release-checklist-notification-toggle.md); [CF-527 백엔드 배포 컨테이너 재시작 정책](../../raw/issues/CF-527/documents/backend-restart-policy.md); [CF-537 AI 호출 모듈과 자동 구성 스타터](../../raw/issues/CF-537/documents/ai-module-split.md); [CF-558 스테이징 서버 없는 배포 흐름](../../raw/issues/CF-558/documents/release-without-staging.md)
+> Current: [CF-551 명시적 폴백과 서킷 브레이커](../../raw/issues/CF-551/documents/adr/551-explicit-provider-fallback.md)
+> History: [근거 1](../../raw/issues/CF-41/documents/docs/operations/deployment-runbook.md); [CF-327 운영 배포 파이프라인 근거](../../raw/issues/CF-327/documents/deployment-pipeline.md); [CF-323 릴리스 시작 기준 커밋 선택](../../raw/issues/CF-323/documents/start-release-base-commit.md); [CF-333 정책 활성 버전과 배포 뒤 전환](../../raw/issues/CF-333/documents/policy-active-version-and-deploy.md); [CF-337 정책 활성 버전은 배포 커밋의 seed를 따른다](../../raw/issues/CF-337/documents/policy-active-version-follows-seed.md); [CF-350 릴리스 점검표의 운영 알림 토글 결정](../../raw/issues/CF-350/documents/release-checklist-notification-toggle.md); [CF-527 백엔드 배포 컨테이너 재시작 정책](../../raw/issues/CF-527/documents/backend-restart-policy.md); [CF-537 AI 호출 모듈과 자동 구성 스타터](../../raw/issues/CF-537/documents/ai-module-split.md); [CF-558 스테이징 서버 없는 배포 흐름](../../raw/issues/CF-558/documents/release-without-staging.md); [CF-551 명시적 폴백과 서킷 브레이커](../../raw/issues/CF-551/documents/adr/551-explicit-provider-fallback.md)
 > Updated: 2026-12-20
 
 ## 현재 상태
@@ -32,7 +32,13 @@ Start release는 선택 입력 `ref`를 비우면 `develop` HEAD를, 채우면 `
 
 ## 개발 배포의 공급자 코드 지문 (2026-12-07)
 
-개발 배포 workflow는 `CAREER_FORM_ADAPTER_DIGEST`를 `git rev-parse HEAD:backend/careerform-ai`(AI 호출 모듈 트리 해시)로 채우고, 값이 비면 배포를 실패시킨다. 자동 평가 기록의 공급자 지문이 이 값이다. #530 이후 지문 경로가 사라져 빈 값으로 배포되던 것을 CF-537에서 고쳤다([CF-537 근거](../../raw/issues/CF-537/documents/ai-module-split.md)).
+개발 배포 workflow는 `CAREER_FORM_ADAPTER_DIGEST`를 `git rev-parse HEAD:backend/src/main/java/com/careerform/ai`(AI 호출 코드 트리 해시)로 채우고, 값이 비면 배포를 실패시킨다. 자동 평가 기록의 공급자 지문이 이 값이다. #530 이후 지문 경로가 사라져 빈 값으로 배포되던 것을 CF-537에서 고쳤고, CF-551에서 코드 위치를 따라 경로를 바꿨다. AI 호출 코드를 옮기면 이 경로도 함께 고친다. 서킷과 폴백 조립은 `formanalysis/ai`에 있어 이 지문에 들어가지 않는다([CF-537 근거](../../raw/issues/CF-537/documents/ai-module-split.md), [CF-551 근거](../../raw/issues/CF-551/documents/adr/551-explicit-provider-fallback.md)).
+
+## 폴백 스위치 (2026-12-16)
+
+JEV 장애 때 Perplexity Decider로 넘기는 폴백은 GitHub Environment 변수 `CAREER_FORM_ANALYSIS_FALLBACK_ENABLED`로 켠다. 개발 배포만 이 값을 전달하고, 값이 없으면 꺼진다. 켜려면 `PERPLEXITY_API_KEY`가 있어야 하고 없으면 기동하지 않는다. 운영은 Perplexity의 데이터 보관·학습 정책을 사람이 확인하기 전까지 전달하지 않는다. 끄려면 변수를 끄고 배포 워크플로를 다시 실행한다. 응답 제한 2초, 재시도, JEV 서킷은 스위치와 상관없이 모든 환경에 적용된다.
+
+응답 제한, 시도 횟수, 느린 호출 기준, 서킷 최소 건수, 전체 시한 세 개는 두 배포 워크플로(개발, 운영)가 GitHub Environment 변수로 전달한다. 평소에는 등록하지 않고 기본값을 쓰며, 다르게 할 환경에만 등록하고 다시 배포한다. JEV 응답 제한을 이전 값 8초로 되돌릴 때는 전체 시한도 함께 올린다. 폴백을 끈 환경은 8초 이상, 켠 환경은 11초 이상이 아니면 서버가 뜨지 않는다. 변수 이름과 기본값은 `backend/docs/analysis-providers.md`에 있다([CF-551 근거](../../raw/issues/CF-551/documents/adr/551-explicit-provider-fallback.md)).
 
 ## 변경 이유
 
