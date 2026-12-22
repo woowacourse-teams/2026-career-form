@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 
 import lombok.RequiredArgsConstructor;
 
+import com.careerform.formanalysis.policy.application.port.CareerlinkPolicyProvider;
 import com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProvider.Available;
 import com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProvider.LookupResult;
 import com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProvider.NotRegistered;
@@ -16,6 +17,7 @@ import com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProv
 import com.careerform.formanalysis.policy.application.port.GreetingPolicyProvider;
 import com.careerform.formanalysis.policy.application.port.HplacePolicyProvider;
 import com.careerform.formanalysis.policy.application.port.LottePolicyProvider;
+import com.careerform.formanalysis.policy.domain.CareerlinkApplicantSite;
 import com.careerform.formanalysis.policy.domain.CompanyFormPolicy;
 import com.careerform.formanalysis.policy.domain.HplaceApplicantSite;
 import com.careerform.formanalysis.policy.domain.LotteApplicantSite;
@@ -30,6 +32,7 @@ public final class CompanyPolicyLocator {
     private final GreetingPolicyProvider greetingPolicyProvider;
     private final HplacePolicyProvider hplacePolicyProvider;
     private final LottePolicyProvider lottePolicyProvider;
+    private final CareerlinkPolicyProvider careerlinkPolicyProvider;
 
     /** 세 경로가 함께 쓰는 정책 조회. 회사 정책이 없으면 공용 플랫폼 정책을 찾는다. */
     public LocatedPolicy locate(String host, String pathPattern) {
@@ -67,11 +70,16 @@ public final class CompanyPolicyLocator {
         if (LotteApplicantSite.matches(host, pathPattern)) {
             return availableOnly(lottePolicyProvider.find());
         }
+        if (CareerlinkApplicantSite.matches(host, pathPattern)) {
+            return availableOnly(careerlinkPolicyProvider.find());
+        }
         return greetingLookup(host, pathPattern);
     }
 
     private static boolean greetingLookupApplies(String host, String pathPattern) {
-        return !isHplaceApplicant(host, pathPattern) && !LotteApplicantSite.matches(host, pathPattern);
+        return !isHplaceApplicant(host, pathPattern)
+            && !LotteApplicantSite.matches(host, pathPattern)
+            && !CareerlinkApplicantSite.matches(host, pathPattern);
     }
 
     private LookupResult hplaceLookup(String pathPattern) {
@@ -113,10 +121,13 @@ public final class CompanyPolicyLocator {
             return policy == null ? greetingCandidate : policy.greeting();
         }
 
-        /** 정책이 있는데 화면 구조가 맞지 않으면 STRUCTURE_MISMATCH로 바꾼다. */
+        /** 정책이 있는데 화면 구조가 맞지 않으면 STRUCTURE_MISMATCH로, 범용 대체 정책이면 GENERIC으로 바꾼다. */
         LocatedPolicy checkStructure(Predicate<CompanyFormPolicy> matcher) {
             if (policy == null || matcher.test(policy)) {
                 return this;
+            }
+            if (policy.fallsBackToGeneric()) {
+                return without(RouteKind.GENERIC, false);
             }
             return new LocatedPolicy(RouteKind.STRUCTURE_MISMATCH, policy, greetingCandidate);
         }

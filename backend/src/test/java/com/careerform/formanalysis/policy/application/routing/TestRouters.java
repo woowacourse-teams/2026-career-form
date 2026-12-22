@@ -5,7 +5,9 @@ import java.util.Optional;
 import com.careerform.formanalysis.policy.application.routing.CompanyPolicyLocator;
 import com.careerform.formanalysis.policy.application.routing.FormAnalysisRouter;
 import com.careerform.formanalysis.policy.application.routing.AnalysisRouteObserver;
+import com.careerform.formanalysis.policy.application.port.CareerlinkPolicyProvider;
 import com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProvider.NotRegistered;
 import com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProvider.Unavailable;
 import com.careerform.formanalysis.policy.application.routing.GreetingDomainEvidence;
 import com.careerform.formanalysis.policy.application.port.GreetingPolicyProvider;
@@ -60,7 +62,8 @@ public final class TestRouters {
         Optional<AnalysisRouteObserver> observer
     ) {
         CompanyPolicyLocator locator = new CompanyPolicyLocator(
-            policyProvider, greetingDomainEvidence, greetingPolicyProvider, hplacePolicyProvider, Unavailable::new);
+            policyProvider, greetingDomainEvidence, greetingPolicyProvider, hplacePolicyProvider, Unavailable::new,
+            Unavailable::new);
         return new FormAnalysisRouter(locator, observer);
     }
 
@@ -72,7 +75,15 @@ public final class TestRouters {
         LottePolicyProvider lottePolicyProvider
     ) {
         CompanyPolicyLocator locator = new CompanyPolicyLocator(
-            policyProvider, greetingDomainEvidence, greetingPolicyProvider, hplacePolicyProvider, lottePolicyProvider);
+            policyProvider, greetingDomainEvidence, greetingPolicyProvider, hplacePolicyProvider, lottePolicyProvider,
+            Unavailable::new);
+        return new FormAnalysisRouter(locator, Optional.empty());
+    }
+
+    public static FormAnalysisRouter careerlinkRouter(CareerlinkPolicyProvider careerlinkPolicyProvider) {
+        CompanyPolicyLocator locator = new CompanyPolicyLocator((host, path) -> new NotRegistered(),
+            (host, path) -> GreetingDomainEvidence.Decision.NO_POSITIVE_EVIDENCE, Unavailable::new, Unavailable::new,
+            Unavailable::new, careerlinkPolicyProvider);
         return new FormAnalysisRouter(locator, Optional.empty());
     }
 }

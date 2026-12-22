@@ -71,6 +71,15 @@ import {
 } from "./lotte/history-write";
 import { lotteProfileCount } from "./lotte/profile-rows";
 import { markLotteNoCollege } from "./lotte/college";
+import {
+  careerlinkPersonalRetained,
+  isCareerlinkPersonalDriver,
+  writeCareerlinkPersonal,
+} from "./careerlink/personal";
+import {
+  fillCareerlinkEntries,
+  planCareerlinkEntries,
+} from "./careerlink/entries";
 import { startLocalTiming } from "../debug/local-timing";
 import { hiddenCodeAdapters } from "../policy/hidden-code";
 import { componentWorkflowAdapter } from "../policy/components/workflow";
@@ -111,7 +120,38 @@ export interface WorkflowDiagnostic {
   count: number;
 }
 
+/** A row the page did not get, or got with empty fields. */
+export interface EntryIssue {
+  section: string;
+  entry?: string;
+  reason: string;
+  /** Labels of the required fields left empty in the open dialog. */
+  missing?: string[];
+}
+
+export interface EntryPlan {
+  /** `count` is absent when only the opened dialog can tell. */
+  sections: { title: string; count?: number }[];
+  total: number;
+  /** Entries that cannot be added, known without opening a dialog. */
+  issues: EntryIssue[];
+}
+
+export interface EntryReport {
+  saved: { section: string; count: number }[];
+  issues: EntryIssue[];
+}
+
 export interface WorkflowAdapter {
+  /** Rows the page registers one by one in its own dialog. Read-only. */
+  planEntries?(document: Document, profile: Profile): EntryPlan;
+  /** Adds the planned rows. Runs only after the user approved their number. */
+  fillEntries?(
+    document: Document,
+    profile: Profile,
+    signal: AbortSignal,
+    onProgress: (done: number, section: string) => void,
+  ): Promise<EntryReport>;
   // Explicit company/field policy only; never a general conflict bypass.
   prefersProfileValue?(
     handle: FieldCandidateHandle,
@@ -427,6 +467,29 @@ const lotteWorkflowAdapter: WorkflowAdapter = {
     lotteProfileCount(actionDomId, profile),
 };
 
+// Every careerlink basic field is a state driver of one stage; its education,
+// language, certificate and career rows are registered in the page's dialogs.
+const careerlinkWorkflowAdapter: WorkflowAdapter = {
+  ...genericWorkflowAdapter,
+  isStateDriver: (_item, name) =>
+    name?.startsWith("careerlink.personal.") === true,
+  stateDriverStage: (item, handle) =>
+    isCareerlinkPersonalDriver(handle, item) ? 1 : undefined,
+  executeStateDriver: (
+    _document,
+    handle,
+    item,
+    signal,
+    _report,
+    beforeMutation,
+  ) => writeCareerlinkPersonal(handle, item, signal, beforeMutation),
+  settleStateDriver: async (_document, handle, _report, context) =>
+    !!context && careerlinkPersonalRetained(handle, context.item),
+  continueAfterDriverFailure: () => true,
+  planEntries: planCareerlinkEntries,
+  fillEntries: fillCareerlinkEntries,
+};
+
 function resolveWorkflowAdapter(source: string | Document): WorkflowAdapter {
   if (typeof source !== "string") {
     const configured = hiddenCodeAdapters(source);
@@ -472,6 +535,8 @@ function resolveWorkflowAdapter(source: string | Document): WorkflowAdapter {
       return hplaceWorkflowAdapter;
     case "lotte":
       return lotteWorkflowAdapter;
+    case "careerlink":
+      return careerlinkWorkflowAdapter;
     case "components":
       return typeof source === "string"
         ? genericWorkflowAdapter

@@ -10,9 +10,10 @@ import { v1BasicControls } from "./hplace/v1-basic-controls";
 import { isV1HistoryPage } from "./hplace/v1-history-controls";
 import { isV1ExtraPage } from "./hplace/v1-extra-controls";
 import { isLotteDocument } from "./lotte/fingerprint";
+import { isCareerlinkDocument } from "./careerlink/fingerprint";
 
 export type CompanyId =
-  "policy" | "generic" | "components" | "hplace" | "lotte";
+  "policy" | "generic" | "components" | "hplace" | "lotte" | "careerlink";
 
 export function resolveCompany(_host: string): CompanyId {
   return "generic";
@@ -58,6 +59,7 @@ export function resolveDocumentCompany(document: Document): CompanyId {
   if (executionPolicy(document)?.componentPolicy) return "components";
   if (nativePolicyRequired(document)) return "hplace";
   if (isLotteDocument(document)) return "lotte";
+  if (isCareerlinkDocument(document)) return "careerlink";
   const identity = { url: document.URL, host: document.location?.host ?? "" };
   if (isHplaceDocument(document)) {
     hplaceDocuments.set(document, identity);
@@ -68,4 +70,15 @@ export function resolveDocumentCompany(document: Document): CompanyId {
     return "hplace";
   hplaceDocuments.delete(document);
   return "generic";
+}
+
+/** Companies whose own module runs only on the server's ADAPTER answer. */
+const adapterOnlyCompanies: ReadonlySet<CompanyId> = new Set([
+  "hplace",
+  "lotte",
+  "careerlink",
+]);
+
+export function requiresAdapterAnswer(document: Document): boolean {
+  return adapterOnlyCompanies.has(resolveDocumentCompany(document));
 }

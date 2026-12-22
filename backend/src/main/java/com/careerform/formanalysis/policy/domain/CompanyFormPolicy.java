@@ -22,6 +22,8 @@ public final class CompanyFormPolicy {
     private static final HplaceFormFingerprint HPLACE_FINGERPRINT = new HplaceFormFingerprint();
     private static final GreetingFormFingerprint GREETING_FINGERPRINT = new GreetingFormFingerprint();
     private static final LotteFormFingerprint LOTTE_FINGERPRINT = new LotteFormFingerprint();
+    private static final CareerlinkFormFingerprint CAREERLINK_FINGERPRINT = new CareerlinkFormFingerprint();
+    private static final Set<String> NO_ACTION_COMPANIES = Set.of("greeting", "hplace", "careerlink");
 
     private final List<SectionContract> sectionContracts;
     private final ExecutionPolicy executionPolicy;
@@ -89,8 +91,7 @@ public final class CompanyFormPolicy {
             || isSupportedProfileKey == null) {
             invalidPolicy();
         }
-        if (preparationFingerprint.noActionPreparation()
-            && !"greeting".equals(companyKey) && !"hplace".equals(companyKey)) {
+        if (preparationFingerprint.noActionPreparation() && !NO_ACTION_COMPANIES.contains(companyKey)) {
             invalidPolicy();
         }
         if (fieldsFingerprint.anySection() && !"greeting".equals(companyKey)) {
@@ -157,6 +158,18 @@ public final class CompanyFormPolicy {
         return "lotte".equals(companyKey);
     }
 
+    private boolean careerlink() {
+        return "careerlink".equals(companyKey);
+    }
+
+    /**
+     * 화면 구조가 맞지 않을 때 차단하지 않고 범용 분석으로 보낸다. 커리어링크는 이 정책보다 먼저 나온
+     * 확장이 같은 주소에서 범용 구조를 보내므로, 그 요청의 결과를 그대로 둔다.
+     */
+    public boolean fallsBackToGeneric() {
+        return careerlink();
+    }
+
     /**
      * 라우팅할 때 바로 담는 실행 정책. Hplace 상세 입력 경로에만 있고 나머지는 null이며,
      * 그 경우 FieldsAnalysisService가 ExecutionPolicySource로 채운다.
@@ -176,6 +189,9 @@ public final class CompanyFormPolicy {
         if (lotte()) {
             return LOTTE_FINGERPRINT.matches(this, request);
         }
+        if (careerlink()) {
+            return CAREERLINK_FINGERPRINT.matches(request);
+        }
         return preparationFingerprint.matches(request);
     }
 
@@ -189,6 +205,9 @@ public final class CompanyFormPolicy {
         }
         if (lotte()) {
             return LOTTE_FINGERPRINT.matches(this, request);
+        }
+        if (careerlink()) {
+            return CAREERLINK_FINGERPRINT.matches(request);
         }
         return fieldsFingerprint.matches(request);
     }

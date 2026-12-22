@@ -7,7 +7,12 @@ import {
   type SetStateAction,
 } from "react";
 import type { AddressResult } from "../address/types";
-import type { WorkflowAdapter, WorkflowDiagnostic } from "../adapters/workflow";
+import type {
+  EntryPlan,
+  EntryReport,
+  WorkflowAdapter,
+  WorkflowDiagnostic,
+} from "../adapters/workflow";
 import {
   reviewItemsForDisplay,
   type ReviewPlanItem,
@@ -113,6 +118,11 @@ interface WorkflowScreensProps {
     manual: readonly RowSaveManual[];
     stopped: readonly string[];
   };
+  /** Rows waiting for the user's approval (stage "entry-review"). */
+  entryPlan?: EntryPlan;
+  entryReport?: EntryReport;
+  fillEntryRows?(): Promise<void>;
+  declineEntryRows?(): void;
 }
 
 const ROW_SAVE_REASON: Record<RowSaveManualReason, string> = {
@@ -128,6 +138,7 @@ function stageHeading(stage: Stage, interrupted: boolean): PanelHeading {
     return { title: "입력 항목 준비", step: "1 / 2" };
   if (stage === "review")
     return { title: "기입 확인", titleLabel: "자동 기입 확인", step: "2 / 2" };
+  if (stage === "entry-review") return { title: "기입 확인", step: "2 / 2" };
   if (stage === "writing") return { title: "기입 중", step: "2 / 2" };
   if (stage === "result" || interrupted) return { title: "기입 결과" };
   return {};
@@ -265,6 +276,10 @@ export function WorkflowScreens({
   manualRevealedLabels = [],
   rowSave,
   savedRowKeys,
+  entryPlan,
+  entryReport,
+  fillEntryRows,
+  declineEntryRows,
   attachmentSection,
 }: WorkflowScreensProps) {
   const reviewTabsId = useId();
@@ -666,6 +681,48 @@ export function WorkflowScreens({
     );
   }
 
+  if (stage === "entry-review" && entryPlan) {
+    return (
+      <div className={styles.screen}>
+        <style>{resultCss}</style>
+        {!inPanel && <Header step="2 / 2" title="기입 확인" />}
+        <p className={styles.lead}>
+          항목마다 입력 창을 열어 채우고 저장하기를 눌러요.
+        </p>
+        <div role="list" aria-label="추가할 줄">
+          {entryPlan.sections.map(({ title, count }) => (
+            <div role="listitem" className={resultStyles.row} key={title}>
+              <div className={resultStyles.heading} data-has-values="true">
+                <span>{title}</span>
+                <strong>
+                  {count === undefined ? "선택지에 있는 자격만" : `${count}줄`}
+                </strong>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className={styles.act}>
+          <button
+            className={styles.primary}
+            type="button"
+            onClick={() => void fillEntryRows?.()}
+          >
+            {entryPlan.total > 0
+              ? `${entryPlan.total}줄 기입하기`
+              : "줄 기입하기"}
+          </button>
+          <button
+            className={styles.grayButton}
+            type="button"
+            onClick={declineEntryRows}
+          >
+            줄 추가하지 않기
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (stage === "result" || interrupted) {
     return (
       <div className={`${styles.screen} ${styles.resultScreen}`}>
@@ -694,6 +751,7 @@ export function WorkflowScreens({
           operatedCategories={operatedCategories}
           onCounts={onResultCounts}
           {...(savedRowKeys ? { savedRowKeys } : {})}
+          entryReport={entryReport}
         />
         {attachmentSection}
         {manualRevealedLabels.length > 0 && (

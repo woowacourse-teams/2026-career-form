@@ -59,8 +59,10 @@ export function getWriteAdapter(
       : resolveDocumentCompany(source)
   ) {
     case "hplace":
-    // Every Lotte field is written by its state driver (adapters/workflow.ts).
+    // Every Lotte and careerlink field is written by its state driver
+    // (adapters/workflow.ts).
     case "lotte":
+    case "careerlink":
       return unverifiedWriteAdapter;
     case "components":
       return componentWriteAdapter;

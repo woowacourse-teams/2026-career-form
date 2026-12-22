@@ -1447,3 +1447,11 @@
 - 에이전트가 사람의 상시 지시(2026-11-19)에 따라 자동 승인한 후보 8개를 [CF-568 bundle](../raw/issues/CF-568/manifest.md)에 기록했다. 나뉜 반복 단위가 줄 후보가 되지 못한 원인, 묶음 단위로 합치는 조건, 첫 줄 추가 버튼, 넣지 못한 항목의 확인 필요 표시와 한계, 저장본 실측, 단계 라디오 연결의 불안정, 쓰지 않은 대안, 검증 방법이다.
 - [구조 반복 실행과 학력 행 격리](topics/generic-structure-loop.md), [결과 화면 분류](topics/generic-result-classification.md), [바깥 묶음 제목 문맥](topics/generic-block-heading-context.md), [고정 반복 줄 인식](topics/generic-fixed-repeat-rows.md)의 Current를 CF-568로 바꿨다. 뒤의 두 문서에는 CF-566 입력 결과가 단계 라디오 연결에 달려 있다는 한계를 더했다.
 - 대화 전문, 지원 정보, 계정, 사이트 이름, 화면 원문, 선택자, 시크릿은 저장하지 않았다.
+
+## [2026-12-22] ingest | CF-570 커리어링크 플랫폼 정적 어댑터
+
+- Approval-Digest: 7fc29832aafb434c9ff9f32612c2f1a9eb8fa58cc8f444226561e1fe4671fca2
+- Source-Revision: 8c4b2c75
+- 에이전트가 사람의 상시 지시(2026-11-19)에 따라 자동 승인한 후보 11개를 [CF-570 bundle](../raw/issues/CF-570/manifest.md)에 기록했다. 플랫폼 판별과 호환 규칙, 입력 창 저장과 줄 승인, 이어서 채우기, 검색 목록과 자격 이름 규칙, 한계, 실측 방법과 교훈이다.
+- [커리어링크 어댑터](topics/adapter-careerlink.md)를 새로 만들고 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 Current를 CF-570으로 바꿨다.
+- 대화 전문, 지원 정보, 계정, 회사 이름, 화면 원문, 선택자, 시크릿은 저장하지 않았다.

@@ -12,6 +12,7 @@ import {
   isVisibleWriteElement,
   readbackWriteElement,
 } from "../dom/write-target";
+import { behindCareerlinkDialog } from "../adapters/careerlink/personal";
 import type { CandidateRegistry } from "../dom/candidate-registry";
 
 export function resultFieldState(
@@ -42,6 +43,7 @@ export function resultFieldState(
   const address = stagedAddressReceipt(handle);
   const hidden =
     !address?.visible &&
+    !behindCareerlinkDialog(handle) &&
     (visible
       ? false
       : handle.candidate.visibility === "hidden" ||
