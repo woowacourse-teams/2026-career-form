@@ -167,6 +167,24 @@ describe("a repeated unit whose block the page splits into several sections", ()
     ]);
   });
 
+  it("presses the add control the first unit keeps for each further entry", async () => {
+    install();
+    const clicks = recordClicks();
+    const { client } = api();
+    const result = await runGenericStructureLoop({
+      document,
+      profile: profile(3),
+      apiClient: client,
+    });
+    expect(clicks).toEqual(["추가", "추가"]);
+    expect(document.querySelectorAll(".unit")).toHaveLength(3);
+    expect(boundUnits(result.context.repeatRows)).toEqual([
+      [0, "careers", 0],
+      [1, "careers", 1],
+      [2, "careers", 2],
+    ]);
+  });
+
   it("presses nothing when the add control's box also holds another block's field", async () => {
     installSharedAdd();
     const clicks = recordClicks();

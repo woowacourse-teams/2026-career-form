@@ -1556,8 +1556,9 @@ export async function runGenericStructureLoop(
   }
 
   /**
-   * Presses the add control the server picks in the last row until `needed`
-   * rows with the first row's layout exist. Each press must add exactly one
+   * Presses the add control the server picks in the last row, or in the first
+   * row when the last offers none, until `needed` rows with the first row's
+   * layout exist. Each press must add exactly one
    * row and leave the existing rows' values as they were. Returns the fresh
    * observation, or undefined after recording why it stopped.
    */
@@ -1590,14 +1591,16 @@ export async function runGenericStructureLoop(
       if (rows.length >= needed) return observation;
       if (aborted()) return undefined;
       if (added >= MAX_ACTIONS_PER_SECTION) return blocked("SECTION_ACTION_LIMIT");
-      const last = rows.at(-1)!;
       // A drawn minus removes a row; it is never offered as an add control.
-      const refs = actionRefs(observation).filter(
+      const offered = actionRefs(observation).filter(
         (ref) =>
-          isOfferableAddControl(ref) &&
-          last.contains(ref.element) &&
-          iconGlyphLabel(ref.element) !== "-",
+          isOfferableAddControl(ref) && iconGlyphLabel(ref.element) !== "-",
       );
+      const inRow = (row: Element) =>
+        offered.filter((ref) => row.contains(ref.element));
+      // A page may keep the add control in the first row only.
+      const inLast = inRow(rows.at(-1)!);
+      const refs = inLast.length > 0 ? inLast : inRow(rows[0]!);
       if (refs.length === 0) return blocked("NO_ADD_CONTROL");
       const chosenId = await askButtons(
         "REPEAT_ADD",
