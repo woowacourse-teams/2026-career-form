@@ -1,12 +1,10 @@
 package com.careerform.formanalysis.ai.provider.jev.tracing;
 
-import java.time.Duration;
 import java.util.Optional;
 
 import com.careerform.ai.jev.JevClient;
 import com.careerform.ai.jev.JevSettings;
 import com.careerform.ai.jev.JevTransport;
-import com.careerform.ai.policy.RetryPolicy;
 import com.careerform.formanalysis.ai.provider.LocalModelCallLog;
 import com.careerform.formanalysis.ai.provider.ModelCallMetricsObserver;
 import com.careerform.monitoring.ExternalCallMetrics;
@@ -20,7 +18,7 @@ public final class JevClients {
     public static JevClient of(
         String apiKey, String model, int timeoutMs, double minConfidence, boolean dataPolicyReviewed
     ) {
-        return of(apiKey, model, timeoutMs, minConfidence, dataPolicyReviewed, null, null, false, 2, null);
+        return of(apiKey, model, timeoutMs, minConfidence, dataPolicyReviewed, null, null, false, null);
     }
 
     public static JevClient of(
@@ -32,11 +30,9 @@ public final class JevClients {
         ExternalCallMetrics metrics,
         LangSmithTraceRecorder traces,
         boolean tracingEnabled,
-        int rateLimitRetries,
         LocalModelCallLog localDiagnostics
     ) {
-        JevSettings settings = new JevSettings(apiKey, model, timeoutMs, minConfidence, dataPolicyReviewed,
-            RetryPolicy.exponential(rateLimitRetries, Duration.ofMillis(500)), null, null);
+        JevSettings settings = new JevSettings(apiKey, model, timeoutMs, minConfidence, dataPolicyReviewed, null, null);
         ModelCallMetricsObserver observer =
             new ModelCallMetricsObserver(Optional.ofNullable(metrics), Optional.ofNullable(localDiagnostics));
         return new JevClient(JevTransport.http(settings), settings, observer,

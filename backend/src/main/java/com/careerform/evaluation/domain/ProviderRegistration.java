@@ -1,6 +1,5 @@
 package com.careerform.evaluation.domain;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.SortedMap;
@@ -26,10 +25,6 @@ public record ProviderRegistration(
     Instant updatedAt
 ) {
 
-    public static final int RATE_LIMIT_RETRIES = 2;
-    /** 429 지수 백오프의 첫 대기 시간. 공급자가 정한 값이 아니라 평가 실행이 정한 값이다. */
-    public static final Duration RATE_LIMIT_BACKOFF = Duration.ofMillis(500);
-
     public ProviderRegistration {
         models = List.copyOf(models);
     }
@@ -47,7 +42,6 @@ public record ProviderRegistration(
         }
         settings.put("timeout-ms", String.valueOf(timeoutMs));
         settings.put("min-confidence", String.valueOf(minConfidence));
-        settings.put("rate-limit-retries", String.valueOf(RATE_LIMIT_RETRIES));
         return settings;
     }
 }
