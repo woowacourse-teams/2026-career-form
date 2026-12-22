@@ -1551,6 +1551,11 @@ function PolicyReadyWorkflow({
       currentCategory={entryRows.progress?.section ?? currentCategory}
       entryPlan={entryRows.plan}
       entryReport={entryRows.report}
+      emptyRequired={
+        stage === "result"
+          ? adapter.emptyRequiredFields?.(pageDocument)
+          : undefined
+      }
       fillEntryRows={fillEntryRows}
       declineEntryRows={entryRows.decline}
       operatedCategories={operatedCategories}

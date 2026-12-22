@@ -466,6 +466,59 @@ describe("경험·활동과 외국어 활용", () => {
   );
 });
 
+describe("화면이 정한 값", () => {
+  const { UNIV_INFO } = pageShapes.datesFirst;
+  const university = (values: Record<string, string>) =>
+    profileOf({
+      education: [entries.university({ schoolName: "잠금대학교", ...values })],
+    });
+  const differs = (labels: string) => ({
+    section: "대학교",
+    entry: "잠금대학교",
+    reason: `화면이 정한 값이 프로필과 달라요: ${labels}`,
+  });
+
+  it("saves the entry and names the values the page chose differently", async () => {
+    const page = mountApplication({ UNIV_INFO });
+    const report = await run(
+      university({ schoolRegion: "region:gyeonggi", gpaScale: "4.50" }),
+    );
+
+    expect(page.rows("UNIV_INFO")[0]).toMatchObject({
+      region: "서울",
+      scale: "4.3",
+    });
+    expect(report).toEqual({
+      saved: [{ section: "대학교", count: 1 }],
+      issues: [differs("학교소재지, 기준 학점")],
+    });
+  });
+
+  it("does not report the same value in another spelling", async () => {
+    mountApplication({ UNIV_INFO });
+    const report = await run(
+      university({ schoolRegion: "서울특별시", gpaScale: "4.30" }),
+    );
+
+    expect(report.issues).toEqual([]);
+  });
+
+  it("reports them for a blocked entry once the user saved it", async () => {
+    const page = mountApplication({ UNIV_INFO });
+    await run(
+      university({
+        schoolRegion: "region:seoul",
+        gpaScale: "4.50",
+        completionStatus: "",
+      }),
+    );
+    page.userFills("completion", "졸업");
+    page.userSaves();
+
+    expect((await untilWaiting()).issues).toEqual([differs("기준 학점")]);
+  });
+});
+
 describe("시험 안내 창", () => {
   const exams = () =>
     profileOf({

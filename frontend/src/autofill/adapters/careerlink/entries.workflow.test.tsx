@@ -161,7 +161,8 @@ it("keeps the written basic fields under 입력 완료 while a dialog stays open
   expect(page.dialog()).not.toBeNull();
   // 기본정보 6칸과 병역 하위 1칸, 저장한 자격 2줄과 경력 1줄. 열어 둔 경력.
   expect(screen.getByRole("tab", { name: "입력 완료 10개" })).toBeVisible();
-  expect(screen.getByRole("tab", { name: "확인 필요 1개" })).toBeVisible();
+  // 열어 둔 경력, 프로필에 없는 병역 하위 5칸과 주소 2칸.
+  expect(screen.getByRole("tab", { name: "확인 필요 8개" })).toBeVisible();
 });
 
 it("adds no row when the user declines", async () => {

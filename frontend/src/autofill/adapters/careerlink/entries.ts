@@ -221,6 +221,8 @@ interface Deferred {
   entry: ProfileEntry;
   reason: string;
   missing?: string[];
+  /** 화면이 정한 값이 프로필과 다른 칸. */
+  differing?: string[];
   /** 아직 닫은 적이 없어, 필수 칸이 다 차면 확장이 저장해도 되는 항목. */
   saves: boolean;
 }
@@ -287,6 +289,23 @@ function countSaved(run: Run, page: PageSection) {
   run.saved.set(page.title, (run.saved.get(page.title) ?? 0) + 1);
 }
 
+/** 사용자도 고칠 수 없는 칸이라 저장은 하고 다르다는 것만 알린다. */
+function noteDiffering(
+  run: Run,
+  page: PageSection,
+  entry: ProfileEntry,
+  differing: readonly string[] = [],
+) {
+  if (differing.length)
+    run.issues.push(
+      issueFor(
+        page,
+        entry,
+        `화면이 정한 값이 프로필과 달라요: ${differing.join(", ")}`,
+      ),
+    );
+}
+
 /** 열린 창을 사용자가 저장하거나 닫을 때까지 결과를 보여 주며 기다린다. */
 async function* waitForUser(
   run: Run,
@@ -298,7 +317,11 @@ async function* waitForUser(
   if (!(await userClosesDialogs(run.document, page.section, run.signal)))
     return;
   const memory = settle(run, page);
-  if (memory?.saved.has(entry.id)) return countSaved(run, page);
+  if (memory?.saved.has(entry.id)) {
+    countSaved(run, page);
+    noteDiffering(run, page, entry, open.differing);
+    return;
+  }
   run.issues.push(
     deferredIssue({
       ...open,
@@ -378,8 +401,8 @@ async function* fillSection(
       continue;
     }
     if (outcome.status === "left-open") {
-      const { missing } = outcome;
-      const blocked = { page, entry, missing, saves: false };
+      const { missing, differing } = outcome;
+      const blocked = { page, entry, missing, differing, saves: false };
       if (await closeWithoutSaving(document, section))
         deferred.push({ ...blocked, reason: reasons.deferred });
       else yield* waitForUser(run, { ...blocked, reason: reasons.open });
@@ -406,7 +429,11 @@ function recordSaved(
   run: Run,
   page: PageSection,
   memory: SectionMemory,
-  { entry, unfilled }: { entry: ProfileEntry; unfilled: string[] },
+  {
+    entry,
+    unfilled,
+    differing,
+  }: { entry: ProfileEntry; unfilled: string[]; differing: string[] },
 ) {
   remember(run, page, {
     ...memory,
@@ -422,6 +449,7 @@ function recordSaved(
         `저장했지만 못 채운 칸이 있어요: ${unfilled.join(", ")}`,
       ),
     );
+  noteDiffering(run, page, entry, differing);
 }
 
 /** 미룬 항목을 하나씩 다시 열어 아는 칸을 채워 둔다. 닫힌 적이 있는 항목은 저장하지 않는다. */
@@ -467,6 +495,7 @@ async function* openDeferred(
           ...item,
           reason: outcome.missing.length ? reasons.open : reasons.complete,
           missing: outcome.missing,
+          differing: outcome.differing,
         });
         break;
       case "unconfirmed":

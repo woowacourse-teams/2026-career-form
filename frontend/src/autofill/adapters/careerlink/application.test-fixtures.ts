@@ -145,6 +145,7 @@ export const lists: Record<string, ListItem[]> = {
     },
   ],
   university: [
+    { text: "잠금대학교", fills: { region: "서울", scale: "4.3" } },
     ...fillers("합성대학교"),
     { text: "합성대학교", fills: { region: "경기", branch: "본교" } },
     { text: "가상전문대학", fills: { region: "부산", branch: "본교" } },

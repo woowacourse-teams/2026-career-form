@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { AutofillWorkflow } from "../../workflow/AutofillWorkflow";
 import type { AddressSearch } from "../../address/types";
@@ -59,7 +59,7 @@ it("writes the names, birth date, detail address, gender and military status", a
   expect(value('[name="adr_ptc"]')).toBe("합성동 101호");
   expect(pressed("SEX_GBCD")).toEqual(["여"]);
   expect(pressed("MSRV")).toEqual(["해당없음"]);
-  expect(value('[name="APLT_NM"]')).toBe("");
+  expect(value('[name="APLT_NM"]')).toBe("합성");
   expect(page.forbiddenClicks()).toBe(0);
 });
 
@@ -87,6 +87,10 @@ const militaryDates = () =>
     ),
   ].map((input) => input.value);
 const tab = (name: string) => screen.getByRole("tab", { name });
+const pendingNames = () =>
+  within(screen.getByRole("region", { name: "확인 필요한 항목" }))
+    .getAllByTitle("필드로 이동")
+    .map((name) => name.textContent!.replace("↗", ""));
 
 function served(values: Record<string, string> = {}): Profile {
   const profile = careerlinkProfile();
@@ -229,6 +233,8 @@ it("opens the cards of an eligible applicant and leaves the veteran rate empty",
   expect(value('[name="vtrn_reg_no"]')).toBe("합성-2");
   expect(shown("vtrn_gbcd")).toBe("");
   expect(tab("입력 완료 7개")).toBeVisible();
+  expect(tab("확인 필요 1개")).toBeVisible();
+  expect(pendingNames()).toEqual(["보훈 대상 여부 구분"]);
 });
 
 const road = "제주특별자치도 제주시 첨단로 242";
@@ -303,6 +309,40 @@ it.each([
   expect(searches()).toBe(0);
   expect(value('[name="adr"]')).toBe(address);
   expect(tab(`확인 필요 ${asks}개`)).toBeVisible();
+});
+
+it("lists every empty required field, also the ones it never tried", async () => {
+  const page = mountPersonal([
+    "koreanName",
+    "englishName",
+    "job",
+    "entryPath",
+    "photo",
+    "gender",
+    "militaryDetails",
+    "address",
+    "confirmation",
+    "question",
+    "optional",
+  ]);
+  const profile = served({ dischargeType: "" });
+  profile.personal.gender = "";
+  await run(profile);
+  await finished();
+
+  expect(pendingNames()).toEqual([
+    "지원 직무",
+    "신입/경력",
+    "사진",
+    "성별",
+    "전역사유",
+    "우편번호",
+    "기본주소",
+    "병역사항",
+    "추가 질문",
+  ]);
+  expect(tab("확인 필요 9개")).toBeVisible();
+  expect(page.forbiddenClicks()).toBe(0);
 });
 
 it("matches a toggle label that differs only in spacing", async () => {

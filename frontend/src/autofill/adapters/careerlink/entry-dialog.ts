@@ -1,5 +1,5 @@
 import type { ProfileEntry } from "../../../profile/model";
-import { isVisibleWriteElement } from "../../dom/write-target";
+import { isDisplayed } from "../../dom/write-target";
 import { waitFor } from "../hplace/v1-basic-write";
 import { dialogButton, v1Text } from "../hplace/v1-dialog";
 import {
@@ -30,6 +30,8 @@ type EntryOutcome =
       status: "saved";
       entry: ProfileEntry;
       unfilled: string[];
+      /** 화면이 정한 값이 프로필과 다른 칸. */
+      differing: string[];
       /** 선택지가 정해진 구역에서 다른 항목도 선택지에 있다. */
       moreOffered: boolean;
     }
@@ -39,6 +41,7 @@ type EntryOutcome =
       entry: ProfileEntry;
       missing: string[];
       unfilled: string[];
+      differing: string[];
     }
   /** 저장하기를 눌렀지만 줄이 늘지 않았다. */
   | { status: "unconfirmed"; entry: ProfileEntry }
@@ -130,12 +133,15 @@ export const labelFor = (control: Control): Element | null =>
   control.closest('[class*="FormControl-root"]')?.querySelector("label") ??
   null;
 
+const isStarred = (box: Element | null) =>
+  [...(box?.querySelectorAll("p") ?? [])].some((text) => v1Text(text) === "*");
+
 /** 별점은 라벨 요소 대신 묶음의 첫 문단에 이름이 있다. */
 const ratingBox = (stars: readonly HTMLInputElement[]) =>
   stars[0].closest('[class*="FormControl-root"]');
 const ratings = (dialog: HTMLElement): Located[] =>
   [...dialog.querySelectorAll<HTMLElement>('[class*="Rating-root"]')]
-    .filter(isVisibleWriteElement)
+    .filter(isDisplayed)
     .map((root) => {
       const stars = [
         ...root.querySelectorAll<HTMLInputElement>('input[type="radio"]'),
@@ -147,29 +153,34 @@ const ratings = (dialog: HTMLElement): Located[] =>
       };
     });
 
-/** 화면에 보이는 입력 칸 전부. 자동 높이용으로 숨긴 복제 칸은 빠진다. */
-function visibleControls(dialog: HTMLElement): Located[] {
+/**
+ * `root`에 그려진 입력 칸 전부. 자동 높이용으로 숨긴 복제 칸은 빠진다. 창이 열려 있으면 화면이
+ * 본문을 aria-hidden으로 가리므로 그것만으로는 숨은 칸이 아니다.
+ */
+function visibleControls(root: HTMLElement): Located[] {
   const controls = [
-    ...dialog.querySelectorAll<Control>('input:not([type="radio"]), textarea'),
+    ...root.querySelectorAll<Control>(
+      'input:not([type="radio"], [type="file"]), textarea',
+    ),
   ].flatMap((control): Located[] => {
     const label = labelText(labelFor(control));
     const trigger = selectTrigger(control);
-    if (trigger && control.getAttribute("aria-hidden") === "true")
-      return isVisibleWriteElement(trigger)
+    if (control.getAttribute("aria-hidden") === "true")
+      return trigger && isDisplayed(trigger)
         ? [{ kind: "select", trigger, label }]
         : [];
-    return isVisibleWriteElement(control)
+    return isDisplayed(control)
       ? [{ kind: "input", input: control, label }]
       : [];
   });
-  const toggles = toggleGroups(dialog)
-    .filter(([button]) => isVisibleWriteElement(button))
+  const toggles = toggleGroups(root)
+    .filter(([button]) => isDisplayed(button))
     .map((buttons): Located => ({
       kind: "toggle",
       buttons,
       label: buttons.map((button) => v1Text(button)).join("/"),
     }));
-  return [...controls, ...toggles, ...ratings(dialog)];
+  return [...controls, ...toggles, ...ratings(root)];
 }
 
 const nativeOf = (located: Located): Control | undefined =>
@@ -309,18 +320,17 @@ async function fill(
 }
 
 function isRequired(located: Located): boolean {
-  if (located.kind === "toggle")
+  if (located.kind === "toggle") {
+    const box = located.buttons[0].closest('[class*="FormControl-root"]');
     return (
-      located.buttons[0]
-        .closest('[class*="FormControl-root"]')
+      isStarred(box) ||
+      box
         ?.querySelector('[class*="FormHelperText-root"]')
         ?.textContent?.trim()
         .startsWith("필수") === true
     );
-  if (located.kind === "rating")
-    return [...(ratingBox(located.stars)?.querySelectorAll("p") ?? [])].some(
-      (text) => v1Text(text) === "*",
-    );
+  }
+  if (located.kind === "rating") return isStarred(ratingBox(located.stars));
   const native = nativeOf(located);
   return (
     !!native &&
@@ -328,11 +338,37 @@ function isRequired(located: Located): boolean {
   );
 }
 
-/** 비어 있는 필수 칸의 라벨. 화면이 채우는 잠긴 칸도 비어 있으면 저장되지 않는다. */
-const missingRequired = (dialog: HTMLElement) =>
-  visibleControls(dialog)
+/** 비어 있는 필수 칸. 화면이 채우는 잠긴 칸도 비어 있으면 저장되지 않는다. */
+export const emptyRequired = (
+  root: HTMLElement,
+): { label: string; element: HTMLElement }[] =>
+  visibleControls(root)
     .filter((located) => isRequired(located) && isEmpty(located))
-    .map(({ label }) => label);
+    .map((located) => ({
+      label: located.label,
+      element:
+        located.kind === "input"
+          ? located.input
+          : located.kind === "select"
+            ? located.trigger
+            : located.kind === "toggle"
+              ? located.buttons[0]
+              : located.stars[0],
+    }));
+
+/** 학교를 고르면 화면이 정하고 잠그는 선택 칸 가운데 프로필과 뜻이 다른 것. */
+const differingValues = (dialog: HTMLElement, fields: readonly EntryField[]) =>
+  fields.flatMap((field) => {
+    if (field.kind !== "select") return [];
+    const [located] = visibleControls(dialog).filter((control) =>
+      matchesField(control, field),
+    );
+    return located?.kind === "select" &&
+      !isEmpty(located) &&
+      !field.accepts(selectText(located.trigger))
+      ? [located.label]
+      : [];
+  });
 
 /** 저장하기를 한 번만 누르고, 창이 닫히고 줄이 하나 늘었는지 본다. */
 async function save(
@@ -452,17 +488,20 @@ export async function addEntry(
     await closeWithoutSaving(document, section);
     return { status: "no-choice" };
   }
-  const failed = await fill(dialog, section.fields(entry), current);
+  const fields = section.fields(entry);
+  const failed = await fill(dialog, fields, current);
   if (!current()) return halted(entry);
-  const missing = missingRequired(dialog);
+  const missing = emptyRequired(dialog).map(({ label }) => label);
+  const differing = differingValues(dialog, fields);
   const unfilled = failed.filter((label) => !missing.includes(label));
   if (missing.length || !saves)
-    return { status: "left-open", entry, missing, unfilled };
+    return { status: "left-open", entry, missing, unfilled, differing };
   return (await save(document, section, dialog, rowsBefore))
     ? {
         status: "saved",
         entry,
         unfilled,
+        differing,
         moreOffered: !!section.offered && accepted.length > 1,
       }
     : { status: "unconfirmed", entry };

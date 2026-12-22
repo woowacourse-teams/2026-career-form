@@ -5,6 +5,7 @@ import { normalizedCatalogLabel } from "../../profile/catalog-match";
 import type { ReviewPlanItem } from "../../review/review-plan";
 import { lotteMutationAllowed } from "../lotte/text";
 import { waitFor } from "../hplace/v1-basic-write";
+import { v1Text } from "../hplace/v1-dialog";
 import {
   chooseSelect,
   dateValueFor,
@@ -17,7 +18,12 @@ import {
   typeDate,
   writeText,
 } from "./controls";
-import { labelFor, openDialogs, selectTrigger } from "./entry-dialog";
+import {
+  emptyRequired,
+  labelFor,
+  openDialogs,
+  selectTrigger,
+} from "./entry-dialog";
 import { isCareerlinkDocument } from "./fingerprint";
 import { chooseFromSearch } from "./search-list";
 
@@ -406,6 +412,58 @@ export function behindCareerlinkDialog(handle: FieldCandidateHandle): boolean {
   return (
     !!control && openDialogs(elementsOf(control)[0].ownerDocument).length > 0
   );
+}
+
+/** 사진·확인 체크·추가 질문처럼 별표가 칸 묶음 밖에 있는 필수 블록의 제목. */
+function requiredBlockTitle(block: HTMLElement): string | undefined {
+  const star = [...block.querySelectorAll("span, p, h6")].find(
+    (element) =>
+      element.textContent!.trim() === "*" &&
+      !element.closest('[class*="FormControl-root"]') &&
+      isDisplayed(element),
+  );
+  return star && labelText(star.parentElement);
+}
+
+/** 고르거나 적거나 올린 것이 하나도 없는지. 올린 사진은 그림으로 보인다. */
+const isBlankBlock = (block: HTMLElement) =>
+  !block.querySelector("img") &&
+  [
+    ...block.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+      "input, textarea",
+    ),
+  ].every((input) =>
+    input.type === "checkbox" || input.type === "radio"
+      ? !(input as HTMLInputElement).checked
+      : input.value === "",
+  );
+
+/** 입력 창 밖의 비어 있는 필수 칸. 확장이 시도하지 않는 칸도 화면 순서대로 모두 찾는다. */
+export function careerlinkEmptyRequired(
+  document: Document,
+): { label: string; element: Element }[] {
+  // 카드는 펼친 칸까지 품고 있어 그 칸의 이름이 될 수 없다.
+  const owned = careerlinkPersonalControls(document).filter(
+    ({ kind }) => kind !== "card",
+  );
+  return [...document.querySelectorAll<HTMLElement>('[id^="center-"]')]
+    .filter((block) => !block.querySelector('[id^="center-"]'))
+    .flatMap((block) => {
+      const card = pointIcon(block)
+        ? `${v1Text(block.querySelector("p"))} `
+        : "";
+      const fields = emptyRequired(block).map(({ label, element }) => ({
+        label:
+          owned.find((control) =>
+            elementsOf(control).some((own) => own.contains(element)),
+          )?.spec.label ?? card + label,
+        element,
+      }));
+      const title = requiredBlockTitle(block);
+      return !fields.length && title && isBlankBlock(block)
+        ? [{ label: title, element: block }]
+        : fields;
+    });
 }
 
 function shownValue(control: CareerlinkPersonalControl): string {

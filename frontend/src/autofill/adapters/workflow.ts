@@ -73,6 +73,7 @@ import { lotteProfileCount } from "./lotte/profile-rows";
 import { markLotteNoCollege } from "./lotte/college";
 import { searchCareerlinkAddress } from "./careerlink/address";
 import {
+  careerlinkEmptyRequired,
   careerlinkPersonalRetained,
   isCareerlinkPersonalDriver,
   writeCareerlinkPersonal,
@@ -150,7 +151,15 @@ export interface EntryReport {
   };
 }
 
+/** A required field of the page that is still empty, tried or not. */
+export interface EmptyRequiredField {
+  label: string;
+  element: Element;
+}
+
 export interface WorkflowAdapter {
+  /** Every empty required field outside the page's own dialogs. Read-only. */
+  emptyRequiredFields?(document: Document): EmptyRequiredField[];
   /** Rows the page registers one by one in its own dialog. Read-only. */
   planEntries?(document: Document, profile: Profile): EntryPlan;
   /**
@@ -506,6 +515,7 @@ const careerlinkWorkflowAdapter: WorkflowAdapter = {
     !!context && careerlinkPersonalRetained(handle, context.item),
   continueAfterDriverFailure: () => true,
   searchAddress: searchCareerlinkAddress,
+  emptyRequiredFields: careerlinkEmptyRequired,
   planEntries: planCareerlinkEntries,
   fillEntries: fillCareerlinkEntries,
 };

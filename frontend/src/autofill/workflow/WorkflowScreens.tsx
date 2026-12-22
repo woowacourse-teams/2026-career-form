@@ -9,6 +9,7 @@ import {
 import type { AddressResult } from "../address/types";
 import type {
   EntryPlan,
+  EmptyRequiredField,
   EntryReport,
   WorkflowAdapter,
   WorkflowDiagnostic,
@@ -121,6 +122,7 @@ interface WorkflowScreensProps {
   /** Rows waiting for the user's approval (stage "entry-review"). */
   entryPlan?: EntryPlan;
   entryReport?: EntryReport;
+  emptyRequired?: readonly EmptyRequiredField[];
   fillEntryRows?(): Promise<void>;
   declineEntryRows?(): void;
 }
@@ -278,6 +280,7 @@ export function WorkflowScreens({
   savedRowKeys,
   entryPlan,
   entryReport,
+  emptyRequired,
   fillEntryRows,
   declineEntryRows,
   attachmentSection,
@@ -763,6 +766,7 @@ export function WorkflowScreens({
           onCounts={onResultCounts}
           {...(savedRowKeys ? { savedRowKeys } : {})}
           entryReport={entryReport}
+          emptyRequired={emptyRequired}
         />
         {attachmentSection}
         {manualRevealedLabels.length > 0 && (

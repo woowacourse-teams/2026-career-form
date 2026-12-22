@@ -104,12 +104,16 @@ const selectOptions: Readonly<Record<string, readonly string[]>> = {
   dsb_gbcd: ["중증", "경증"],
   dsb_ptc_gbcd: ["지체장애", "시각장애"],
   vtrn_gbcd: ["가점없음", "5%", "10%"],
+  afe_path_gbcd: ["신입", "경력"],
 };
 
 const militaryLabels = ["해당없음", "군필", "미필", "면제", "전역 예정"];
 
 export const personalFields = {
-  koreanName: textField("APLT_NM", "APLT_NM", "이름", "disabled"),
+  koreanName: textField("APLT_NM", "APLT_NM", "이름", "disabled").replace(
+    'value=""',
+    'value="합성"',
+  ),
   englishName: textField("APLT_ENM", "APLT_ENM", "영문 이름", 'maxlength="30"'),
   hanjaName: textField("APLT_CNM", "APLT_CNM", "한문 이름"),
   hanjaNameAsHob: textField("HOB", "HOB", "이름(한문)"),
@@ -120,6 +124,28 @@ export const personalFields = {
   militaryDetails: field(
     "MSRV",
     `<div class="CareerFormControl-root">${toggleGroup(militaryLabels)}</div>${militaryDetails}`,
+  ),
+  /** 확장이 시도하지 않는 필수 칸. 별표가 칸 묶음 밖에 있는 것도 있다. */
+  job: textField("JOB_NO", "", "지원 직무", "disabled"),
+  entryPath: field(
+    "AFE_PATH_GBCD",
+    labelled("신입/경력", selectControl("afe_path_gbcd")),
+  ),
+  photo: field(
+    "PHOTO",
+    '<div><h6>사진</h6><h6>*</h6></div><p>사진을 등록해 주세요.</p><input name="PHOTO" type="file" style="display: none">',
+  ),
+  confirmation: field(
+    "QITM",
+    '<p>병역사항<span> *</span></p><div class="CareerFormControl-root"><label><input class="forbidden" type="checkbox"><span>지원 자격을 확인했습니다</span></label></div>',
+  ),
+  question: field(
+    "QITM",
+    `<p>추가 질문<span> *</span></p><div class="CareerFormControl-root">${searchControl.replace("required ", "")}</div>`,
+  ),
+  optional: field(
+    "JNC_POSS_DT",
+    `<div class="CareerFormControl-root"><label>입사가능일자</label>${dateControl}</div>`,
   ),
   nationality: field("NTNL", labelled("국적", searchControl)),
   emergency: field(
