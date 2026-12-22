@@ -143,6 +143,11 @@ export const lists: Record<string, ListItem[]> = {
   exam: [{ text: "OPIc" }, { text: "TOEIC" }, { text: "TOEIC Speaking" }],
   certificate: [
     {
+      text: "가상개발자(가상자격) | 가상공단",
+      label: "가상개발자",
+      fills: { issuer: "가상공단" },
+    },
+    {
       text: "합성기사 | 가상공단",
       label: "합성기사",
       fills: { issuer: "가상공단" },

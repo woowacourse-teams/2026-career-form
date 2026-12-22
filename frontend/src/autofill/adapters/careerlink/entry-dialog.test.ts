@@ -355,6 +355,28 @@ describe("검색 목록", () => {
     ).toMatchObject({ status: "left-open", missing: ["자격증명", "발행처"] });
   });
 
+  it("finds a certificate the page spells without the space and with a bracket", async () => {
+    const page = mount("LCNS_INFO");
+    await add("LCNS_INFO", [entries.certificate({ name: "가상 개발자" })]);
+
+    expect(page.rows("LCNS_INFO")[0]).toMatchObject({
+      certificate: "가상개발자",
+      issuer: "가상공단",
+    });
+  });
+
+  it.each(["다른협회", ""])(
+    "does not take the bracketed name for the issuer '%s'",
+    async (issuer) => {
+      mount("LCNS_INFO");
+      expect(
+        await add("LCNS_INFO", [
+          entries.certificate({ name: "가상 개발자", issuer }),
+        ]),
+      ).toMatchObject({ status: "left-open", missing: ["자격증명", "발행처"] });
+    },
+  );
+
   it("keeps what the page filled after the school was chosen", async () => {
     const page = mount("UNIV_INFO");
     await add("UNIV_INFO", [

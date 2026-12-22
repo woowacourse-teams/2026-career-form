@@ -302,24 +302,35 @@ function certificateNames(entry: ProfileEntry): string[] {
   ]);
 }
 
-/** 화면의 자격 이름이 프로필 자격과 같은지. 발급기관은 보지 않는다. */
+/**
+ * 화면의 자격 이름이 프로필 자격과 같은지. 화면은 "SQL개발자(SQLD자격)"처럼 약칭을 괄호로
+ * 덧붙인다. 괄호를 뺀 이름만 같으면 다른 자격일 수 있어 발급기관까지 같을 때만 같은 자격이다.
+ */
 export function matchesCertificate(
   entry: ProfileEntry,
   option: string,
 ): boolean {
-  const { name } = certificateParts(option);
+  const { name, issuer } = certificateParts(option);
   const names = certificateNames(entry);
   return (
     sameName(names)(name) ||
-    names.some((candidate) => sameCertificateName(candidate, name))
+    names.some((candidate) => sameCertificateName(candidate, name)) ||
+    (sameName([valueOf(entry, "name")])(name.replace(/\([^()]*\)$/, "")) &&
+      sameIssuer(issuer, valueOf(entry, "issuer")))
   );
 }
 
 function certificateSearch(entry: ProfileEntry): SearchTarget | undefined {
   const names = certificateNames(entry);
+  const name = valueOf(entry, "name");
   return names.length
     ? {
-        queries: unique(names.flatMap((name) => [name, name.split("(")[0]])),
+        // 화면은 글자가 그대로 들어 있는 줄만 보여 준다. 띄어쓰기가 다르면 넓혀 찾는다.
+        queries: unique([
+          ...names.flatMap((candidate) => [candidate, candidate.split("(")[0]]),
+          name.replace(/\s+/g, ""),
+          name.split(/\s+/)[0],
+        ]),
         matches: (option) => matchesCertificate(entry, option),
         narrows: (option) =>
           sameIssuer(certificateParts(option).issuer, valueOf(entry, "issuer")),
