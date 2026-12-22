@@ -30,6 +30,7 @@ import {
 } from "../profile/education-row-kind";
 import { genericRowFor } from "../dom/repeatable-rows";
 import { iconGlyphLabel } from "../dom/icon-glyph";
+import { enclosingBlockHeading } from "../dom/semantic-context";
 import {
   ADD_LABEL,
   FORBIDDEN_LABEL,
@@ -126,6 +127,14 @@ export interface StructureLoopOptions {
 }
 
 type LoopField = SegmentField & { candidate: FieldCandidate };
+
+/**
+ * A row candidate: one section, or the sections the page splits out of one
+ * block, taken together. A split block's row box is the block at most.
+ */
+type RowUnit = GenericSection<LoopField> & {
+  split?: { block: Element; members: readonly GenericSection<LoopField>[] };
+};
 
 interface RowGroup {
   key: string;
@@ -554,15 +563,19 @@ export async function runGenericStructureLoop(
           });
       }
     const sections = segmentGenericSections(document, [...fields.values()]);
+    const boxed = rowBoxUnits(sections);
     const candidates = sections.filter(
       (section) =>
         section.boundary === "repeat-row" ||
         section.fields[0]?.element instanceof HTMLSelectElement ||
         listboxKindRow(section, sections) !== undefined ||
-        rowBoxOf(section, sections) !== undefined,
+        boxed.some(({ unit }) => unit === section),
     );
     await classify(
-      candidates,
+      [
+        ...candidates,
+        ...boxed.flatMap(({ unit }) => (unit.split ? [unit] : [])),
+      ],
       fieldsSnapshot.request.snapshotId,
       fieldsSnapshot.request.site,
     );
@@ -1373,21 +1386,22 @@ export async function runGenericStructureLoop(
   }
 
   /**
-   * A section the page shows as one row: the smallest box holding its first
-   * and last fields and no field of another section, when that box offers an
-   * add-like control (an "add" name or a drawn plus). Rows the page already
-   * repeats are read by the repeat-row boundary instead.
+   * A unit the page shows as one row: the smallest box holding its first and
+   * last fields and no field of another section, when that box offers an
+   * add-like control (an "add" name or a drawn plus). A split block's box may
+   * grow up to the block itself. Rows the page already repeats are read by the
+   * repeat-row boundary instead.
    */
   function rowBoxOf(
-    section: GenericSection<LoopField>,
+    unit: RowUnit,
     sections: readonly GenericSection<LoopField>[],
   ): Element | undefined {
-    if (section.boundary === "repeat-row") return undefined;
-    const first = section.fields[0]?.element;
-    const last = section.fields.at(-1)?.element;
+    if (unit.boundary === "repeat-row") return undefined;
+    const first = unit.fields[0]?.element;
+    const last = unit.fields.at(-1)?.element;
     if (!first || !last) return undefined;
     const foreign = sections
-      .filter((other) => other !== section)
+      .filter((other) => other !== unit && !unit.split?.members.includes(other))
       .flatMap((other) => other.fields.map(({ element }) => element));
     for (
       let box: Element | null = first.parentElement;
@@ -1396,13 +1410,83 @@ export async function runGenericStructureLoop(
     ) {
       if (foreign.some((element) => box!.contains(element))) return undefined;
       if (!box.contains(last)) continue;
-      return Array.from(box.querySelectorAll<HTMLElement>("button")).some(
-        (button) => !isHiddenElement(button) && isAddLike(button),
+      if (
+        Array.from(box.querySelectorAll<HTMLElement>("button")).some(
+          (button) => !isHiddenElement(button) && isAddLike(button),
+        )
       )
-        ? box
-        : undefined;
+        return box;
+      if (box === (unit.split?.block ?? box)) return undefined;
     }
     return undefined;
+  }
+
+  /**
+   * Sections that share one enclosing block, as one unit; none when the
+   * block holds a single section or a field outside the block's heading.
+   */
+  function splitBlocks(
+    sections: readonly GenericSection<LoopField>[],
+  ): RowUnit[] {
+    const members = new Map<Element, GenericSection<LoopField>[]>();
+    const titles = new Map<Element, string>();
+    for (const section of sections) {
+      if (section.boundary === "repeat-row") continue;
+      const headings = section.fields.map(({ element }) =>
+        enclosingBlockHeading(element),
+      );
+      const block = headings[0];
+      if (
+        !block ||
+        headings.some((heading) => heading?.container !== block.container)
+      )
+        continue;
+      members.set(block.container, [
+        ...(members.get(block.container) ?? []),
+        section,
+      ]);
+      titles.set(block.container, block.text);
+    }
+    return [...members].flatMap(([block, parts]) =>
+      parts.length < 2
+        ? []
+        : [
+            {
+              title: titles.get(block)!,
+              ...(parts[0]!.parentTitle
+                ? { parentTitle: parts[0]!.parentTitle }
+                : {}),
+              boundary: parts[0]!.boundary,
+              fields: parts.flatMap((part) => part.fields),
+              fingerprint: parts.map((part) => part.fingerprint).join("+"),
+              split: { block, members: parts },
+            },
+          ],
+    );
+  }
+
+  /**
+   * Units with a row box: each section with its own, then each split block
+   * none of whose sections has one.
+   */
+  function rowBoxUnits(
+    sections: readonly GenericSection<LoopField>[],
+  ): { unit: RowUnit; box: Element }[] {
+    const own = sections.flatMap((unit) => {
+      const box = rowBoxOf(unit, sections);
+      return box ? [{ unit: unit as RowUnit, box }] : [];
+    });
+    const split = splitBlocks(sections)
+      .filter(({ split }) =>
+        split!.members.every((member) =>
+          own.every(({ unit }) => unit !== member),
+        ),
+      )
+      .flatMap((unit) => {
+        const box = rowBoxOf(unit, sections);
+        return box ? [{ unit, box }] : [];
+      });
+    return [...own, ...split];
   }
 
   /**
@@ -1571,16 +1655,14 @@ export async function runGenericStructureLoop(
     const handled: Element[] = [];
     for (;;) {
       if (aborted()) return undefined;
-      const sections = observation.sections;
-      const next = sections
-        .map((section) => ({
-          section,
-          category: classified.get(sectionCacheKey(section)),
-          box: rowBoxOf(section, sections),
+      const next = rowBoxUnits(observation.sections)
+        .map(({ unit, box }) => ({
+          section: unit,
+          category: classified.get(sectionCacheKey(unit)),
+          box,
         }))
         .find(
           ({ category, box }) =>
-            box !== undefined &&
             category !== undefined &&
             category !== "education" &&
             (repeatedEntries(profile, category) ?? 0) >= 2 &&
@@ -1588,7 +1670,7 @@ export async function runGenericStructureLoop(
         );
       if (!next) return changed ? undefined : observation;
       const { section, category, box } = next as {
-        section: GenericSection<LoopField>;
+        section: RowUnit;
         category: string;
         box: Element;
       };
