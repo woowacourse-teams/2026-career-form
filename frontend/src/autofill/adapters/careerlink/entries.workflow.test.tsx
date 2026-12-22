@@ -107,22 +107,25 @@ it("lists the open entry and the entries left in 확인 필요 and counts the sa
 });
 
 it("keeps the written basic fields under 입력 완료 while a dialog stays open", async () => {
-  const { page } = start({
+  const stored = profile();
+  stored.military = { militaryStatus: "군필", militaryRank: "병장" };
+  const options: PageOptions = {
     personal: [
       "englishName",
       "hanjaName",
       "birthDate",
       "gender",
-      "military",
+      "militaryDetails",
       "address",
     ],
-  });
+  };
+  const { page } = start(options, stored);
   fireEvent.click(await appears(() => button("4줄 기입하기")));
   await appears(result);
 
   expect(page.dialog()).not.toBeNull();
-  // 기본정보 6칸과 저장한 자격 2줄, 열어 둔 경력과 남은 경력.
-  expect(screen.getByRole("tab", { name: "입력 완료 8개" })).toBeVisible();
+  // 기본정보 6칸과 병역 하위 1칸, 저장한 자격 2줄. 열어 둔 경력과 남은 경력.
+  expect(screen.getByRole("tab", { name: "입력 완료 9개" })).toBeVisible();
   expect(screen.getByRole("tab", { name: "확인 필요 2개" })).toBeVisible();
 });
 

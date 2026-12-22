@@ -9,7 +9,11 @@ import {
   personalFields,
   toggleGroup,
   wireDates,
+  wirePersonal,
+  wireSearch,
+  wireSelect,
   wireToggles,
+  type ListItem,
 } from "./careerlink.test-fixtures";
 
 /**
@@ -106,14 +110,6 @@ const fields = {
 } satisfies Record<string, FieldModel>;
 type FieldKey = keyof typeof fields;
 
-/** 검색 목록. 선택지 글자와, 고르면 화면이 스스로 채우는 칸. */
-type ListItem = {
-  text: string;
-  label?: string;
-  fills?: Values;
-  /** 직접입력 선택지. 목록에 있는 항목과 달리 구분 칩이 없다. */
-  direct?: true;
-};
 const fillers = (name: string) =>
   Array.from({ length: 40 }, (_, i) => ({ text: `${name} ${i + 1}분원` }));
 export const lists: Record<string, ListItem[]> = {
@@ -597,9 +593,6 @@ export interface CareerlinkPage {
   forbiddenClicks(): number;
 }
 
-const listRowHeight = 40;
-const renderedOptions = 13;
-
 let postings = 0;
 
 export function mountApplication(
@@ -619,8 +612,7 @@ export function mountApplication(
       .map(([code, { title }]) => emptySectionCard(code, title))
       .join("")}
     ${pageActions}</div>`;
-  wireToggles(document.body);
-  wireDates(document.body);
+  wirePersonal(document.body);
   const forbiddenClicks = countForbiddenClicks();
   const saved = new Map<string, Values[]>();
   const counts = { add: 0, save: 0, close: 0 };
@@ -752,28 +744,17 @@ export function mountApplication(
         });
       }
       if (field.kind === "select") {
-        const trigger = host.querySelector<HTMLElement>('[role="button"]')!;
-        trigger.addEventListener("mousedown", () => {
-          const menu = document.createElement("div");
-          const labels =
-            key === "requiredCertificate" && options.requiredCertificate
-              ? [options.requiredCertificate]
-              : field.options!;
-          menu.innerHTML = `<ul role="listbox">${labels
-            .map((label) => `<li role="option">${label}</li>`)
-            .join("")}</ul>`;
-          menu.addEventListener("keydown", (event) => {
-            if (event.key === "Escape") menu.remove();
-          });
-          for (const option of menu.querySelectorAll("li"))
-            option.addEventListener("click", () => {
-              if (key === "scale") values.gpa = "";
-              if (key === "requiredCertificate") values.issuer = "가상공단";
-              set(key, option.textContent!);
-              setTimeout(() => menu.remove(), 200);
-            });
-          document.body.append(menu);
-        });
+        wireSelect(
+          host.querySelector<HTMLElement>('[role="button"]')!,
+          key === "requiredCertificate" && options.requiredCertificate
+            ? [options.requiredCertificate]
+            : field.options!,
+          (label) => {
+            if (key === "scale") values.gpa = "";
+            if (key === "requiredCertificate") values.issuer = "가상공단";
+            set(key, label);
+          },
+        );
       }
       if (field.kind === "search")
         wireSearch(input!, lists[listOf(code, key)], {
@@ -867,120 +848,6 @@ function fieldHtml([key, label, required = false]: Layout): string {
     check: `<label class="CareerFormControlLabel-root"><input type="checkbox"><span>${label}</span></label>`,
   }[field.kind];
   return `<div class="CareerFormControl-root" data-key="${key}">${control}</div>`;
-}
-
-interface SearchModel {
-  direct: boolean;
-  /** 직접입력 선택지가 안내 문구 없이 입력한 글자만 보인다(대학교 학교명). */
-  unmarkedDirect: boolean;
-  asksForQuery: boolean;
-  loaded(): boolean;
-  load(): void;
-  current(): string;
-  choose(item: ListItem | undefined): void;
-}
-
-/** 검색 칸: 보이는 줄만 문서에 두는 목록, 늦게 오는 목록, 고르지 않으면 지워지는 글자. */
-function wireSearch(
-  input: HTMLInputElement,
-  list: ListItem[],
-  model: SearchModel,
-) {
-  let popup: HTMLElement | undefined;
-  let scrollTop = 0;
-  const matches = (): ListItem[] => {
-    const query = input.value.trim();
-    if (model.asksForQuery && !query) return [];
-    const found = model.loaded()
-      ? list.filter(({ text }) =>
-          text.toLowerCase().includes(query.toLowerCase()),
-        )
-      : [];
-    if (model.direct && model.unmarkedDirect && query)
-      return [{ text: query, direct: true }, ...found];
-    return model.direct &&
-      query &&
-      !found.some(({ label, text }) => (label ?? text) === query)
-      ? [
-          {
-            text: `직접입력시 클릭 "${query}"`,
-            label: query,
-            direct: true,
-          },
-          ...found,
-        ]
-      : found;
-  };
-  const close = () => {
-    popup?.remove();
-    popup = undefined;
-    scrollTop = 0;
-    input.setAttribute("aria-expanded", "false");
-  };
-  const draw = () => {
-    if (!popup) return;
-    const found = matches();
-    popup.replaceChildren();
-    if (!found.length) {
-      popup.innerHTML = `<div class="CareerAutocomplete-noOptions">${model.asksForQuery && !input.value ? "검색어를 입력해 주세요." : "검색 결과가 없습니다."}</div>`;
-      return;
-    }
-    const listbox = document.createElement("div");
-    listbox.setAttribute("role", "listbox");
-    const limit = Math.max(0, (found.length - 8) * listRowHeight);
-    Object.defineProperties(listbox, {
-      clientHeight: { value: 8 * listRowHeight },
-      scrollTop: {
-        get: () => scrollTop,
-        set: (value: number) => {
-          scrollTop = Math.min(Math.max(0, value), limit);
-          setTimeout(draw, 10);
-        },
-      },
-    });
-    const first = Math.max(0, Math.floor(scrollTop / listRowHeight) - 5);
-    found.slice(first, first + renderedOptions).forEach((item, offset) => {
-      const option = document.createElement("div");
-      option.setAttribute("role", "option");
-      option.dataset.optionIndex = String(first + offset);
-      option.innerHTML = `<div><p></p>${item.direct ? "" : "<span>본교</span>"}</div>`;
-      option.querySelector("p")!.textContent = item.text;
-      option.addEventListener("click", () => {
-        close();
-        model.choose(item);
-        input.value = model.current();
-      });
-      listbox.append(option);
-    });
-    popup.append(listbox);
-  };
-  const show = () => {
-    if (!popup) {
-      popup = document.createElement("div");
-      popup.className = "CareerAutocomplete-popper";
-      document.body.append(popup);
-      input.setAttribute("aria-expanded", "true");
-    }
-    draw();
-    if (!model.loaded())
-      setTimeout(() => {
-        if (model.loaded()) return draw();
-        model.load();
-        // 목록이 늦게 도착하면 화면이 입력한 글자를 지운다.
-        input.value = model.current();
-        draw();
-      }, 300);
-  };
-  input.addEventListener("mousedown", show);
-  input.addEventListener("input", () => {
-    scrollTop = 0;
-    if (!input.value) model.choose(undefined);
-    show();
-  });
-  input.addEventListener("blur", () => {
-    close();
-    input.value = model.current();
-  });
 }
 
 let nextEntry = 0;

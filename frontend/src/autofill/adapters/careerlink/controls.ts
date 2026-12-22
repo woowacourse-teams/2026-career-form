@@ -1,3 +1,4 @@
+import { displayState } from "../../dom/read-pass";
 import { formatProfileDate } from "../../profile/date-format";
 import { waitFor } from "../hplace/v1-basic-write";
 import { normalizedCatalogLabel } from "../../profile/catalog-match";
@@ -13,6 +14,15 @@ export const labelText = (label: Element | null | undefined) =>
 
 export const isPressed = (button: Element) =>
   button.getAttribute("aria-pressed") === "true";
+
+/** 입력 창이 본문을 aria-hidden으로 가려도 화면에 그려지는 칸이면 true. */
+export function isDisplayed(element: Element): boolean {
+  for (let node: Element | null = element; node; node = node.parentElement) {
+    const { display, visibility } = displayState(node);
+    if (display === "none" || visibility === "hidden") return false;
+  }
+  return true;
+}
 
 /** `root` 안의 토글 버튼 묶음. */
 export function toggleGroups(root: ParentNode): HTMLButtonElement[][] {

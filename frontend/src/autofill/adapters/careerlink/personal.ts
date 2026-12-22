@@ -2,30 +2,42 @@ import type { FieldCandidateHandle } from "../../dom/types";
 import { normalizedCatalogLabel } from "../../profile/catalog-match";
 import type { ReviewPlanItem } from "../../review/review-plan";
 import { lotteMutationAllowed } from "../lotte/text";
+import { waitFor } from "../hplace/v1-basic-write";
 import {
+  chooseSelect,
   dateValueFor,
+  isDisplayed,
   isPressed,
   labelText,
   pressToggle,
+  selectText,
   toggleByLabel,
   toggleGroups,
   typeDate,
   writeText,
 } from "./controls";
-import { openDialogs } from "./entry-dialog";
+import { labelFor, openDialogs, selectTrigger } from "./entry-dialog";
 import { isCareerlinkDocument } from "./fingerprint";
+import { chooseFromSearch } from "./search-list";
 
 export const careerlinkPersonalSectionId = "careerlink-personal";
 
-type Kind = "text" | "date" | "toggle";
+type InputKind = "text" | "date" | "search";
 interface Spec {
   key: string;
-  kind: Kind;
+  /** `card`는 누르면 입력 칸이 나타나는 가산점 카드다. */
+  kind: InputKind | "toggle" | "select" | "card";
   label: string;
   /** 서버가 이 연결로 답할 때만 쓴다. */
   binding: { recipe: string } | { profile: string };
   /** 칸을 감싼 `#center-<칸 코드>`에서 입력이나 버튼 묶음을 찾는다. */
   find(document: Document): HTMLElement[];
+  /** 프로필 값과 뜻이 같은 화면 표기. 없으면 프로필 값 그대로다. */
+  names?(value: string): string[];
+  /** 검색 선택지에서 고른 뒤 칸에 남는 부분. */
+  optionName?(option: string): string;
+  /** 숫자만 받는 칸에서 프로필 값의 구분 기호와 단위. */
+  separators?: RegExp;
 }
 
 const named = (document: Document, code: string, name: string) => [
@@ -33,6 +45,45 @@ const named = (document: Document, code: string, name: string) => [
     `#center-${code} input[name="${name}"]`,
   ),
 ];
+
+const selects = (document: Document, code: string, name: string) =>
+  named(document, code, name).flatMap((input) => selectTrigger(input) ?? []);
+
+/** 이름 없는 날짜·검색 칸은 라벨로 찾는다. */
+const labelled = (
+  document: Document,
+  code: string,
+  selector: string,
+  label: string,
+) =>
+  [
+    ...document.querySelectorAll<HTMLInputElement>(
+      `#center-${code} input${selector}`,
+    ),
+  ].filter((input) => labelText(labelFor(input)) === label);
+const dateInput = '[placeholder^="YYYY"]';
+const searchInput = '[role="combobox"]';
+
+const pointIcon = (card: Element) =>
+  card.querySelector(
+    'svg[data-testid="RadioButtonUncheckedIcon"], svg[data-testid="CheckCircleIcon"]',
+  );
+const isChecked = (card: Element) =>
+  pointIcon(card)?.getAttribute("data-testid") === "CheckCircleIcon";
+export const eligible = "대상";
+
+function pointCard(document: Document, code: string): HTMLElement[] {
+  const card = document.getElementById(`center-${code}`);
+  return card && pointIcon(card) ? [card] : [];
+}
+
+/** "통신병"은 통신 병과이고, 헌병은 군사경찰로 이름이 바뀌었다. */
+function specialtyNames(value: string): string[] {
+  const police = ["헌병", "군사경찰"];
+  return police.includes(value)
+    ? [value, ...police.filter((name) => name !== value)]
+    : [...new Set([value, value.replace(/병$/, "")])];
+}
 
 /** 한문 이름 칸이 따로 없는 회사는 취미 칸(HOB)의 라벨을 바꿔 쓴다. */
 function hanjaNameInputs(document: Document): HTMLInputElement[] {
@@ -52,6 +103,8 @@ function onlyToggleGroup(document: Document, code: string) {
 }
 
 const englishNameRecipe = "ENGLISH_FULL_NAME_FAMILY_FIRST";
+/** 연봉 칸은 만원 단위 숫자만 받는다. 범위로 적은 값은 숫자가 되지 않는다. */
+const salarySeparators = /[\s,]|만\s*원$/g;
 
 const specs: readonly Spec[] = [
   {
@@ -100,37 +153,177 @@ const specs: readonly Spec[] = [
     binding: { profile: "military.military.militaryStatus" },
     find: (document) => onlyToggleGroup(document, "MSRV"),
   },
+  {
+    key: "militaryBranch",
+    kind: "select",
+    label: "군별",
+    binding: { profile: "military.military.militaryBranch" },
+    find: (document) => selects(document, "MSRV", "amft_gbcd"),
+  },
+  {
+    key: "militaryRank",
+    kind: "select",
+    label: "계급",
+    binding: { profile: "military.military.militaryRank" },
+    find: (document) => selects(document, "MSRV", "mlh_gbcd"),
+  },
+  {
+    key: "militarySpecialty",
+    kind: "search",
+    label: "병과",
+    binding: { profile: "military.military.militarySpecialty" },
+    find: (document) => labelled(document, "MSRV", searchInput, "병과"),
+    names: specialtyNames,
+  },
+  {
+    key: "serviceStartDate",
+    kind: "date",
+    label: "입대날짜",
+    binding: { profile: "military.military.serviceStartDate" },
+    find: (document) => labelled(document, "MSRV", dateInput, "입대날짜"),
+  },
+  {
+    key: "serviceEndDate",
+    kind: "date",
+    label: "전역날짜",
+    binding: { profile: "military.military.serviceEndDate" },
+    find: (document) => labelled(document, "MSRV", dateInput, "전역날짜"),
+  },
+  {
+    key: "dischargeType",
+    kind: "select",
+    label: "전역사유",
+    binding: { profile: "military.military.dischargeType" },
+    find: (document) => selects(document, "MSRV", "dcms_rsn_gbcd"),
+  },
+  {
+    key: "exemptionReason",
+    kind: "text",
+    label: "면제 사유",
+    binding: { profile: "military.military.exemptionReason" },
+    find: (document) => named(document, "MSRV", "exmt_rsn"),
+  },
+  {
+    key: "nationality",
+    kind: "search",
+    label: "국적",
+    binding: { profile: "personal.personal.nationality" },
+    find: (document) => labelled(document, "NTNL", searchInput, "국적"),
+    names: (value) => (value === "한국" ? ["대한민국"] : [value]),
+  },
+  {
+    key: "emergencyCountryCode",
+    kind: "search",
+    label: "긴급 연락처 국가번호",
+    binding: { profile: "contact.contact.residenceCountry" },
+    find: (document) => [
+      ...document.querySelectorAll<HTMLInputElement>(
+        `#center-EMGY_HP_NO input${searchInput}`,
+      ),
+    ],
+    optionName: (option) => option.split(" ").at(-1)!,
+  },
+  {
+    key: "emergencyPhone",
+    kind: "text",
+    label: "긴급 연락처",
+    binding: { profile: "contact.contact.emergencyPhoneNumber" },
+    find: (document) => named(document, "EMGY_HP_NO", "emgy_hp_no"),
+    separators: /[\s-]/g,
+  },
+  {
+    key: "desiredSalary",
+    kind: "text",
+    label: "희망 연봉",
+    binding: { profile: "compensation.compensation.desiredSalary" },
+    find: (document) => named(document, "HOPE_ANIC", "HOPE_ANIC"),
+    separators: salarySeparators,
+  },
+  {
+    key: "previousSalary",
+    kind: "text",
+    label: "직전 연봉",
+    binding: { profile: "compensation.compensation.previousSalary" },
+    find: (document) => named(document, "BEF_ANIC", "BEF_ANIC"),
+    separators: salarySeparators,
+  },
+  {
+    key: "disability",
+    kind: "card",
+    label: "장애 여부",
+    binding: { profile: "disability.disability.disabilityStatus" },
+    find: (document) => pointCard(document, "DSB_GBCD"),
+  },
+  {
+    key: "disabilityGrade",
+    kind: "select",
+    label: "장애 정도",
+    binding: { profile: "disability.disability.disabilityGrade" },
+    find: (document) => selects(document, "DSB_GBCD", "dsb_gbcd"),
+  },
+  {
+    key: "disabilityType",
+    kind: "select",
+    label: "장애 유형",
+    binding: { profile: "disability.disability.disabilityType" },
+    find: (document) => selects(document, "DSB_GBCD", "dsb_ptc_gbcd"),
+  },
+  {
+    key: "disabilityNumber",
+    kind: "text",
+    label: "장애 등록번호",
+    binding: { profile: "disability.disability.disabilityRegistrationNumber" },
+    find: (document) => named(document, "DSB_GBCD", "dsb_reg_no"),
+  },
+  {
+    key: "veteran",
+    kind: "card",
+    label: "보훈 대상 여부",
+    binding: { profile: "veteran.veteran.veteranStatus" },
+    find: (document) => pointCard(document, "VTRN_GBCD"),
+  },
+  {
+    key: "veteranRelation",
+    kind: "text",
+    label: "보훈 관계",
+    binding: { profile: "veteran.veteran.veteranRelation" },
+    find: (document) => named(document, "VTRN_GBCD", "vtrn_rel_gbcd"),
+  },
+  {
+    key: "veteranNumber",
+    kind: "text",
+    label: "보훈번호",
+    binding: { profile: "veteran.veteran.veteranNumber" },
+    find: (document) => named(document, "VTRN_GBCD", "vtrn_reg_no"),
+  },
 ];
 
-export type CareerlinkPersonalControl = {
-  name: string;
-  label: string;
-} & (
-  | { kind: "text" | "date"; input: HTMLInputElement; binding: Spec["binding"] }
-  | {
-      kind: "toggle";
-      buttons: HTMLButtonElement[];
-      binding: Spec["binding"];
-    }
+export type CareerlinkPersonalControl = { name: string; spec: Spec } & (
+  | { kind: InputKind; input: HTMLInputElement }
+  | { kind: "toggle"; buttons: HTMLButtonElement[] }
+  | { kind: "select"; trigger: HTMLElement }
+  | { kind: "card"; card: HTMLElement }
 );
 
 function locate(
   document: Document,
   spec: Spec,
 ): CareerlinkPersonalControl | undefined {
-  const found = spec.find(document);
-  const base = {
-    name: `careerlink.personal.${spec.key}`,
-    label: spec.label,
-    binding: spec.binding,
-  };
+  const found = spec.find(document).filter(isDisplayed);
+  const base = { name: `careerlink.personal.${spec.key}`, spec };
   if (spec.kind === "toggle")
     return found.length &&
       found.every((b) => !(b as HTMLButtonElement).disabled)
       ? { ...base, kind: "toggle", buttons: found as HTMLButtonElement[] }
       : undefined;
+  if (found.length !== 1) return undefined;
+  if (spec.kind === "card") return { ...base, kind: "card", card: found[0] };
+  if (spec.kind === "select")
+    return found[0].getAttribute("aria-disabled") === "true"
+      ? undefined
+      : { ...base, kind: "select", trigger: found[0] };
   const [input] = found as HTMLInputElement[];
-  return found.length === 1 && !input.disabled && !input.readOnly
+  return !input.disabled && !input.readOnly
     ? { ...base, kind: spec.kind, input }
     : undefined;
 }
@@ -143,8 +336,18 @@ export function careerlinkPersonalControls(
   return specs.flatMap((spec) => locate(document, spec) ?? []);
 }
 
-const elementsOf = (control: CareerlinkPersonalControl): HTMLElement[] =>
-  control.kind === "toggle" ? control.buttons : [control.input];
+export function elementsOf(control: CareerlinkPersonalControl): HTMLElement[] {
+  switch (control.kind) {
+    case "toggle":
+      return control.buttons;
+    case "select":
+      return [control.trigger];
+    case "card":
+      return [control.card];
+    default:
+      return [control.input];
+  }
+}
 
 /** handle이 지금도 같은 칸을 가리킬 때만 그 칸을 돌려준다. */
 export function ownedCareerlinkPersonal(
@@ -172,26 +375,33 @@ export function behindCareerlinkDialog(handle: FieldCandidateHandle): boolean {
 }
 
 function shownValue(control: CareerlinkPersonalControl): string {
-  return control.kind === "toggle"
-    ? control.buttons
+  switch (control.kind) {
+    case "toggle":
+      return control.buttons
         .filter(isPressed)
         .map((button) => button.textContent!.trim())
-        .join(", ")
-    : control.input.value;
+        .join(", ");
+    case "select":
+      return selectText(control.trigger);
+    case "card":
+      return isChecked(control.card) ? eligible : "";
+    default:
+      return control.input.value;
+  }
 }
 
-/** 토글 버튼 칸의 화면 값. 다른 칸은 undefined. */
-export function careerlinkToggleValue(
+/** 입력 요소가 아닌 칸(버튼 묶음, 선택 칸, 카드)의 화면 값. 다른 칸은 undefined. */
+export function careerlinkCustomValue(
   handle: FieldCandidateHandle,
 ): string | undefined {
   const control = ownedCareerlinkPersonal(handle);
-  return control?.kind === "toggle" ? shownValue(control) : undefined;
+  return control && !("input" in control) ? shownValue(control) : undefined;
 }
 
 type Approval = Pick<ReviewPlanItem, "analysis">;
 
 function approved(
-  { kind, binding: expected }: CareerlinkPersonalControl,
+  { kind, spec: { binding: expected } }: CareerlinkPersonalControl,
   { analysis }: Approval,
 ): boolean {
   const binding = analysis?.valueBinding;
@@ -201,12 +411,21 @@ function approved(
     (analysis.autofillPolicy === "ALLOWED" ||
       analysis.autofillPolicy === "CONDITIONAL") &&
     analysis.writePlan?.command ===
-      (kind === "toggle" ? "CHECK_RADIO" : "SET_TEXT") &&
+      (kind === "toggle" || kind === "card" ? "CHECK_RADIO" : "SET_TEXT") &&
     ("recipe" in expected
       ? binding?.type === "DERIVED" && binding.recipe === expected.recipe
       : binding?.profileFieldKey === expected.profile)
   );
 }
+
+/** 글 칸에 쓸 값. 숫자 칸인데 숫자가 되지 않으면 undefined. */
+function textValue({ separators }: Spec, value: string): string | undefined {
+  if (!separators) return value;
+  const digits = value.replace(separators, "");
+  return /^\d+$/.test(digits) ? digits : undefined;
+}
+
+const namesOf = ({ names }: Spec, value: string) => names?.(value) ?? [value];
 
 /**
  * 화면 값이 프로필 값과 같은 뜻인지. 날짜는 화면 형식, 버튼은 띄어쓰기를 맞춰 본다.
@@ -217,16 +436,20 @@ function shows(
   shown: string,
   profileValue: string,
 ): boolean {
-  if (control.kind === "toggle")
-    return (
-      normalizedCatalogLabel(shown) === normalizedCatalogLabel(profileValue)
+  const { spec } = control;
+  // 누르지 않은 카드는 비대상이라는 뜻이다.
+  if (control.kind === "card")
+    return (shown === eligible) === (profileValue === eligible);
+  if (control.kind !== "text" && control.kind !== "date")
+    return namesOf(spec, profileValue.trim()).some(
+      (name) => normalizedCatalogLabel(name) === normalizedCatalogLabel(shown),
     );
   if (control.kind === "date")
     return shown === dateValueFor(control.input, profileValue);
-  const { binding } = control;
+  const { binding } = spec;
   if ("recipe" in binding && binding.recipe === englishNameRecipe)
     return shown.trim().toLowerCase() === profileValue.trim().toLowerCase();
-  return shown.trim() === profileValue.trim();
+  return shown.trim() === textValue(spec, profileValue.trim());
 }
 
 /** 이 어댑터의 칸이 아니면 undefined. */
@@ -271,13 +494,30 @@ async function writeControl(
     const button = toggleByLabel(control.buttons, value);
     return !!button && pressToggle(button, current);
   }
+  const accepts = (label: string) => shows(control, label, value);
+  if (control.kind === "select")
+    return chooseSelect(control.trigger, accepts, current);
+  if (control.kind === "card") {
+    pointIcon(control.card)!.parentElement!.click();
+    return waitFor(() => isChecked(control.card), current);
+  }
+  const { spec } = control;
+  if (control.kind === "search")
+    return chooseFromSearch(
+      control.input,
+      {
+        queries: namesOf(spec, value),
+        matches: (option) => accepts(spec.optionName?.(option) ?? option),
+        narrows: () => false,
+      },
+      current,
+    );
   if (control.kind === "date") {
     const date = dateValueFor(control.input, value);
     return !!date && typeDate(control.input, date, current);
   }
-  return writeText(control.input, value, current, (shown) =>
-    shows(control, shown, value),
-  );
+  const text = textValue(spec, value);
+  return !!text && writeText(control.input, text, current, accepts);
 }
 
 /** 빈 칸에만 쓰고 화면 값을 다시 읽어 확인한다. */

@@ -118,13 +118,13 @@ type Located = { label: string } & (
   | { kind: "toggle"; buttons: HTMLButtonElement[] }
 );
 
-const selectTrigger = (native: Element) =>
+export const selectTrigger = (native: Element) =>
   native.parentElement?.querySelector<HTMLElement>(
     '[role="button"][aria-haspopup="listbox"]',
   ) ?? undefined;
 
 /** 이름 있는 칸의 라벨은 입력과 연결돼 있지 않고 같은 묶음 안에 있다. */
-const labelFor = (control: Control): Element | null =>
+export const labelFor = (control: Control): Element | null =>
   control.labels?.[0] ??
   control.closest('[class*="FormControl-root"]')?.querySelector("label") ??
   null;
