@@ -83,6 +83,14 @@ class MonitoringEndpointTest {
     }
 
     @Test
+    void exposesCircuitAndRetryMetricsOfEachModel() throws Exception {
+        String body = get("local.management.port", "/actuator/prometheus").body();
+
+        assertThat(body).contains("resilience4j_circuitbreaker_state{", "resilience4j_retry_calls_total{");
+        assertThat(body).contains("name=\"jev\"", "name=\"decider\"");
+    }
+
+    @Test
     void existingSafeErrorLogIncludesTheRequestContext(CapturedOutput output) {
         var requestId = UUID.randomUUID().toString();
         MDC.put("requestId", requestId);

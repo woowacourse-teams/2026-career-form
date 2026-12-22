@@ -47,6 +47,8 @@ Issue raw를 주제별 현재 상태와 이력으로 연결한다.
 | [범용 버튼 드롭다운 안전성](topics/generic-button-dropdown-safety.md) | 입력 범위,목록 소유 관계,옵션 분석 전달과 실행 직전 재검증 | 2026-10-02 |
 | [범용 드롭다운의 구조 클릭 허용 경계](topics/generic-dropdown-click-gate.md) | accessible label 금지 판정 유지와 수집기의 클릭 정책 적용 | 2026-10-17 |
 | [범용 섹션 분석 캐시: 확장 쪽과 서버 쪽](topics/generic-section-analysis-cache.md) | 확장의 실행·URL 캐시와 서버의 섹션 결과 캐시(키, 저장 조건, Caffeine을 고르고 Redis를 쓰지 않은 까닭), 2026-11-17 실측과 같은 플랫폼 공유 기대의 정정 | 2026-11-17 |
+| [범용 영역 분류의 토큰 한도 분할 재질문](topics/generic-section-classification-token-limit.md) | 영역마다 질문을 만드는 분류의 토큰 한도 초과 시 반씩 나눠 다시 묻기, 끝내 넘는 영역만 ABSTAIN, 쓰지 않은 대안, 수정 전후 실측과 화면 결과로 확인할 교훈 | 2026-12-21 |
+| [범용 frame 안 지원서 자동 기입](topics/generic-frame-scoped-autofill.md) | 같은 출처 frame 담당 선택, runtime 메시지 위임과 realm 안전 판정, 지원 범위 한계 | 2026-12-20 |
 | [범용 수집의 페이지 이름 제외](topics/generic-page-title-exclusion.md) | 공고 제목 같은 페이지 이름을 섹션 제목과 섹션 머리 라벨에서 빼는 규칙, 보호 조건과 한계 | 2026-11-17 |
 | [범용 endpoint 부재의 frontend 오류 전달](topics/generic-endpoint-unavailable.md) | 범용 분석 404의 ENDPOINT_UNAVAILABLE 전달과 공유 오류 계약 보존 | 2026-10-17 |
 | [범용 칸 매칭 응답의 합성 값 표현](topics/generic-synthetic-binding-response.md) | schemaVersion 3 binding, 이름 레시피와 코드 확정 날짜 부분 | 2026-10-18 |
@@ -58,7 +60,7 @@ Issue raw를 주제별 현재 상태와 이력으로 연결한다.
 | [입력 위치 표시와 설치 안내](topics/autofill-follow-and-install.md) | 기본 필드 추적, 확인 필요 결과와 첫 설치 안내 | 2026-09-22 |
 | [프로젝트 컨벤션](topics/project-conventions.md) | 공통, Git과 스택별 규약 | 2026-08-22 |
 | [백엔드 코드 컨벤션](topics/backend-code-conventions.md) | 백엔드 Java 형식 규칙과 record 판정 메서드 이름의 직렬화 함정 | 2026-12-01 |
-| [백엔드 패키지 구조와 책임 경계](topics/backend-package-structure.md) | formanalysis 기능별 패키지와 기능 안 네 계층, 저장 타입 `_class` 별칭 이동, 그 밖의 모듈 계층형, AI 호출 코드의 careerform-ai 모듈 분리와 Groovy DSL | 2026-12-07 |
+| [백엔드 패키지 구조와 책임 경계](topics/backend-package-structure.md) | formanalysis 기능별 패키지와 기능 안 네 계층, 저장 타입 `_class` 별칭 이동, 그 밖의 모듈 계층형, AI 호출 코드는 앱의 ai 패키지(모듈 분리 철회)와 Groovy DSL | 2026-12-16 |
 | [프론트 브라우저 테스트](topics/frontend-browser-testing.md) | jsdom/Chromium 계층, 합성 상호작용 검증과 CI shard 병합 검증 경계, frontend 변경에만 도는 CI 경로 필터와 2026-11 실행 시간 측정, 2026-11 느린 fixture 통합 테스트 38개 삭제와 잃은 회귀 범위, 단위 파일 실행 명령과 확장 옵션 페이지 수동 확인, develop에서도 실패하는 native-form 정책 테스트 두 파일 | 2026-11-18 |
 | [프론트 정적 검사 범위](topics/frontend-static-checks.md) | lint의 TS 소스 제외, 기존 typecheck 실패와 CI·verify.py 미실행 관찰 | 2026-10-29 |
 | [Issue 개발 흐름](topics/issue-development-workflow.md) | Issue, schema 4 체크포인트 순서, 결과 확인과 사람 승인 경계, 기존 작업 보호 | 2026-12-11 |
@@ -66,7 +68,7 @@ Issue raw를 주제별 현재 상태와 이력으로 연결한다.
 | [기존 아키텍처 결정](topics/architecture-decisions.md) | CF-41 이전 ADR 현재본 | 2026-08-22 |
 | [확장 프로그램 설계](topics/extension-design.md) | UI 흐름과 검토 자산 | 2026-08-22 |
 | [CI/CD 설정](topics/cicd-setup.md) | 배포 변수 14개·시크릿 12개 전체와 development 평가 설정, deploy.sh 계약, 알림 토글과 VAPID 시크릿 전달·compose 기본값, 직무 필터 전환 변수 제거와 재유입 방지 검사, 운영 LLM 비활성 이력, 배포 workflow 두 개와 손 실행 | 2026-12-20 |
-| [배포 Runbook](topics/deployment-runbook.md) | 릴리스 기준 커밋 선택, main 병합 분류, digest 재사용, tag·동기화 PR, 자동 rollback, 릴리스 점검표, 정책 활성 버전은 배포 커밋의 seed를 따름, 4값 대조와 policy-versions API, 운영 알림 토글 결정 점검 항목, 백엔드 배포 컨테이너 재시작 정책, 개발 배포의 공급자 코드 지문, 스테이징 없는 릴리스 순서와 손 실행, 직전 버전으로 되돌리기 | 2026-12-20 |
+| [배포 Runbook](topics/deployment-runbook.md) | 릴리스 기준 커밋 선택, main 병합 분류, digest 재사용, tag·동기화 PR, 자동 rollback, 릴리스 점검표, 정책 활성 버전은 배포 커밋의 seed를 따름, 4값 대조와 policy-versions API, 운영 알림 토글 결정 점검 항목, 백엔드 배포 컨테이너 재시작 정책, 개발 배포의 공급자 코드 지문, 스테이징 없는 릴리스 순서와 손 실행, 직전 버전으로 되돌리기, 폴백 스위치 | 2026-12-20 |
 | [확장 프로그램 릴리스](topics/extension-release.md) | 수동 ZIP 빌드, origin 주입, 버전 상향, Web Store 게시와 보급 확인, 개발 서버용 확인 빌드 | 2026-12-20 |
 | [서버 HTTPS 도메인과 인증서](topics/https-domains.md) | 운영·개발 HTTPS 도메인, 인증서와 저장소의 Nginx 설정, HTTPS 전환 배포 때 할 일 | 2026-12-20 |
 | [앱 서버 접속과 OS 보안 업데이트](topics/app-host-maintenance.md) | 새 AWS 계정의 서버 4대, Session Manager 접속, 메모리 2GB 서버의 업데이트 순서, 재부팅 뒤 백엔드 기동(unless-stopped, 직접 멈춘 경우만 수동 기동) | 2026-12-20 |
@@ -94,7 +96,7 @@ Issue raw를 주제별 현재 상태와 이력으로 연결한다.
 | [어댑터 필드 현황](topics/adapter-field-inventory.md) | 회사별 구현과 자동,수동 검증 상태, 현대 v25 경력·종료사유·자격 등급, Greeting v19 직접 입력 지원 범위, Greeting 동명 고교·폴리텍 학교명 확정, Hplace v1 1단계 19칸·현주소 3칸·사진 현황, v1 2단계 학력·경력 카드와 경력기술서·포트폴리오 현황, v1 3단계 자격증·외국어활용능력 현황, v1 두 번째 테넌트 현황, 롯데그룹 통합 채용 개인정보·경력·프로젝트·대학교 현황 | 2026-12-15 |
 | [LLM Wiki 지식 모델](topics/llm-wiki-knowledge-model.md) | Issue raw, topic Wiki와 승인 digest | 2026-08-22 |
 | [지원서 분석 API](topics/application-form-analysis-api.md) | schema v2와 검색 역할, OpenAI/Jev 단일 공급자 계약, 정책 없는 화면의 정적 분석 AI 제거 | 2026-12-05 |
-| [AI 호출 계층과 공급자 요청 본문 비교](topics/ai-provider-call-layer.md) | 형식별 분석기·모델 포트·공급자 묶음, Spring AI 사용 범위, 키 순서를 무시한 요청 본문 비교, careerform-ai 모듈과 자동 구성 스타터, 공식 한도만 상수로 두기, ModelCall 기록 순서, 429 재시도 방식 선택 | 2026-12-07 |
+| [AI 호출 계층과 공급자 요청 본문 비교](topics/ai-provider-call-layer.md) | 형식별 분석기·모델 포트·공급자 묶음, Spring AI 사용 범위, 키 순서를 무시한 요청 본문 비교, 앱의 ai 패키지와 자동 구성, 공식 한도만 상수로 두기, ModelCall 기록 순서, 공통 실패 분류, 재시도·서킷·명시적 폴백, 요청 전체 시한 | 2026-12-16 |
 | [지원서 분석 데이터 경계](topics/application-form-analysis-data-boundary.md) | 비식별 공급자 투영과 로컬 DOM 실행 경계 | 2026-09-23 |
 | [OpenAI 분석 예산과 안전 진단](topics/openai-analysis-budget-and-diagnostics.md) | 준비,필드/상호작용 시간 예산 분리와 비식별 실패 분류 | 2026-09-24 |
 | [Jev,OpenAI 호출 추적](topics/provider-call-tracing.md) | LangSmith Java SDK, 비식별 투영과 관측 실패 격리 | 2026-10-01 |
@@ -127,6 +129,7 @@ Issue raw를 주제별 현재 상태와 이력으로 연결한다.
 | [범용 고정 반복 줄 인식과 여러 표 충돌 판정](topics/generic-fixed-repeat-rows.md) | 추가 버튼 없이 미리 그려진 반복 줄을 name 번호로 묶는 조건, 남는 줄 비우기, 여러 표에 붙은 같은 항목의 선택지 일치 판정과 진단 로그, 한계와 저장본 실측, 식별 칸 우선의 묶음 단위 항목 배정과 빠진 칸의 등록된 정보 없음 분류 | 2026-12-21 |
 | [범용 바깥 묶음 제목 문맥과 묶음 단위 항목 배정](topics/generic-block-heading-context.md) | 범용 칸 문맥의 바깥 묶음 제목 라벨, 묶음 제목을 담은 섹션 캐시 키, 연·월 날짜 대상과 step 없는 숫자 칸의 소수 입력(사용자 결정), 요청 변화 범위와 저장본 실측 | 2026-12-21 |
 | [범용 분석 provider의 JEV 단일화](topics/jev-single-analysis-provider.md) | JEV 단일 provider 결정과 데이터 정책 미검증 위험, 제안됨 ADR | 2026-10-16 |
+| [범용 분석 provider의 JEV 단일화](topics/jev-single-analysis-provider.md) | JEV 단일 provider 결정과 데이터 정책 미검증 위험, 제안됨 ADR, 장애 때의 명시적 폴백 | 2026-12-16 |
 | [범용 전용 API 분리와 섹션 범주별 칸 매칭](topics/generic-api-section-category-matching.md) | 범용 API 분리와 섹션 분류 기반 범주별 매칭, 제안됨 ADR | 2026-10-16 |
 | [범용 범주 안 JEV 매칭 누락 원인과 의미 근거 보강](topics/generic-category-semantic-matching.md) | 라벨 손실 보강, 등급·점수 계약 보존과 합성 반례 출처 | 2026-10-19 |
 | [분석 응답과 품질 관측의 비동기 분리](topics/async-quality-observation.md) | 메모리 등록, 제한 큐, 약 1분 집계와 유실 허용 경계 | 2026-10-20 |

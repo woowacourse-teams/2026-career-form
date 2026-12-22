@@ -1394,6 +1394,21 @@
 - [롯데 어댑터](topics/adapter-lotte.md)를 새로 만들고 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 Current를 CF-549로 바꿨다.
 - 대화 전문, 지원 정보, 계정, 시크릿은 저장하지 않았다.
 
+## [2026-12-20] ingest | CF-559 같은 출처 frame 안 지원서 범용 자동 기입
+
+- Approval-Digest: 9de99a2f9bc8dc2f9cc5616bae32a7782e5d19066d32a16090424a274b16d186
+- Source-Revision: 9dcc75e
+- 에이전트가 사람의 상시 지시에 따라 자동 승인한 후보 3개를 [CF-559 bundle](../raw/issues/CF-559/manifest.md)에 기록했다. frame 실행 위치 ADR, realm 차이의 instanceof 위험, frameset 최상위 UI 비표시다.
+- [범용 frame 안 지원서 자동 기입](topics/generic-frame-scoped-autofill.md)을 새로 만들었다.
+- 대화 전문, 지원 정보, 계정, URL, 시크릿은 저장하지 않았다.
+## [2026-12-16] ingest | CF-551 명시적 폴백과 서킷 브레이커
+
+- Approval-Digest: ec090f98063d3ddd16fd69098f6b91ccd701078575b67b99a63d1490df9a7abc
+- Source-Revision: 8f84c533
+- 사람이 승인한 후보 4개를 [CF-551 bundle](../raw/issues/CF-551/manifest.md)에 기록했다. JEV 장애 때의 명시적 폴백 조건, 공통 실패 분류와 서킷, `careerform-ai` 모듈 합치기, 배포 변수로 값을 바꾸는 방법이다. ADR은 CF-222의 "다른 공급자로 대체하지 않는다"를 바꾼다.
+- [AI 호출 계층과 공급자 요청 본문 비교](topics/ai-provider-call-layer.md), [백엔드 패키지 구조와 책임 경계](topics/backend-package-structure.md), [배포 Runbook](topics/deployment-runbook.md), [범용 분석 provider의 JEV 단일화](topics/jev-single-analysis-provider.md)의 Current를 CF-551로 바꾸고 색인을 갱신했다.
+- 대화 전문, 지원 정보, 계정, 시크릿은 저장하지 않았다.
+
 ## [2026-12-20] ingest | CF-558 스테이징 없는 배포 흐름과 새 서버 구성
 
 - Approval-Digest: d5d83bd70b563fab75d90c1e870fc51d798eac4a7923eb69694e985e8bfd5ef8
@@ -1409,6 +1424,12 @@
 - Source-Revision: 9fb4bef7
 - 에이전트가 사람의 상시 지시(2026-11-19)에 따라 자동 승인한 후보 7개를 [CF-564 bundle](../raw/issues/CF-564/manifest.md)에 기록했다. 추가 버튼 없는 고정 반복 줄의 원인과 묶는 조건, 여러 표에 붙은 같은 항목의 선택지 일치 판정, 쓰지 않은 대안, 한계, 저장본 실측, 로컬 전체 테스트의 부하성 실패 기록이다.
 - [범용 고정 반복 줄 인식과 여러 표 충돌 판정](topics/generic-fixed-repeat-rows.md)를 새로 만들고 색인에 더했다.
+## [2026-12-21] ingest | CF-561 영역 분류 토큰 한도 분할 재질문
+
+- Approval-Digest: 421760127995a1a31ba3878cb6274758d5ba9178c17f2a25ffa6b0039192213b
+- Source-Revision: efdd8bce
+- 에이전트가 사람의 상시 지시(2026-11-19)에 따라 자동 승인한 후보 5개를 [CF-561 bundle](../raw/issues/CF-561/manifest.md)에 기록했다. 영역 분류가 토큰 한도를 넘으면 질문을 반씩 나눠 다시 묻는 결정, 원인, 쓰지 않은 대안, 수정 전후 실측, 화면 결과로 확인할 교훈이다.
+- [범용 영역 분류의 토큰 한도 분할 재질문](topics/generic-section-classification-token-limit.md)를 새로 만들고 색인에 더했다.
 - 대화 전문, 지원 정보, 계정, 사이트 이름, 화면 원문, 선택자, 시크릿은 저장하지 않았다.
 
 ## [2026-12-21] ingest | CF-566 묶음 제목 문맥과 묶음 단위 판정
