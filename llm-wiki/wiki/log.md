@@ -1394,6 +1394,13 @@
 - [롯데 어댑터](topics/adapter-lotte.md)를 새로 만들고 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 Current를 CF-549로 바꿨다.
 - 대화 전문, 지원 정보, 계정, 시크릿은 저장하지 않았다.
 
+## [2026-12-20] ingest | CF-559 같은 출처 frame 안 지원서 범용 자동 기입
+
+- Approval-Digest: 9de99a2f9bc8dc2f9cc5616bae32a7782e5d19066d32a16090424a274b16d186
+- Source-Revision: 9dcc75e
+- 에이전트가 사람의 상시 지시에 따라 자동 승인한 후보 3개를 [CF-559 bundle](../raw/issues/CF-559/manifest.md)에 기록했다. frame 실행 위치 ADR, realm 차이의 instanceof 위험, frameset 최상위 UI 비표시다.
+- [범용 frame 안 지원서 자동 기입](topics/generic-frame-scoped-autofill.md)을 새로 만들었다.
+- 대화 전문, 지원 정보, 계정, URL, 시크릿은 저장하지 않았다.
 ## [2026-12-16] ingest | CF-551 명시적 폴백과 서킷 브레이커
 
 - Approval-Digest: ec090f98063d3ddd16fd69098f6b91ccd701078575b67b99a63d1490df9a7abc

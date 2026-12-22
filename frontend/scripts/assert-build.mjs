@@ -50,6 +50,12 @@ if (
   );
 }
 
+if (autofillContentScript.all_frames !== true) {
+  throw new Error(
+    "frame 안 지원서를 위해 autofill content script가 모든 frame에서 실행되어야 합니다.",
+  );
+}
+
 const permissions = new Set(manifest.permissions);
 if (
   !permissions.has("activeTab") ||

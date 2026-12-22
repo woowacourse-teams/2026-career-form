@@ -1,14 +1,16 @@
 import { localWorkflowLog } from "../debug/local-workflow";
 import { browser } from "wxt/browser";
 import { validExecutionPolicy } from "../workflow/execution-policy";
+import { isSameOriginSubFrame } from "./sender-origin";
 export async function loadPolicyForSender(
   message: unknown,
   sender: {
     id?: string;
     url?: string;
+    origin?: string;
     frameId?: number;
     documentId?: string;
-    tab?: { id?: number };
+    tab?: { id?: number; url?: string };
   },
 ) {
   if (
@@ -20,7 +22,8 @@ export async function loadPolicyForSender(
     return undefined;
   if (
     sender.id !== browser.runtime.id ||
-    sender.frameId !== 0 ||
+    // The tab's top document, or one of its frames from the same origin.
+    (sender.frameId !== 0 && !isSameOriginSubFrame(sender)) ||
     sender.tab?.id === undefined ||
     !sender.url
   )

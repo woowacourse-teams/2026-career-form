@@ -44,7 +44,8 @@ function port(role: "top" | "frame", tabId = 1, origin?: string) {
   };
 }
 const start = {
-  type: "SEARCH", policy: providerPolicy,
+  type: "SEARCH",
+  policy: providerPolicy,
   id: "run",
   expected: {
     address: "제주특별자치도 제주시 첨단로 242",
@@ -123,4 +124,20 @@ it("rejects replacement by a different frame and navigation after proposal", () 
   attach(other.p);
   expect(other.messages).not.toContainEqual(start);
   expect(top.messages).toContainEqual({ type: "FAILED", id: "run" });
+});
+it("accepts the search request from a same-origin application frame only", () => {
+  const attach = createAddressRelay("extension"),
+    sameOrigin = port("top"),
+    otherOrigin = port("top", 1, "https://apply.example.test/form");
+  sameOrigin.p.sender!.frameId = 4;
+  otherOrigin.p.sender!.frameId = 5;
+  attach(sameOrigin.p);
+  attach(otherOrigin.p);
+  expect(sameOrigin.p.disconnect).not.toHaveBeenCalled();
+  expect(otherOrigin.p.disconnect).toHaveBeenCalled();
+  const frame = port("frame");
+  attach(frame.p);
+  sameOrigin.send(start);
+  expect(frame.messages).toContainEqual(start);
+  sameOrigin.close();
 });
