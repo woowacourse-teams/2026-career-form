@@ -123,13 +123,11 @@ class CareerlinkPersonalPolicyTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"generic-section", "unknown-field", "duplicate-field", "two-sections"})
-    void aDifferentFieldStructureUsesTheGenericRoute(String change) {
+    @ValueSource(strings = {"generic-section", "two-sections"})
+    void aRequestThatIsNotTheCareerlinkSectionUsesTheGenericRoute(String change) {
         FieldCandidate name = candidate("englishName", TEXT);
         List<Section> sections = switch (change) {
             case "generic-section" -> List.of(section("section-1", List.of(name)));
-            case "unknown-field" -> List.of(section(SECTION, List.of(name, candidate("hobby", TEXT))));
-            case "duplicate-field" -> List.of(section(SECTION, List.of(name, name)));
             default -> List.of(section(SECTION, List.of(name)), section("section-2", List.of()));
         };
 
@@ -138,7 +136,7 @@ class CareerlinkPersonalPolicyTest {
     }
 
     @Test
-    void aDifferentPreparationStructureUsesTheGenericRoute() {
+    void aPreparationThatIsNotTheCareerlinkSectionUsesTheGenericRoute() {
         assertThat(router.route(preparation("section-1")).kind()).isEqualTo(RouteKind.GENERIC);
     }
 

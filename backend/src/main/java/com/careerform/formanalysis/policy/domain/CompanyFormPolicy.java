@@ -207,7 +207,7 @@ public final class CompanyFormPolicy {
             return LOTTE_FINGERPRINT.matches(this, request);
         }
         if (careerlink()) {
-            return CAREERLINK_FINGERPRINT.matches(this, request);
+            return CAREERLINK_FINGERPRINT.matches(request);
         }
         return fieldsFingerprint.matches(request);
     }
