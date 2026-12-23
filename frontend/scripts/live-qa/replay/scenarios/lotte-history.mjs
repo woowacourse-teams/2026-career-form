@@ -218,11 +218,6 @@ export const scenarios = {
       master: { school: "한양대학교" },
       openPopups: 0,
     },
-    known: {
-      noCollege: "#581",
-      "college.school": "#581",
-      "college.start": "#581",
-    },
   },
   "화면과 맞지 않는 값": {
     profile: profile({
