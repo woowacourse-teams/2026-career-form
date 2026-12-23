@@ -171,6 +171,9 @@ function writeSearch(
   if (control.group === "certificate") {
     const name = inRow("name");
     const issuerInput = inRow("issuer");
+    const details = ["acquisitionDate", "registrationNo"]
+      .map(inRow)
+      .filter((input) => input instanceof HTMLInputElement);
     const issuer = approvedValues.get(
       control.name.replace(/\.name$/, ".issuer"),
     );
@@ -179,7 +182,7 @@ function writeSearch(
       name instanceof HTMLInputElement &&
       issuerInput instanceof HTMLInputElement
       ? writeLotteCertificate(
-          { row: control.rowElement, name, issuer: issuerInput },
+          { row: control.rowElement, name, issuer: issuerInput, details },
           target,
           issuer,
           owned,

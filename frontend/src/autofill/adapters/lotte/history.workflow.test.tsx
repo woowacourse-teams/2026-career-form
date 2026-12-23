@@ -235,6 +235,34 @@ it("adds each certificate with its approved issuer and leaves one whose issuer i
   expect(page.forbiddenClicks()).toBe(0);
 });
 
+it("writes the first three of four certificates, keeps the date and number already there and lists the fourth with the maximum", async () => {
+  const profile = lotteCertificateProfile();
+  profile.certifications = [
+    ...profile.certifications.slice(0, 2),
+    { id: "certificate-3", sectionId: "certificate", values: { name: "합성개발자(SYND)", issuer: "합성진흥원" } },
+    { id: "certificate-4", sectionId: "certificate", values: { name: "합성넷째자격", issuer: "합성공단" } },
+  ];
+  const { page } = await run(profile, () => {
+    const [first] = rows("licenseField");
+    first.querySelector<HTMLInputElement>('[name="licensedate"]')!.value = "20100101";
+    first.querySelector<HTMLInputElement>('[name="input_licenseno"]')!.value = "기존-번호";
+  });
+
+  expect(page.addClicks()).toEqual(["licenseField.add", "licenseField.add"]);
+  expect(rows("licenseField").map((row) => value(row, "licensename"))).toEqual([
+    "합성기사",
+    "합성산업기사",
+    "합성개발자(SYND)",
+  ]);
+  expect(value(rows("licenseField")[0], "licensedate")).toBe("20100101");
+  expect(value(rows("licenseField")[0], "input_licenseno")).toBe("기존-번호");
+
+  const pending = within(screen.getByRole("tabpanel", { name: /^확인 필요/ }));
+  const fourth = pending.getByText("합성넷째자격").closest("article")!;
+  expect(fourth).toHaveTextContent("지원서에 최대 3개까지만 넣을 수 있어 넣지 않았어요.");
+  expect(page.forbiddenClicks()).toBe(0);
+});
+
 it("picks the listed certificate whose name only swaps the part in parentheses and whose issuer lists the profile issuer", async () => {
   const profile = lotteCertificateProfile();
   profile.certifications = [
