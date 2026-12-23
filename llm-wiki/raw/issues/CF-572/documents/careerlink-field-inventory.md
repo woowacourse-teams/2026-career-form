@@ -2,8 +2,8 @@
 
 > Issue: [CF-572](https://github.com/woowacourse-teams/2026-career-form/issues/572)
 > Collected: 2026-12-23
-> Approval-Digest: ec4541cf1d57917915273ae0354ceef7270084388040387f39a77bd049d5183a
-> Source-Revision: e2c4e4d1
+> Approval-Digest: c74bad5825a585712351ffc4b9f064864be0ae863c5585f744b59fced2dbf714
+> Source-Revision: 7240d165
 
 [승인 후보 스냅샷](approved-candidates.md)의 후보 2~8을 표로 적는다.
 
