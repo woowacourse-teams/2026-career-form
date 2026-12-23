@@ -202,6 +202,33 @@ describe("panelState", () => {
     });
   });
 
+  it("reads an entry the page has no room for by its section and reason, without its name", () => {
+    mount(`<h1>기입 결과</h1>
+      <div role="tabpanel" id="r1-pending-panel">
+        <section aria-label="자격증/면허증">
+          <article><strong>합성자격</strong><p>지원서에 최대 3개까지만 넣을 수 있어 넣지 않았어요.</p></article>
+        </section>
+        <section aria-label="확인 필요한 항목"><section aria-label="자격증/면허증">
+          <article><button aria-label="취득일 (1) 필드로 이동"></button></article>
+        </section></section>
+      </div>
+      <div role="tabpanel" id="r1-completed-panel"><article></article></div>`);
+    expect(panelState().pending).toEqual([
+      {
+        category: "자격증/면허증",
+        label: null,
+        guidance: "지원서에 최대 3개까지만 넣을 수 있어 넣지 않았어요.",
+        written: false,
+      },
+      {
+        category: "자격증/면허증",
+        label: "취득일 (1)",
+        guidance: null,
+        written: false,
+      },
+    ]);
+  });
+
   it("reads the result screen whose title is the panel header", () => {
     mount("<header><h1>기입 결과</h1></header>");
     expect(panelState()).toEqual({ stage: "result", counts: {}, pending: [] });

@@ -686,38 +686,6 @@ export function lotteEducationProfile(): Profile {
   return profile;
 }
 
-/** 어학 세 개: 글자 점수 시험, 선택 점수 시험(일자 없는 취득일), 성적조회가 필요한 시험. */
-export function lotteLanguageProfile(): Profile {
-  const profile = createEmptyProfile();
-  const entry = (n: number, values: Record<string, string>) => ({
-    id: `language-${n}`,
-    sectionId: "languageTest",
-    values,
-  });
-  profile.languages = [
-    entry(1, { language: "영어", testName: "합성시험A", grade: "900", acquisitionDate: "2024-01-02" }),
-    entry(2, { language: "영어", testName: "합성말하기", grade: "Lv2", acquisitionDate: "2024-03" }),
-    entry(3, { language: "영어", testName: "합성외부시험", grade: "700", acquisitionDate: "2024-05-06" }),
-  ];
-  return profile;
-}
-
-/** 자격 세 개: 발행기관이 하나, 발행기관이 둘(프로필은 그중 하나), 프로필 발행기관이 목록에 없음. */
-export function lotteCertificateProfile(): Profile {
-  const profile = createEmptyProfile();
-  const entry = (n: number, values: Record<string, string>) => ({
-    id: `certificate-${n}`,
-    sectionId: "certificate",
-    values,
-  });
-  profile.certifications = [
-    entry(1, { name: "합성기사", issuer: "합성공단", acquisitionDate: "2020-05-01", registrationNo: "SYN-0001" }),
-    entry(2, { name: "합성산업기사", issuer: "다른공단", acquisitionDate: "2021-06" }),
-    entry(3, { name: "합성기사", issuer: "없는공단" }),
-  ];
-  return profile;
-}
-
 export function lotteHistoryProfile(): Profile {
   const profile = createEmptyProfile();
   profile.careers = [

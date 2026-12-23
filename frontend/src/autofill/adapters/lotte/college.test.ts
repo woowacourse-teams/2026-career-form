@@ -1,11 +1,16 @@
 import { afterEach, beforeEach, expect, it } from "vitest";
+import type { ReviewPlanItem } from "../../review/review-plan";
 import { resetHplacePage } from "../../workflow/test-utils/hplace.fixture";
 import { lotteUnfilledCollege, syncLotteNoCollege } from "./college";
+import { writeLotteHistory } from "./history-write";
 import {
   lotteEducationProfile,
+  lotteHistoryAnalysis,
   lotteUniversityProfile,
   mountLotteHistory,
 } from "./history.test-fixtures";
+import { analyzedField } from "./lotte.test-fixtures";
+import { isShown } from "./search-popup";
 
 const withCollege = lotteEducationProfile();
 const withoutCollege = lotteUniversityProfile();
@@ -90,6 +95,32 @@ it("keeps 해당없음 on and lists nothing without a 전문대학 entry", () =>
   expect(syncLotteNoCollege(document, withoutCollege, [])).toBe(false);
   expect(box().checked).toBe(true);
   expect(lotteUnfilledCollege(document, withoutCollege)).toEqual([]);
+});
+
+it("reports a 전문대학 whose exact name the site does not list and leaves it empty", async () => {
+  box().click();
+  const { handle, analysis } = analyzedField(
+    "lotte.college.0.school",
+    lotteHistoryAnalysis,
+  );
+  const item = {
+    candidateId: handle.candidateId,
+    analysis,
+    profileValue: "합성전문",
+    selected: true,
+    disabled: false,
+  } as ReviewPlanItem;
+
+  expect(await writeLotteHistory(handle, item, () => true)).toBe(
+    "option-unmatched",
+  );
+  expect(
+    inSection<HTMLInputElement>('[name="colDomastic"] [name="schnmfull"]')
+      .value,
+  ).toBe("");
+  expect(isShown(document.querySelector(".ui-popup-findschool-typ02"))).toBe(
+    false,
+  );
 });
 
 it("turns 해당없음 on without a 전문대학 entry when nothing in the group is chosen", () => {

@@ -63,8 +63,14 @@ async function check({ suite, name, site, scenario }) {
     await page.goto(site.url);
     await site.open(page);
     await scenario.before?.(page);
-    await runAutofill({ worker: browser.worker, page });
-    const result = grade(scenario, await site.read(page));
+    const { pending } = await runAutofill({ worker: browser.worker, page });
+    const result = grade(scenario, {
+      ...(await site.read(page)),
+      // 최대 개수를 넘어 칸이 없는 항목은 구역과 이유로 비교한다.
+      pending: pending.map(
+        ({ label, category, guidance }) => label ?? `${category}: ${guidance}`,
+      ),
+    });
     if (options.screenshots)
       await page.screenshot({
         path: resolve(options.screenshots, `${suite}-${name}.png`),
