@@ -315,6 +315,16 @@ it("leaves 전문대학 해당없음 alone when the applicant already filled a �
   expect(noCollege()).toBe(false);
 });
 
+it("leaves 전문대학 해당없음 alone when the profile has a 전문대학 entry", async () => {
+  const profile = lotteUniversityProfile();
+  profile.education = [
+    { ...profile.education[0], values: { ...profile.education[0].values, schoolType: "전문대학" } },
+  ];
+  await run(profile, () => noCollegeBox().click());
+
+  expect(noCollege()).toBe(false);
+});
+
 it("turns 전문대학 해당없음 off and fills 전문대학 when no other field is left to fill", async () => {
   await run(collegeOnlyProfile());
 
