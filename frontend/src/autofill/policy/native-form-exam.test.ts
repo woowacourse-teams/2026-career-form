@@ -121,6 +121,7 @@ it.each(["ybm", "unknown", "missing", "special-code"])(
     mount();
     const { handle, item } = searchItem("가상 어학시험");
     let clicks = 0;
+    const codes: unknown[] = [];
     const meta = metadata(true, false);
     if (mode === "ybm") meta["data-setupcode"] = "EXAM_CODE";
     if (mode === "missing")
@@ -145,11 +146,17 @@ it.each(["ybm", "unknown", "missing", "special-code"])(
         handle,
         item,
         new AbortController().signal,
+        ((code: unknown) => void codes.push(code)) as never,
       ),
     ).toBe(false);
     expect(takeSiteEnters()).toBe(1);
     expect(clicks).toBe(0);
     expect(widget().code.value).toBe("");
+    expect(codes).toEqual([
+      mode === "ybm"
+        ? "EXAM_CERTIFICATION_REQUIRED"
+        : "SEARCH_ACTIVATION_UNSAFE",
+    ]);
   },
 );
 /** What the site lists for "OPIc": one title per language and look-alikes. */

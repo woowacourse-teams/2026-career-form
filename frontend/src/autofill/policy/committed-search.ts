@@ -411,6 +411,12 @@ export async function executeCommittedSearch(
       return rejected("registration");
     if (s.kind === "EXAM") {
       if (!flag("grade")) return rejected("grade");
+      // Choosing it opens the YBM score check, which only the applicant may do.
+      if (meta.setup === "EXAM_CODE")
+        return fail({
+          ...unsafe("exam-certification"),
+          code: "EXAM_CERTIFICATION_REQUIRED",
+        });
       if (meta.setup !== "") return rejected("setup");
       if (!(meta.value === "" || meta.value === "null"))
         return rejected("value");
