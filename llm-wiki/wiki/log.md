@@ -1463,3 +1463,11 @@
 - 에이전트가 사람의 상시 지시(2026-11-19)에 따라 자동 승인한 후보 11개를 [CF-572 bundle](../raw/issues/CF-572/manifest.md)에 기록했다. 완료 판단 기준, 병역과 주소, 막힌 항목 미루기, 외부 조회 시험, 자격 이름, 잠긴 값, 못 채우는 칸, 테스트 화면의 한계, 사진, 병역 확인 체크다.
 - [커리어링크 어댑터](topics/adapter-careerlink.md)와 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 Current를 CF-572로 바꿨다.
 - 대화 전문, 지원 정보, 계정, 회사 이름, 화면 원문, 선택자, 시크릿은 저장하지 않았다.
+
+## [2026-12-23] ingest | CF-573 자동 기입 변경의 화면 증거
+
+- Approval-Digest: 72d9452331d1760ee3297cf2d995399c4f723c9ed6c6bb4343582f1776a9d339
+- Source-Revision: b787ff90
+- 에이전트가 사람의 상시 지시(2026-11-19)에 따라 자동 승인한 후보 3개를 [CF-573 bundle](../raw/issues/CF-573/manifest.md)에 기록했다.
+- [Issue 개발 흐름](topics/issue-development-workflow.md)의 Current를 CF-573으로 바꿨다.
+- 대화 전문, 지원 정보, 계정, 회사 이름, 시크릿은 저장하지 않았다.
