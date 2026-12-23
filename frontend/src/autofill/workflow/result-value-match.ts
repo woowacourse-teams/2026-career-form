@@ -153,9 +153,8 @@ export function matchesResultValue(
     return (
       nativeValueMatches(handle, item) &&
       (!nativeOwnership(handle)?.field.gpa || nativeGpaComplete(handle)) &&
-      (nativeOwnership(handle)?.field.search
-        ? current.trim() === expected
-        : current.trim() === (nativeTarget(handle, expected) ?? expected))
+      current.trim() ===
+        (nativeTarget(handle, expected, item.searchLanguage) ?? expected)
     );
   // A lone box named after another stored choice (야간 for a day attendance)
   // matches the profile while it stays unchecked.
