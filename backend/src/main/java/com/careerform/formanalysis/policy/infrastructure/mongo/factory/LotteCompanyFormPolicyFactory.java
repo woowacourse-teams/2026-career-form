@@ -77,6 +77,8 @@ public final class LotteCompanyFormPolicyFactory {
         PreparationFingerprint preparation = new PreparationFingerprint(Set.of(LotteFormFingerprint.HISTORY_SECTION),
             List.of(new ActionStructure(adds, PreparationAnalysisRequest.FormElement.BUTTON,
                 PreparationAnalysisRequest.FormControl.BUTTON)));
+        // 공통 정책 계약이 빈 필수 칸을 받지 않아 적는 값이다. 롯데 요청은 LotteFormFingerprint가 판별하고
+        // 영문이름을 요구하지 않는다.
         FieldsFingerprint fields = new FieldsFingerprint(Set.of(LotteFormFingerprint.PERSONAL_SECTION),
             List.of(new FieldStructure(personal("englishName"), FormElement.INPUT, FormControl.TEXT)), false);
         List<ActionRule> actions = adds.stream().map(name -> new ActionRule(name, ActionKind.ADD, null)).toList();
