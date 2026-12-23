@@ -6,7 +6,9 @@ import {
 } from "../../dom/collect";
 import { resetHplacePage } from "../../workflow/test-utils/hplace.fixture";
 import {
+  mountLotteBeforeEntry,
   mountLottePersonal,
+  removeLotteOptionalControls,
   showLotteHistoryStep,
 } from "./lotte.test-fixtures";
 
@@ -26,7 +28,7 @@ const personalNames = [
 ].map((key) => `lotte.personal.${key}`);
 
 describe("롯데 지원서 판별", () => {
-  it("recognizes the application form by host, path and the English-name input", () => {
+  it("recognizes the application form by host and path", () => {
     mountLottePersonal();
     expect(resolveDocumentCompany(document)).toBe("lotte");
   });
@@ -40,10 +42,10 @@ describe("롯데 지원서 판별", () => {
     expect(resolveDocumentCompany(document)).not.toBe("lotte");
   });
 
-  it("is not the Lotte adapter without the English-name input", () => {
+  it("recognizes a posting without the English-name input", () => {
     mountLottePersonal();
-    document.getElementById("nmeng")!.remove();
-    expect(resolveDocumentCompany(document)).not.toBe("lotte");
+    removeLotteOptionalControls();
+    expect(resolveDocumentCompany(document)).toBe("lotte");
   });
 });
 
@@ -65,6 +67,26 @@ describe("롯데 개인정보 수집", () => {
       "병장",
       "하사",
     ]);
+  });
+
+  it("collects the remaining controls of a posting without the English-name input", () => {
+    mountLottePersonal();
+    removeLotteOptionalControls();
+
+    const { sections } = collectFieldsSnapshot(document).request;
+    expect(sections.map((section) => section.sectionId)).toEqual([
+      "lotte-personal",
+    ]);
+    expect(sections[0].fields.map((field) => field.domName)).toEqual(
+      personalNames.slice(2),
+    );
+  });
+
+  it("collects nothing before the form is opened", () => {
+    mountLotteBeforeEntry();
+
+    expect(collectFieldsSnapshot(document).request.sections).toEqual([]);
+    expect(collectPreparationSnapshot(document).request.sections).toEqual([]);
   });
 
   it("prepares the personal step with no action", () => {

@@ -143,9 +143,9 @@ class LottePersonalPolicyTest {
     }
 
     @Test
-    void aPersonalSectionWithoutTheEnglishNameIsAStructureMismatch() {
-        assertThat(router.route(request(List.of(candidate("nationality", SELECT)))).kind())
-            .isEqualTo(RouteKind.STRUCTURE_MISMATCH);
+    void aPersonalSectionWithoutTheEnglishNameMatchesThePolicy() {
+        assertThat(router.route(request(List.of(candidate("militaryType", SELECT)))).kind())
+            .isEqualTo(RouteKind.ADAPTER);
     }
 
     @Test
@@ -164,6 +164,7 @@ class LottePersonalPolicyTest {
     @CsvSource({
         "personal-field-in-history",
         "unknown-name",
+        "unknown-name-without-english-name",
         "two-sections",
         "hidden-add"
     })
@@ -184,6 +185,8 @@ class LottePersonalPolicyTest {
                 List.of(candidate("englishName", TEXT)), null));
             case "unknown-name" -> List.of(new Section(SECTION, null, null,
                 List.of(candidate("englishName", TEXT), candidate("hobby", TEXT)), null));
+            case "unknown-name-without-english-name" -> List.of(new Section(SECTION, null, null,
+                List.of(candidate("militaryType", SELECT), candidate("hobby", TEXT)), null));
             default -> List.of(new Section(SECTION, null, null, List.of(candidate("englishName", TEXT)), null),
                 new Section("lotte-history", null, null, List.of(), null));
         };
