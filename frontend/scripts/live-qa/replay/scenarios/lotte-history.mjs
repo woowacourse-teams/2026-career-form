@@ -71,7 +71,7 @@ export const scenarios = {
       education: [
         highSchool,
         hanyang({ latestEducationType: "대학원(박사)" }),
-        sogang({
+        hanyang({
           majorName: "없는전공학과",
           transferStatus: "해당",
           startDate: "2019-03-02",
@@ -123,7 +123,7 @@ export const scenarios = {
         },
         // 목록에 없는 전공은 비우고 학교만 남긴다.
         1: {
-          school: "서강대학교",
+          school: "한양대학교",
           major: "",
           end: "",
           admission: "편입",
@@ -205,7 +205,7 @@ export const scenarios = {
         highSchool,
         hanyang({ latestEducationType: "대학원(석박사통합)" }),
         college,
-        sogang(),
+        hanyang({ majorName: "컴퓨터공학" }),
         master(),
       ],
     }),
@@ -217,8 +217,8 @@ export const scenarios = {
       college: { school: "동양미래대학교", start: "201503" },
       universities: {
         length: 2,
-        0: { school: "한양대학교" },
-        1: { school: "서강대학교", major: "경영학" },
+        0: { school: "한양대학교", major: "경영학" },
+        1: { school: "한양대학교", major: "컴퓨터공학" },
       },
       master: { school: "한양대학교" },
       openPopups: 0,
