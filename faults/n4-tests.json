@@ -1,0 +1,22 @@
+[
+ {
+  "파일": "v1-history.test.ts",
+  "전체": 105,
+  "실패": [
+   "v1 step 2 collection sends indexed exact names per card and the item count per level"
+  ]
+ },
+ {
+  "파일": "v1-history.workflow.test.tsx",
+  "전체": 9,
+  "실패": [
+   "adds one card per profile entry and writes every in-scope control within the budget",
+   "adds only missing cards, keeps existing values and skips a level with extra cards",
+   "keeps the stage-1 pass running past failed searches: 퇴사일 still lands, within two analyses",
+   "ends only a search whose press did not verify: pass 2 still writes the ordinary fields and 퇴사일",
+   "runs on a second tenant: cards by container, the 퇴직사유 row skipped",
+   "runs on a second tenant whose 학위구분 labels differ: the container names the level",
+   "runs on a second tenant that keeps empty cards and adds a 포트폴리오 entry without a URL input"
+  ]
+ }
+]

@@ -1,0 +1,26 @@
+[
+ {
+  "파일": "v1-history.test.ts",
+  "전체": 105,
+  "실패": [
+   "v1 step 2 preparation finds the add control in both shapes",
+   "v1 step 2 preparation adds profile entries minus existing cards, one verified card per click",
+   "v1 step 2 preparation adds cards as direct children of each level container (fresh, first, second)",
+   "v1 step 2 on a second tenant (k-step2-skeleton.json) re-identifies the add after the first card: last, div[tabindex], no marker"
+  ]
+ },
+ {
+  "파일": "v1-history.workflow.test.tsx",
+  "전체": 9,
+  "실패": [
+   "adds one card per profile entry and writes every in-scope control within the budget",
+   "adds only missing cards, keeps existing values and skips a level with extra cards",
+   "keeps the stage-1 pass running past failed searches: 퇴사일 still lands, within two analyses",
+   "ends only a search whose press did not verify: pass 2 still writes the ordinary fields and 퇴사일",
+   "adds one 경력기술서 and one 포트폴리오 entry when a file or link is stored",
+   "runs on a second tenant: cards by container, the 퇴직사유 row skipped",
+   "runs on a second tenant whose 학위구분 labels differ: the container names the level",
+   "runs on a second tenant that keeps empty cards and adds a 포트폴리오 entry without a URL input"
+  ]
+ }
+]

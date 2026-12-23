@@ -1,0 +1,36 @@
+[
+ {
+  "파일": "v1-history.test.ts",
+  "전체": 105,
+  "실패": [
+   "v1 step 2 school and major search picks the single exact row and verifies the chip",
+   "v1 step 2 school and major search leaves 없는학교 unpicked, cleared and closed (SEARCH_NO_EXACT_MATCH)",
+   "v1 step 2 page defaults and diagnostics logs every step-2 write that is not written, value-free",
+   "v1 step 2 university and major search widgets waits past a transient register row (held 600 ms) for the long, scroll-wrapped results",
+   "v1 step 2 university and major search widgets does the same for the major sub-row next to its disabled inputs",
+   "v1 step 2 university and major search widgets confirms a written search field by the chip that replaced its input",
+   "v1 step 2 search with a slow catalog 고등학교 hplace.v1.highschool.0.academyName: picks the real row after a transient register row held 학교정보/합성고등학교 ms (600)",
+   "v1 step 2 search with a slow catalog 고등학교 hplace.v1.highschool.0.academyName: picks the real row after a transient register row held 학교정보/합성고등학교 ms (900)",
+   "v1 step 2 search with a slow catalog 대학교 hplace.v1.college.0.academyName: picks the real row after a transient register row held 학교정보/합성대학교 ms (600)",
+   "v1 step 2 search with a slow catalog 대학교 hplace.v1.college.0.academyName: picks the real row after a transient register row held 학교정보/합성대학교 ms (900)",
+   "v1 step 2 search with a slow catalog 대학원 hplace.v1.graduateSchool.0.academyName: picks the real row after a transient register row held 학교정보/합성대학원 ms (600)",
+   "v1 step 2 search with a slow catalog 대학원 hplace.v1.graduateSchool.0.academyName: picks the real row after a transient register row held 학교정보/합성대학원 ms (900)",
+   "v1 step 2 search with a slow catalog 대학교 hplace.v1.college.0.major0.majorName: picks the real row after a transient register row held 전공/합성공학 ms (600)",
+   "v1 step 2 search with a slow catalog 대학교 hplace.v1.college.0.major0.majorName: picks the real row after a transient register row held 전공/합성공학 ms (900)",
+   "v1 step 2 search with a slow catalog never presses the transient register row across a main-thread pause",
+   "v1 step 2 search with a slow catalog never presses a register-like row quoted with other characters (fails closed)"
+  ]
+ },
+ {
+  "파일": "v1-history.workflow.test.tsx",
+  "전체": 9,
+  "실패": [
+   "adds one card per profile entry and writes every in-scope control within the budget",
+   "keeps the stage-1 pass running past failed searches: 퇴사일 still lands, within two analyses",
+   "ends only a search whose press did not verify: pass 2 still writes the ordinary fields and 퇴사일",
+   "runs on a second tenant: cards by container, the 퇴직사유 row skipped",
+   "runs on a second tenant whose 학위구분 labels differ: the container names the level",
+   "runs on a second tenant that keeps empty cards and adds a 포트폴리오 entry without a URL input"
+  ]
+ }
+]

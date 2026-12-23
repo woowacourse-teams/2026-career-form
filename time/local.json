@@ -1,0 +1,190 @@
+{
+ "명령": "npx vitest run --project unit --maxWorkers=1 src/autofill/adapters/hplace/v1-history.workflow.test.tsx",
+ "환경": "같은 PC의 WSL, 다른 작업 없이 하나씩",
+ "교체전": {
+  "명령전체초": [
+   289.4,
+   236.6,
+   212.2
+  ],
+  "회별": [
+   {
+    "회": 1,
+    "통과": 9,
+    "전체": 9,
+    "파일시간초": 279.2,
+    "테스트별초": [
+     [
+      "adds one card per profile entry and writes every in-scope control within the budget",
+      26.3
+     ],
+     [
+      "adds only missing cards, keeps existing values and skips a level with extra cards",
+      39.3
+     ],
+     [
+      "keeps the stage-1 pass running past failed searches: 퇴사일 still lands, within two analyses",
+      40.5
+     ],
+     [
+      "ends only a search whose press did not verify: pass 2 still writes the ordinary fields and 퇴사일",
+      37.9
+     ],
+     [
+      "adds one 경력기술서 and one 포트폴리오 entry when a file or link is stored",
+      37.7
+     ],
+     [
+      "adds no entry without a stored file or link, or when the row already has one",
+      25.8
+     ],
+     [
+      "runs on a second tenant: cards by container, the 퇴직사유 row skipped",
+      20.5
+     ],
+     [
+      "runs on a second tenant whose 학위구분 labels differ: the container names the level",
+      20.3
+     ],
+     [
+      "runs on a second tenant that keeps empty cards and adds a 포트폴리오 entry without a URL input",
+      30.8
+     ]
+    ]
+   },
+   {
+    "회": 2,
+    "통과": 9,
+    "전체": 9,
+    "파일시간초": 230.3,
+    "테스트별초": [
+     [
+      "adds one card per profile entry and writes every in-scope control within the budget",
+      38.6
+     ],
+     [
+      "adds only missing cards, keeps existing values and skips a level with extra cards",
+      33
+     ],
+     [
+      "keeps the stage-1 pass running past failed searches: 퇴사일 still lands, within two analyses",
+      27.7
+     ],
+     [
+      "ends only a search whose press did not verify: pass 2 still writes the ordinary fields and 퇴사일",
+      25.6
+     ],
+     [
+      "adds one 경력기술서 and one 포트폴리오 entry when a file or link is stored",
+      25.2
+     ],
+     [
+      "adds no entry without a stored file or link, or when the row already has one",
+      26.8
+     ],
+     [
+      "runs on a second tenant: cards by container, the 퇴직사유 row skipped",
+      19.3
+     ],
+     [
+      "runs on a second tenant whose 학위구분 labels differ: the container names the level",
+      17
+     ],
+     [
+      "runs on a second tenant that keeps empty cards and adds a 포트폴리오 entry without a URL input",
+      17.2
+     ]
+    ]
+   },
+   {
+    "회": 3,
+    "통과": 9,
+    "전체": 9,
+    "파일시간초": 206.4,
+    "테스트별초": [
+     [
+      "adds one card per profile entry and writes every in-scope control within the budget",
+      21.7
+     ],
+     [
+      "adds only missing cards, keeps existing values and skips a level with extra cards",
+      20.8
+     ],
+     [
+      "keeps the stage-1 pass running past failed searches: 퇴사일 still lands, within two analyses",
+      32.7
+     ],
+     [
+      "ends only a search whose press did not verify: pass 2 still writes the ordinary fields and 퇴사일",
+      24.2
+     ],
+     [
+      "adds one 경력기술서 and one 포트폴리오 entry when a file or link is stored",
+      24.9
+     ],
+     [
+      "adds no entry without a stored file or link, or when the row already has one",
+      25.3
+     ],
+     [
+      "runs on a second tenant: cards by container, the 퇴직사유 row skipped",
+      18.2
+     ],
+     [
+      "runs on a second tenant whose 학위구분 labels differ: the container names the level",
+      18
+     ],
+     [
+      "runs on a second tenant that keeps empty cards and adds a 포트폴리오 entry without a URL input",
+      20.7
+     ]
+    ]
+   }
+  ]
+ },
+ "교체후": {
+  "명령전체초": [
+   24,
+   25.9,
+   21.9
+  ],
+  "회별": [
+   {
+    "회": 1,
+    "통과": 1,
+    "전체": 1,
+    "파일시간초": 18.7,
+    "테스트별초": [
+     [
+      "runs on a second tenant that keeps empty cards and adds a 포트폴리오 entry without a URL input",
+      18.7
+     ]
+    ]
+   },
+   {
+    "회": 2,
+    "통과": 1,
+    "전체": 1,
+    "파일시간초": 20,
+    "테스트별초": [
+     [
+      "runs on a second tenant that keeps empty cards and adds a 포트폴리오 entry without a URL input",
+      20
+     ]
+    ]
+   },
+   {
+    "회": 3,
+    "통과": 1,
+    "전체": 1,
+    "파일시간초": 17.1,
+    "테스트별초": [
+     [
+      "runs on a second tenant that keeps empty cards and adds a 포트폴리오 entry without a URL input",
+      17.1
+     ]
+    ]
+   }
+  ]
+ }
+}

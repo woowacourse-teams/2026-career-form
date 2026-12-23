@@ -1,0 +1,16 @@
+[
+ {
+  "파일": "v1-history.test.ts",
+  "전체": 105,
+  "실패": [
+   "v1 step 2 writes 본교/분교 sets 본교 back from 분교 only over the page default",
+   "v1 step 2 writes never overwrites a value and checks the page maxLength",
+   "v1 step 2 page defaults and diagnostics replaces only the measured fresh-card defaults"
+  ]
+ },
+ {
+  "파일": "v1-history.workflow.test.tsx",
+  "전체": 9,
+  "실패": []
+ }
+]

@@ -1,0 +1,16 @@
+[
+ {
+  "파일": "v1-history.test.ts",
+  "전체": 105,
+  "실패": [
+   "v1 step 2 경력기술서 / 포트폴리오 rows needs one entry exactly when a matching file or link is stored"
+  ]
+ },
+ {
+  "파일": "v1-history.workflow.test.tsx",
+  "전체": 9,
+  "실패": [
+   "adds no entry without a stored file or link, or when the row already has one"
+  ]
+ }
+]

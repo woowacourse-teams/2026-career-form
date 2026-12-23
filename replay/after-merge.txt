@@ -1,0 +1,6 @@
+
+[lotte-history] 전문대학과 대학교 두 곳
+  정답 12/15
+  알려진 버그 #581 noCollege
+  알려진 버그 #581 college.school
+  알려진 버그 #581 college.start

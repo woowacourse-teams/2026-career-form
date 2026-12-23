@@ -1,0 +1,16 @@
+import sys
+R=sys.argv[1]+"/frontend/src/autofill/adapters/";H="hplace/"
+M={
+"m1":(H+"v1-search.ts","rows.filter((r) => normalize(r.name) === name)","rows.filter((r) => normalize(r.name).startsWith(name))",1),
+"m2":(H+"v1-history-write.ts","? `${m[1]}.${m[2]}.${m[3]}`","? `${m[1]}.${m[3]}.${m[2]}`",1),
+"m4":(H+"v1-search.ts",'  if (exact.length > 1) return cleanup("SEARCH_AMBIGUOUS");\n',"",1),
+"m5":(H+"v1-history-write.ts",'appliedStatus.get(control.row) !== "퇴사"','appliedStatus.get(control.row) !== "퇴직"',2),
+"n1":("workflow.ts","    isV1HistorySearchHandle(handle) || isV1ExtraSearchHandle(handle),","    isV1HistorySearchHandle(handle) && isV1ExtraSearchHandle(handle),",1),
+"n2":(H+"v1-history-write.ts",'if (original !== "" && !replacesDefault)','if (original === "무엇" && !replacesDefault)',1),
+"n3":(H+"v1-history-controls.ts","            count: level.cards.length,","            count: 0,",1),
+"n4":(H+"v1-history-collection.ts","        level.cards.length,\n        level.group,","        1,\n        level.group,",1),
+"n5":(H+"v1-history-collection.ts","return attachments?.has(kind) ? 1 : 0;","return 1;",1),
+"n6":(H+"v1-history-collection.ts","values.majorName?.trim() ? 1 : 0;","values.majorName?.trim() ? 0 : 0;",1)}
+if sys.argv[2]!="none":
+    f,a,b,n=M[sys.argv[2]];p=R+f;t=open(p,encoding="utf8").read();assert t.count(a)==n,(sys.argv[2],t.count(a));open(p,"w",encoding="utf8").write(t.replace(a,b))
+print("MUT",sys.argv[2])
