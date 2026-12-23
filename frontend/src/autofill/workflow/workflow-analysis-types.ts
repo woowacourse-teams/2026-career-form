@@ -49,6 +49,8 @@ type AddressRun = {
   addressSearched?: true;
   /** So does its confirmation check. */
   confirmationChecked?: true;
+  /** And the extra pass for fields the adapter made the page show. */
+  shownFieldsAnalyzed?: true;
   /** Address fields a manual generic address result leaves to the user. */
   genericAddressRows?: ReviewPlanItem[];
 };

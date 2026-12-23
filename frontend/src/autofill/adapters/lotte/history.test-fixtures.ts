@@ -93,9 +93,9 @@ const universityRow = `
     <input name="gradepoint" type="text" maxlength="5">
   </fieldset>`;
 
-/** 국내·해외 라디오. 고등학교만 국내가 처음부터 골라져 있다. */
-const regionRadios = (name: string, checked = false) => `
-    <input id="${name}-1" name="${name}" type="radio"${checked ? " checked" : ""}><label for="${name}-1">국내</label>
+/** 국내·해외 라디오. 사이트는 국내를 처음부터 골라 둔다. */
+const regionRadios = (name: string) => `
+    <input id="${name}-1" name="${name}" type="radio" checked><label for="${name}-1">국내</label>
     <input id="${name}-2" name="${name}" type="radio"><label for="${name}-2">해외</label>`;
 
 const finalEducationRow = `
@@ -111,7 +111,7 @@ const regions = [
 /** 고등학교 행. 해외 영역에도 학교명·졸업년월 칸이 있어 국내 영역 안에서만 찾아야 한다. */
 const highSchoolRow = `
   <fieldset class="form-field-body">
-    ${regionRadios("hs-region", true)}
+    ${regionRadios("hs-region")}
     <div class="ui-radio-content" name="hsDomastic">
       <input name="schinfoid" type="hidden">
       <input name="schnmfull" type="text" readonly>
@@ -158,6 +158,19 @@ const collegeRow = `
     ${domesticSchool("colDomastic")}
     ${degreeGroups("col")}
   </fieldset>`;
+
+/**
+ * 사이트의 전문대학 "해당없음": 켜진 동안 칸과 버튼을 숨기고, 지원서를 열 때 최종학력이
+ * 전문학사가 아니면 스스로 켠다(2026-12-23 저장본 확인).
+ */
+function wireNoCollege(): void {
+  const box = document.querySelector<HTMLInputElement>("#collageEnable")!;
+  box.addEventListener("click", () => {
+    for (const part of box.closest("fieldset")!.querySelectorAll<HTMLElement>("div.form-group, button"))
+      part.style.display = box.checked ? "none" : "";
+  });
+  box.click();
+}
 
 const graduateRow = (prefix: "ms" | "dr") => `
   <fieldset class="form-field-body" name="${prefix}">
@@ -504,6 +517,7 @@ export function mountLotteHistory(url = lotteUrl) {
     });
   }
   wireCustomSelects(document.body);
+  wireNoCollege();
   const schoolSearchLog = wireSchoolSearch();
   wireCertificateSearch();
   wireLanguageSearch();

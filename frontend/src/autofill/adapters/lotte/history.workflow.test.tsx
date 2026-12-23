@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { AutofillWorkflow } from "../../workflow/AutofillWorkflow";
 import type {
@@ -288,8 +288,17 @@ it("closes the language window and leaves the row empty when the site rejects th
   expect(page.forbiddenClicks()).toBe(0);
 });
 
-const noCollege = () =>
-  document.querySelector<HTMLInputElement>('input[name="collageEnable"]')!.checked;
+const noCollegeBox = () =>
+  document.querySelector<HTMLInputElement>('input[name="collageEnable"]')!;
+const noCollege = () => noCollegeBox().checked;
+const needsCheck = () =>
+  within(screen.getByRole("region", { name: "확인 필요한 항목" }));
+const collegeOnlyProfile = () => {
+  const profile = lotteEducationProfile();
+  profile.education = [profile.education[1]];
+  delete profile.education[0].values.latestEducationType;
+  return profile;
+};
 
 it("checks 전문대학 해당없음 when the profile has no 전문대학 entry", async () => {
   await run(lotteUniversityProfile());
@@ -299,20 +308,46 @@ it("checks 전문대학 해당없음 when the profile has no 전문대학 entry"
 
 it("leaves 전문대학 해당없음 alone when the applicant already filled a 전문대학 field", async () => {
   await run(lotteUniversityProfile(), () => {
+    noCollegeBox().click();
     document.querySelector<HTMLInputElement>('div[name="collage"] input[name="schnmfull"]')!.value = "합성전문대";
   });
 
   expect(noCollege()).toBe(false);
 });
 
-it("leaves 전문대학 해당없음 alone when the profile has a 전문대학 entry", async () => {
-  const profile = lotteUniversityProfile();
+it("turns 전문대학 해당없음 off and fills 전문대학 when no other field is left to fill", async () => {
+  await run(collegeOnlyProfile());
+
+  expect(noCollege()).toBe(false);
+  expect(inArea(college(), "colDomastic", "schnmfull")).toBe("합성전문대학");
+  expect(inArea(college(), "colDomastic", "majornmfull")).toBe("합성기술과");
+  expect(value(college(), "finishpoint")).toBe("80");
+});
+
+it("lists a 전문대학 the site cannot find under 확인 필요", async () => {
+  const profile = lotteEducationProfile();
+  const [, junior, university] = profile.education;
   profile.education = [
-    { ...profile.education[0], values: { ...profile.education[0].values, schoolType: "전문대학" } },
+    { ...junior, values: { ...junior.values, schoolName: "없는전문대학" } },
+    university,
   ];
   await run(profile);
 
   expect(noCollege()).toBe(false);
+  expect(inArea(college(), "colDomastic", "schnmfull")).toBe("");
+  expect(monthOf(college(), "entyyyymm")).toBe("201503");
+  expect(needsCheck().getByText("없는전문대학")).toBeVisible();
+});
+
+it("keeps 전문대학 해당없음 and a value the applicant left there, and lists 전문대학 as not filled", async () => {
+  await run(collegeOnlyProfile(), () => {
+    college().querySelector<HTMLInputElement>('div[name="entyyyymm"] input')!.value = "201001";
+  });
+
+  expect(noCollege()).toBe(true);
+  expect(monthOf(college(), "entyyyymm")).toBe("201001");
+  expect(value(college(), "finishpoint")).toBe("");
+  expect(needsCheck().getByText("전문대학")).toBeVisible();
 });
 
 it("leaves sections off when the profile has no career or project", async () => {

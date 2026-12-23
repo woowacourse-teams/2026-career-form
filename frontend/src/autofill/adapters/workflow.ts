@@ -70,7 +70,7 @@ import {
   writeLotteHistory,
 } from "./lotte/history-write";
 import { lotteProfileCount } from "./lotte/profile-rows";
-import { markLotteNoCollege } from "./lotte/college";
+import { lotteUnfilledCollege, syncLotteNoCollege } from "./lotte/college";
 import { searchCareerlinkAddress } from "./careerlink/address";
 import { checkMilitaryConfirmation } from "./careerlink/confirmation";
 import { careerlinkPhotoHint } from "./careerlink/photo";
@@ -162,7 +162,10 @@ export interface EmptyRequiredField {
 
 export interface WorkflowAdapter {
   /** Every empty required field outside the page's own dialogs. Read-only. */
-  emptyRequiredFields?(document: Document): EmptyRequiredField[];
+  emptyRequiredFields?(
+    document: Document,
+    profile: Profile,
+  ): EmptyRequiredField[];
   /** Rows the page registers one by one in its own dialog. Read-only. */
   planEntries?(document: Document, profile: Profile): EntryPlan;
   /**
@@ -195,11 +198,13 @@ export interface WorkflowAdapter {
    * action (a search window that adds several fields at once) reads them here.
    * `writable` is false on a report-only pass and after the run was stopped;
    * the adapter must not change the page then.
+   * Returns true when it made the page show fields this pass did not collect.
+   * The fields are then collected and analyzed again, once per run.
    */
   prepareStateDrivers?(
     drivers: readonly { item: ReviewPlanItem; domName: string | undefined }[],
     context: { document: Document; profile: Profile; writable: boolean },
-  ): void;
+  ): boolean | void;
   executeStateDriver?(
     document: Document,
     handle: FieldCandidateHandle,
@@ -464,7 +469,7 @@ const hplaceWorkflowAdapter: WorkflowAdapter = {
 // name, then its major, issuer, language and score). Only Lotte uses
 // prepareStateDrivers: a certificate or language test is added with the
 // approved values of its row in one search-window action, and the no-college
-// box is checked when the profile has no 전문대학 entry.
+// box is matched to whether the profile has a 전문대학 entry.
 const lotteWorkflowAdapter: WorkflowAdapter = {
   ...genericWorkflowAdapter,
   prefersProfileValue: (handle, analysis) =>
@@ -477,8 +482,9 @@ const lotteWorkflowAdapter: WorkflowAdapter = {
     lotteHistoryStage(item, handle.candidate.domName),
   prepareStateDrivers: (drivers, { document, profile, writable }) => {
     prepareLotteHistoryDrivers(drivers);
-    if (writable) markLotteNoCollege(document, profile);
+    return writable && syncLotteNoCollege(document, profile, drivers);
   },
+  emptyRequiredFields: lotteUnfilledCollege,
   executeStateDriver: (
     _document,
     handle,
