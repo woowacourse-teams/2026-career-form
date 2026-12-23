@@ -41,6 +41,8 @@ const doctor = (values) =>
     degreeLevel: "박사",
     startDate: "2023-03-02",
     endDate: "2025-08-22",
+    thesisTitle: "가상 박사 논문",
+    thesisSummary: "가상 박사 논문 요약",
     ...values,
   });
 const college = withValues(juniorCollege, { latestEducationType: "" });
@@ -63,6 +65,17 @@ const highSchoolFilled = {
   end: "201502",
   region: "서울특별시",
   overseasSchool: "",
+};
+const collegeFilled = {
+  school: "동양미래대학교",
+  major: "컴퓨터소프트웨어공학과",
+  start: "201503",
+  end: "201702",
+  admission: "입학",
+  completion: "졸업",
+  gpa: "3.90",
+  gpaScale: "4.5 만점",
+  credits: "80",
 };
 
 export const scenarios = {
@@ -136,12 +149,16 @@ export const scenarios = {
         start: "202103",
         completion: "졸업",
         gpa: "4.20",
+        thesisTitle: "가상 논문",
+        thesisSummary: "가상 논문 요약",
       },
       doctor: {
         school: "한양대학교",
         major: "컴퓨터공학",
         end: "202508",
         gpa: "4.30",
+        thesisTitle: "가상 박사 논문",
+        thesisSummary: "가상 박사 논문 요약",
       },
       careers: {
         length: 2,
@@ -209,7 +226,7 @@ export const scenarios = {
       finalEducation: "최종학력을 선택해 주세요.",
       highSchool: highSchoolFilled,
       noCollege: false,
-      college: { school: "동양미래대학교", start: "201503" },
+      college: collegeFilled,
       universities: {
         length: 2,
         0: { school: "한양대학교", major: "경영학" },
@@ -217,11 +234,6 @@ export const scenarios = {
       },
       master: { school: "한양대학교" },
       openPopups: 0,
-    },
-    known: {
-      noCollege: "#581",
-      "college.school": "#581",
-      "college.start": "#581",
     },
   },
   "화면과 맞지 않는 값": {
@@ -246,8 +258,8 @@ export const scenarios = {
       highSchool: highSchoolFilled,
       universities: { 0: { school: "", start: "201703" } },
       // 한 줄뿐인 석사에 항목이 둘이면 고르지 않는다.
-      master: { school: "", start: "" },
-      doctor: { school: "한양대학교" },
+      master: { school: "", start: "", thesisTitle: "", thesisSummary: "" },
+      doctor: { school: "한양대학교", thesisTitle: "가상 박사 논문" },
       careers: {
         0: {
           company: "테스트상사",
@@ -258,6 +270,8 @@ export const scenarios = {
       },
       projects: { length: 0 },
       languages: { 0: { test: "" } },
+      // 글자가 정확히 같은 학교가 없으면 고르지 않고 알린다.
+      pending: { 0: "대학교 / 학교명 (1)" },
       openPopups: 0,
     },
   },
@@ -311,6 +325,77 @@ export const scenarios = {
       college: { school: "동양미래대학교" },
       // 다른 학교를 골라 두었으면 프로필의 전공을 쓰지 않는다.
       universities: { 0: { school: "한양대학교", major: "", start: "201703" } },
+      openPopups: 0,
+    },
+  },
+  "전문대학만 있는 프로필": {
+    profile: profile({ education: [college] }),
+    expected: { noCollege: false, college: collegeFilled, openPopups: 0 },
+  },
+  "전문대학 칸에 남은 값": {
+    before: (page) =>
+      page.evaluate(() => {
+        document.querySelector(
+          'div[name="collage"] div[name="entyyyymm"] input',
+        ).value = "201001";
+      }),
+    profile: profile({
+      education: [
+        highSchool,
+        college,
+        hanyang({ latestEducationType: "대학(학사)" }),
+      ],
+    }),
+    expected: {
+      // 지원자가 남긴 값이 있으면 해당없음을 끄지 않고 알리기만 한다.
+      noCollege: true,
+      college: { school: "", start: "201001", credits: "" },
+      universities: { 0: { school: "한양대학교" } },
+      pending: { length: 1, 0: "전문대학" },
+      openPopups: 0,
+    },
+  },
+  "목록 등급과 넘치는 자격증": {
+    before: (page) =>
+      page.evaluate(() => {
+        document.querySelector(
+          'fieldset[name="licenseField"] input[name="licensedate"]',
+        ).value = "20100101";
+      }),
+    profile: profile({
+      certifications: [
+        certificate("정보처리기사", "한국산업인력공단", "2020-08-28"),
+        certificate("SQLD(SQL개발자)", "한국데이터산업진흥원", "2021-06"),
+        certificate("빅데이터분석기사", "한국데이터산업진흥원", "2022-07-15"),
+        certificate("정보보안기사", "한국방송통신전파진흥원", "2023-06-30"),
+      ],
+      languages: [
+        language("OPIc", "IH", "2024-03-02"),
+        language("IELTS", "Overall 9.5", "2024-05-06"),
+      ],
+    }),
+    expected: {
+      certificates: {
+        length: 3,
+        // 지원자가 먼저 적은 취득일을 지킨다.
+        0: { name: "정보처리기사", date: "20100101", number: "FAKE-0001" },
+        // 일이 없는 취득일은 8자리 날짜로 만들지 않는다.
+        1: { name: "SQL개발자(SQLD)", date: "" },
+        2: { name: "빅데이터분석기사", date: "20220715" },
+      },
+      languages: {
+        length: 2,
+        0: { test: "OPIc", score: "IH(Intermediate High)", date: "20240302" },
+        // 목록에 없는 등급은 비슷한 등급으로 바꾸지 않는다.
+        1: { test: "", score: "" },
+      },
+      pending: {
+        length: 4,
+        0: "자격증/면허증: 지원서에 최대 3개까지만 넣을 수 있어 넣지 않았어요.",
+        1: "공인외국어시험 / 외국어 (2)",
+        2: "취득일 (1)",
+        3: "취득일 (2)",
+      },
       openPopups: 0,
     },
   },

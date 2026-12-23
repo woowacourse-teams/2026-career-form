@@ -31,7 +31,7 @@ node scripts/live-qa/replay/cli.mjs --snapshots <site-snapshots 위치>
 - `고쳐짐 #584`: 버그가 고쳐졌다. 정답표의 `known`에서 그 줄을 지운다. 지울 때까지 종료 코드가 1이다.
 - `저장본에 없는 요청`: 화면이 저장하지 않은 자료를 불렀다. 새 학교나 시험을 정답표에 넣으려면 그 검색 결과를 먼저 `site-snapshots`에 저장한다.
 
-시나리오는 `replay/scenarios/`에 있고 공용 가짜 프로필(`frontend/fixtures/`)을 바탕으로 한다. 정답은 사람이 적는다. 실행 결과를 정답으로 옮겨 적지 않는다. 사이트를 더할 때는 `replay/sites/`에 응답 규칙과 화면을 읽는 방법을 파일 하나로 둔다.
+시나리오는 `replay/scenarios/`에 있고 공용 가짜 프로필(`frontend/fixtures/`)을 바탕으로 한다. 정답은 사람이 적는다. 실행 결과를 정답으로 옮겨 적지 않는다. `pending`에는 결과 패널의 확인 필요 목록을 보이는 순서대로 적는다. 항목 이름이 있으면 그 이름을, 최대 개수를 넘어 칸이 없는 항목은 `구역: 이유`를 쓴다. 사이트를 더할 때는 `replay/sites/`에 응답 규칙과 화면을 읽는 방법을 파일 하나로 둔다.
 
 `site-snapshots`를 고치면 `.github/workflows/saved-site-replay.yml`의 `ref`를 새 커밋으로 바꾼다. 사이트 화면 코드는 공개 저장소, CI 로그, 산출물에 넣지 않는다.
 

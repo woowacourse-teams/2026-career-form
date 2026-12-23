@@ -72,6 +72,8 @@ function readHistory() {
         .querySelector(`div[name="${prefix}Common2"] select`)
         ?.selectedOptions[0]?.textContent.trim(),
       credits: value(row, "finishpoint"),
+      thesisTitle: value(row, "thesistitle"),
+      thesisSummary: value(row, "thesissummary"),
     };
   };
   const highSchool = document.querySelector(
