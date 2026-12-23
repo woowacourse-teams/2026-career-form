@@ -186,7 +186,7 @@ export function careerEntries(): Profile["careers"] {
         employmentType: "정규",
         startDate: "2019-03-01",
         endDate: "2021-02-28",
-        employmentStatus: "퇴사",
+        employmentStatus: "퇴직",
         department: "가상개발팀",
         position: "가상직급 A",
         responsibilities: "가상 담당업무 A",

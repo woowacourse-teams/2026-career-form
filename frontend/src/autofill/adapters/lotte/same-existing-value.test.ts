@@ -83,6 +83,32 @@ it("treats a language row the site already shows by name as the same value witho
   expect(lotteHistoryRetained(handle, item)).toBe(true);
 });
 
+it("treats a language grade the site shows as 줄임말(전체 이름) as the same grade, never as a similar one", () => {
+  mountLotteHistory();
+  const { handle, analysis } = field(
+    "lotte.language.0.score",
+    lotteHistoryAnalysis,
+  );
+  const item = {
+    candidateId: handle.candidateId,
+    analysis,
+    profileValue: "IM1",
+  } as ReviewPlanItem;
+  const score = handle.elements[0]
+    .closest("fieldset")!
+    .querySelector<HTMLInputElement>('input[name="scoreVal"]')!;
+
+  for (const [page, same] of [
+    ["IM1(Intermediate Mid 1)", true],
+    ["IM2(Intermediate Mid 2)", false],
+  ] as const) {
+    score.value = page;
+    expect(lotteHistorySameExistingValue(handle, { analysis }, page, "IM1")).toBe(same);
+    expect(lotteHistoryRetained(handle, item)).toBe(same);
+    expect(lotteHistoryResultMatches(handle, item, page, "IM1")).toBe(same);
+  }
+});
+
 it("reports a written history month as matching the profile date on the result screen", () => {
   mountLotteHistory();
   const { handle, analysis } = field(

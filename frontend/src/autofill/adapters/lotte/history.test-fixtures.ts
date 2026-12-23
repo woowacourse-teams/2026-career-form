@@ -293,16 +293,33 @@ const languagePopup = `
     </div>
     <input type="hidden" id="langpointidpopup">
     <div id="langscore-group1"><input type="text" id="score1" readonly></div>
-    <div id="langscore-group2" style="display: none;"><div id="scoreSlot">${customSelectHtml("score2Sel", [["점수·등급을 선택하세요.", "점수·등급을 선택하세요."]])}</div></div>
+    <div id="langscore-group2" style="display: none;"><div id="scoreSlot">${customSelectHtml("score2Sel", [["점수등급", "점수·등급을 선택하세요."]])}</div></div>
     <div id="langdate-group"><input type="text" id="scoreDate" readonly maxlength="8"></div>
     <div class="bttn-groups"><button type="button">취소</button><button type="button">추가하기</button></div>
   </div>`;
 
 /**
  * 합성 언어·시험 목록. 등급 시험은 점수를 선택 칸으로, 외부 시험은 성적조회 버튼을 보인다.
+ * "no-list"는 등급 칸은 보이지만 등급 목록이 끝내 오지 않는 시험이다. OPIc과 IELTS의 등급
+ * 표기는 사이트 응답과 같다(2026-12-23 저장본).
  */
-const languageTests: Record<string, Record<string, "text" | string[] | "external">> = {
-  영어: { 합성시험A: "text", 합성말하기: ["Lv1", "Lv2"], 합성외부시험: "external" },
+const languageTests: Record<string, Record<string, "text" | string[] | "external" | "no-list">> = {
+  영어: {
+    합성시험A: "text",
+    합성말하기: ["Lv1", "Lv2"],
+    합성외부시험: "external",
+    OPIc: [
+      "AL(Advanced Low)",
+      "IH(Intermediate High)",
+      "IM3(Intermediate Mid 3)",
+      "IM2(Intermediate Mid 2)",
+      "IM1(Intermediate Mid 1)",
+      "IL(Intermediate Low)",
+    ],
+    IELTS: ["Overall 7.5", "Overall 7.0", "Overall 6.5"],
+    합성중복등급: ["IH(Intermediate High)", "IH (Intermediate High)", "Intermediate High"],
+    합성무응답시험: "no-list",
+  },
   독일어: {},
   일본어: { 합성시험A: "text", 합성시험B: "text" },
 };
@@ -346,11 +363,13 @@ function wireLanguageSearch(): void {
     } else if (id === "testId2") {
       const kind = languageTests[label("langTypeSel")][label(id)];
       show("ybmshow", kind === "external");
-      show("langscore-group1", !Array.isArray(kind));
-      show("langscore-group2", Array.isArray(kind));
-      score1.readOnly = Array.isArray(kind);
+      const graded = Array.isArray(kind) || kind === "no-list";
+      show("langscore-group1", !graded);
+      show("langscore-group2", graded);
+      score1.readOnly = graded;
+      // 사이트처럼 등급 칸을 먼저 보이고 목록은 응답이 온 뒤에 바꾼다. 그 전에는 앞 시험의 목록이 남아 있다.
       if (Array.isArray(kind))
-        slot("scoreSlot", customSelectHtml("score2Sel", [["점수·등급을 선택하세요.", "점수·등급을 선택하세요."], ...kind.map((s, i): [string, string] => [`${i + 1}`, s])]));
+        setTimeout(() => slot("scoreSlot", customSelectHtml("score2Sel", kind.map((s, i): [string, string] => [`${i + 1}`, s]))), 30);
     }
   });
   document.addEventListener("click", (event) => {
@@ -438,6 +457,9 @@ function wireCertificateSearch(): void {
     } else if (button.textContent === "추가하기" && name && issuer) {
       target!.querySelector<HTMLInputElement>('input[name="licensename"]')!.value = name;
       target!.querySelector<HTMLInputElement>('input[name="licenseorgnm"]')!.value = issuer;
+      // 사이트는 자격을 넣으며 그 행의 취득일자와 등록번호를 지운다(2026-12-23 저장본 확인).
+      for (const field of ["licensedate", "input_licenseno"])
+        target!.querySelector<HTMLInputElement>(`input[name="${field}"]`)!.value = "";
       close();
     } else if (button.textContent === "취소") close();
   });
