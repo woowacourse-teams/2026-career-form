@@ -1,3 +1,4 @@
+import { observedGradeLabel } from "../../policy/exam-grade-alias";
 import { waitFor } from "../hplace/v1-basic-write";
 import {
   cancel,
@@ -40,6 +41,34 @@ const nativeSelect = (popup: HTMLElement, id: string) => {
   return element ? customSelect(element) : undefined;
 };
 
+/**
+ * 롯데는 OPIc 등급을 `줄임말(전체 이름)`으로 적는다(예: `IM2(Intermediate Mid 2)`). 글자가 같거나,
+ * 줄임말과 프로필 등급이 공용 등급표에서 모두 그 전체 이름을 뜻할 때만 같은 등급이다.
+ */
+export function sameLanguageGrade(page: string, grade: string): boolean {
+  if (page === grade) return true;
+  const notation = /^([^()]+)\(([^()]+)\)$/.exec(page);
+  if (!notation) return false;
+  const [, short, full] = notation;
+  const means = (value: string) => observedGradeLabel(value, [full]) === full;
+  return means(short) && means(grade);
+}
+
+/** 프로필 등급으로 고를 선택지. 글자가 완전히 같은 선택지가 있으면 그것만 고른다. */
+const gradeLabels = (labels: string[], grade: string) =>
+  labels.includes(grade)
+    ? [grade]
+    : labels.filter((label) => sameLanguageGrade(label, grade));
+
+/** 지금 선택지를 기억해 두고, 사이트가 목록을 모두 새 선택지로 바꿨는지 알려 준다. */
+const replaced = (options: () => HTMLOptionElement[]) => {
+  const previous = new Set(options());
+  return () => {
+    const current = options();
+    return current.length > 0 && current.every((o) => !previous.has(o));
+  };
+};
+
 /** 언어를 바꾸면 사이트가 시험명 목록을 새로 그린다. 새 목록이 나올 때까지 기다린다. */
 async function chooseLanguage(
   language: CustomSelect,
@@ -48,13 +77,9 @@ async function chooseLanguage(
   owned: () => boolean,
 ): Promise<boolean> {
   if (selectLabel(language) === label) return tests().length > 0;
-  const previous = new Set(tests());
+  const refreshed = replaced(tests);
   if ((await writeCustomSelect(language, label, owned)) !== "written")
     return false;
-  const refreshed = () => {
-    const options = tests();
-    return options.length > 0 && options.every((o) => !previous.has(o));
-  };
   return waitFor(refreshed, owned, resultWaitMs);
 }
 
@@ -87,10 +112,10 @@ export async function writeLotteLanguage(
     return fail("failed");
   const language = nativeSelect(popup, "langTypeSel");
   const testSelect = () => nativeSelect(popup, "testId2");
-  const tests = () => {
-    const test = testSelect();
-    return test ? selectOptions(test) : [];
-  };
+  const gradeSelect = () => nativeSelect(popup, "score2Sel");
+  const optionsOf = (select: CustomSelect | undefined) =>
+    select ? selectOptions(select) : [];
+  const tests = () => optionsOf(testSelect());
   if (!language || !testSelect()) return fail("failed");
   if (!selectOptions(language).some((option) => text(option) === languageLabel))
     return fail("option-unmatched");
@@ -101,6 +126,7 @@ export async function writeLotteLanguage(
     return fail(matches.length ? "failed" : "option-unmatched");
   const test = testSelect();
   if (!test) return fail("failed");
+  const gradesArrived = replaced(() => optionsOf(gradeSelect()));
   const picked = await writeCustomSelect(test, testName, owned);
   if (picked !== "written") return fail(picked);
   const textScore = popup.querySelector<HTMLElement>("#langscore-group1");
@@ -110,16 +136,25 @@ export async function writeLotteLanguage(
     isShown(popup.querySelector("#ybmshow"))
   )
     return fail("failed");
-  const scoreInput = popup.querySelector<HTMLInputElement>("#score1");
-  const scoreSelect = nativeSelect(popup, "score2Sel");
-  const scored = isShown(textScore)
-    ? !!scoreInput && (await writeLotteText(scoreInput, score, owned))
-      ? "written"
-      : "failed"
-    : scoreSelect
-      ? await writeCustomSelect(scoreSelect, score, owned)
-      : "failed";
-  if (scored !== "written") return fail(scored);
+  // 행에 들어갈 점수 표기. 등급 시험은 고른 선택지의 글자가 들어간다.
+  let scoreLabel = score;
+  if (isShown(textScore)) {
+    const scoreInput = popup.querySelector<HTMLInputElement>("#score1");
+    if (!scoreInput || !(await writeLotteText(scoreInput, score, owned)))
+      return fail("failed");
+  } else {
+    // 사이트는 등급 칸을 먼저 보이고 목록은 응답이 온 뒤에 바꾼다. 그 전에는 앞 시험의 목록이 남아 있다.
+    if (!(await waitFor(gradesArrived, owned, resultWaitMs)))
+      return fail("failed");
+    const grades = gradeSelect();
+    if (!grades) return fail("failed");
+    const labels = gradeLabels(selectOptions(grades).map(text), score);
+    if (labels.length !== 1)
+      return fail(labels.length ? "failed" : "option-unmatched");
+    scoreLabel = labels[0];
+    const graded = await writeCustomSelect(grades, scoreLabel, owned);
+    if (graded !== "written") return fail(graded);
+  }
   const scoreCode = popup.querySelector<HTMLInputElement>("#langpointidpopup");
   if (
     isShown(textScore) &&
@@ -134,7 +169,7 @@ export async function writeLotteLanguage(
     !isShown(popup) &&
     target.language.value === languageLabel &&
     target.test.value === testName &&
-    target.score.value === score &&
+    target.score.value === scoreLabel &&
     (!date || target.date.value === date);
   if (await waitFor(added, owned)) return "written";
   // 사이트가 점수 범위 같은 입력 검사에 걸리면 창을 연 채로 둔다. 닫고 실패로 끝낸다.

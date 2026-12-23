@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { AutofillWorkflow } from "../../workflow/AutofillWorkflow";
 import type {
@@ -268,6 +268,27 @@ it("adds each language test with its score and date, choosing the language whose
       document.querySelector("#langTypeSel")!.closest(".popup-container")!,
     ).display,
   ).toBe("none");
+  expect(page.forbiddenClicks()).toBe(0);
+});
+
+it("confirms a grade the site shows as 줄임말(전체 이름) and reports a grade the site does not list", async () => {
+  const profile = lotteLanguageProfile();
+  const [first, second] = profile.languages;
+  profile.languages = [
+    { ...first, values: { ...first.values, testName: "OPIc", grade: "IH" } },
+    { ...second, values: { ...second.values, grade: "Lv9" } },
+  ];
+  const { page } = await run(profile);
+
+  const [l0, l1] = rows("languageField");
+  expect(value(l0, "testNm")).toBe("OPIc");
+  expect(value(l0, "scoreVal")).toBe("IH(Intermediate High)");
+  expect(value(l0, "examDate")).toBe("20240102");
+  expect(value(l1, "testNm")).toBe("");
+  const pending = within(screen.getByRole("region", { name: "확인 필요한 항목" }))
+    .getAllByTitle("필드로 이동")
+    .map((name) => name.textContent!.replace("↗", ""));
+  expect(pending).toEqual(["외국어 (2)"]);
   expect(page.forbiddenClicks()).toBe(0);
 });
 
