@@ -690,6 +690,12 @@ export function mountApplication(
         values?.certificate ??
         values?.school ??
         "";
+      // 저장된 줄은 수준을 입력 없는 별 그림으로만 보여 준다.
+      if (code === "LANG_USE_INFO")
+        element.insertAdjacentHTML(
+          "beforeend",
+          '<div class="CareerFormControl-root"><p>회화수준</p><span class="CareerRating-root CareerRating-readOnly" role="img" aria-label="4 Stars"><span><svg data-testid="StarIcon"></svg></span></span></div>',
+        );
     }
     card.append(content);
   };

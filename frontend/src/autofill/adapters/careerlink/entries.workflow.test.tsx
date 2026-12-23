@@ -4,10 +4,13 @@ import { AutofillWorkflow } from "../../workflow/AutofillWorkflow";
 import type { Profile } from "../../../profile/model";
 import { resetHplacePage } from "../../workflow/test-utils/hplace.fixture";
 import {
+  activityShapes,
   entries,
   mountApplication,
   pageShapes,
+  type CareerlinkPage,
   type PageOptions,
+  type PageShape,
 } from "./application.test-fixtures";
 import {
   careerlinkAnalysis,
@@ -45,8 +48,14 @@ const profile = (): Profile => ({
 });
 const { LCNS_INFO, CARR_INFO } = pageShapes.datesFirst;
 
-function start(options: PageOptions = {}, stored: Profile = profile()) {
-  const page = mountApplication({ LCNS_INFO, CARR_INFO }, options);
+function start(
+  options: PageOptions = {},
+  stored: Profile = profile(),
+  shape: PageShape = { LCNS_INFO, CARR_INFO },
+  prepare: (page: CareerlinkPage) => void = () => undefined,
+) {
+  const page = mountApplication(shape, options);
+  prepare(page);
   const load = vi.fn(async () => stored);
   const view = render(
     <AutofillWorkflow
@@ -192,4 +201,40 @@ it("stops before the next entry when the panel closes", async () => {
 
   expect(page.counts.add).toBe(1);
   expect(page.rows("LCNS_INFO")).toHaveLength(1);
+});
+
+const { EXPC_INFO, LANG_USE_INFO } = activityShapes;
+
+it("keeps the panel and opens the next entry after a language-use row was saved", async () => {
+  const { page } = start(
+    { personal: ["koreanName"] },
+    {
+      ...careerlinkProfile(),
+      languages: [entries.languageSkill()],
+      projects: [entries.project()],
+    },
+    { LANG_USE_INFO, EXPC_INFO },
+  );
+  fireEvent.click(await appears(() => button("2줄 기입하기")));
+  await appears(waiting);
+  page.userFills("writing", "3");
+  page.userFills("reading", "3");
+  page.userSaves();
+  await appears(() => screen.queryByText("막힌 항목 1개 남음"));
+
+  expect(page.rows("LANG_USE_INFO")).toHaveLength(1);
+  expect(page.dialog()).toHaveTextContent("활동구분");
+});
+
+it("shows the result on a page that already has a language-use row", async () => {
+  const { page } = start(
+    { personal: ["koreanName"] },
+    careerlinkProfile(),
+    { LANG_USE_INFO },
+    (page) => page.userAddsRow("LANG_USE_INFO", { language: "영어" }),
+  );
+  await appears(result);
+
+  expect(page.rows("LANG_USE_INFO")).toHaveLength(1);
+  expect(screen.getByRole("tab", { name: "확인 필요 0개" })).toBeVisible();
 });

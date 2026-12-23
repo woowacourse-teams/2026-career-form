@@ -142,16 +142,16 @@ const ratingBox = (stars: readonly HTMLInputElement[]) =>
 const ratings = (dialog: HTMLElement): Located[] =>
   [...dialog.querySelectorAll<HTMLElement>('[class*="Rating-root"]')]
     .filter(isDisplayed)
-    .map((root) => {
-      const stars = [
-        ...root.querySelectorAll<HTMLInputElement>('input[type="radio"]'),
-      ];
-      return {
-        kind: "rating",
-        stars,
-        label: v1Text(ratingBox(stars)?.querySelector("p")),
-      };
-    });
+    .map((root) => [
+      ...root.querySelectorAll<HTMLInputElement>('input[type="radio"]'),
+    ])
+    // 저장된 줄은 수준을 입력 없는 별 그림으로만 보여 준다.
+    .filter((stars) => stars.length > 0)
+    .map((stars) => ({
+      kind: "rating",
+      stars,
+      label: v1Text(ratingBox(stars)?.querySelector("p")),
+    }));
 
 /**
  * `root`에 그려진 입력 칸 전부. 자동 높이용으로 숨긴 복제 칸은 빠진다. 창이 열려 있으면 화면이
