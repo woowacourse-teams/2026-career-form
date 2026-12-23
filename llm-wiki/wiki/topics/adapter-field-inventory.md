@@ -4,7 +4,7 @@
 > Status: Current
 > Current: [CF-572 커리어링크 필드 현황 (누락 칸 보완 뒤)](../../raw/issues/CF-572/documents/careerlink-field-inventory.md)
 > History: [근거 1](../../raw/issues/CF-41/documents/indexes/location-dependent-policies.md); [근거 2](../../raw/issues/CF-46/documents/adapter-field-inventory.md); [CF-83 근거](../../raw/issues/CF-83/documents/adapter-field-inventory.md); [CF-86 근거](../../raw/issues/CF-86/documents/adapter-field-inventory.md); [CF-94 근거](../../raw/issues/CF-94/documents/adapter-field-inventory.md); [CF-160 근거](../../raw/issues/CF-160/documents/adapter-field-inventory.md); [CF-168 근거](../../raw/issues/CF-168/documents/adapter-field-inventory.md); [CF-169 근거](../../raw/issues/CF-169/documents/adapter-field-inventory.md); [CF-177 근거](../../raw/issues/CF-177/documents/adapter-field-inventory.md); [CF-177 step 2·3 근거](../../raw/issues/CF-177/documents/live-step23.md); [CF-177 C12·C13·시연 근거](../../raw/issues/CF-177/documents/live-c12-c13-demo.md); [CF-177 KDI·구조 미확인 근거](../../raw/issues/CF-177/documents/live-kdi-unverified.md); [CF-177 후속 보완 묶음 근거](../../raw/issues/CF-177/documents/live-followup-bundle.md); [CF-335 현대 v25 경력 날짜·종료사유·자격 등급 지원 현황](../../raw/issues/CF-335/documents/hyundai-v25-field-inventory.md); [CF-346 Greeting v19 직접 입력 지원 범위](../../raw/issues/CF-346/documents/greeting-v19-field-inventory.md); [CF-368 Greeting 고교·대학 학교명 확정 범위](../../raw/issues/CF-368/documents/greeting-school-name-field-inventory.md); [CF-505 Hplace v1 1단계 필드 현황](../../raw/issues/CF-505/documents/hplace-v1-field-inventory.md); [CF-507 Hplace v1 1단계 현주소·사진 필드 현황](../../raw/issues/CF-507/documents/hplace-v1-address-photo-field-inventory.md); [CF-509 Hplace v1 2단계 필드 현황](../../raw/issues/CF-509/documents/hplace-v1-step2-field-inventory.md); [CF-510 Hplace v1 3단계 필드 현황](../../raw/issues/CF-510/documents/hplace-v1-step3-field-inventory.md); [CF-510 Hplace v1 두 번째 테넌트 현황](../../raw/issues/CF-510/documents/hplace-v1-second-tenant.md); [CF-549 근거](../../raw/issues/CF-549/documents/lotte-field-inventory.md); [CF-570 근거](../../raw/issues/CF-570/documents/careerlink-field-inventory.md); [CF-572 근거](../../raw/issues/CF-572/documents/careerlink-field-inventory.md)
-> Updated: 2026-12-23
+> Updated: 2026-12-24
 
 ## 현재 상태
 
@@ -45,7 +45,7 @@ CF-169는 현대 어학 언어·시험과 SK 어학 언어 상태 드라이버�
 | 이력사항 대학교(3행) | 학교명·주전공(검색 창 정확 일치), 재학기간, 입학·졸업여부, 학점, 기준만점, 이수학점. 프로필 전문대학 항목은 넣지 않음 | 회귀 테스트, 실화면 7칸 기입 |
 | 이력사항 대학원 석사·박사 | 학교명·전공(검색 창), 재학기간, 입학·졸업여부, 학점, 기준만점, 논문제목·내용(최종학력이 석사·박사일 때 보임) | 회귀 테스트, 실화면 각 10칸 기입 |
 | 이력사항 어학·자격(각 3행) | 언어·시험명·점수·취득일, 자격명·발행기관(함께 선택, 괄호 순서·옛 기관명 허용)·취득일·등록번호 | 회귀 테스트, 실화면 기입 |
-| 이력사항 전문대학 | 학교명·전공(검색 창), 재학기간, 입학·졸업여부, 학점, 기준만점, 이수학점. 프로필에 전문대학 항목이 없으면 해당없음(확인 필요 아님) | 회귀 테스트, 실화면 9칸 기입·체크 확인 |
+| 이력사항 전문대학 | 학교명·전공(검색 창), 재학기간, 입학·졸업여부, 학점, 기준만점, 이수학점. 프로필에 전문대학 항목이 없으면 해당없음(확인 필요 아님). 항목이 있으면 사이트가 켜 둔 해당없음을 끄고 기입하며, 기입하지 못하면 확인 필요 | 회귀 테스트, 실화면 9칸 기입·체크 확인, 해당없음 끄기는 저장본 확인(CF-581) |
 | 이력사항 경력·프로젝트(각 10행) | 회사명·재직여부·근무년월·이직사유·고용형태·부서·수행업무, 프로젝트명·주요내용·주관기관·수행기간·담당업무 | 회귀 테스트, 실화면 합성 항목 기입 |
 | 이력사항 수상·사회활동 | 프로필 키 없음(항목을 켜지 않음) | - |
 
