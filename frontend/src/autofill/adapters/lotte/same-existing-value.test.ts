@@ -1,7 +1,4 @@
 import { afterEach, expect, it } from "vitest";
-import type { MatchedFieldAnalysis } from "../../api/types";
-import { collectFieldsSnapshot } from "../../dom/collect";
-import type { FieldCandidateHandle } from "../../dom/types";
 import type { ReviewPlanItem } from "../../review/review-plan";
 import { resetHplacePage } from "../../workflow/test-utils/hplace.fixture";
 import {
@@ -13,30 +10,18 @@ import {
   lotteHistoryAnalysis,
   mountLotteHistory,
 } from "./history.test-fixtures";
-import { lotteAnalysis, mountLottePersonal } from "./lotte.test-fixtures";
+import {
+  analyzedField,
+  lotteAnalysis,
+  mountLottePersonal,
+} from "./lotte.test-fixtures";
 import { lottePersonalSameExistingValue } from "./personal-write";
 
 afterEach(resetHplacePage);
 
-function field(
-  domName: string,
-  analyze: typeof lotteAnalysis,
-): { handle: FieldCandidateHandle; analysis: MatchedFieldAnalysis } {
-  const snapshot = collectFieldsSnapshot(document);
-  const candidate = snapshot.request.sections
-    .flatMap((section) => section.fields)
-    .find((f) => f.domName === domName)!;
-  const lookup = snapshot.registry.lookupField(candidate.candidateId);
-  if (!("handle" in lookup)) throw new Error(`no handle: ${domName}`);
-  const analysis = analyze(snapshot.request).fields.find(
-    (f) => f.candidateId === candidate.candidateId,
-  ) as MatchedFieldAnalysis;
-  return { handle: lookup.handle, analysis };
-}
-
 it("treats an 8-digit personal date written from the profile date as the same value", () => {
   mountLottePersonal();
-  const { handle, analysis } = field(
+  const { handle, analysis } = analyzedField(
     "lotte.personal.serviceStartDate",
     lotteAnalysis,
   );
@@ -51,7 +36,7 @@ it("treats an 8-digit personal date written from the profile date as the same va
 
 it("treats a 6-digit history month written from the profile date as the same value", () => {
   mountLotteHistory();
-  const { handle, analysis } = field(
+  const { handle, analysis } = analyzedField(
     "lotte.university.0.entranceMonth",
     lotteHistoryAnalysis,
   );
@@ -66,7 +51,7 @@ it("treats a 6-digit history month written from the profile date as the same val
 
 it("treats a language row the site already shows by name as the same value without an earlier run", () => {
   mountLotteHistory();
-  const { handle, analysis } = field(
+  const { handle, analysis } = analyzedField(
     "lotte.language.0.language",
     lotteHistoryAnalysis,
   );
@@ -85,7 +70,7 @@ it("treats a language row the site already shows by name as the same value witho
 
 it("treats a language grade the site shows as 줄임말(전체 이름) as the same grade, never as a similar one", () => {
   mountLotteHistory();
-  const { handle, analysis } = field(
+  const { handle, analysis } = analyzedField(
     "lotte.language.0.score",
     lotteHistoryAnalysis,
   );
@@ -111,7 +96,7 @@ it("treats a language grade the site shows as 줄임말(전체 이름) as the sa
 
 it("reports a written history month as matching the profile date on the result screen", () => {
   mountLotteHistory();
-  const { handle, analysis } = field(
+  const { handle, analysis } = analyzedField(
     "lotte.university.0.entranceMonth",
     lotteHistoryAnalysis,
   );

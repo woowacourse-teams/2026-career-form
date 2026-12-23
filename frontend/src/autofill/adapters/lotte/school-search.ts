@@ -19,14 +19,17 @@ const list =
   (popup: HTMLElement): Element | undefined =>
     only(popup, `ul[name="${name}"]`);
 
-/** 국내 학교만 검색한다. 해외가 골라져 있으면 쓰지 않는다. */
+/**
+ * 국내 학교만 검색한다. 해외가 골라져 있으면 쓰지 않는다. 사이트는 추가한 행의 라디오 이름 뒤에
+ * 행마다 다른 글자를 붙인다(2026-12-23 저장본). 그래서 이름의 앞부분으로 찾는다.
+ */
 async function domestic(
   row: HTMLFieldSetElement,
   region: string,
   owned: () => boolean,
 ): Promise<boolean> {
   const radios = Array.from(
-    row.querySelectorAll<HTMLInputElement>(`input[type="radio"][name="${region}"]`),
+    row.querySelectorAll<HTMLInputElement>(`input[type="radio"][name^="${region}"]`),
   );
   const label = (radio: HTMLInputElement) =>
     text(row.querySelector(`label[for="${CSS.escape(radio.id)}"]`) ?? radio);
