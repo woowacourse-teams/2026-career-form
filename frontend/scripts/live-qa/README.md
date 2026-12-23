@@ -18,7 +18,7 @@ node scripts/live-qa/replay/cli.mjs --snapshots <site-snapshots 위치>
 
 | 인자 | 뜻 |
 |---|---|
-| `--suite lotte-history` | 한 묶음만 돌린다. `hplace-v1-history`, `hplace-v1-extra`도 있고 여러 번 쓸 수 있다 |
+| `--suite lotte-history` | 한 묶음만 돌린다. `hplace-v1-history`, `hplace-v1-extra`, `hplace-v1-glovis-history`, `hplace-v1-glovis-extra`도 있고 여러 번 쓸 수 있다 |
 | `--show` | 브라우저 창을 보인다 |
 | `--screenshots <폴더>` | 입력이 끝난 전체 화면을 찍는다. 폴더는 저장소 밖에 둔다 |
 | `--jobs 1` | 하나씩 돌린다. 기본은 2이고, 늘리면 결과가 빠질 수 있다 |

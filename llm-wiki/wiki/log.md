@@ -1479,3 +1479,11 @@
 - 에이전트가 사람의 상시 지시(2026-11-19)에 따라 자동 승인한 후보 3개를 [CF-585 bundle](../raw/issues/CF-585/manifest.md)에 기록했다.
 - [프론트 브라우저 테스트](topics/frontend-browser-testing.md)의 Current를 CF-585로 바꿨다.
 - 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
+
+## [2026-12-24] ingest | CF-591 에이치닷 새 방식 이력 통합 테스트의 저장본 검사 교체
+
+- Approval-Digest: cef26b190fb0d07658bdb8b2793f9b6985e43bb958acd1e5b23d3c3e726fc4d0
+- Source-Revision: 478b9c24
+- 에이전트가 사람의 상시 지시(2026-11-19)에 따라 자동 승인한 후보 4개를 [CF-591 bundle](../raw/issues/CF-591/manifest.md)에 기록했다.
+- [프론트 브라우저 테스트](topics/frontend-browser-testing.md)의 Current를 CF-591로 바꿨다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
