@@ -194,7 +194,6 @@ export const scenarios = {
       openPopups: 0,
     },
     known: {
-      "universities.1.school": "#584",
       "languages.1.test": "#583",
       "languages.1.score": "#583",
     },
@@ -227,8 +226,6 @@ export const scenarios = {
       noCollege: "#581",
       "college.school": "#581",
       "college.start": "#581",
-      "universities.1.school": "#584",
-      "universities.1.major": "#584",
     },
   },
   "화면과 맞지 않는 값": {
