@@ -15,7 +15,7 @@ import {
   sameCertificateName,
   writeLotteCertificate,
 } from "./certificate-search";
-import { writeLotteLanguage } from "./language-search";
+import { sameLanguageGrade, writeLotteLanguage } from "./language-search";
 import { writeLotteSchool } from "./school-search";
 import { writeCustomSelect, type LotteWriteResult } from "./select";
 import { lotteMutationAllowed, writeLotteText } from "./text";
@@ -106,14 +106,18 @@ const confirmedSchools = new WeakMap<HTMLFieldSetElement, string>();
 const isCertificateName = (control: LotteHistoryControl) =>
   control.group === "certificate" && control.key === "name";
 
+const isLanguageScore = (control: LotteHistoryControl) =>
+  control.group === "language" && control.key === "score";
+
 /**
  * 화면 값이 목표 값과 같은지. 자격명은 괄호 안팎 순서만 다른 이름도, 발행기관은 사이트가
- * 함께 적은 옛 이름과 같은 이름도 같다.
+ * 함께 적은 옛 이름과 같은 이름도, 어학 등급은 `줄임말(전체 이름)` 표기도 같다.
  */
 function shows(control: LotteHistoryControl, page: string, target: string) {
   if (isCertificateName(control)) return sameCertificateName(page, target);
   if (control.group === "certificate" && control.key === "issuer")
     return sameCertificateIssuer(page, target);
+  if (isLanguageScore(control)) return sameLanguageGrade(page, target);
   return page === target;
 }
 
@@ -228,7 +232,10 @@ export function lotteHistorySameExistingValue(
   return target !== undefined && shows(control, page.trim(), target);
 }
 
-/** 결과 화면: 화면의 6자리 년월·8자리 날짜가 프로필 날짜와 같으면 같다. 날짜 칸이 아니면 undefined. */
+/**
+ * 결과 화면: 화면의 6자리 년월·8자리 날짜가 프로필 날짜와 같으면 같다. 자격 검색 값과 어학
+ * 등급은 표기만 다른 같은 값도 같다. 그 밖의 칸은 undefined.
+ */
 export function lotteHistoryResultMatches(
   handle: FieldCandidateHandle,
   item: ReviewPlanItem,
@@ -242,7 +249,10 @@ export function lotteHistoryResultMatches(
     !approved(control.spec, item.analysis)
   )
     return undefined;
-  if (control.group === "certificate" && control.spec.opener)
+  if (
+    (control.group === "certificate" && control.spec.opener) ||
+    isLanguageScore(control)
+  )
     return shows(control, current, expected);
   if (control.spec.kind !== "month" && control.spec.kind !== "day")
     return undefined;
