@@ -78,6 +78,7 @@ import {
   careerlinkEmptyRequired,
   careerlinkPersonalRetained,
   isCareerlinkPersonalDriver,
+  prepareCareerlinkPersonal,
   writeCareerlinkPersonal,
 } from "./careerlink/personal";
 import {
@@ -515,6 +516,8 @@ const careerlinkWorkflowAdapter: WorkflowAdapter = {
     name?.startsWith("careerlink.personal.") === true,
   stateDriverStage: (item, handle) =>
     isCareerlinkPersonalDriver(handle, item) ? 1 : undefined,
+  prepareStateDrivers: (_drivers, { document, profile }) =>
+    prepareCareerlinkPersonal(document, profile),
   executeStateDriver: (
     _document,
     handle,

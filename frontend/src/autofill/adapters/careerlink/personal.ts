@@ -1,3 +1,4 @@
+import type { Profile } from "../../../profile/model";
 import type { FieldCandidateHandle } from "../../dom/types";
 import { isDisplayed } from "../../dom/write-target";
 import { writtenAddressMatchesProfile } from "../../address/profile-address-check";
@@ -618,6 +619,20 @@ async function writeControl(
   return !!text && writeText(control.input, text, current, accepts);
 }
 
+const domesticEmergency = new WeakMap<Document, boolean>();
+
+/**
+ * 국가번호는 거주 국가로 정하지만 비상연락처는 다른 나라 번호일 수 있다. 번호가 국내
+ * 형식이거나 +82로 시작할 때만 쓴다. 00으로 시작하면 국제전화 번호다.
+ */
+export function prepareCareerlinkPersonal(
+  document: Document,
+  { contact }: Profile,
+): void {
+  const number = (contact.emergencyPhoneNumber ?? "").replace(/[^\d+]/g, "");
+  domesticEmergency.set(document, /^(?:0(?!0)|\+82)/.test(number));
+}
+
 /** 빈 칸에만 쓰고 화면 값을 다시 읽어 확인한다. */
 export async function writeCareerlinkPersonal(
   handle: FieldCandidateHandle,
@@ -630,6 +645,11 @@ export async function writeCareerlinkPersonal(
   if (!control || !approved(control, item) || !value) return false;
   if (careerlinkPersonalRetained(handle, item)) return true;
   if (shownValue(control) !== "") return false;
+  if (
+    control.spec.key === "emergencyCountryCode" &&
+    !domesticEmergency.get(handle.elements[0].ownerDocument)
+  )
+    return false;
   const current = () =>
     !signal.aborted &&
     item.selected &&

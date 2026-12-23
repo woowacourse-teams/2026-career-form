@@ -195,6 +195,34 @@ it("fills nationality, emergency contact and salaries", async () => {
   expect(tab("입력 완료 5개")).toBeVisible();
 });
 
+it.each([
+  ["010-0000-1111", "+82"],
+  ["02 000 1111", "+82"],
+  ["+82 10-0000-1111", "+82"],
+  ["+1 213-000-1111", ""],
+  ["001-1-213-000-1111", ""],
+  ["12130001111", ""],
+  ["", ""],
+])(
+  "with the emergency number '%s' the country code becomes '%s'",
+  async (emergencyPhoneNumber, code) => {
+    mountPersonal(["emergency"]);
+    const profile = careerlinkProfile();
+    Object.assign(profile.contact, {
+      residenceCountry: "대한민국",
+      emergencyPhoneNumber,
+    });
+    await run(profile);
+    await finished();
+
+    expect(value("#center-EMGY_HP_NO [role=combobox]")).toBe(code);
+    if (!code)
+      expect(pendingNames()).toContainEqual(
+        expect.stringMatching(/거주 국가|국가번호/),
+      );
+  },
+);
+
 it("does not guess a salary from a range or a country code from nothing", async () => {
   mountPersonal(["emergency", "desiredSalary"]);
   const profile = careerlinkProfile();
