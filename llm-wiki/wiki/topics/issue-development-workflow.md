@@ -2,9 +2,9 @@
 
 > Topic: issue-development-workflow
 > Status: Current
-> Current: [CF-547 사람 요청에 따른 AI의 Project draft 생성](../../raw/issues/CF-547/documents/ai-created-project-draft.md)
-> History: [근거 1](../../raw/technical/harness-lifecycle.md); [근거 2](../../raw/issues/CF-41/documents/docs/agents/issue-tracker.md); [근거 3](../../raw/issues/CF-88/documents/adr/88-code-understanding-checkpoint.md); [근거 4](../../raw/issues/CF-544/documents/result-check-workflow.md); [CF-547 사람 요청에 따른 AI의 Project draft 생성](../../raw/issues/CF-547/documents/ai-created-project-draft.md)
-> Updated: 2026-12-11
+> Current: [CF-573 자동 기입 변경의 화면 증거](../../raw/issues/CF-573/documents/autofill-visual-evidence.md)
+> History: [근거 1](../../raw/technical/harness-lifecycle.md); [근거 2](../../raw/issues/CF-41/documents/docs/agents/issue-tracker.md); [근거 3](../../raw/issues/CF-88/documents/adr/88-code-understanding-checkpoint.md); [근거 4](../../raw/issues/CF-544/documents/result-check-workflow.md); [CF-547 사람 요청에 따른 AI의 Project draft 생성](../../raw/issues/CF-547/documents/ai-created-project-draft.md); [CF-573 자동 기입 변경의 화면 증거](../../raw/issues/CF-573/documents/autofill-visual-evidence.md)
+> Updated: 2026-12-23
 
 ## 현재 상태
 
@@ -25,7 +25,14 @@ Wiki를 쓰고, 그 뒤 PR 계약 검증을 통과해야 `status:review`로 전�
 체크포인트는 기존 규칙으로 끝낸다. schema 3은 구현 뒤 지식 판정, 검증, 코드 이해 확인을
 마친 다음 Draft PR을 만든다.
 
+자동 기입 결과가 화면에서 달라지는 변경은 공용 가짜 프로필로 찍은 전체 화면 사진과 화면에서 직접 읽은 빈 필수 칸 목록을
+PR에 넣는다. 확장이 센 확인 필요 수는 완료 근거가 아니다. CI로 검사하지 않고 리뷰하는 사람이 본다. 규칙은
+`harness/policies/autofill-visual-evidence.md`에 있고 근거는 [CF-573 자동 기입 변경의 화면 증거](../../raw/issues/CF-573/documents/autofill-visual-evidence.md)를 따른다.
+
 ## 변경 이유
+
+확장이 센 수를 완료 근거로 삼아 빈 필수 칸을 놓친 일이 있어 화면 증거를 남기게 했다. 사진 유무를 CI로 검사하는 안은
+관계없는 PR까지 막아 사람이 빼기로 정했다(CF-573).
 
 사람이 대화에서 범위를 다 정한 뒤에도 draft를 따로 만들어야 하는 왕복을 줄였다(CF-547).
 
