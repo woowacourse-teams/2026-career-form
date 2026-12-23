@@ -68,6 +68,8 @@ export interface LotteSchoolSearch {
 export type LotteProfileRows = {
   category: "education" | "languages" | "certifications" | "careers" | "projects";
   section: string;
+  /** 확인 필요에 항목 이름으로 적을 프로필 칸. */
+  title: string;
   /** 프로필 섹션 항목 중 이 묶음의 행에 가는 항목(없으면 전부). */
   education?: (kind: EducationRowKind | undefined) => boolean;
 };
@@ -132,7 +134,7 @@ const groups = {
     rows: ":scope > fieldset.form-field-body",
     toggled: false,
     maxRows: 1,
-    profile: { category: "education", section: "highSchool" },
+    profile: { category: "education", section: "highSchool", title: "schoolName" },
     school: { popup: "ui-popup-findschool-typ01", region: "hs-region", area: "hsDomastic" },
     fields: {
       school: schoolSearch("hsDomastic", "schnmfull", "학교명", "education.highSchool.schoolName"),
@@ -146,7 +148,7 @@ const groups = {
     rows: ":scope > fieldset.form-field-body",
     toggled: false,
     maxRows: 1,
-    profile: { category: "education", section: "university", education: isKind("JUNIOR_COLLEGE") },
+    profile: { category: "education", section: "university", title: "schoolName", education: isKind("JUNIOR_COLLEGE") },
     school: { popup: "ui-popup-findschool-typ02", region: "col-region", area: "colDomastic" },
     notApplicable: 'input[type="checkbox"][name="collageEnable"]',
     fields: {
@@ -162,7 +164,7 @@ const groups = {
     rows: 'fieldset.form-field-body[name="univ"]',
     toggled: false,
     maxRows: 3,
-    profile: { category: "education", section: "university", education: notCollege },
+    profile: { category: "education", section: "university", title: "schoolName", education: notCollege },
     school: { popup: "ui-popup-findschool-typ05", region: "univ-region", area: "univDomastic" },
     fields: {
       school: schoolSearch("univDomastic", "schnmfull", "학교명", `${university}.schoolName`),
@@ -177,7 +179,7 @@ const groups = {
     rows: 'fieldset.form-field-body[name="ms"]',
     toggled: false,
     maxRows: 1,
-    profile: { category: "education", section: "graduateSchool", education: isKind("MASTER") },
+    profile: { category: "education", section: "graduateSchool", title: "schoolName", education: isKind("MASTER") },
     school: { popup: "ui-popup-findschool-typ08", region: "ms-region", area: "msDomastic" },
     fields: {
       school: schoolSearch("msDomastic", "schnmfull", "학교명", `${graduate}.schoolName`),
@@ -193,7 +195,7 @@ const groups = {
     rows: 'fieldset.form-field-body[name="dr"]',
     toggled: false,
     maxRows: 1,
-    profile: { category: "education", section: "graduateSchool", education: isKind("DOCTOR") },
+    profile: { category: "education", section: "graduateSchool", title: "schoolName", education: isKind("DOCTOR") },
     school: { popup: "ui-popup-findschool-typ11", region: "dr-region", area: "drDomastic" },
     fields: {
       school: schoolSearch("drDomastic", "schnmfull", "학교명", `${graduate}.schoolName`),
@@ -209,7 +211,7 @@ const groups = {
     rows: 'fieldset.form-field-body[name="languageField"]',
     toggled: false,
     maxRows: 3,
-    profile: { category: "languages", section: "languageTest" },
+    profile: { category: "languages", section: "languageTest", title: "testName" },
     fields: {
       language: rowSearch("search", "langType", "언어", `${language}.language`, 2),
       testName: rowSearch("search", "testNm", "시험명", `${language}.testName`),
@@ -223,7 +225,7 @@ const groups = {
     rows: 'fieldset.form-field-body[name="licenseField"]',
     toggled: false,
     maxRows: 3,
-    profile: { category: "certifications", section: "certificate" },
+    profile: { category: "certifications", section: "certificate", title: "name" },
     fields: {
       name: rowSearch("search", "licensename", "자격증명", `${certificate}.name`),
       issuer: rowSearch("search", "licenseorgnm", "발행기관", `${certificate}.issuer`, 2),
@@ -237,7 +239,7 @@ const groups = {
     rows: 'fieldset.form-field-body[name="career"]',
     toggled: true,
     maxRows: 10,
-    profile: { category: "careers", section: "career" },
+    profile: { category: "careers", section: "career", title: "companyName" },
     fields: {
       companyName: spec("text", input("compnm"), "회사명", `${career}.companyName`),
       employmentStatus: spec("select", customGroup("inofficecd"), "재직여부", `${career}.employmentStatus`),
@@ -255,7 +257,7 @@ const groups = {
     rows: 'fieldset.form-field-body[name="project"]',
     toggled: true,
     maxRows: 10,
-    profile: { category: "projects", section: "project" },
+    profile: { category: "projects", section: "project", title: "projectName" },
     fields: {
       name: spec("text", input("projectnm"), "프로젝트명", `${project}.projectName`),
       details: spec("textarea", 'textarea[name="performdesc"]', "프로젝트 주요내용", `${project}.activityDetails`),
