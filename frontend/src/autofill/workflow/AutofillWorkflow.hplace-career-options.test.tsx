@@ -6,7 +6,10 @@
  */
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
-import { mountCareer } from "../policy/__fixtures__/hplace-mrs2-career.synthetic";
+import {
+  careerEntries,
+  mountCareer,
+} from "../policy/__fixtures__/hplace-mrs2-career.synthetic";
 import { disposeLinkedForms } from "../policy/__fixtures__/hplace-mrs2-linked-form";
 import { createEmptyProfile, type Profile } from "../../profile/model";
 import {
@@ -129,6 +132,26 @@ it("adds no row for the unoffered career and still writes the offered one", asyn
   expect(
     within(panel).getAllByText("아르바이트", { selector: "span" }).length,
   ).toBeGreaterThan(0);
+}, 120_000);
+
+it("selects 퇴사 and fills the leaving date for 퇴직 only", async () => {
+  const policy = mount("nine");
+  const profile = createEmptyProfile();
+  profile.careers = careerEntries();
+  renderNativeWorkflow({ policy, profile });
+  await screen.findByText("기입 결과", {}, { timeout: 120_000 });
+  const career = (row: number) => ({
+    status: document.querySelector<HTMLInputElement>(
+      `[name="career[${row}].workingStatusCode"]:checked`,
+    )?.value,
+    leavingDate: document.querySelector<HTMLInputElement>(
+      `[name="career[${row}].leavingDate"]`,
+    )!.value,
+  });
+  expect([career(0), career(1)]).toEqual([
+    { status: "LEAVE", leavingDate: "2021.02.28" },
+    { status: "WORK", leavingDate: "" },
+  ]);
 }, 120_000);
 
 it("keeps adding and writing every career on a tenant that offers every type", async () => {

@@ -11,6 +11,7 @@ import {
   nativeOptionPresence,
   nativeTarget,
 } from "../policy/native-form-write";
+import { employmentStatusLabel } from "../policy/employment-status-label";
 import type { NativeSection } from "../policy/native-form-contract";
 import { text } from "../policy/primitives";
 import { executionPolicy } from "../workflow/execution-policy";
@@ -862,9 +863,13 @@ function itemForResolvedAnalysis(
     );
     const retainedValue =
       retained?.status === "resolved"
-        ? binding.type === "DIRECT" && normalizeDirectValue
-          ? normalizeDirectValue(binding.profileFieldKey, retained.value)
-          : retained.value
+        ? (employmentStatusLabel(
+            nativeOwnership(lookup.handle)?.field,
+            binding.type === "DIRECT" && normalizeDirectValue
+              ? normalizeDirectValue(binding.profileFieldKey, retained.value)
+              : retained.value,
+            lookup.handle.elements,
+          ) ?? retained.value)
         : undefined;
     return {
       ...item,
@@ -1368,11 +1373,17 @@ function itemForResolvedAnalysis(
         )
       : undefined;
   const liveOptionMatch = adapterOptionMatch ?? genericOptionMatch;
+  const nativeLabel = employmentStatusLabel(
+    nativeOwnership(lookup.handle)?.field,
+    profileValue.value,
+    lookup.handle.elements,
+  );
   if (
-    profileValue.standardValueId &&
-    liveOptionMatch &&
-    (liveOptionMatch.status === "none" ||
-      liveOptionMatch.status === "ambiguous")
+    nativeLabel === undefined ||
+    (profileValue.standardValueId &&
+      liveOptionMatch &&
+      (liveOptionMatch.status === "none" ||
+        liveOptionMatch.status === "ambiguous"))
   ) {
     return unavailableItem(
       analysis.candidateId,
@@ -1384,7 +1395,7 @@ function itemForResolvedAnalysis(
   let resolvedProfileValue =
     liveOptionMatch?.status === "unique"
       ? { ...profileValue, value: liveOptionMatch.option.displayName }
-      : profileValue;
+      : { ...profileValue, value: nativeLabel };
   const choiceReview =
     genericOptionMatch?.status === "unique" &&
     (genericOptionMatch.reason === "GRADE_OTHER_OPTION" ||
