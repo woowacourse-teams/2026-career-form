@@ -12,10 +12,21 @@ import { snapshotReader } from "./snapshot.mjs";
 const SUITES = {
   "lotte-history": { site: lotte, scenarios: lotteHistory },
   "hplace-v1-history": {
-    site: hplaceV1(2),
+    site: hplaceV1("wonik", 2),
     scenarios: hplaceScenarios.history,
   },
-  "hplace-v1-extra": { site: hplaceV1(3), scenarios: hplaceScenarios.extra },
+  "hplace-v1-extra": {
+    site: hplaceV1("wonik", 3),
+    scenarios: hplaceScenarios.extra,
+  },
+  "hplace-v1-glovis-history": {
+    site: hplaceV1("glovis", 2),
+    scenarios: hplaceScenarios.glovisHistory,
+  },
+  "hplace-v1-glovis-extra": {
+    site: hplaceV1("glovis", 3),
+    scenarios: hplaceScenarios.extra,
+  },
 };
 
 const { values: options } = parseArgs({

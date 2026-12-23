@@ -1,19 +1,31 @@
 // 에이치닷 새 방식(v1): 화면은 브라우저가 그리고, 양식 정의와 답변은 API가 준다.
 import { HTML_TYPE, JSON_TYPE } from "../snapshot.mjs";
 
-const FORM = "/v1/applicant/resume-form/275465";
-const DEFINITION = ["hplace-v1", "wonik-qnc", "definition"];
+const COMPANIES = {
+  wonik: {
+    host: "wonik.recruiter.co.kr",
+    notice: "275465",
+    folder: "wonik-qnc",
+  },
+  glovis: {
+    host: "glovis.recruiter.co.kr",
+    notice: "275826",
+    folder: "hyundai-glovis",
+  },
+};
 const json = (body) => ({ body, contentType: JSON_TYPE });
 
-export const hplaceV1 = (step) => (snapshots) => {
+export const hplaceV1 = (company, step) => (snapshots) => {
+  const { host, notice, folder } = COMPANIES[company];
+  const form = `/v1/applicant/resume-form/${notice}`;
   const assets = snapshots.assets("hplace-v1", "shared", "assets");
   const definition = (file) =>
-    json(snapshots.text(...DEFINITION, `${file}.json`));
+    json(snapshots.text("hplace-v1", folder, "definition", `${file}.json`));
   return {
-    url: `https://wonik.recruiter.co.kr${FORM}?step=${step}`,
+    url: `https://${host}${form}?step=${step}`,
     respond({ url, method, body }) {
       const path = url.pathname;
-      if (path === FORM)
+      if (path === form)
         return {
           body: snapshots.text("hplace-v1", "shared", "assets", "index.html"),
           contentType: HTML_TYPE,
@@ -27,6 +39,10 @@ export const hplaceV1 = (step) => (snapshots) => {
         );
       if (path === "/app/noticePopup/getResumeStart")
         return definition("noticePopup_getResumeStart");
+      if (path.endsWith("/resume-parsing/availability"))
+        return definition("resume-parsing_availability");
+      if (path === "/applicant/resume/v2/check-ybm-response")
+        return definition("resume_v2_check-ybm-response");
       const answers = /\/resume\/(step\d)$/.exec(path);
       // 단계 저장은 받은 것으로만 답하고 버린다.
       if (answers)
@@ -37,12 +53,12 @@ export const hplaceV1 = (step) => (snapshots) => {
         return definition(
           `recruit-notice_resume_item_${url.searchParams.get("stepItemSn")}`,
         );
-      const notice =
+      const setting =
         /\/(resume\/steps|global-settings|criteria-setting|recruit-sectors)$/.exec(
           path,
         );
-      if (notice)
-        return definition(`recruit-notice_${notice[1].replace("/", "_")}`);
+      if (setting)
+        return definition(`recruit-notice_${setting[1].replace("/", "_")}`);
       const search = /\/search-filter\/([\w-]+)$/.exec(path);
       if (search)
         return snapshots.search(
