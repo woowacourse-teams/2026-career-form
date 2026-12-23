@@ -100,7 +100,7 @@ export const scenarios = {
       ],
       languages: [
         language("TEPS", "950", "2024-01-02"),
-        language("IELTS", "Overall 7.0", "2024-05"),
+        language("IELTS", "Overall 7.0", "2024-05-06"),
         language("TOEIC", "900", "2024-03-02"),
       ],
     }),
@@ -187,15 +187,11 @@ export const scenarios = {
       languages: {
         length: 3,
         0: { language: "영어", test: "TEPS", score: "950", date: "20240102" },
-        1: { test: "IELTS", score: "Overall 7.0", date: "" },
+        1: { test: "IELTS", score: "Overall 7.0", date: "20240506" },
         // 성적 조회가 필요한 시험은 사용자가 고른다.
         2: { test: "" },
       },
       openPopups: 0,
-    },
-    known: {
-      "languages.1.test": "#583",
-      "languages.1.score": "#583",
     },
   },
   "전문대학과 대학교 두 곳": {

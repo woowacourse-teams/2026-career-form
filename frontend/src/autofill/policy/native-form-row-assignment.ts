@@ -1,3 +1,4 @@
+import { employmentStatusLabel } from "./employment-status-label";
 import { observedGradeLabel } from "./exam-grade-alias";
 import { debugRuntimeSkip } from "../debug/structural-diagnostics";
 import { approveNativeGpa } from "./native-form-gpa";
@@ -110,7 +111,15 @@ function profileValue(
   // Option fields hold the standard label (주간) for a DIRECT standard token (attendance:day).
   if (!field.date)
     return field.options && field.binding.type === "DIRECT"
-      ? (standardValueLabel(resolved.value) ?? resolved.value)
+      ? employmentStatusLabel(
+          field,
+          standardValueLabel(resolved.value) ?? resolved.value,
+          Array.from(
+            row.querySelectorAll(
+              `[name="${CSS.escape(rawNativeName(field.rawName, physicalIndex))}"]`,
+            ),
+          ),
+        )
       : resolved.value;
   const source =
     field.date.role === "END"
