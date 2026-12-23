@@ -519,8 +519,23 @@ describe("자격 이름의 괄호", () => {
     ["SQLP(SQL전문가)", listed],
     ["합성능력(1급)", `합성능력(2급) | ${issuer}`],
     ["합성면허(보통)", `합성면허(대형) | ${issuer}`],
+    ["정보처리(기사)", `정보처리(산업기사) | ${issuer}`],
+    ["정보처리(산업기사)", `정보처리(기사) | ${issuer}`],
+    ["전산세무", `전산세무(1급) | ${issuer}`],
+    ["합성면허", `합성면허(대형) | ${issuer}`],
   ])("does not take %s for %s", (name, option) => {
     expect(matches(name, option)).toBe(false);
+  });
+
+  it("takes a listed grade only when the profile states that grade", () => {
+    const graded = entries.certificate({
+      name: "전산세무",
+      grade: "1급",
+      issuer,
+    });
+
+    expect(matchesCertificate(graded, `전산세무(1급) | ${issuer}`)).toBe(true);
+    expect(matchesCertificate(graded, `전산세무(2급) | ${issuer}`)).toBe(false);
   });
 
   it("searches and saves the swapped spelling", async () => {

@@ -322,21 +322,24 @@ function certificateNames(entry: ProfileEntry): string[] {
   ]);
 }
 
+const aliasSuffix = /자격$/;
+
 /**
  * 화면은 "SQL개발자(SQLD자격)"처럼 약칭을 괄호로 덧붙이고, 프로필은 "SQLD(SQL개발자)"처럼 괄호
- * 안팎을 바꿔 적기도 한다. 한쪽이 괄호를 뺀 화면 이름과 같아도 남은 쪽이 화면의 괄호에 없으면
- * 급수나 종류가 다른 자격이다.
+ * 안팎을 바꿔 적기도 한다. 남은 쪽까지 같아야 급수나 종류가 같은 자격이다. 프로필 이름에 괄호가
+ * 없으면 화면의 괄호는 약칭이거나 프로필에 적힌 급수일 때만 받아들인다.
  */
-function sameBracketedName(profileName: string, listed: string): boolean {
+function sameBracketedName(entry: ProfileEntry, listed: string): boolean {
+  const bare = (part: string) =>
+    normalizedCatalogLabel(part).replace(aliasSuffix, "");
   const [outside, inside = ""] = nameParts(listed);
-  const parts = nameParts(profileName);
-  return parts.some((part, index) => {
-    const rest = parts[1 - index] ?? "";
-    return (
+  const parts = nameParts(valueOf(entry, "name"));
+  return parts.some(
+    (part, index) =>
       sameName([part])(outside) &&
-      normalizedCatalogLabel(inside).includes(normalizedCatalogLabel(rest))
-    );
-  });
+      (bare(inside) === bare(parts[1 - index] ?? valueOf(entry, "grade")) ||
+        (parts.length === 1 && aliasSuffix.test(inside))),
+  );
 }
 
 /**
@@ -352,7 +355,7 @@ export function matchesCertificate(
   return (
     sameName(names)(name) ||
     names.some((candidate) => sameCertificateName(candidate, name)) ||
-    (sameBracketedName(valueOf(entry, "name"), name) &&
+    (sameBracketedName(entry, name) &&
       sameIssuer(issuer, valueOf(entry, "issuer")))
   );
 }
