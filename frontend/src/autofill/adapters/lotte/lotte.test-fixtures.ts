@@ -109,6 +109,23 @@ export function mountLottePersonal(url = lotteUrl) {
   return { forbiddenClicks: countForbiddenClicks() };
 }
 
+/** 공고마다 없을 수 있는 영문이름과 국적 칸을 없앤다(2026-12-23 저장본에 없는 공고가 있음). */
+export function removeLotteOptionalControls(): void {
+  document.getElementById("nmeng")!.remove();
+  for (const id of ["continentcd", "nationcd"])
+    document.getElementById(id)!.parentElement!.remove();
+}
+
+/** 입력 화면을 열기 전(2026-12-23 저장본): 단계 패널 없이 지원 분야와 로그인 칸만 있다. */
+export function mountLotteBeforeEntry(): void {
+  setHplacePage(lotteUrl);
+  document.head.replaceChildren();
+  document.body.innerHTML = `
+    <select title="계열사 선택" id="compcdSel1"><option value="">선택</option><option value="1">합성계열사</option></select>
+    <button type="button" name="btnApplyForm">지원서 작성</button>
+    <input type="text" id="userName" name="userName" title="이름" placeholder="이름을 입력해주세요.">`;
+}
+
 /** 금지 버튼(임시저장·미리보기·제출) 클릭 수를 센다. */
 export function countForbiddenClicks(): () => number {
   let clicks = 0;
