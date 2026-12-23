@@ -26,6 +26,8 @@
 - 관련 없는 사용자 변경을 보존하고 현재 Issue 범위만 수정한다.
 - 동작을 바꾸기 전에 실패하는 테스트를 만들고, 변경 뒤 관련 테스트와 전체 검증을 실행한다.
 - 완료 전 운영체제에 맞는 가상환경 Python으로 `harness/scripts/verify.py`를 실행하고 최신 결과를 PR에 기록한다.
+- 자동 기입 결과가 화면에서 달라지면 `harness/policies/autofill-visual-evidence.md`에 따라 입력이 끝난
+  전체 화면 사진과 빈 필수 칸 목록을 PR에 넣는다.
 - 컨벤션과 Git 계약은 `llm-wiki/wiki/topics/project-conventions.md`를 따른다.
 - 개별 커밋과 PR 제목은 서로 다른 형식을 사용한다.
 

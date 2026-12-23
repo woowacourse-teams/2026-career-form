@@ -101,7 +101,7 @@ PR에 포함한다. 기획 중 새로 발견된 구현 범위는 현재 Issue에
 ## 4. 검증과 리뷰
 
 1. 검증 전에 `resume verification`으로 현재 HEAD를 저장한다.
-2. 관련 테스트를 실행한다.
+2. 관련 테스트를 실행한다. 자동 기입 결과가 화면에서 달라지는 변경이면 `harness/policies/autofill-visual-evidence.md`에 따라 전체 화면 사진과 빈 필수 칸 목록을 만들어 PR 본문에 넣는다.
 3. 운영체제에 맞는 가상환경 Python으로 `harness/scripts/verify.py`를 실행한다.
 4. `cf-verification-before-completion`으로 각 인수 조건의 최신 근거를 확인하고 PR 본문 `인수 조건별 근거`에 적을 내용을 정리한다.
 5. `cf-code-review`로 `origin/<base>...HEAD`의 Standards와 Issue spec 일치를 독립 검토한다. 작업 유형과 관계없이 실행한다.
