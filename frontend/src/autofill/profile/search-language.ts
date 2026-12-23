@@ -12,7 +12,7 @@ const LANGUAGE_TEST_LANGUAGE = "languages.languageTest.language";
  */
 export function languageTestSearchLanguage(
   profile: Profile,
-  profileFieldKey: string,
+  profileFieldKey: string | undefined,
   itemIndex: number | undefined,
 ): string | undefined {
   if (profileFieldKey !== LANGUAGE_TEST_NAME) return undefined;

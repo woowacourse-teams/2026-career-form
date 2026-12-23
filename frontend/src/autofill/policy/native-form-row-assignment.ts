@@ -100,11 +100,7 @@ function profileValue(
   if (field.search?.kind === "EXAM")
     return languageExamTitle(
       resolved.value,
-      languageTestSearchLanguage(
-        profile,
-        field.binding.profileFieldKey ?? "",
-        index,
-      ),
+      languageTestSearchLanguage(profile, field.binding.profileFieldKey, index),
       [fieldValue(row, field, physicalIndex) ?? ""],
     );
   if (

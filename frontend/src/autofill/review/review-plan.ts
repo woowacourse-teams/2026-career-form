@@ -857,7 +857,7 @@ function itemForResolvedAnalysis(
     if (nativeIndex.index === undefined) return item;
     const searchLanguage = languageTestSearchLanguage(
       profile,
-      binding.profileFieldKey ?? "",
+      binding.profileFieldKey,
       nativeIndex.index,
     );
     const retainedValue =
@@ -1478,7 +1478,7 @@ function itemForResolvedAnalysis(
       : undefined;
   const searchLanguage = languageTestSearchLanguage(
     profile,
-    binding.profileFieldKey ?? "",
+    binding.profileFieldKey,
     itemIndex,
   );
 
