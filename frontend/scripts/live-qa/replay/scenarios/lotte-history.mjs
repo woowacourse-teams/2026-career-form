@@ -222,9 +222,6 @@ export const scenarios = {
       openPopups: 0,
     },
     known: {
-      noCollege: "#581",
-      "college.school": "#581",
-      "college.start": "#581",
       "universities.1.school": "#584",
       "universities.1.major": "#584",
     },
