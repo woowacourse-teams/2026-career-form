@@ -4,7 +4,7 @@
 > Status: Current
 > Current: [CF-572 커리어링크 필드 현황 (누락 칸 보완 뒤)](../../raw/issues/CF-572/documents/careerlink-field-inventory.md)
 > History: [근거 1](../../raw/issues/CF-41/documents/indexes/location-dependent-policies.md); [근거 2](../../raw/issues/CF-46/documents/adapter-field-inventory.md); [CF-83 근거](../../raw/issues/CF-83/documents/adapter-field-inventory.md); [CF-86 근거](../../raw/issues/CF-86/documents/adapter-field-inventory.md); [CF-94 근거](../../raw/issues/CF-94/documents/adapter-field-inventory.md); [CF-160 근거](../../raw/issues/CF-160/documents/adapter-field-inventory.md); [CF-168 근거](../../raw/issues/CF-168/documents/adapter-field-inventory.md); [CF-169 근거](../../raw/issues/CF-169/documents/adapter-field-inventory.md); [CF-177 근거](../../raw/issues/CF-177/documents/adapter-field-inventory.md); [CF-177 step 2·3 근거](../../raw/issues/CF-177/documents/live-step23.md); [CF-177 C12·C13·시연 근거](../../raw/issues/CF-177/documents/live-c12-c13-demo.md); [CF-177 KDI·구조 미확인 근거](../../raw/issues/CF-177/documents/live-kdi-unverified.md); [CF-177 후속 보완 묶음 근거](../../raw/issues/CF-177/documents/live-followup-bundle.md); [CF-335 현대 v25 경력 날짜·종료사유·자격 등급 지원 현황](../../raw/issues/CF-335/documents/hyundai-v25-field-inventory.md); [CF-346 Greeting v19 직접 입력 지원 범위](../../raw/issues/CF-346/documents/greeting-v19-field-inventory.md); [CF-368 Greeting 고교·대학 학교명 확정 범위](../../raw/issues/CF-368/documents/greeting-school-name-field-inventory.md); [CF-505 Hplace v1 1단계 필드 현황](../../raw/issues/CF-505/documents/hplace-v1-field-inventory.md); [CF-507 Hplace v1 1단계 현주소·사진 필드 현황](../../raw/issues/CF-507/documents/hplace-v1-address-photo-field-inventory.md); [CF-509 Hplace v1 2단계 필드 현황](../../raw/issues/CF-509/documents/hplace-v1-step2-field-inventory.md); [CF-510 Hplace v1 3단계 필드 현황](../../raw/issues/CF-510/documents/hplace-v1-step3-field-inventory.md); [CF-510 Hplace v1 두 번째 테넌트 현황](../../raw/issues/CF-510/documents/hplace-v1-second-tenant.md); [CF-549 근거](../../raw/issues/CF-549/documents/lotte-field-inventory.md); [CF-570 근거](../../raw/issues/CF-570/documents/careerlink-field-inventory.md); [CF-572 근거](../../raw/issues/CF-572/documents/careerlink-field-inventory.md)
-> Updated: 2026-12-23
+> Updated: 2026-12-24
 
 ## 현재 상태
 
@@ -49,7 +49,7 @@ CF-169는 현대 어학 언어·시험과 SK 어학 언어 상태 드라이버�
 | 이력사항 경력·프로젝트(각 10행) | 회사명·재직여부·근무년월·이직사유·고용형태·부서·수행업무, 프로젝트명·주요내용·주관기관·수행기간·담당업무 | 회귀 테스트, 실화면 합성 항목 기입 |
 | 이력사항 수상·사회활동 | 프로필 키 없음(항목을 켜지 않음) | - |
 
-최종직위, 아르바이트·기타 고용형태, 보훈 가점 비율은 같은 뜻의 칸·선택지가 없어 쓰지 않는다. 대학원 이수학점·논문 첨부와 해외 학교는 쓰지 않는다. 근거는 [CF-549 롯데그룹 통합 채용 필드 현황](../../raw/issues/CF-549/documents/lotte-field-inventory.md)을 따른다.
+행이 여러 개인 묶음은 프로필 순서로 최대 행 수까지 기입하고, 남은 항목은 최대 개수라는 이유와 함께 확인 필요에 적는다(CF-582, 회귀 테스트). 최종직위, 아르바이트·기타 고용형태, 보훈 가점 비율은 같은 뜻의 칸·선택지가 없어 쓰지 않는다. 대학원 이수학점·논문 첨부와 해외 학교는 쓰지 않는다. 근거는 [CF-549 롯데그룹 통합 채용 필드 현황](../../raw/issues/CF-549/documents/lotte-field-inventory.md)을 따른다.
 
 ## 현대 v25 경력 날짜·종료사유·자격 등급 (2026-10-24)
 
