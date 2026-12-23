@@ -28,7 +28,13 @@
 
 이 파일의 가운데 값은 305초다. CI 기계는 실행마다 속도가 달라 한 번끼리 비교하지 않는다.
 
-교체 후 CI 시간은 `time/ci-after.json`에 있다.
+### CI, 교체 후
+
+| CI 실행 | 커밋 | 이 파일 | 프론트엔드 테스트 전체 합 | 가장 느린 묶음 | 저장본 검사 |
+|---|---|---|---|---|---|
+| [51422473175](https://github.com/woowacourse-teams/2026-career-form/actions/runs/51422473175) | 000e67dc | 28초 | 1856초 | 687초 | [65초](https://github.com/woowacourse-teams/2026-career-form/actions/runs/51422473117) |
+
+한 번 잰 값이다. 저장본 검사는 시나리오가 8개일 때 34초였다. 원본은 `time/ci-after.json`에 있다.
 
 ## 고장 시험
 
