@@ -431,6 +431,22 @@ function wireCertificateSearch(): void {
 }
 
 /**
+ * 사이트가 행을 더할 때(`addCont`, 2026-12-23 저장본) 바꾸는 것: 어학 칸과 자격명·발행기관만 읽기 전용으로
+ * 두고 나머지 글자 칸은 읽기 전용을 푼다. 국내·해외 라디오에는 행마다 새 이름과 id를 준다.
+ */
+function asAddedRow(row: Element, suffix: string): void {
+  for (const input of row.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input[type="text"], textarea'))
+    input.readOnly =
+      row.getAttribute("name") === "languageField" ||
+      ["licensename", "licenseorgnm"].includes(input.name);
+  for (const radio of row.querySelectorAll<HTMLInputElement>('input[type="radio"]')) {
+    row.querySelector(`label[for="${radio.id}"]`)!.setAttribute("for", radio.id + suffix);
+    radio.id += suffix;
+    radio.name += suffix;
+  }
+}
+
+/**
  * 실화면(2026-12-14·15 측정) 이력사항 단계의 학력·어학·자격·경력·프로젝트 골격. 값과 문구는 합성이다.
  * 사이트 동작을 흉내 낸다: 항목 켜기는 버튼에 `display: none`, 행에 `display: block`을
  * 달고, 행의 추가 버튼은 빈 행을 마지막 행 뒤에 붙인다.
@@ -482,10 +498,11 @@ export function mountLotteHistory(url = lotteUrl) {
       const rows = row.parentElement!.querySelectorAll(
         `fieldset.form-field-body[name="${name}"]`,
       );
-      rows[rows.length - 1].insertAdjacentHTML("afterend", template.get(name)!);
-      const added = row.parentElement!.querySelectorAll(
-        `fieldset.form-field-body[name="${name}"]`,
-      )[rows.length] as HTMLElement;
+      const holder = document.createElement("div");
+      holder.innerHTML = template.get(name)!;
+      const added = holder.firstElementChild as HTMLElement;
+      asAddedRow(added, `i${rows.length}1`);
+      rows[rows.length - 1].after(added);
       added.style.display = "block";
       wireCustomSelects(added);
       wireAdd(added);

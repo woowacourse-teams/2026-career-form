@@ -1491,9 +1491,9 @@ function PolicyReadyWorkflow({
   const [, rereadPage] = useReducer((count: number) => count + 1, 0);
   useEffect(() => {
     const read = adapter.emptyRequiredFields;
-    if (stage !== "result" || hidden || !read) return;
+    if (stage !== "result" || hidden || !read || !profile) return;
     const labels = () =>
-      JSON.stringify(read(pageDocument).map(({ label }) => label));
+      JSON.stringify(read(pageDocument, profile).map(({ label }) => label));
     let shown = labels();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const check = () => {
@@ -1523,7 +1523,7 @@ function PolicyReadyWorkflow({
         pageDocument.removeEventListener(name, check, true),
       );
     };
-  }, [stage, hidden, pageDocument]);
+  }, [stage, hidden, pageDocument, profile]);
 
   return (
     <WorkflowScreens
@@ -1592,8 +1592,8 @@ function PolicyReadyWorkflow({
       entryPlan={entryRows.plan}
       entryReport={entryRows.report}
       emptyRequired={
-        stage === "result"
-          ? adapter.emptyRequiredFields?.(pageDocument)
+        stage === "result" && profile
+          ? adapter.emptyRequiredFields?.(pageDocument, profile)
           : undefined
       }
       fillEntryRows={fillEntryRows}

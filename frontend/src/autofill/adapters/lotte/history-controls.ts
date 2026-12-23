@@ -10,13 +10,16 @@ import { customSelect, selectLabel, type CustomSelect } from "./select";
 export const lotteHistorySectionId = "lotte-history";
 
 export type RowSpec = {
-  /** search: 읽기 전용 칸. 화면의 학교·어학·자격 검색 창으로만 채운다. */
+  /** search: 화면의 학교·어학·자격 검색 창으로만 채우는 칸. */
   kind: "text" | "month" | "day" | "textarea" | "select" | "search";
   /** 행 안의 선택자. 선택 칸은 `div.select-custom-group`을 가리킨다. */
   selector: string;
   label: string;
   profile: string;
-  /** search: 행 안의 검색 버튼. 읽기 전용 칸 대신 이 버튼을 핸들로 등록한다. */
+  /**
+   * 행 안의 검색 버튼. 칸 대신 이 버튼을 핸들로 등록한다. 검색 칸은 이 버튼으로 구분한다.
+   * 사이트가 추가한 대학교 행의 학교명·전공은 읽기 전용이 아니다(2026-12-23 저장본).
+   */
   opener?: string;
   /** 2: 같은 행의 학교·자격명·시험명이 채워진 뒤에 확인한다. */
   stage?: 2;
@@ -378,7 +381,7 @@ function locate(
       : element instanceof HTMLInputElement &&
         element.type === "text" &&
         spec.kind !== "textarea" &&
-        element.readOnly === !!spec.opener;
+        (!!spec.opener || !element.readOnly);
   if (!element || !editable || element.disabled) return undefined;
   const opener = spec.opener && only<HTMLButtonElement>(row, spec.opener);
   if (spec.opener && !opener) return undefined;

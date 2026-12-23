@@ -69,7 +69,10 @@ import {
   prepareLotteHistoryDrivers,
   writeLotteHistory,
 } from "./lotte/history-write";
-import { lotteProfileCount } from "./lotte/profile-rows";
+import {
+  lotteProfileCount,
+  lotteUnrecognizedSearches,
+} from "./lotte/profile-rows";
 import { markLotteNoCollege } from "./lotte/college";
 import { searchCareerlinkAddress } from "./careerlink/address";
 import { checkMilitaryConfirmation } from "./careerlink/confirmation";
@@ -161,8 +164,14 @@ export interface EmptyRequiredField {
 }
 
 export interface WorkflowAdapter {
-  /** Every empty required field outside the page's own dialogs. Read-only. */
-  emptyRequiredFields?(document: Document): EmptyRequiredField[];
+  /**
+   * Empty fields outside the page's own dialogs that the user still has to
+   * fill, even when no field was collected for them. Read-only.
+   */
+  emptyRequiredFields?(
+    document: Document,
+    profile: Profile,
+  ): EmptyRequiredField[];
   /** Rows the page registers one by one in its own dialog. Read-only. */
   planEntries?(document: Document, profile: Profile): EntryPlan;
   /**
@@ -506,6 +515,7 @@ const lotteWorkflowAdapter: WorkflowAdapter = {
   // One row per profile entry of the group (대학교 rows skip 전문대학 entries).
   repeatableProfileCount: (actionDomId, profile) =>
     lotteProfileCount(actionDomId, profile),
+  emptyRequiredFields: lotteUnrecognizedSearches,
 };
 
 // Every careerlink basic field is a state driver of one stage; its education,
