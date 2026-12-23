@@ -125,6 +125,11 @@ export const personalFields = {
     "MSRV",
     `<div class="CareerFormControl-root">${toggleGroup(militaryLabels)}</div>${militaryDetails}`,
   ),
+  /** 회사 양식을 올리는 칸. 사진 칸과 구조가 같다. */
+  companyForm: field(
+    "QITM",
+    '<p>입사지원서 양식<span> *</span></p><div><h6>첨부 파일</h6></div><span style="display: none"><input name="fnm" accept=".DOCX,.PDF" type="file"></span>',
+  ),
   /** 확장이 시도하지 않는 필수 칸. 별표가 칸 묶음 밖에 있는 것도 있다. */
   job: textField("JOB_NO", "", "지원 직무", "disabled"),
   entryPath: field(
@@ -133,7 +138,7 @@ export const personalFields = {
   ),
   photo: field(
     "PHOTO",
-    '<div><h6>사진</h6><h6>*</h6></div><p>사진을 등록해 주세요.</p><input name="PHOTO" type="file" style="display: none">',
+    '<div class="CareerBox-root"><div><button type="button"></button><div><h6>사진</h6><h6>*</h6></div></div><p>사진을 등록해 주세요.</p></div><span style="display: none"><input name="PHOTO" accept=".GIF,.JPG,.JPEG,.PNG" type="file"></span>',
   ),
   confirmation: field(
     "QITM",
@@ -272,6 +277,19 @@ export function wirePersonal(root: ParentNode): void {
       setTimeout(() => page.removeAttribute("aria-hidden"), 1500);
     });
     document.body.append(dialog);
+  });
+  const photo = root.querySelector<HTMLInputElement>(
+    '#center-PHOTO input[type="file"]',
+  );
+  photo?.addEventListener("change", () => {
+    // 서버가 거절하면 파일이 입력에 남아도 그림은 나타나지 않는다.
+    if (photo.files![0].name === "rejected.png") return;
+    setTimeout(() => {
+      photo
+        .closest("#center-PHOTO")!
+        .querySelector('[class*="Box-root"]')!.innerHTML =
+        '<img src="data:image/png;base64,AA==" alt="">';
+    }, 300);
   });
   for (const [code, details] of Object.entries(pointDetails)) {
     const card = root.querySelector<HTMLElement>(`#center-${code}`);

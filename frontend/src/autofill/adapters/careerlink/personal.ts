@@ -25,6 +25,7 @@ import {
   selectTrigger,
 } from "./entry-dialog";
 import { isCareerlinkDocument } from "./fingerprint";
+import { hasPhoto, photoBlockId } from "./photo";
 import { chooseFromSearch } from "./search-list";
 
 export const careerlinkPersonalSectionId = "careerlink-personal";
@@ -425,18 +426,19 @@ function requiredBlockTitle(block: HTMLElement): string | undefined {
   return star && labelText(star.parentElement);
 }
 
-/** 고르거나 적거나 올린 것이 하나도 없는지. 올린 사진은 그림으로 보인다. */
+/** 고르거나 적거나 올린 것이 하나도 없는지. */
 const isBlankBlock = (block: HTMLElement) =>
-  !block.querySelector("img") &&
-  [
-    ...block.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
-      "input, textarea",
-    ),
-  ].every((input) =>
-    input.type === "checkbox" || input.type === "radio"
-      ? !(input as HTMLInputElement).checked
-      : input.value === "",
-  );
+  block.id === photoBlockId
+    ? !hasPhoto(block)
+    : [
+        ...block.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(
+          "input, textarea",
+        ),
+      ].every((input) =>
+        input.type === "checkbox" || input.type === "radio"
+          ? !(input as HTMLInputElement).checked
+          : input.value === "",
+      );
 
 /** 입력 창 밖의 비어 있는 필수 칸. 확장이 시도하지 않는 칸도 화면 순서대로 모두 찾는다. */
 export function careerlinkEmptyRequired(

@@ -143,6 +143,7 @@ import {
   AttachmentSection,
   type AttachedFile,
 } from "../attachments/AttachmentSection";
+import { careerlinkPhotoFollowUp } from "../adapters/careerlink/photo";
 import { v1PhotoAttachFollowUp } from "../adapters/hplace/v1-photo-dialog";
 import {
   isV1HistoryPage,
@@ -1597,7 +1598,9 @@ function PolicyReadyWorkflow({
             store={attachmentStore}
             profile={profile}
             onAttachedChange={setAttachedFiles}
-            attachFollowUp={v1PhotoAttachFollowUp}
+            attachFollowUp={(input) =>
+              v1PhotoAttachFollowUp(input) ?? careerlinkPhotoFollowUp(input)
+            }
           />
         ) : undefined
       }

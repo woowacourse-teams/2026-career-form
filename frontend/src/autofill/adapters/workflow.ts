@@ -72,6 +72,7 @@ import {
 import { lotteProfileCount } from "./lotte/profile-rows";
 import { markLotteNoCollege } from "./lotte/college";
 import { searchCareerlinkAddress } from "./careerlink/address";
+import { careerlinkPhotoHint } from "./careerlink/photo";
 import {
   careerlinkEmptyRequired,
   careerlinkPersonalRetained,
@@ -516,6 +517,7 @@ const careerlinkWorkflowAdapter: WorkflowAdapter = {
   continueAfterDriverFailure: () => true,
   searchAddress: searchCareerlinkAddress,
   emptyRequiredFields: careerlinkEmptyRequired,
+  attachmentFieldHint: careerlinkPhotoHint,
   planEntries: planCareerlinkEntries,
   fillEntries: fillCareerlinkEntries,
 };
