@@ -15,13 +15,12 @@ import com.careerform.formanalysis.policy.domain.CompanyFormPolicy.FieldRule;
 
 /**
  * 롯데 지원서는 개인정보·이력사항이 단계별 화면이라 한 요청에 보이는 단계 섹션 하나만 온다.
- * 허용하는 칸과 행 추가 버튼은 정책의 규칙에서 가져온다.
+ * 허용하는 칸과 행 추가 버튼은 정책의 규칙에서 가져온다. 공고마다 있는 칸이 달라 특정 칸을 요구하지 않는다.
  */
 public final class LotteFormFingerprint {
     public static final String PERSONAL_SECTION = "lotte-personal";
     public static final String HISTORY_SECTION = "lotte-history";
     private static final String PERSONAL_PREFIX = "lotte.personal.";
-    private static final String REQUIRED_PERSONAL_FIELD = "lotte.personal.englishName";
 
     boolean matches(CompanyFormPolicy policy, FieldsAnalysisRequest request) {
         if (request.sections().size() != 1) return false;
@@ -30,9 +29,8 @@ public final class LotteFormFingerprint {
         Map<String, FieldRule> rules = policy.fieldRules().stream()
             .collect(Collectors.toMap(FieldRule::structuralName, Function.identity()));
         Set<String> names = new HashSet<>();
-        boolean known = section.fields().stream()
+        return section.fields().stream()
             .allMatch(field -> knownField(rules, field, section.sectionId()) && names.add(field.domName()));
-        return known && (!PERSONAL_SECTION.equals(section.sectionId()) || names.contains(REQUIRED_PERSONAL_FIELD));
     }
 
     boolean matches(CompanyFormPolicy policy, PreparationAnalysisRequest request) {

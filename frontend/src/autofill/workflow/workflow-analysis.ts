@@ -1072,11 +1072,22 @@ export function createAnalyzeFields({
       }),
     );
     finishDriverDiscovery();
-    adapter.prepareStateDrivers?.(stateDriverItems, {
+    const fieldsShown = adapter.prepareStateDrivers?.(stateDriverItems, {
       document: pageDocument,
       profile: loadedProfile,
       writable: !nativeFinalPass && !run.controller.signal.aborted,
     });
+    if (fieldsShown && !run.shownFieldsAnalyzed) {
+      run.shownFieldsAnalyzed = true;
+      await analyzeFields(
+        loadedProfile,
+        ignoreFreshRowDefaults,
+        completedStateDriverKeys,
+        failedGroups,
+        genericPass,
+      );
+      return;
+    }
     if (nativeFinalPass && stateDriverItems.length > 0) {
       // Report-only end: no driver and no ordinary write runs on this request.
       const pendingStage = Math.min(

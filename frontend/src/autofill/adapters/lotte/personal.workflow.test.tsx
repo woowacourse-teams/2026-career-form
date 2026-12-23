@@ -8,6 +8,7 @@ import {
   lotteAnalysis,
   lottePersonalProfile,
   mountLottePersonal,
+  removeLotteOptionalControls,
 } from "./lotte.test-fixtures";
 
 afterEach(resetHplacePage);
@@ -22,8 +23,9 @@ const shown = (id: string) => {
   };
 };
 
-async function run(profile: Profile) {
+async function run(profile: Profile, adjustPage?: () => void) {
   const page = mountLottePersonal();
+  adjustPage?.();
   const analyzeFields = vi.fn(async (request: FieldsAnalyzeRequest) =>
     lotteAnalysis(request),
   );
@@ -66,6 +68,20 @@ it("writes the personal step: service type first, then its details", async () =>
   expect(shown("nationcd").native).toBe("대한민국");
   expect(input("nm").value).toBe("합성이름");
   expect(input("sexM").checked).toBe(true);
+  expect(page.forbiddenClicks()).toBe(0);
+});
+
+it("writes the remaining controls of a posting without the English-name input", async () => {
+  const page = await run(lottePersonalProfile(), removeLotteOptionalControls);
+
+  expect(input("veteransrate1").checked).toBe(true);
+  expect(input("defectyn1").checked).toBe(true);
+  expect(shown("armytypecd").native).toBe("사병(전역(예정))");
+  expect(shown("warloadcd").native).toBe("육군");
+  expect(shown("armybranchcd").native).toBe("보병");
+  expect(shown("armyrankcd").native).toBe("병장");
+  expect(input("armysta").value).toBe("20150302");
+  expect(input("armyend").value).toBe("20161201");
   expect(page.forbiddenClicks()).toBe(0);
 });
 
