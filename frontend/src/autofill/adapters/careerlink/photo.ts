@@ -24,19 +24,32 @@ export const careerlinkPhotoHint: AttachmentFieldHint = (input) => {
     : undefined;
 };
 
+/** 확장이 넣었지만 그림이 나타나지 않은 파일. */
+const unconfirmed = new WeakMap<HTMLInputElement, File>();
+
+/**
+ * 파일을 넣기 직전에 불린다. 거절된 파일이 입력에 남아 있으면 다시 첨부할 수 없으므로, 확장이
+ * 넣은 파일이고 사진이 아직 없을 때만 비운다.
+ */
 export function careerlinkPhotoFollowUp(
   input: HTMLInputElement,
 ): (() => Promise<string | undefined>) | undefined {
   const block = photoBlock(input);
   if (!block) return undefined;
+  const rejected = unconfirmed.get(input);
+  if (rejected && input.files?.[0] === rejected && !hasPhoto(block))
+    input.value = "";
   const document = input.ownerDocument;
   const url = document.URL;
-  return async () =>
-    (await waitFor(
+  return async () => {
+    const file = input.files?.[0];
+    const shown = await waitFor(
       () => hasPhoto(document.getElementById(photoBlockId) ?? block),
       () => document.URL === url,
       uploadMs,
-    ))
-      ? undefined
-      : UNVERIFIED_ATTACH_REASON;
+    );
+    if (shown) return undefined;
+    if (file) unconfirmed.set(input, file);
+    return UNVERIFIED_ATTACH_REASON;
+  };
 }

@@ -298,13 +298,21 @@ export function wirePersonal(root: ParentNode): void {
   );
   photo?.addEventListener("change", () => {
     // 서버가 거절하면 파일이 입력에 남아도 그림은 나타나지 않는다.
-    if (photo.files![0].name === "rejected.png") return;
-    setTimeout(() => {
-      photo
-        .closest("#center-PHOTO")!
-        .querySelector('[class*="Box-root"]')!.innerHTML =
-        '<img src="data:image/png;base64,AA==" alt="">';
-    }, 300);
+    const { name } = photo.files![0];
+    if (name === "rejected.png") return;
+    if (name === "rejected-once.png" && !photo.dataset.rejected) {
+      photo.dataset.rejected = "true";
+      return;
+    }
+    setTimeout(
+      () => {
+        photo
+          .closest("#center-PHOTO")!
+          .querySelector('[class*="Box-root"]')!.innerHTML =
+          '<img src="data:image/png;base64,AA==" alt="">';
+      },
+      name === "late.png" ? 20_000 : 300,
+    );
   });
   for (const [code, details] of Object.entries(pointDetails)) {
     const card = root.querySelector<HTMLElement>(`#center-${code}`);

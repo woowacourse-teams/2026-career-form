@@ -6,6 +6,10 @@ import type {
 } from "../../../attachments/model";
 import type { Profile } from "../../../profile/model";
 import { UNVERIFIED_ATTACH_REASON } from "../../attachments/attach-file";
+import {
+  fieldBlockReason,
+  FILLED_FIELD_REASON,
+} from "../../attachments/file-fields";
 import { AutofillWorkflow } from "../../workflow/AutofillWorkflow";
 import { resetHplacePage } from "../../workflow/test-utils/hplace.fixture";
 import {
@@ -19,16 +23,23 @@ import {
   careerlinkProfile,
 } from "./careerlink.test-fixtures";
 
+/** 브라우저처럼 값을 비우면 고른 파일도 사라진다. */
+function setFiles(input: HTMLInputElement, files: File[]) {
+  Object.defineProperties(input, {
+    files: { configurable: true, value: files },
+    value: { configurable: true, set: () => setFiles(input, []) },
+  });
+}
+
 // jsdom에는 DataTransfer가 없어 파일을 넣는 한 줄만 바꾼다.
 const attached = vi.hoisted(() => ({ names: [] as string[] }));
 vi.mock("../../attachments/attach-file", async (original) => ({
   ...(await original<typeof import("../../attachments/attach-file")>()),
   attachFile: (input: HTMLInputElement, file: File) => {
+    const reason = fieldBlockReason(input);
+    if (reason) return { status: "blocked", reason };
     attached.names.push(`${input.name}:${file.name}`);
-    Object.defineProperty(input, "files", {
-      configurable: true,
-      value: [file],
-    });
+    setFiles(input, [file]);
     input.dispatchEvent(new Event("change", { bubbles: true }));
     return { status: "attached" };
   },
@@ -145,6 +156,45 @@ it("keeps 사진 in 확인 필요 when the page never shows the picture", async 
   expect(attached.names).toEqual(["PHOTO:rejected.png"]);
   expect(screen.getByText(UNVERIFIED_ATTACH_REASON)).toBeVisible();
   expect(pendingPhoto()).not.toBeNull();
+});
+
+const retry = () =>
+  fireEvent.click(screen.getByRole("button", { name: "사진에 증명사진 첨부" }));
+
+it("attaches again when the user retries after a rejection", async () => {
+  start("rejected-once.png");
+  await appears(() => screen.queryByText(UNVERIFIED_ATTACH_REASON));
+  retry();
+  await appears(picture);
+  await wait(500);
+
+  expect(attached.names).toHaveLength(2);
+  expect(pendingPhoto()).toBeNull();
+});
+
+it("does not replace a picture that appeared after the wait", async () => {
+  start("late.png");
+  await appears(() => screen.queryByText(UNVERIFIED_ATTACH_REASON));
+  await appears(picture);
+  retry();
+  await appears(() => screen.queryByText(FILLED_FIELD_REASON));
+
+  expect(attached.names).toHaveLength(1);
+});
+
+it("keeps a file the applicant chose after the rejection", async () => {
+  start("rejected.png");
+  await appears(() => screen.queryByText(UNVERIFIED_ATTACH_REASON));
+  const input = document.querySelector<HTMLInputElement>(
+    '#center-PHOTO input[type="file"]',
+  )!;
+  const own = new File(["own"], "own.png", { type: "image/png" });
+  setFiles(input, [own]);
+  retry();
+  await appears(() => screen.queryByText(FILLED_FIELD_REASON));
+
+  expect(input.files![0]).toBe(own);
+  expect(attached.names).toHaveLength(1);
 });
 
 it("never replaces a photo the page already shows", async () => {
