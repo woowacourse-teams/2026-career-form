@@ -82,7 +82,7 @@ function historyCandidate(
     domId: control.name,
     domName: control.name,
     element: kind === "select" || kind === "textarea" ? kind : "input",
-    // 검색 칸은 읽기 전용이지만 값을 직접 쓰지 않고 화면의 검색 창으로 채운다.
+    // 검색 칸에는 값을 직접 쓰지 않고 화면의 검색 창으로 채운다.
     control: kind === "select" || kind === "textarea" ? kind : "text",
     displayName: label,
     visibility: "visible",
