@@ -12,6 +12,7 @@ import { majorKey, majorQuery } from "../adapters/hplace/major-names";
 import type { NativeField, NativeSearch } from "./native-form-contract";
 import { currentNativeOwner, nativeOwnership } from "./native-form-collection";
 import { runDomPlan } from "./action-plan";
+import { languageExamTitle } from "./exam-language-title";
 import { visible } from "./primitives";
 import {
   debugRuntimeSkip,
@@ -98,6 +99,12 @@ function searchTarget(field: NativeField, item: ReviewPlanItem): SearchTarget {
     titles.filter((title) => title === name);
   const college = tableCollegeName(field.search!, item);
   if (college) return { query: college, pick: exact(college) };
+  if (field.search!.kind === "EXAM")
+    return {
+      query: value,
+      pick: (titles) =>
+        exact(languageExamTitle(value, item.searchLanguage, titles))(titles),
+    };
   if (!isMajorField(field)) return { query: value, pick: exact(value) };
   return {
     query: majorQuery(value),
@@ -208,6 +215,7 @@ export async function executeCommittedSearch(
     profileFieldKey: item.profileFieldKey,
     searchIdentity: item.searchIdentity,
     catalogMatch: item.catalogMatch,
+    searchLanguage: item.searchLanguage,
     analysis: item.analysis,
   };
   const sameIdentity = () =>
@@ -215,6 +223,7 @@ export async function executeCommittedSearch(
     item.profileFieldKey === captured.profileFieldKey &&
     item.searchIdentity === captured.searchIdentity &&
     item.catalogMatch === captured.catalogMatch &&
+    item.searchLanguage === captured.searchLanguage &&
     item.analysis === captured.analysis;
   const current = () =>
     sameIdentity() &&
