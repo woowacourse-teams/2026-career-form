@@ -121,6 +121,7 @@ it.each(["ybm", "unknown", "missing", "special-code"])(
     mount();
     const { handle, item } = searchItem("가상 어학시험");
     let clicks = 0;
+    const codes: unknown[] = [];
     const meta = metadata(true, false);
     if (mode === "ybm") meta["data-setupcode"] = "EXAM_CODE";
     if (mode === "missing")
@@ -145,11 +146,93 @@ it.each(["ybm", "unknown", "missing", "special-code"])(
         handle,
         item,
         new AbortController().signal,
+        ((code: unknown) => void codes.push(code)) as never,
       ),
     ).toBe(false);
     expect(takeSiteEnters()).toBe(1);
     expect(clicks).toBe(0);
     expect(widget().code.value).toBe("");
+    expect(codes).toEqual([
+      mode === "ybm"
+        ? "EXAM_CERTIFICATION_REQUIRED"
+        : "SEARCH_ACTIVATION_UNSAFE",
+    ]);
+  },
+);
+/** What the site lists for "OPIc": one title per language and look-alikes. */
+const OPIC_TITLES = [
+  "OPIc(러시아어)",
+  "OPIc(영어)",
+  "OPIc(영어) - 2년이상 직접등록",
+  "OPIc(일본어)",
+  "OPIc(해외)",
+];
+it.each([
+  { language: "영어", titles: OPIC_TITLES, chosen: "OPIc(영어)", codes: [] },
+  {
+    language: "일본어",
+    titles: OPIC_TITLES,
+    chosen: "OPIc(일본어)",
+    codes: [],
+  },
+  {
+    language: "영어",
+    titles: ["OPIc(영어)", "OPIc"],
+    chosen: "OPIc",
+    codes: [],
+  },
+  {
+    language: undefined,
+    titles: OPIC_TITLES,
+    chosen: "",
+    codes: ["SEARCH_NO_EXACT_MATCH"],
+  },
+  {
+    language: "독일어",
+    titles: OPIC_TITLES,
+    chosen: "",
+    codes: ["SEARCH_NO_EXACT_MATCH"],
+  },
+  {
+    language: "영어",
+    titles: ["OPIc(영어)", "OPIc(영어)"],
+    chosen: "",
+    codes: ["SEARCH_AMBIGUOUS"],
+  },
+])(
+  "searches OPIc once in $language among $titles and commits $chosen",
+  async ({ language, titles, chosen, codes }) => {
+    mount();
+    const { handle, item } = searchItem("OPIc");
+    item.searchLanguage = language;
+    const query = handle.elements[0] as HTMLInputElement;
+    const typed: string[] = [];
+    const reported: unknown[] = [];
+    query.addEventListener(
+      "keypress",
+      onSiteEnter(() => {
+        typed.push(query.value);
+        showResults(
+          query,
+          titles,
+          () => detail(true, false),
+          "234",
+          metadata(true, false),
+        );
+      }),
+    );
+    expect(
+      await getWorkflowAdapter(document).executeStateDriver?.(
+        document,
+        handle,
+        item,
+        new AbortController().signal,
+        ((code: unknown) => void reported.push(code)) as never,
+      ),
+    ).toBe(chosen !== "");
+    expect(widget().name.value).toBe(chosen);
+    expect(typed).toEqual(["OPIc"]);
+    expect(reported).toEqual(codes);
   },
 );
 it.each(["visible-auth", "hidden-auth-without-hide", "readonly"])(

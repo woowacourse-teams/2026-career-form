@@ -4,7 +4,7 @@
 > Status: Current
 > Current: [CF-572 커리어링크 필드 현황 (누락 칸 보완 뒤)](../../raw/issues/CF-572/documents/careerlink-field-inventory.md)
 > History: [근거 1](../../raw/issues/CF-41/documents/indexes/location-dependent-policies.md); [근거 2](../../raw/issues/CF-46/documents/adapter-field-inventory.md); [CF-83 근거](../../raw/issues/CF-83/documents/adapter-field-inventory.md); [CF-86 근거](../../raw/issues/CF-86/documents/adapter-field-inventory.md); [CF-94 근거](../../raw/issues/CF-94/documents/adapter-field-inventory.md); [CF-160 근거](../../raw/issues/CF-160/documents/adapter-field-inventory.md); [CF-168 근거](../../raw/issues/CF-168/documents/adapter-field-inventory.md); [CF-169 근거](../../raw/issues/CF-169/documents/adapter-field-inventory.md); [CF-177 근거](../../raw/issues/CF-177/documents/adapter-field-inventory.md); [CF-177 step 2·3 근거](../../raw/issues/CF-177/documents/live-step23.md); [CF-177 C12·C13·시연 근거](../../raw/issues/CF-177/documents/live-c12-c13-demo.md); [CF-177 KDI·구조 미확인 근거](../../raw/issues/CF-177/documents/live-kdi-unverified.md); [CF-177 후속 보완 묶음 근거](../../raw/issues/CF-177/documents/live-followup-bundle.md); [CF-335 현대 v25 경력 날짜·종료사유·자격 등급 지원 현황](../../raw/issues/CF-335/documents/hyundai-v25-field-inventory.md); [CF-346 Greeting v19 직접 입력 지원 범위](../../raw/issues/CF-346/documents/greeting-v19-field-inventory.md); [CF-368 Greeting 고교·대학 학교명 확정 범위](../../raw/issues/CF-368/documents/greeting-school-name-field-inventory.md); [CF-505 Hplace v1 1단계 필드 현황](../../raw/issues/CF-505/documents/hplace-v1-field-inventory.md); [CF-507 Hplace v1 1단계 현주소·사진 필드 현황](../../raw/issues/CF-507/documents/hplace-v1-address-photo-field-inventory.md); [CF-509 Hplace v1 2단계 필드 현황](../../raw/issues/CF-509/documents/hplace-v1-step2-field-inventory.md); [CF-510 Hplace v1 3단계 필드 현황](../../raw/issues/CF-510/documents/hplace-v1-step3-field-inventory.md); [CF-510 Hplace v1 두 번째 테넌트 현황](../../raw/issues/CF-510/documents/hplace-v1-second-tenant.md); [CF-549 근거](../../raw/issues/CF-549/documents/lotte-field-inventory.md); [CF-570 근거](../../raw/issues/CF-570/documents/careerlink-field-inventory.md); [CF-572 근거](../../raw/issues/CF-572/documents/careerlink-field-inventory.md)
-> Updated: 2026-12-23
+> Updated: 2026-12-24
 
 ## 현재 상태
 
@@ -44,12 +44,12 @@ CF-169는 현대 어학 언어·시험과 SK 어학 언어 상태 드라이버�
 | 이력사항 고등학교 | 학교명(검색 창), 졸업년월, 소재지 | 회귀 테스트, 실화면 3칸 기입 |
 | 이력사항 대학교(3행) | 학교명·주전공(검색 창 정확 일치), 재학기간, 입학·졸업여부, 학점, 기준만점, 이수학점. 프로필 전문대학 항목은 넣지 않음 | 회귀 테스트, 실화면 7칸 기입 |
 | 이력사항 대학원 석사·박사 | 학교명·전공(검색 창), 재학기간, 입학·졸업여부, 학점, 기준만점, 논문제목·내용(최종학력이 석사·박사일 때 보임) | 회귀 테스트, 실화면 각 10칸 기입 |
-| 이력사항 어학·자격(각 3행) | 언어·시험명·점수·취득일, 자격명·발행기관(함께 선택, 괄호 순서·옛 기관명 허용)·취득일·등록번호 | 회귀 테스트, 실화면 기입 |
+| 이력사항 어학·자격(각 3행) | 언어·시험명·점수(목록 등급의 줄임말(전체 이름) 표기 허용)·취득일, 자격명·발행기관(함께 선택, 괄호 순서·옛 기관명 허용)·취득일·등록번호 | 회귀 테스트, 실화면 기입 |
 | 이력사항 전문대학 | 학교명·전공(검색 창), 재학기간, 입학·졸업여부, 학점, 기준만점, 이수학점. 프로필에 전문대학 항목이 없으면 해당없음(확인 필요 아님) | 회귀 테스트, 실화면 9칸 기입·체크 확인 |
 | 이력사항 경력·프로젝트(각 10행) | 회사명·재직여부·근무년월·이직사유·고용형태·부서·수행업무, 프로젝트명·주요내용·주관기관·수행기간·담당업무 | 회귀 테스트, 실화면 합성 항목 기입 |
 | 이력사항 수상·사회활동 | 프로필 키 없음(항목을 켜지 않음) | - |
 
-최종직위, 아르바이트·기타 고용형태, 보훈 가점 비율은 같은 뜻의 칸·선택지가 없어 쓰지 않는다. 대학원 이수학점·논문 첨부와 해외 학교는 쓰지 않는다. 근거는 [CF-549 롯데그룹 통합 채용 필드 현황](../../raw/issues/CF-549/documents/lotte-field-inventory.md)을 따른다.
+행이 여러 개인 묶음은 프로필 순서로 최대 행 수까지 기입하고, 남은 항목은 최대 개수라는 이유와 함께 확인 필요에 적는다(CF-582, 회귀 테스트). 최종직위, 아르바이트·기타 고용형태, 보훈 가점 비율은 같은 뜻의 칸·선택지가 없어 쓰지 않는다. 대학원 이수학점·논문 첨부와 해외 학교는 쓰지 않는다. 근거는 [CF-549 롯데그룹 통합 채용 필드 현황](../../raw/issues/CF-549/documents/lotte-field-inventory.md)을 따른다.
 
 ## 현대 v25 경력 날짜·종료사유·자격 등급 (2026-10-24)
 
@@ -326,8 +326,8 @@ BE 정적 규칙과 FE 수집·반복행 준비·검색·날짜·선택 실행�
 
 | 대상 | 현재 구현·검증 | 제한 |
 | --- | --- | --- |
-| `languages.languageTest.language` — 외국어 | 미지원 사유: 화면 없음 확인 | 두 테넌트 step3 공인시험 행에 독립 언어 선택 제어가 관측되지 않음; 시험명에서 추정하지 않음 |
-| `languages.languageTest.testName` — 시험명 | 구현 / 정책 키: `hplace.mrs2.foreignExam.languageExamName` | step3/165 비인증만; YBM/EXAM_CODE 사용자 처리, detail 재수집; 등급-only 또는 점수-only |
+| `languages.languageTest.language` — 외국어 | 미지원 사유: 화면 없음 확인 | 두 테넌트 step3 공인시험 행에 독립 언어 선택 제어가 관측되지 않음; 시험명에서 추정하지 않음; 언어가 붙은 시험명을 고르는 근거로만 사용 |
+| `languages.languageTest.testName` — 시험명 | 구현 / 정책 키: `hplace.mrs2.foreignExam.languageExamName` | step3/165 비인증만; YBM/EXAM_CODE 사용자 처리, detail 재수집; 등급-only 또는 점수-only; 같은 이름이 없으면 프로필 언어를 붙인 `시험명(언어)`가 정확히 하나일 때만 선택, 저장된 행 비교와 결과 확인이 같은 규칙 |
 | `languages.languageTest.registrationNo` — 등록번호 | 구현 / 정책 키: `hplace.mrs2.foreignExam.registNumber` | step3/165 비인증만; YBM/EXAM_CODE 사용자 처리, detail 재수집; 등급-only 또는 점수-only |
 | `languages.languageTest.acquisitionDate` — 취득일 | 미지원 사유: 의미 불일치 | 취득일과 languageExam.examDate(응시일)의 의미가 다름 |
 | `languages.languageTest.grade` — 등급·점수 | 구현 / 정책 키: `hplace.mrs2.foreignExam.gradeCode`, `hplace.mrs2.foreignExam.score` | step3/165 비인증만; YBM/EXAM_CODE 사용자 처리, detail 재수집; 등급-only 또는 점수-only; 같은 옵션이 없고 전체 표기 옵션이 정확히 하나일 때만 닫힌 ACTFL 약어 표(NL·NM·NH·IL·IM·IM1–3·IH·AL·AM·AH)로 확장, 기입·행 배정·결과 확인이 같은 규칙 |
@@ -354,7 +354,7 @@ BE 정적 규칙과 FE 수집·반복행 준비·검색·날짜·선택 실행�
 | `careers.career.employmentType` — 고용형태 | 구현 / 정책 키: `hplace.mrs2.career.careerCriteriaCodeSn` | step2/153; 기존 엔티티 전체 보호, 정확 신원 소비 후 빈 행만 배정; 날짜 YMD; 선택지 카탈로그는 테넌트마다 다름(careerhyundai 7개 라벨, 아르바이트·기타 없음; 이전 GS리테일·한국타이어 관측형 9개). 활성 옵션에 프로필 라벨이 없으면 경력 행을 추가하지 않고 `OPTION_UNMATCHED` 1회 보고 |
 | `careers.career.startDate` — 입사일 | 구현 / 정책 키: `hplace.mrs2.career.entranceDate` | step2/153; 기존 엔티티 전체 보호, 정확 신원 소비 후 빈 행만 배정; 날짜 YMD |
 | `careers.career.endDate` — 퇴사일 | 구현 / 정책 키: `hplace.mrs2.career.leavingDate` | step2/153; 기존 엔티티 전체 보호, 정확 신원 소비 후 빈 행만 배정; 날짜 YMD |
-| `careers.career.employmentStatus` — 재직 여부 | 구현 / 정책 키: `hplace.mrs2.career.workingStatusCode` | step2/153; 기존 엔티티 전체 보호, 정확 신원 소비 후 빈 행만 배정; 날짜 YMD |
+| `careers.career.employmentStatus` — 재직 여부 | 구현 / 정책 키: `hplace.mrs2.career.workingStatusCode` | step2/153; 기존 엔티티 전체 보호, 정확 신원 소비 후 빈 행만 배정; 날짜 YMD; 화면 라벨과 뜻으로 비교(`퇴직` → `퇴사`)하고 같은 뜻이 없거나 둘 이상이면 고르지 않음 |
 | `careers.career.department` — 근무부서 | 구현 / 정책 키: `hplace.mrs2.career.department` | step2/153; 기존 엔티티 전체 보호, 정확 신원 소비 후 빈 행만 배정; 날짜 YMD |
 | `careers.career.position` — 최종직위 | 구현 / 정책 키: `hplace.mrs2.career.position` | step2/153; 기존 엔티티 전체 보호, 정확 신원 소비 후 빈 행만 배정; 날짜 YMD |
 | `careers.career.responsibilities` — 담당업무 | 구현 / 정책 키: `hplace.mrs2.career.assignedTask` | step2/153; 기존 엔티티 전체 보호, 정확 신원 소비 후 빈 행만 배정; 날짜 YMD |
@@ -481,7 +481,7 @@ BE 정적 규칙과 FE 수집·반복행 준비·검색·날짜·선택 실행�
 | 취미·특기·긴급연락처 관계 | 미지원 사유: 프로필 키 없음 | legacy 조사 후보; 기존 연락처 값으로 의미 추정 금지 |
 | 주민등록상·가족·부모 주소/상동 | 미지원 사유: 명시 제외 | 현주소 전용 계약; copy/reset 실행 없음 |
 | 사진·성적증명서/기타 첨부 | 미지원 사유: 사용자 처리(인증·파일) | 사용자가 파일 처리; 한국타이어 required 파일 관측 |
-| YBM 인증 시험·직접등록 조건 변형 | 미지원 사유: 사용자 처리(인증·파일) | EXAM_CODE/인증 상태 선택 금지; 2년 이상 직접등록 의미를 취득일로 추정 금지 |
+| YBM 인증 시험·직접등록 조건 변형 | 미지원 사유: 사용자 처리(인증·파일) | EXAM_CODE/인증 상태 선택 금지, `EXAM_CERTIFICATION_REQUIRED`로 직접 선택 안내; 2년 이상 직접등록 의미를 취득일로 추정 금지 |
 | 자기소개서·역량/추가질문·experienceBuilder | 미지원 사유: 명시 제외 | 질문별 답변 생성·범용 바인딩 제외; required라도 자동완료로 간주하지 않음 |
 
 ### 집계와 검증 한계

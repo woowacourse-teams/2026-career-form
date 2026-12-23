@@ -1,4 +1,6 @@
+import { employmentStatusLabel } from "./employment-status-label";
 import { observedGradeLabel } from "./exam-grade-alias";
+import { languageExamTitle } from "./exam-language-title";
 import { debugRuntimeSkip } from "../debug/structural-diagnostics";
 import { approveNativeGpa } from "./native-form-gpa";
 import { universityAdditionalMajors } from "../profile/university-additional-majors";
@@ -10,6 +12,7 @@ import {
 import type { Profile, ProfileEntry } from "../../profile/model";
 import type { FieldCandidateHandle } from "../dom/types";
 import { resolveValueBinding } from "../profile/value-binding";
+import { languageTestSearchLanguage } from "../profile/search-language";
 import { formatProfileDate } from "../profile/date-format";
 import { standardValueLabel } from "../../profile/standard-values";
 import {
@@ -95,6 +98,12 @@ function profileValue(
 ): string | undefined {
   const resolved = resolveValueBinding(profile, field.binding, index);
   if (resolved.status !== "resolved") return;
+  if (field.search?.kind === "EXAM")
+    return languageExamTitle(
+      resolved.value,
+      languageTestSearchLanguage(profile, field.binding.profileFieldKey, index),
+      [fieldValue(row, field, physicalIndex) ?? ""],
+    );
   if (
     field.type === "select" &&
     field.dynamicOptions?.codeFormat === "OBSERVED"
@@ -110,7 +119,15 @@ function profileValue(
   // Option fields hold the standard label (주간) for a DIRECT standard token (attendance:day).
   if (!field.date)
     return field.options && field.binding.type === "DIRECT"
-      ? (standardValueLabel(resolved.value) ?? resolved.value)
+      ? employmentStatusLabel(
+          field,
+          standardValueLabel(resolved.value) ?? resolved.value,
+          Array.from(
+            row.querySelectorAll(
+              `[name="${CSS.escape(rawNativeName(field.rawName, physicalIndex))}"]`,
+            ),
+          ),
+        )
       : resolved.value;
   const source =
     field.date.role === "END"

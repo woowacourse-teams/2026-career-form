@@ -174,8 +174,8 @@ function step3Catalog(): SearchCatalog {
 }
 
 /** Site search plus the exam detail re-render on a chosen exam (W:1955–1968). */
-function step3Responder(): SearchResponder {
-  const respond = catalogResponder(step3Catalog(), { accept: siteSeesEnter });
+function step3Responder(catalog = step3Catalog()): SearchResponder {
+  const respond = catalogResponder(catalog, { accept: siteSeesEnter });
   return (query, event) => {
     respond(query, event);
     if (query.dataset.type !== "foreignExam") return;
@@ -354,3 +354,59 @@ it.each(TENANTS)(
   },
   120_000,
 );
+
+/** The public list (2026-12-23): OPIc once per language, TOEIC certified by YBM. */
+const listedExams: SearchCatalog = (query) => {
+  const exam = (title: string, code: string, data = {}) => ({
+    title,
+    code,
+    data: { ...RESULT_DATA.foreignExam, ...data },
+  });
+  return query === "OPIc"
+    ? [
+        exam("OPIc(영어)", "900001"),
+        exam("OPIc(영어) - 2년이상 직접등록", "900002"),
+        exam("OPIc(일본어)", "900003"),
+      ]
+    : [
+        exam("TOEIC", "900004", {
+          gradeflag: "false",
+          scoreflag: "true",
+          setupcode: "EXAM_CODE",
+          setupvalue: "1",
+          perfactgrade: "990",
+        }),
+      ];
+};
+
+it("fills OPIc by its language and leaves certified TOEIC to the applicant with the reason", async () => {
+  const policy = mountStep3(TENANTS[1]);
+  const profile = createEmptyProfile();
+  profile.languages = [
+    { testName: "OPIc", language: "영어", grade: "IH" },
+    { testName: "TOEIC", language: "영어", grade: "850" },
+  ].map((values, i) => ({
+    id: `exam-${i}`,
+    sectionId: "languageTest",
+    values,
+  }));
+  const { counters } = renderNativeWorkflow({
+    policy,
+    profile,
+    searchResponder: step3Responder(listedExams),
+  });
+
+  await screen.findByText("자동 기입을 마쳤어요", {}, { timeout: 150000 });
+
+  expect(shown("languageExam[0].languageExamName")).toBe("OPIc(영어)");
+  expect(shown("languageExam[0].gradeCode")).toBe("Intermediate High");
+  expect(shown("languageExam[1].languageExamName")).toBe("");
+  const pending = pendingRows();
+  expect(pending.filter((row) => row.includes("OPIc"))).toEqual([]);
+  expect(pending.filter((row) => row.includes("TOEIC"))).toHaveLength(1);
+  expect(
+    screen.getByLabelText("점수 인증이 필요한 시험이에요. 직접 골라 주세요."),
+  ).toBeVisible();
+  expect(counters.keypresses).toBe(2);
+  expect(counters.forbidden).toBe(0);
+}, 120_000);

@@ -11,6 +11,7 @@ import {
   nativeOptionPresence,
   nativeTarget,
 } from "../policy/native-form-write";
+import { employmentStatusLabel } from "../policy/employment-status-label";
 import type { NativeSection } from "../policy/native-form-contract";
 import { text } from "../policy/primitives";
 import { executionPolicy } from "../workflow/execution-policy";
@@ -72,6 +73,7 @@ import {
 } from "../profile/catalog-match";
 import { catalogEvidenceForElement } from "../profile/catalog-evidence";
 import { highSchoolSearchRegion } from "../profile/search-region";
+import { languageTestSearchLanguage } from "../profile/search-language";
 import {
   CERTIFICATE_ISSUER_KEY,
   sameIssuer,
@@ -204,6 +206,8 @@ export interface ReviewPlanItem {
   searchValuePlan?: LocalSearchValuePlan;
   /** Local-only same-entry high-school region label; never include in API requests. */
   searchRegion?: string;
+  /** Local-only same-entry language of an exam name; never include in API requests. */
+  searchLanguage?: string;
   /** Explicit local profile selection; never serialize to the backend. */
   searchIdentity?: ProfileIdentity;
   /** Approved local evidence for one catalog entry; never part of API requests. */
@@ -382,9 +386,11 @@ function sameNativeTarget(
   handle: FieldCandidateHandle,
   page: string,
   profile: string,
+  language: string | undefined,
 ): boolean {
   return (
-    handle.owner === "native" && nativeTarget(handle, profile) === page.trim()
+    handle.owner === "native" &&
+    nativeTarget(handle, profile, language) === page.trim()
   );
 }
 function sameNativeDecimal(
@@ -850,11 +856,20 @@ function itemForResolvedAnalysis(
         ? resolveValueBinding(profile, binding, nativeIndex.index)
         : undefined;
     if (nativeIndex.index === undefined) return item;
+    const searchLanguage = languageTestSearchLanguage(
+      profile,
+      binding.profileFieldKey,
+      nativeIndex.index,
+    );
     const retainedValue =
       retained?.status === "resolved"
-        ? binding.type === "DIRECT" && normalizeDirectValue
-          ? normalizeDirectValue(binding.profileFieldKey, retained.value)
-          : retained.value
+        ? (employmentStatusLabel(
+            nativeOwnership(lookup.handle)?.field,
+            binding.type === "DIRECT" && normalizeDirectValue
+              ? normalizeDirectValue(binding.profileFieldKey, retained.value)
+              : retained.value,
+            lookup.handle.elements,
+          ) ?? retained.value)
         : undefined;
     return {
       ...item,
@@ -870,6 +885,7 @@ function itemForResolvedAnalysis(
             currentValue: currentValue(lookup.handle),
             profileValue: retainedValue!,
             previewValue: retainedValue!,
+            ...(searchLanguage ? { searchLanguage } : {}),
           }
         : {}),
     };
@@ -1357,11 +1373,17 @@ function itemForResolvedAnalysis(
         )
       : undefined;
   const liveOptionMatch = adapterOptionMatch ?? genericOptionMatch;
+  const nativeLabel = employmentStatusLabel(
+    nativeOwnership(lookup.handle)?.field,
+    profileValue.value,
+    lookup.handle.elements,
+  );
   if (
-    profileValue.standardValueId &&
-    liveOptionMatch &&
-    (liveOptionMatch.status === "none" ||
-      liveOptionMatch.status === "ambiguous")
+    nativeLabel === undefined ||
+    (profileValue.standardValueId &&
+      liveOptionMatch &&
+      (liveOptionMatch.status === "none" ||
+        liveOptionMatch.status === "ambiguous"))
   ) {
     return unavailableItem(
       analysis.candidateId,
@@ -1373,7 +1395,7 @@ function itemForResolvedAnalysis(
   let resolvedProfileValue =
     liveOptionMatch?.status === "unique"
       ? { ...profileValue, value: liveOptionMatch.option.displayName }
-      : profileValue;
+      : { ...profileValue, value: nativeLabel };
   const choiceReview =
     genericOptionMatch?.status === "unique" &&
     (genericOptionMatch.reason === "GRADE_OTHER_OPTION" ||
@@ -1465,6 +1487,11 @@ function itemForResolvedAnalysis(
           resolvedProfileValue.profileEntryId,
         )
       : undefined;
+  const searchLanguage = languageTestSearchLanguage(
+    profile,
+    binding.profileFieldKey,
+    itemIndex,
+  );
 
   const pageValue = currentValue(lookup.handle);
   const verifiedFreshDefault =
@@ -1518,6 +1545,7 @@ function itemForResolvedAnalysis(
           lookup.handle,
           pageValue,
           resolvedProfileValue.value,
+          searchLanguage,
         ) &&
         !v1SameExistingValue(
           lookup.handle,
@@ -1594,6 +1622,7 @@ function itemForResolvedAnalysis(
       ...(searchValuePlan ? { searchValuePlan } : {}),
       ...(searchContextValues.length ? { searchContextValues } : {}),
       ...(searchRegion ? { searchRegion } : {}),
+      ...(searchLanguage ? { searchLanguage } : {}),
       ...(searchIdentity
         ? { searchIdentity, ...(catalogMatch ? { catalogMatch } : {}) }
         : {}),
@@ -1681,6 +1710,7 @@ function itemForResolvedAnalysis(
       ...(searchValuePlan ? { searchValuePlan } : {}),
       ...(searchContextValues.length ? { searchContextValues } : {}),
       ...(searchRegion ? { searchRegion } : {}),
+      ...(searchLanguage ? { searchLanguage } : {}),
       ...(searchIdentity
         ? { searchIdentity, ...(catalogMatch ? { catalogMatch } : {}) }
         : {}),
@@ -1748,6 +1778,7 @@ function itemForResolvedAnalysis(
     ...(searchValuePlan ? { searchValuePlan } : {}),
     ...(searchContextValues.length ? { searchContextValues } : {}),
     ...(searchRegion ? { searchRegion } : {}),
+    ...(searchLanguage ? { searchLanguage } : {}),
     ...(searchIdentity
       ? { searchIdentity, ...(catalogMatch ? { catalogMatch } : {}) }
       : {}),

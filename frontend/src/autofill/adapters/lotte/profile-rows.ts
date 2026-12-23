@@ -1,6 +1,9 @@
+import { getCategoryDefinition } from "../../../profile/field-definitions";
 import type { Profile, ProfileEntry } from "../../../profile/model";
 import type { FieldCandidateHandle } from "../../dom/types";
 import { kindOfEntry } from "../../profile/education-row-kind";
+import type { EntryIssue, EntryPlan } from "../workflow";
+import { lotteStep } from "./fingerprint";
 import {
   lotteAddName,
   lotteRowGroup,
@@ -27,13 +30,46 @@ function groupEntries(
     .filter(({ entry }) => !rows.education || rows.education(kindOfEntry(entry)));
 }
 
+/**
+ * 묶음의 항목을 화면에 넣을 것과 최대 행 수를 넘어 남는 것으로 나눈다. 프로필에 적힌 순서로
+ * 고른다(사용자 결정, 2026-12-23). 한 행뿐인 묶음은 고르지 않고 모두 사용자에게 맡긴다.
+ */
+function splitEntries(group: LotteRowGroup, profile: Profile) {
+  const entries = groupEntries(group, profile);
+  const { maxRows } = lotteRowGroup(group);
+  const end = maxRows > 1 ? maxRows : entries.length;
+  return { fitting: entries.slice(0, end), remaining: entries.slice(end) };
+}
+
 /** 행 추가 하나가 채울 프로필 항목 수. 롯데 행 추가가 아니면 undefined. */
 export function lotteProfileCount(
   actionDomId: string | undefined,
   profile: Profile,
 ): number | undefined {
   const group = lotteRowGroups.find((g) => lotteAddName(g) === actionDomId);
-  return group ? groupEntries(group, profile).length : undefined;
+  return group ? splitEntries(group, profile).fitting.length : undefined;
+}
+
+/** 최대 행 수를 넘어 넣지 못하는 항목. 이력사항 단계에 보이는 묶음만 알린다. */
+export function planLotteEntries(document: Document, profile: Profile): EntryPlan {
+  const groups = lotteStep(document) === "history" ? lotteRowGroups : [];
+  return {
+    sections: [],
+    total: 0,
+    issues: groups.flatMap((group): EntryIssue[] => {
+      const { profile: rows, maxRows } = lotteRowGroup(group);
+      if (!rows || !lotteRows(document, group)?.length) return [];
+      const section = getCategoryDefinition(rows.category).sections.find(
+        ({ id }) => id === rows.section,
+      )!;
+      return splitEntries(group, profile).remaining.map(({ entry }) => ({
+        // 확인 필요의 다른 항목과 같은 제목으로 적는다.
+        section: section.label.replaceAll("·", "/"),
+        entry: entry.values[rows.title]?.trim() || "이름 없는 항목",
+        reason: `지원서에 최대 ${maxRows}개까지만 넣을 수 있어 넣지 않았어요.`,
+      }));
+    }),
+  };
 }
 
 export const hasLotteCollege = (profile: Profile) =>
@@ -52,11 +88,12 @@ export function lotteProfileAssignment(
 ): number | { reason: string; index?: number } | undefined {
   const control = ownedLotteHistoryControl(handle);
   if (!control || !lotteRowGroup(control.group).profile) return undefined;
-  const entries = groupEntries(control.group, profile);
+  const entries = splitEntries(control.group, profile).fitting;
   if (!entries.length) return { reason: "입력할 프로필 값이 없습니다." };
+  const { maxRows } = lotteRowGroup(control.group);
   const rows = lotteRows(control.rowElement.ownerDocument, control.group);
-  const count = Math.min(rows?.length ?? 0, lotteRowGroup(control.group).maxRows);
-  if (count === 1 && entries.length > 1)
+  const count = Math.min(rows?.length ?? 0, maxRows);
+  if (maxRows === 1 && entries.length > 1)
     return { reason: "같은 학력 항목이 여러 개라 한 칸에 안전하게 연결할 수 없습니다." };
   return count === entries.length && entries[control.row]
     ? entries[control.row].index

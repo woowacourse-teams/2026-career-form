@@ -32,6 +32,10 @@ it.each<[WriteFailureCode, string]>([
     "검색 결과를 기다렸지만 응답을 확인하지 못했어요. 지원서에서 다시 검색해 주세요.",
   ],
   [
+    "EXAM_CERTIFICATION_REQUIRED",
+    "점수 인증이 필요한 시험이에요. 직접 골라 주세요.",
+  ],
+  [
     "EXAM_SCORE_NOT_READY",
     "시험명 선택 뒤에도 점수 칸을 확인하지 못했어요. 시험명을 목록에서 다시 고른 뒤 점수를 입력해 주세요.",
   ],

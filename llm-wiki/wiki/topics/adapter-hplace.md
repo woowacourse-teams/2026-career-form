@@ -4,7 +4,7 @@
 > Status: Current
 > Current: [CF-532 MRS2 정책 v5 대학교 본교/분교](../../raw/issues/CF-532/documents/hplace-mrs2-campus-type-v5.md)
 > History: [CF-177 근거](../../raw/issues/CF-177/documents/adapter-hplace.md); [CF-177 step 2·3 근거](../../raw/issues/CF-177/documents/live-step23.md); [CF-177 C12·C13·시연 근거](../../raw/issues/CF-177/documents/live-c12-c13-demo.md); [CF-177 KDI·구조 미확인 근거](../../raw/issues/CF-177/documents/live-kdi-unverified.md); [CF-177 후속 보완 묶음 근거](../../raw/issues/CF-177/documents/live-followup-bundle.md); [CF-310 요청 구조 근거](../../raw/issues/CF-310/documents/hplace-mrs2-requests.md); [CF-310 4단계 분석·패널 근거](../../raw/issues/CF-310/documents/hplace-step4-analyze-and-panel.md); [CF-310 빈 단계 분석 생략 근거](../../raw/issues/CF-310/documents/hplace-empty-step-analysis-skip.md); [CF-327 활성 정책 버전 설정값 근거](../../raw/issues/CF-327/documents/hplace-active-policy-version.md); [CF-505 v1 지원자 앱 1단계 근거](../../raw/issues/CF-505/documents/hplace-v1-step1.md); [CF-507 v1 현주소·사진 등록 근거](../../raw/issues/CF-507/documents/hplace-v1-address-photo.md); [CF-509 v1 지원자 앱 2단계 근거](../../raw/issues/CF-509/documents/hplace-v1-step2.md); [CF-510 v1 지원자 앱 3단계 근거](../../raw/issues/CF-510/documents/hplace-v1-step3.md); [CF-510 v1 두 번째 테넌트 실측](../../raw/issues/CF-510/documents/hplace-v1-second-tenant.md); [CF-523 MRS2 템플릿 2.0.3a hidden 코드 입력](../../raw/issues/CF-523/documents/hplace-mrs2-template-203a.md); [CF-525 MRS2 학교·전공 검색 이름 규칙](../../raw/issues/CF-525/documents/hplace-mrs2-school-major-names.md); [CF-532 MRS2 정책 v5 대학교 본교/분교](../../raw/issues/CF-532/documents/hplace-mrs2-campus-type-v5.md)
-> Updated: 2026-12-04
+> Updated: 2026-12-24
 
 ## 현재 상태
 
@@ -22,6 +22,7 @@ MRS2 등록의 이름·휴대전화·이메일과 기존 기본정보 계약을 
 - **driver 실행:** native driver는 stage 단위 한 pass로 모두 실행하고 실패 driver와 대상 요소가 겹치는 뒤 driver만 제외한다. 마지막 허용 요청에서 남은 driver는 `DRIVER_LIMIT_REACHED`로 보고한다. 자기 값이 검증된 비검색 driver는 종속 정착 실패와 무관하게 입력 완료이며, 보류 종속은 비검색 driver면 `ROW_DRIVER_UNCONFIRMED`, 검색 driver면 `ROW_SEARCH_UNCONFIRMED`다.
 - **리뷰 비교:** native 라디오 현재값은 체크된 사이트 코드가 정책 options에서 정확히 대응될 때만 라벨로 바꾼다. 사이트가 정규화한 숫자 자기 기입(합성 `3.650` → `3.65`)은 둘 다 십진수이고 수치가 같을 때만 같은 값이다. 사용 불가 native 항목도 자기 행 itemIndex를 유지한다.
 - **선택지와 정규화:** 같은 MRS2 template이라도 선택지 카탈로그는 테넌트마다 다르다. native select/radio의 활성 옵션에 프로필 라벨이 없으면 `OPTION_UNMATCHED`로 입력 불가 처리하고, 제공되지 않는 고용형태의 경력 행은 추가하지 않는다. 대입 검정고시 프로필은 고교 섹션 전체를 입력 불가로 둔다. 시험 등급은 닫힌 ACTFL 약어 표로만 확장하고, 주야간 표준값은 정책 `normalizations`로 `주간`/`야간`에 대응한다. 날짜 정밀도는 섹션 `data-dates` 토큰이 정한다.
+- **어학 시험명:** 시험은 프로필 시험명으로 한 번만 검색한다. 목록에 같은 이름이 있으면 그것을 고르고, 없으면 같은 프로필 항목의 언어를 붙인 `시험명(언어)`와 정확히 같은 결과가 하나일 때만 고른다(`OPIc` + `영어` → `OPIc(영어)`). `OPIc(영어) - 2년이상 직접등록`과 `OPIc(해외)`는 다른 시험으로 본다. 저장된 행을 프로필 항목과 비교할 때와 결과를 확인할 때도 같은 규칙을 쓴다. YBM 인증 시험(`setupCode=EXAM_CODE`)은 누르지 않고 `EXAM_CERTIFICATION_REQUIRED`로 직접 고르도록 안내한다. 이 규칙은 어학 시험 검색에만 적용한다(CF-577).
 
 ## C12·C13와 미검증 테넌트 시연 수정 (2026-10-20)
 
@@ -149,6 +150,10 @@ MRS2 등록의 이름·휴대전화·이메일과 기존 기본정보 계약을 
 활성 정책 버전은 DB 포인터가 아니라 Spring 속성 `careerform.hplace.active-policy-version`이며 기본값이 4다. `HplaceFormPolicySeeder`는 v3·v4·v5 문서를 없을 때만 insert하고 `MongoHplacePolicyProvider`는 설정값으로 문서를 고른다(4가 없으면 3). `application-prod.yml`, `infra/compose.deploy.yaml`, deploy workflow 어디서도 이 값을 전달하지 않아 백엔드 배포 즉시 v4가 활성화되고 운영에서 끌 레버가 없다. 끄거나 v3로 되돌리려면 설정 전달 경로를 추가하는 infra 변경이 필요하다. 이전 raw의 "DB 활성 포인터를 사람이 올린다"는 서술은 이 내용으로 정정하며, 그 결과 [확장·백엔드 호환 배포](release-compatibility.md)의 순서가 v4 활성화를 제어하는 유일한 수단이다. 근거는 [CF-327 활성 정책 버전 설정값 근거](../../raw/issues/CF-327/documents/hplace-active-policy-version.md)를 따른다.
 
 ## 변경 이유
+
+2026-12-24에는 목록에 `OPIc(영어)`처럼 언어가 붙은 시험만 있어 프로필의 `OPIc`를 고르지 못하고 등급까지 비던 문제를 고쳤다. YBM 인증 시험은 계속 고르지 않되 인증이 필요하다는 이유를 결과에 보인다. 안내 문구는 소유자가 정했다(CF-577).
+
+2026-12-23에는 프로필 재직 여부의 표준값 `퇴직`과 MRS2 라디오 라벨 `퇴사`의 글자가 달라 퇴사 여부와 퇴사일이 비던 문제를 확장에서 고쳤다. 정책 v4·v5의 `DIRECT` 연결은 그대로 두고 이 라디오만 화면 라벨과 뜻으로 비교하며, 같은 뜻이 없거나 둘 이상이면 고르지 않는다(CF-576).
 
 2026-12-04에는 MRS2 대학교 본교/분교 라디오를 정책 v5의 DERIVED recipe `UNIVERSITY_CAMPUS_TYPE`으로 추가했다. 카탈로그에서 고른 대학교의 detail에 본교/분교가 하나만 있을 때만 기입한다. 옛 확장은 모르는 recipe가 있으면 정책 전체를 거절하므로 활성 버전 기본값은 4로 두고, 새 확장 보급 뒤 5로 올린다(CF-532, develop).
 
