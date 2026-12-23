@@ -1,0 +1,100 @@
+name: 저장본 자동 기입 검사
+
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/saved-site-replay.yml"
+      - "backend/src/main/**"
+      - "frontend/entrypoints/**"
+      - "frontend/fixtures/profile-full.*"
+      - "frontend/package-lock.json"
+      - "frontend/scripts/live-qa/page/panel.mjs"
+      - "frontend/scripts/live-qa/replay/**"
+      - "frontend/src/**"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: saved-site-replay-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  access:
+    name: 저장본 읽기 권한 확인
+    runs-on: ubuntu-latest
+    outputs:
+      available: ${{ steps.key.outputs.available }}
+    steps:
+      - id: key
+        env:
+          AVAILABLE: ${{ secrets.SITE_SNAPSHOTS_DEPLOY_KEY != '' }}
+        run: |
+          echo "available=$AVAILABLE" >> "$GITHUB_OUTPUT"
+          if [ "$AVAILABLE" != true ]; then
+            echo "::notice title=저장본 검사 건너뜀::SITE_SNAPSHOTS_DEPLOY_KEY가 없어 저장본 검사를 실행하지 않았습니다."
+          fi
+
+  replay:
+    name: 롯데와 에이치닷 저장본에 자동 기입
+    needs: access
+    if: ${{ needs.access.outputs.available == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mongodb:
+        image: mongo:8.0-noble
+        ports:
+          - 27017:27017
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'quit(db.adminCommand({ ping: 1 }).ok ? 0 : 1)'"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # 비공개 자료다. 내용과 화면 사진을 로그나 산출물로 내보내지 않는다.
+      - name: 저장본 받기
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: career-form/site-snapshots
+          ref: 091fabdc9244e1d8b1a2811e665017bdecd110ed
+          ssh-key: ${{ secrets.SITE_SNAPSHOTS_DEPLOY_KEY }}
+          path: site-snapshots
+          persist-credentials: false
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5.7.0
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@67621b124fd2e251c5e8a0e6e3b91318f2287669 # v6.3.0
+        with:
+          cache-provider: basic
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      # 롯데와 에이치닷은 정해진 규칙으로 분석하므로 AI 키가 필요 없다.
+      - name: 서버 빌드와 실행
+        working-directory: backend
+        env:
+          SPRING_MONGODB_URI: mongodb://localhost:27017/career-form
+          SPRING_PROFILES_ACTIVE: local
+        run: |
+          ./gradlew bootJar --console=plain
+          nohup java -jar build/libs/*.jar > "$RUNNER_TEMP/backend.log" 2>&1 &
+      - name: 확장 빌드
+        working-directory: frontend
+        env:
+          VITE_API_BASE_URL: http://localhost:8080
+        run: |
+          npm ci
+          npm exec -- playwright install --with-deps chromium
+          npm exec -- wxt build
+      - name: 서버 응답 확인
+        run: |
+          curl --fail --silent --show-error --retry 60 --retry-delay 1 --retry-all-errors \
+            http://localhost:8080/actuator/health || { tail -50 "$RUNNER_TEMP/backend.log"; exit 1; }
+      - name: 저장본에 자동 기입하고 정답표와 비교
+        working-directory: frontend
+        run: node scripts/live-qa/replay/cli.mjs --snapshots ../site-snapshots
