@@ -123,6 +123,20 @@ it("fills the military fields that appear after 군필", async () => {
   expect(page.forbiddenClicks()).toBe(0);
 });
 
+it.each(["military-status:served", "군필", "만기전역"])(
+  "fills the military fields when the stored status is %s",
+  async (militaryStatus) => {
+    mountPersonal(["militaryDetails"]);
+    await run(served({ militaryStatus }));
+    await finished();
+
+    expect(pressed("MSRV")).toEqual(["군필"]);
+    expect(shown("amft_gbcd")).toBe("해병");
+    expect(shown("dcms_rsn_gbcd")).toBe("만기제대");
+    expect(tab("입력 완료 7개")).toBeVisible();
+  },
+);
+
 it("fills the military fields although another basic field failed", async () => {
   mountPersonal(["englishName", "militaryDetails"]);
   const profile = served();

@@ -47,6 +47,8 @@ type AddressRun = {
   task?: Promise<AddressResult>;
   /** The adapter's own address search runs at most once per run. */
   addressSearched?: true;
+  /** So does its confirmation check. */
+  confirmationChecked?: true;
   /** Address fields a manual generic address result leaves to the user. */
   genericAddressRows?: ReviewPlanItem[];
 };

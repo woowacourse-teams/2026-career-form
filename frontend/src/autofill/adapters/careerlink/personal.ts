@@ -416,7 +416,7 @@ export function behindCareerlinkDialog(handle: FieldCandidateHandle): boolean {
 }
 
 /** 사진·확인 체크·추가 질문처럼 별표가 칸 묶음 밖에 있는 필수 블록의 제목. */
-function requiredBlockTitle(block: HTMLElement): string | undefined {
+export function requiredBlockTitle(block: HTMLElement): string | undefined {
   const star = [...block.querySelectorAll("span, p, h6")].find(
     (element) =>
       element.textContent!.trim() === "*" &&

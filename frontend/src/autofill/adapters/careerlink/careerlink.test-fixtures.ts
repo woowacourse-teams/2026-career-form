@@ -109,6 +109,20 @@ const selectOptions: Readonly<Record<string, readonly string[]>> = {
 
 const militaryLabels = ["해당없음", "군필", "미필", "면제", "전역 예정"];
 
+/** 실제 화면에서 확인한 병역 확인 문구. 문서에서 옮긴 글머리 기호와 탭으로 시작한다. */
+export const militaryStatement =
+  "\uf0e8\t남성 지원자는 병역필 또는 면제자만 지원 가능합니다. 이에 해당하거나, 여성 지원자인 경우 체크해 주세요.";
+export const confirmation = (...statements: readonly string[]) =>
+  field(
+    "QITM",
+    `<p>병역사항<span> *</span></p><div class="CareerFormControl-root">${statements
+      .map(
+        (statement) =>
+          `<label><span><input type="checkbox" style="opacity: 0"></span><p> ${statement}</p></label>`,
+      )
+      .join("")}</div>`,
+  );
+
 export const personalFields = {
   koreanName: textField("APLT_NM", "APLT_NM", "이름", "disabled").replace(
     'value=""',
@@ -144,6 +158,7 @@ export const personalFields = {
     "QITM",
     '<p>병역사항<span> *</span></p><div class="CareerFormControl-root"><label><input class="forbidden" type="checkbox"><span>지원 자격을 확인했습니다</span></label></div>',
   ),
+  militaryConfirmation: confirmation(militaryStatement),
   question: field(
     "QITM",
     `<p>추가 질문<span> *</span></p><div class="CareerFormControl-root">${searchControl.replace("required ", "")}</div>`,

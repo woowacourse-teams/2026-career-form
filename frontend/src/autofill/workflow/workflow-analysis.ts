@@ -51,7 +51,7 @@ import {
   requiresAdapterAnswer,
   isUnsupportedHplace,
 } from "../adapters/company";
-import type { CandidateRegistry } from "../dom/candidate-registry";
+import { CandidateRegistry } from "../dom/candidate-registry";
 import { componentGpaSafe } from "../policy/components/gpa";
 import { resultFieldState } from "./result-field-state";
 import { matchesResultValue } from "./result-value-match";
@@ -600,6 +600,45 @@ export function createAnalyzeFields({
           );
         });
       onActivity?.("matching");
+    }
+    if (
+      analysis.mode === "ADAPTER" &&
+      adapter.checkConfirmation &&
+      !run.confirmationChecked
+    ) {
+      run.confirmationChecked = true;
+      const handle = await adapter.checkConfirmation(
+        pageDocument,
+        loadedProfile,
+        () => repository.load(),
+        run.controller.signal,
+      );
+      if (run.controller.signal.aborted) return;
+      if (handle) {
+        // No single profile field maps to it, so it is never a collected
+        // candidate; its own registry lets the result read the box back.
+        const registry = new CandidateRegistry();
+        registry.registerField(handle);
+        const { candidateId } = handle;
+        const label = handle.candidate.displayName ?? "";
+        onWriteResult?.(
+          {
+            candidateId,
+            fieldLabel: label,
+            pageSection: label,
+            currentValue: "",
+            profileValue: label,
+            previewValue: label,
+            status: "available",
+            selected: true,
+            disabled: false,
+            revealed: true,
+            reason: "",
+          },
+          { candidateId, status: "written" },
+          registry,
+        );
+      }
     }
     // The section flow writes nothing before the user approves the review.
     // Generic pages run the same address step: the vendor postcode widget is

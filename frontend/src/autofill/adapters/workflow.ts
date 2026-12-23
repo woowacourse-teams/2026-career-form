@@ -72,6 +72,7 @@ import {
 import { lotteProfileCount } from "./lotte/profile-rows";
 import { markLotteNoCollege } from "./lotte/college";
 import { searchCareerlinkAddress } from "./careerlink/address";
+import { checkMilitaryConfirmation } from "./careerlink/confirmation";
 import { careerlinkPhotoHint } from "./careerlink/photo";
 import {
   careerlinkEmptyRequired,
@@ -226,6 +227,16 @@ export interface WorkflowAdapter {
       "button" | "targets"
     >,
   ): Promise<import("../address/types").AddressResult | undefined>;
+  /**
+   * Checks a confirmation the stored profile proves true, at most one click.
+   * Returns the box it checked; undefined when nothing was or stayed checked.
+   */
+  checkConfirmation?(
+    document: Document,
+    profile: Profile,
+    loadCurrent: () => Promise<Profile>,
+    signal: AbortSignal,
+  ): Promise<FieldCandidateHandle | undefined>;
   // The detail field must never be written without its verified search.
   addressRequiresSearch?: boolean;
   diagnosticsTitle?: string;
@@ -516,6 +527,7 @@ const careerlinkWorkflowAdapter: WorkflowAdapter = {
     !!context && careerlinkPersonalRetained(handle, context.item),
   continueAfterDriverFailure: () => true,
   searchAddress: searchCareerlinkAddress,
+  checkConfirmation: checkMilitaryConfirmation,
   emptyRequiredFields: careerlinkEmptyRequired,
   attachmentFieldHint: careerlinkPhotoHint,
   planEntries: planCareerlinkEntries,

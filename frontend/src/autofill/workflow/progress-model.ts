@@ -43,6 +43,7 @@ function uniqueDomId(element: Element): string | undefined {
     : undefined;
 }
 export function progressCategory(item: ReviewPlanItem): string {
+  if (item.pageSection) return item.pageSection;
   const binding = item.analysis?.valueBinding;
   const key = binding?.profileFieldKey ?? item.profileFieldKey;
   const categoryId =
