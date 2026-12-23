@@ -1,0 +1,95 @@
+서버: <작업 폴더>/replay-tool/backend
+확장: <작업 폴더>/integration (78c67a5)
+기록: <작업 폴더>/logs/replay-PNRd1p
+
+[lotte-history] 전문대학과 대학교 두 곳
+  정답 17/22
+  틀림 universities.0.school: 기대 "한양대학교", 화면 ""
+  틀림 universities.0.major: 기대 "경영학", 화면 ""
+  틀림 universities.1.school: 기대 "한양대학교", 화면 null
+  틀림 universities.1.major: 기대 "컴퓨터공학", 화면 null
+  틀림 universities.length: 기대 2, 화면 1
+
+[lotte-history] 모든 묶음
+  정답 29/72
+  틀림 universities.0.school: 기대 "한양대학교", 화면 ""
+  틀림 universities.0.major: 기대 "경영학", 화면 ""
+  틀림 universities.0.start: 기대 "201703", 화면 ""
+  틀림 universities.0.end: 기대 "202102", 화면 ""
+  틀림 universities.0.admission: 기대 "입학", 화면 "입학여부"
+  틀림 universities.0.completion: 기대 "졸업", 화면 "졸업여부"
+  틀림 universities.0.gpa: 기대 "3.70", 화면 ""
+  틀림 universities.0.gpaScale: 기대 "4.5 만점", 화면 "기준만점"
+  틀림 universities.0.credits: 기대 "130", 화면 ""
+  틀림 universities.1.school: 기대 "한양대학교", 화면 null
+  틀림 universities.1.major: 기대 "", 화면 null
+  틀림 universities.1.end: 기대 "", 화면 null
+  틀림 universities.1.admission: 기대 "편입", 화면 null
+  틀림 universities.1.completion: 기대 "졸업예정", 화면 null
+  틀림 universities.length: 기대 2, 화면 1
+  틀림 careers.0.company: 기대 "테스트상사", 화면 ""
+  틀림 careers.0.status: 기대 "퇴직", 화면 "재직여부"
+  틀림 careers.0.start: 기대 "202303", 화면 ""
+  틀림 careers.0.end: 기대 "202402", 화면 ""
+  틀림 careers.0.reason: 기대 "이직", 화면 ""
+  틀림 careers.0.employment: 기대 "정규직", 화면 "고용형태"
+  틀림 careers.0.department: 기대 "개발팀", 화면 ""
+  틀림 careers.0.work: 기대 "가상 업무 1", 화면 ""
+  틀림 careers.1.company: 기대 "샘플테크", 화면 null
+  틀림 careers.1.status: 기대 "재직", 화면 null
+  틀림 careers.1.employment: 기대 "계약직", 화면 null
+  틀림 careers.length: 기대 2, 화면 1
+  틀림 certificates.0.name: 기대 "정보처리기사", 화면 ""
+  틀림 certificates.0.issuer: 기대 "한국산업인력공단", 화면 ""
+  틀림 certificates.0.date: 기대 "20200828", 화면 ""
+  틀림 certificates.0.number: 기대 "FAKE-0001", 화면 ""
+  틀림 certificates.1.name: 기대 "SQL개발자(SQLD)", 화면 null
+  틀림 certificates.2.name: 기대 "", 화면 null
+  틀림 certificates.length: 기대 3, 화면 1
+  틀림 languages.0.language: 기대 "영어", 화면 ""
+  틀림 languages.0.test: 기대 "TEPS", 화면 ""
+  틀림 languages.0.score: 기대 "950", 화면 ""
+  틀림 languages.0.date: 기대 "20240102", 화면 ""
+  틀림 languages.1.test: 기대 "IELTS", 화면 null
+  틀림 languages.1.score: 기대 "Overall 7.0", 화면 null
+  틀림 languages.1.date: 기대 "20240506", 화면 null
+  틀림 languages.2.test: 기대 "", 화면 null
+  틀림 languages.length: 기대 3, 화면 1
+
+[lotte-history] 없는 학교와 빈 이력
+  정답 14/14
+
+[lotte-history] 사용자가 먼저 적은 값
+  정답 7/7
+
+[lotte-history] 전문대학만 있는 프로필
+  정답 11/11
+
+[lotte-history] 화면과 맞지 않는 값
+  정답 21/21
+
+[lotte-history] 전문대학 칸에 남은 값
+  정답 8/8
+
+[lotte-history] 목록 등급과 넘치는 자격증
+  정답 3/20
+  틀림 certificates.0.name: 기대 "정보처리기사", 화면 ""
+  틀림 certificates.0.number: 기대 "FAKE-0001", 화면 ""
+  틀림 certificates.1.name: 기대 "SQL개발자(SQLD)", 화면 null
+  틀림 certificates.1.date: 기대 "", 화면 null
+  틀림 certificates.2.name: 기대 "빅데이터분석기사", 화면 null
+  틀림 certificates.2.date: 기대 "20220715", 화면 null
+  틀림 certificates.length: 기대 3, 화면 1
+  틀림 languages.0.test: 기대 "OPIc", 화면 ""
+  틀림 languages.0.score: 기대 "IH(Intermediate High)", 화면 ""
+  틀림 languages.0.date: 기대 "20240302", 화면 ""
+  틀림 languages.1.test: 기대 "", 화면 null
+  틀림 languages.1.score: 기대 "", 화면 null
+  틀림 languages.length: 기대 2, 화면 1
+  틀림 pending.1: 기대 "공인외국어시험 / 외국어 (2)", 화면 "공인외국어시험 / 외국어"
+  틀림 pending.2: 기대 "취득일 (1)", 화면 "자격증명"
+  틀림 pending.3: 기대 "취득일 (2)", 화면 "취득일"
+  틀림 pending.length: 기대 4, 화면 5
+
+시나리오 8개 중 5개 통과 (30초)
+재생 도구 종료 코드: 1

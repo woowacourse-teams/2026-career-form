@@ -1,0 +1,17 @@
+HEAD b0f352bc4295611786d85a150d5f9d3a21def777 START 2026-12-24T05:05:04+09:00
+mrs2: MRS2=0  Test Files 8 passed (8)  Tests 88 passed (88) 
+normal small=0  Tests 59 passed (59) 05:06:10
+01-partial-school small=1  Tests 1 failed | 58 passed (59) 05:06:30
+02-day-month-swapped small=0  Tests 59 passed (59) 05:06:52
+03-college-in-university-row small=1  Tests 1 failed | 58 passed (59) 05:07:12
+04-major-under-other-school small=0  Tests 59 passed (59) 05:07:26
+05-no-second-row small=1  Tests 5 failed | 54 passed (59) 05:07:43
+06-window-left-open small=1  Tests 3 failed | 56 passed (59) 05:07:58
+07-hidden-group small=0  Tests 59 passed (59) 05:08:13
+08-no-college-left-on small=1  Tests 1 failed | 58 passed (59) 05:08:29
+09-any-issuer small=1  Tests 2 failed | 57 passed (59) 05:08:43
+10-first-of-two-masters small=1  Tests 1 failed | 58 passed (59) 05:09:01
+11-leftover-not-listed small=1  Tests 5 failed | 54 passed (59) 05:09:18
+12-grade-list-not-awaited small=1  Tests 10 failed | 49 passed (59) 05:09:35
+13-hidden-group-both-guards small=0  Tests 59 passed (59) 05:09:55
+EXIT=0 (finished 2026-12-24T05:09:55+09:00)

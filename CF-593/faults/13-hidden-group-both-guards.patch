@@ -1,0 +1,25 @@
+diff --git a/frontend/src/autofill/adapters/lotte/history-controls.ts b/frontend/src/autofill/adapters/lotte/history-controls.ts
+index 34c6f02..d584d47 100644
+--- a/frontend/src/autofill/adapters/lotte/history-controls.ts
++++ b/frontend/src/autofill/adapters/lotte/history-controls.ts
+@@ -336,8 +336,6 @@ export function lotteRows(
+   const config: RowGroup = groups[group];
+   const root = rootOf(document, group);
+   if (!root) return undefined;
+-  if (document.defaultView?.getComputedStyle(root).display === "none")
+-    return [];
+   const rows = Array.from(
+     root.querySelectorAll<HTMLFieldSetElement>(config.rows),
+   );
+diff --git a/frontend/src/autofill/dom/candidate-registry.ts b/frontend/src/autofill/dom/candidate-registry.ts
+index 7bd368b..e7c7c9e 100644
+--- a/frontend/src/autofill/dom/candidate-registry.ts
++++ b/frontend/src/autofill/dom/candidate-registry.ts
+@@ -20,6 +20,7 @@ interface Registered<T> {
+ }
+ 
+ function liveBlockReason(element: Element): CandidateBlockReason | undefined {
++  if (element.closest('div.form-field[name="ms-group"]')) return undefined;
+   if (
+     element instanceof HTMLElement &&
+     (element.hidden ||

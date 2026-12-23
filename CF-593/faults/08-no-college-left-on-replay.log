@@ -1,0 +1,50 @@
+서버: <작업 폴더>/replay-tool/backend
+확장: <작업 폴더>/integration (78c67a5)
+기록: <작업 폴더>/logs/replay-8X063R
+
+[lotte-history] 전문대학과 대학교 두 곳
+  정답 12/22
+  틀림 noCollege: 기대 false, 화면 true
+  틀림 college.school: 기대 "동양미래대학교", 화면 ""
+  틀림 college.major: 기대 "컴퓨터소프트웨어공학과", 화면 ""
+  틀림 college.start: 기대 "201503", 화면 ""
+  틀림 college.end: 기대 "201702", 화면 ""
+  틀림 college.admission: 기대 "입학", 화면 "입학여부"
+  틀림 college.completion: 기대 "졸업", 화면 "졸업여부"
+  틀림 college.gpa: 기대 "3.90", 화면 ""
+  틀림 college.gpaScale: 기대 "4.5 만점", 화면 "기준만점"
+  틀림 college.credits: 기대 "80", 화면 ""
+
+[lotte-history] 모든 묶음
+  정답 72/72
+
+[lotte-history] 없는 학교와 빈 이력
+  정답 14/14
+
+[lotte-history] 사용자가 먼저 적은 값
+  정답 7/7
+
+[lotte-history] 화면과 맞지 않는 값
+  정답 21/21
+
+[lotte-history] 전문대학만 있는 프로필
+  정답 1/11
+  틀림 noCollege: 기대 false, 화면 true
+  틀림 college.school: 기대 "동양미래대학교", 화면 ""
+  틀림 college.major: 기대 "컴퓨터소프트웨어공학과", 화면 ""
+  틀림 college.start: 기대 "201503", 화면 ""
+  틀림 college.end: 기대 "201702", 화면 ""
+  틀림 college.admission: 기대 "입학", 화면 "입학여부"
+  틀림 college.completion: 기대 "졸업", 화면 "졸업여부"
+  틀림 college.gpa: 기대 "3.90", 화면 ""
+  틀림 college.gpaScale: 기대 "4.5 만점", 화면 "기준만점"
+  틀림 college.credits: 기대 "80", 화면 ""
+
+[lotte-history] 전문대학 칸에 남은 값
+  정답 8/8
+
+[lotte-history] 목록 등급과 넘치는 자격증
+  정답 20/20
+
+시나리오 8개 중 6개 통과 (46초)
+재생 도구 종료 코드: 1

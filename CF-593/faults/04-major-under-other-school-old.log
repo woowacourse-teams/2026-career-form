@@ -1,0 +1,60 @@
+
+ RUN  v4.1.10 <작업 폴더>/integration/frontend
+
+ ❯  unit  src/autofill/adapters/lotte/history.workflow.test.tsx (26 tests | 1 failed | 25 skipped) 9898ms
+   ↓ turns each section on, adds one row per profile entry and writes every mapped field
+   ↓ adds a university row per entry and picks the exact school and major in the search window
+   ↓ leaves the school empty when no listed school has exactly the profile name
+   × writes no profile major under a school the applicant chose differently 9895ms
+   ↓ adds each certificate with its approved issuer and leaves one whose issuer is not listed empty
+   ↓ writes the first three of four certificates, keeps the date and number already there and lists the fourth with the maximum
+   ↓ picks the listed certificate whose name only swaps the part in parentheses and whose issuer lists the profile issuer
+   ↓ adds each language test with its score and date, choosing the language whose label equals the profile language
+   ↓ confirms a grade the site shows as 줄임말(전체 이름) and reports a grade the site does not list
+   ↓ closes the language window and leaves the row empty when the site rejects the score
+   ↓ checks 전문대학 해당없음 when the profile has no 전문대학 entry
+   ↓ leaves 전문대학 해당없음 alone when the applicant already filled a 전문대학 field
+   ↓ leaves 전문대학 해당없음 alone when the profile has a 전문대학 entry
+   ↓ turns 전문대학 해당없음 off and fills 전문대학 when no other field is left to fill
+   ↓ lists a 전문대학 the site cannot find under 확인 필요
+   ↓ keeps 전문대학 해당없음 and a value the applicant left there, and lists 전문대학 as not filled
+   ↓ leaves sections off when the profile has no career or project
+   ↓ skips an unmatched employment type and an over-long reason but writes the rest of the row
+   ↓ writes 최종학력, 고등학교, 전문대학, 대학교 and 대학원 석사·박사 each from its own profile entry
+   ↓ puts 대학교 entries in university rows and the 전문대학 entry in 전문대학 only
+   ↓ leaves 최종학력 on its placeholder for 고등학교, which has no option, and still writes the other education fields
+   ↓ leaves 최종학력 on its placeholder for 대학원(석박사통합), which has no option, and still writes the other education fields
+   ↓ leaves 최종학력 on its placeholder for 전문대학(전문학사), which has no option, and still writes the other education fields
+   ↓ leaves 대학원(석사) empty when the profile has two 석사 entries for its single row
+   ↓ cancels a school search the site answers with no result without waiting out the result time
+   ↓ writes nothing in and clicks nothing inside the 대학원(석사) group the site hides
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL   unit  src/autofill/adapters/lotte/history.workflow.test.tsx > writes no profile major under a school the applicant chose differently
+AssertionError: expected [ '다른대학교' ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "다른대학교",
++ ]
+
+ ❯ src/autofill/adapters/lotte/history.workflow.test.tsx:211:32
+    209|   expect(univ(u0, "schnmfull")).toBe("다른대학교");
+    210|   expect(univ(u0, "majornmfull")).toBe("");
+    211|   expect(page.schoolQueries()).toEqual([]);
+       |                                ^
+    212|   expect(monthOf(u0, "entyyyymm")).toBe("201503");
+    213| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 25 skipped (26)
+   Start at  04:27:05
+   Duration  20.75s (transform 6.46s, setup 652ms, import 7.90s, tests 9.90s, environment 2.02s)
+

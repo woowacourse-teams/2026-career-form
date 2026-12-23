@@ -1,0 +1,13 @@
+diff --git a/frontend/src/autofill/adapters/lotte/certificate-search.ts b/frontend/src/autofill/adapters/lotte/certificate-search.ts
+index ae04418..1504486 100644
+--- a/frontend/src/autofill/adapters/lotte/certificate-search.ts
++++ b/frontend/src/autofill/adapters/lotte/certificate-search.ts
+@@ -45,7 +45,7 @@ const issuerNames = (label: string) => {
+ };
+ 
+ export const sameCertificateIssuer = (listed: string, profile: string) =>
+-  listed.trim() === profile.trim() || issuerNames(listed).includes(profile.trim());
++  Boolean(listed && profile && issuerNames);
+ 
+ export async function writeLotteCertificate(
+   target: LotteCertificateRow,

@@ -1,0 +1,39 @@
+서버: <작업 폴더>/replay-tool/backend
+확장: <작업 폴더>/integration (78c67a5)
+기록: <작업 폴더>/logs/replay-A5pLKr
+
+[lotte-history] 전문대학과 대학교 두 곳
+  정답 19/22
+  틀림 universities.1.school: 기대 "한양대학교", 화면 ""
+  틀림 universities.1.major: 기대 "컴퓨터공학", 화면 ""
+  틀림 universities.length: 기대 2, 화면 3
+  저장본에 없는 요청 POST /apply/searchSchool
+
+[lotte-history] 모든 묶음
+  정답 72/72
+
+[lotte-history] 없는 학교와 빈 이력
+  정답 14/14
+
+[lotte-history] 사용자가 먼저 적은 값
+  정답 7/7
+
+[lotte-history] 화면과 맞지 않는 값
+  정답 21/21
+
+[lotte-history] 전문대학만 있는 프로필
+  정답 11/11
+  저장본에 없는 요청 POST /apply/searchSchool
+
+[lotte-history] 전문대학 칸에 남은 값
+  정답 5/8
+  틀림 universities.0.school: 기대 "한양대학교", 화면 ""
+  틀림 pending.0: 기대 "전문대학", 화면 "대학교 / 학교명 (1)"
+  틀림 pending.length: 기대 1, 화면 2
+  저장본에 없는 요청 POST /apply/searchSchool
+
+[lotte-history] 목록 등급과 넘치는 자격증
+  정답 20/20
+
+시나리오 8개 중 5개 통과 (49초)
+재생 도구 종료 코드: 1

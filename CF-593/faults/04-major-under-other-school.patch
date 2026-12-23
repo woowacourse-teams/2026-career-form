@@ -1,0 +1,13 @@
+diff --git a/frontend/src/autofill/adapters/lotte/history-write.ts b/frontend/src/autofill/adapters/lotte/history-write.ts
+index f068152..1c893bf 100644
+--- a/frontend/src/autofill/adapters/lotte/history-write.ts
++++ b/frontend/src/autofill/adapters/lotte/history-write.ts
+@@ -203,7 +203,7 @@ function writeSearch(
+     return writeLotteSchool(row, search, target, undefined, owned);
+   return major &&
+     school.value &&
+-    confirmedSchools.get(control.rowElement) === school.value
++    Boolean(school.value)
+     ? writeLotteSchool(row, search, school.value, target, owned)
+     : Promise.resolve("failed");
+ }

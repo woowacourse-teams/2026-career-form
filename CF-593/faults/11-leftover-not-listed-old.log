@@ -1,0 +1,259 @@
+
+ RUN  v4.1.10 <작업 폴더>/integration/frontend
+
+ ❯  unit  src/autofill/adapters/lotte/history.workflow.test.tsx (26 tests | 1 failed | 25 skipped) 6299ms
+   ↓ turns each section on, adds one row per profile entry and writes every mapped field
+   ↓ adds a university row per entry and picks the exact school and major in the search window
+   ↓ leaves the school empty when no listed school has exactly the profile name
+   ↓ writes no profile major under a school the applicant chose differently
+   ↓ adds each certificate with its approved issuer and leaves one whose issuer is not listed empty
+   × writes the first three of four certificates, keeps the date and number already there and lists the fourth with the maximum 6298ms
+   ↓ picks the listed certificate whose name only swaps the part in parentheses and whose issuer lists the profile issuer
+   ↓ adds each language test with its score and date, choosing the language whose label equals the profile language
+   ↓ confirms a grade the site shows as 줄임말(전체 이름) and reports a grade the site does not list
+   ↓ closes the language window and leaves the row empty when the site rejects the score
+   ↓ checks 전문대학 해당없음 when the profile has no 전문대학 entry
+   ↓ leaves 전문대학 해당없음 alone when the applicant already filled a 전문대학 field
+   ↓ leaves 전문대학 해당없음 alone when the profile has a 전문대학 entry
+   ↓ turns 전문대학 해당없음 off and fills 전문대학 when no other field is left to fill
+   ↓ lists a 전문대학 the site cannot find under 확인 필요
+   ↓ keeps 전문대학 해당없음 and a value the applicant left there, and lists 전문대학 as not filled
+   ↓ leaves sections off when the profile has no career or project
+   ↓ skips an unmatched employment type and an over-long reason but writes the rest of the row
+   ↓ writes 최종학력, 고등학교, 전문대학, 대학교 and 대학원 석사·박사 each from its own profile entry
+   ↓ puts 대학교 entries in university rows and the 전문대학 entry in 전문대학 only
+   ↓ leaves 최종학력 on its placeholder for 고등학교, which has no option, and still writes the other education fields
+   ↓ leaves 최종학력 on its placeholder for 대학원(석박사통합), which has no option, and still writes the other education fields
+   ↓ leaves 최종학력 on its placeholder for 전문대학(전문학사), which has no option, and still writes the other education fields
+   ↓ leaves 대학원(석사) empty when the profile has two 석사 entries for its single row
+   ↓ cancels a school search the site answers with no result without waiting out the result time
+   ↓ writes nothing in and clicks nothing inside the 대학원(석사) group the site hides
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL   unit  src/autofill/adapters/lotte/history.workflow.test.tsx > writes the first three of four certificates, keeps the date and number already there and lists the fourth with the maximum
+TestingLibraryElementError: Unable to find an element with the text: 합성넷째자격. This could be because the text is broken up by multiple elements. In this case, you can provide a function for your text matcher to make your matcher more flexible.
+
+Ignored nodes: comments, script, style
+<div
+  aria-labelledby="_r_1_-pending-tab"
+  id="_r_1_-pending-panel"
+  role="tabpanel"
+  tabindex="0"
+>
+  <section
+    aria-label="확인 필요한 항목"
+    class="_review_1tvcu_102"
+  >
+    <p
+      class="_reviewHint_1tvcu_129"
+    >
+      항목명으로 입력칸을 찾고, 값을 복사해 채워 주세요.
+    </p>
+    <div
+      class="_reviewList_1tvcu_137"
+    >
+      <section
+        aria-label="자격증/면허증"
+        class="_pendingGroup_1tvcu_142"
+      >
+        <h4
+          class="_pendingCategory_1tvcu_149"
+        >
+          자격증/면허증
+        </h4>
+        <article
+          class="_row_1tvcu_105"
+        >
+          <div
+            class="_heading_1tvcu_202"
+            data-has-values="true"
+          >
+            <div
+              class="_fieldTitle_1tvcu_251"
+            >
+              <button
+                aria-label="취득일 (1) 필드로 이동"
+                class="_locate_1tvcu_103"
+                title="필드로 이동"
+                type="button"
+              >
+                <span>
+                  취득일 (1)
+                </span>
+                <span
+                  aria-hidden="true"
+                >
+                  ↗
+                </span>
+              </button>
+              <span
+                aria-label="지원서 값과 등록한 값이 달라요. 사용할 값을 확인해 주세요."
+                class="_reasonTag_1tvcu_356"
+                role="note"
+                title="지원서 값과 등록한 값이 달라요. 사용할 값을 확인해 주세요."
+              >
+                값 다름
+              </span>
+            </div>
+            <div
+              class="_values_1tvcu_296"
+            >
+              <div
+                class="_valueGroup_1tvcu_301"
+              >
+                <span
+                  class="_previewValue_1tvcu_224"
+                  title="2020-05-01"
+                >
+                  2020-05-01
+                </span>
+                <button
+                  aria-label="취득일 (1) 복사"
+                  class="_copyButton_1tvcu_104"
+                  type="button"
+                >
+                  복사
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+        <article
+          class="_row_1tvcu_105"
+        >
+          <div
+            class="_heading_1tvcu_202"
+            data-has-values="true"
+          >
+            <div
+              class="_fieldTitle_1tvcu_251"
+            >
+              <button
+                aria-label="등록번호 및 자격번호 (1) 필드로 이동"
+                class="_locate_1tvcu_103"
+                title="필드로 이동"
+                type="button"
+              >
+                <span>
+                  등록번호 및 자격번호 (1)
+                </span>
+                <span
+                  aria-hidden="true"
+                >
+                  ↗
+                </span>
+              </button>
+              <span
+                aria-label="지원서 값과 등록한 값이 달라요. 사용할 값을 확인해 주세요."
+                class="_reasonTag_1tvcu_356"
+                role="note"
+                title="지원서 값과 등록한 값이 달라요. 사용할 값을 확인해 주세요."
+              >
+                값 다름
+              </span>
+            </div>
+            <div
+              class="_values_1tvcu_296"
+            >
+              <div
+                class="_valueGroup_1tvcu_301"
+              >
+                <span
+                  class="_previewValue_1tvcu_224"
+                  title="SYN-0001"
+                >
+                  SYN-0001
+                </span>
+                <button
+                  aria-label="등록번호 및 자격번호 (1) 복사"
+                  class="_copyButton_1tvcu_104"
+                  type="button"
+                >
+                  복사
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+        <article
+          class="_row_1tvcu_105"
+        >
+          <div
+            class="_heading_1tvcu_202"
+            data-has-values="true"
+          >
+            <div
+              class="_fieldTitle_1tvcu_251"
+            >
+              <button
+                aria-label="취득일 (2) 필드로 이동"
+                class="_locate_1tvcu_103"
+                title="필드로 이동"
+                type="button"
+              >
+                <span>
+                  취득일 (2)
+                </span>
+                <span
+                  aria-hidden="true"
+                >
+                  ↗
+                </span>
+              </button>
+              <span
+                aria-label="목록 선택을 확인하지 못했어요. 항목을 직접 골라 주세요."
+                class="_reasonTag_1tvcu_356"
+                role="note"
+                title="목록 선택을 확인하지 못했어요. 항목을 직접 골라 주세요."
+              >
+                직접 선택
+              </span>
+            </div>
+            <div
+              class="_values_1tvcu_296"
+            >
+              <div
+                class="_valueGroup_1tvcu_301"
+              >
+                <span
+                  class="_previewValue_1tvcu_224"
+                  title="2021-06"
+                >
+                  2021-06
+                </span>
+                <button
+                  aria-label="취득일 (2) 복사"
+                  class="_copyButton_1tvcu_104"
+                  type="button"
+                >
+                  복사
+                </button>
+              </div>
+            </div>
+          </div>
+        </article>
+      </section>
+    </div>
+  </section>
+</div>
+ ❯ Object.getElementError node_modules/@testing-library/dom/dist/config.js:37:19
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:76:38
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:52:17
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:95:19
+ ❯ src/autofill/adapters/lotte/history.workflow.test.tsx:261:26
+    259|
+    260|   const pending = within(screen.getByRole("tabpanel", { name: /^확인 필요/…
+    261|   const fourth = pending.getByText("합성넷째자격").closest("article")!;
+       |                          ^
+    262|   expect(fourth).toHaveTextContent("지원서에 최대 3개까지만 넣을 수 있어 넣지 않았어요.");
+    263|   expect(page.forbiddenClicks()).toBe(0);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 25 skipped (26)
+   Start at  04:46:17
+   Duration  12.22s (transform 3.70s, setup 213ms, import 4.61s, tests 6.30s, environment 935ms)
+

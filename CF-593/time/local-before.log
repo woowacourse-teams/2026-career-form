@@ -1,0 +1,26 @@
+before HEAD ea99941bc103dbe7791629b782c936130f9a1999 workers=1 START 2026-12-24T04:51:18+09:00
+run 1 load 1.78 3.41 4.29 other-vitest 0
+ ✓  unit  src/autofill/adapters/lotte/history.workflow.test.tsx (26 tests) 240928ms
+ ✓  unit  src/autofill/adapters/lotte/personal.workflow.test.tsx (5 tests) 5666ms
+ ✓  unit  src/autofill/adapters/lotte/profile-rows.test.ts (9 tests) 1910ms
+ ✓  unit  src/autofill/adapters/lotte/language-search.test.ts (12 tests) 1572ms
+ ✓  unit  src/autofill/adapters/lotte/added-row.test.ts (6 tests) 1197ms
+ ✓  unit  src/autofill/adapters/lotte/college.test.ts (9 tests) 796ms
+ ✓  unit  src/autofill/adapters/lotte/same-existing-value.test.ts (5 tests) 795ms
+ ✓  unit  src/autofill/adapters/lotte/personal.test.ts (11 tests) 221ms
+ Test Files  8 passed (8)
+      Tests  83 passed (83)
+   Duration  269.91s (transform 3.88s, setup 1.32s, import 8.04s, tests 253.08s, environment 6.26s)
+run 2 load 1.31 2.12 3.51 other-vitest 0
+ ✓  unit  src/autofill/adapters/lotte/history.workflow.test.tsx (26 tests) 241604ms
+ ✓  unit  src/autofill/adapters/lotte/personal.workflow.test.tsx (5 tests) 5569ms
+ ✓  unit  src/autofill/adapters/lotte/profile-rows.test.ts (9 tests) 1620ms
+ ✓  unit  src/autofill/adapters/lotte/language-search.test.ts (12 tests) 1580ms
+ ✓  unit  src/autofill/adapters/lotte/added-row.test.ts (6 tests) 1193ms
+ ✓  unit  src/autofill/adapters/lotte/college.test.ts (9 tests) 804ms
+ ✓  unit  src/autofill/adapters/lotte/same-existing-value.test.ts (5 tests) 775ms
+ ✓  unit  src/autofill/adapters/lotte/personal.test.ts (11 tests) 221ms
+ Test Files  8 passed (8)
+      Tests  83 passed (83)
+   Duration  269.52s (transform 3.75s, setup 1.29s, import 7.84s, tests 253.37s, environment 5.92s)
+EXIT=0 (measured 2026-12-24T04:59:47+09:00)

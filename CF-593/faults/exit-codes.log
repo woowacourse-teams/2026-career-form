@@ -1,0 +1,16 @@
+HEAD 78c67a5f6cf425feb7461db7435099879d575a23 START 2026-12-24T04:15:10+09:00
+01-partial-school old=1 small=1 replay=1 04:18:10
+02-day-month-swapped old=1 small=0 replay=1 04:21:45
+03-college-in-university-row old=1 small=1 replay=1 04:27:03
+04-major-under-other-school old=1 small=0 replay=1 04:29:27
+05-no-second-row old=1 small=1 replay=1 04:31:09
+06-window-left-open old=1 small=1 replay=1 04:33:35
+07-hidden-group old=0 small=0 replay=0 04:37:02
+08-no-college-left-on old=1 small=1 replay=1 04:40:38
+09-any-issuer old=1 small=0 replay=1 04:42:55
+10-first-of-two-masters old=1 small=1 replay=1 04:46:16
+11-leftover-not-listed old=1 small=1 replay=1 04:47:41
+12-grade-list-not-awaited old=1 small=1 replay=1 04:49:03
+EXIT=0 (finished 2026-12-24T04:49:03+09:00)
+ 13-hidden-group-both-guards old=1 small=0 replay=1 04:50:37
+ EXIT=0 (finished 2026-12-24T04:50:37+09:00)

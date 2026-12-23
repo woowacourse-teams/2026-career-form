@@ -1,0 +1,3899 @@
+{
+ "head": "6dc38f7",
+ "files": [
+  {
+   "shard": "1/8",
+   "file": "tests/browser/frame-autofill.browser.test.ts",
+   "tests": 8,
+   "ms": 2687
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/write/executor.test.ts",
+   "tests": 93,
+   "ms": 866
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/review/review-plan.test.ts",
+   "tests": 58,
+   "ms": 839
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/generic/generic-analysis.test.ts",
+   "tests": 55,
+   "ms": 2193
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/adapters/hyundai/school-search.test.ts",
+   "tests": 37,
+   "ms": 951
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/policy/native-form-search-sections.test.ts",
+   "tests": 28,
+   "ms": 4741
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/adapters/hyundai/workflow.test.ts",
+   "tests": 25,
+   "ms": 249
+  },
+  {
+   "shard": "1/8",
+   "file": "src/profile/resume-import/ResumeImport.test.tsx",
+   "tests": 22,
+   "ms": 946
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/workflow/date-format.integration.test.ts",
+   "tests": 19,
+   "ms": 4924
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/adapters/hyundai/workflow-search.integration.test.ts",
+   "tests": 3,
+   "ms": 1899
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/workflow/progress-model.test.ts",
+   "tests": 26,
+   "ms": 692
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/workflow/address-analysis.test.ts",
+   "tests": 11,
+   "ms": 123
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/interaction/fragment-result-activation.property.test.ts",
+   "tests": 9,
+   "ms": 9045
+  },
+  {
+   "shard": "1/8",
+   "file": "src/profile/page-import/review-model.test.ts",
+   "tests": 19,
+   "ms": 20
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/interaction/search-controls.test.ts",
+   "tests": 19,
+   "ms": 551
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/api/runtime-client.test.ts",
+   "tests": 21,
+   "ms": 16
+  },
+  {
+   "shard": "1/8",
+   "file": "src/profile/field-definitions.test.ts",
+   "tests": 28,
+   "ms": 11
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.sk-profile-priority.test.tsx",
+   "tests": 10,
+   "ms": 6056
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/workflow/workflow-analysis.greeting.test.ts",
+   "tests": 3,
+   "ms": 723
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/write/section-presentation.test.ts",
+   "tests": 15,
+   "ms": 773
+  },
+  {
+   "shard": "1/8",
+   "file": "site/SiteApp.test.tsx",
+   "tests": 23,
+   "ms": 4503
+  },
+  {
+   "shard": "1/8",
+   "file": "scripts/live-qa/page/guard-panel.test.mjs",
+   "tests": 55,
+   "ms": 150
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/review/review-plan.native-radio.test.ts",
+   "tests": 11,
+   "ms": 12274
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.results.test.tsx",
+   "tests": 4,
+   "ms": 1618
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/address/kakao-executor.profile-check.test.ts",
+   "tests": 8,
+   "ms": 4664
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/attachments/file-fields.test.ts",
+   "tests": 20,
+   "ms": 300
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/workflow/component-result-registry.test.ts",
+   "tests": 10,
+   "ms": 770
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/workflow/workflow-analysis.greeting-email.test.ts",
+   "tests": 9,
+   "ms": 507
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/policy/components/workflow.live-value.test.ts",
+   "tests": 17,
+   "ms": 388
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/adapters/hplace/v1-photo-dialog.test.tsx",
+   "tests": 14,
+   "ms": 13491
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/policy/committed-search.diagnostics.test.ts",
+   "tests": 12,
+   "ms": 1448
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/dom/mixed-section-rows.test.ts",
+   "tests": 13,
+   "ms": 436
+  },
+  {
+   "shard": "1/8",
+   "file": "src/profile/resume-import/resume-import-background.test.ts",
+   "tests": 24,
+   "ms": 15
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/review/review-plan.certificate-issuer.test.ts",
+   "tests": 8,
+   "ms": 243
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/generic/generic-review-grade.test.ts",
+   "tests": 17,
+   "ms": 7
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/interaction/fragment-hash-guard.property.test.ts",
+   "tests": 2,
+   "ms": 2159
+  },
+  {
+   "shard": "1/8",
+   "file": "site/landing/ai-frame.test.tsx",
+   "tests": 13,
+   "ms": 925
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/workflow/workflow-analysis.greeting-option-unmatched.test.ts",
+   "tests": 2,
+   "ms": 468
+  },
+  {
+   "shard": "1/8",
+   "file": "src/job-postings/push-client.test.ts",
+   "tests": 6,
+   "ms": 7
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/profile/value-binding-profile-selects.test.ts",
+   "tests": 37,
+   "ms": 12
+  },
+  {
+   "shard": "1/8",
+   "file": "src/profile/address-search.test.ts",
+   "tests": 21,
+   "ms": 12
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.hplace-career-options.test.tsx",
+   "tests": 5,
+   "ms": 12018
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/write/ordinary-rerender-recovery.test.ts",
+   "tests": 8,
+   "ms": 317
+  },
+  {
+   "shard": "1/8",
+   "file": "entrypoints/onboarding/flow/OnboardingFlow.resume-import.test.tsx",
+   "tests": 4,
+   "ms": 716
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/api/calendar-role-contract.test.ts",
+   "tests": 17,
+   "ms": 7
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/interaction/day-calendar-postprocessing.test.ts",
+   "tests": 2,
+   "ms": 529
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/debug/structural-diagnostics-grammar.test.ts",
+   "tests": 5,
+   "ms": 8
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/profile/standard-option-match.test.ts",
+   "tests": 15,
+   "ms": 7
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/address/relay.test.ts",
+   "tests": 6,
+   "ms": 16
+  },
+  {
+   "shard": "1/8",
+   "file": "site/landing/handoff.test.tsx",
+   "tests": 9,
+   "ms": 733
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/write/native-executor.free-entry-email.test.ts",
+   "tests": 5,
+   "ms": 334
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/quality/async-registration.test.ts",
+   "tests": 7,
+   "ms": 13
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/adapters/sk/workflow-language.integration.test.ts",
+   "tests": 1,
+   "ms": 647
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/workflow/search-follow-up-analysis.test.ts",
+   "tests": 3,
+   "ms": 11
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/interaction/calendar-role-classification.test.ts",
+   "tests": 5,
+   "ms": 147
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/policy/components/workflow-expanded.test.ts",
+   "tests": 10,
+   "ms": 129
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/workflow/WorkflowScreens.generic-tier-counts.test.tsx",
+   "tests": 4,
+   "ms": 485
+  },
+  {
+   "shard": "1/8",
+   "file": "entrypoints/sidepanel/App.analytics.test.tsx",
+   "tests": 4,
+   "ms": 890
+  },
+  {
+   "shard": "1/8",
+   "file": "scripts/live-qa/report/join-cli.test.mjs",
+   "tests": 1,
+   "ms": 387
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.hplace-search-failures.test.tsx",
+   "tests": 1,
+   "ms": 669
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/dom/semantic-context.title.test.ts",
+   "tests": 11,
+   "ms": 189
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/api/background-handler.quality.test.ts",
+   "tests": 2,
+   "ms": 11
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/policy/components/workflow-popup.dismiss.test.ts",
+   "tests": 3,
+   "ms": 128
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/workflow/hplace-run1-conflicts.test.tsx",
+   "tests": 2,
+   "ms": 2209
+  },
+  {
+   "shard": "1/8",
+   "file": "src/extension/floating-side-panel-launcher.test.ts",
+   "tests": 4,
+   "ms": 130
+  },
+  {
+   "shard": "1/8",
+   "file": "entrypoints/options/ManagementApp.test.tsx",
+   "tests": 6,
+   "ms": 284
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/generic/structure-diagnostics.test.ts",
+   "tests": 5,
+   "ms": 5
+  },
+  {
+   "shard": "1/8",
+   "file": "src/profile/profile-identity.test.ts",
+   "tests": 6,
+   "ms": 6
+  },
+  {
+   "shard": "1/8",
+   "file": "src/job-postings/server-posting.test.ts",
+   "tests": 4,
+   "ms": 14
+  },
+  {
+   "shard": "1/8",
+   "file": "site/landing/scroll.test.ts",
+   "tests": 4,
+   "ms": 5
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/adapters/hyundai/address-contract.test.ts",
+   "tests": 1,
+   "ms": 5
+  },
+  {
+   "shard": "1/8",
+   "file": "tests/vitest/run-policy.test.ts",
+   "tests": 5,
+   "ms": 5
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/workflow/test-utils/harness-diagnostic-line.test.ts",
+   "tests": 3,
+   "ms": 6
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/workflow/dom-snapshot.naver-certificate-calendar.test.ts",
+   "tests": 1,
+   "ms": 804
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/policy/binding-equality.test.ts",
+   "tests": 9,
+   "ms": 6
+  },
+  {
+   "shard": "1/8",
+   "file": "src/extension/side-panel-launcher-visibility.test.ts",
+   "tests": 6,
+   "ms": 4
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill-demo/messages.test.ts",
+   "tests": 3,
+   "ms": 3
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/interaction/control-signature.test.ts",
+   "tests": 2,
+   "ms": 13
+  },
+  {
+   "shard": "1/8",
+   "file": "src/autofill/interaction/search-subject.test.ts",
+   "tests": 5,
+   "ms": 3
+  },
+  {
+   "shard": "1/8",
+   "file": "src/extension/install-onboarding.test.ts",
+   "tests": 1,
+   "ms": 3
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/generic/section-segments.browser.test.ts",
+   "tests": 3,
+   "ms": 63
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.attachments.browser.test.tsx",
+   "tests": 1,
+   "ms": 147
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/write/search-executor.test.ts",
+   "tests": 44,
+   "ms": 1637
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/adapters/sk/workflow.test.ts",
+   "tests": 63,
+   "ms": 171
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/interaction/search-results.test.ts",
+   "tests": 35,
+   "ms": 1799
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill-demo/AutofillOverlay.review.test.tsx",
+   "tests": 13,
+   "ms": 319
+  },
+  {
+   "shard": "4/8",
+   "file": "src/profile/hooks/use-profile-editor.test.tsx",
+   "tests": 22,
+   "ms": 182
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/workflow/workflow-analysis.greeting-results.test.ts",
+   "tests": 14,
+   "ms": 1795
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/adapters/careerlink/entry-dialog.test.ts",
+   "tests": 70,
+   "ms": 30141
+  },
+  {
+   "shard": "4/8",
+   "file": "src/profile/components/ProfileForm.test.tsx",
+   "tests": 23,
+   "ms": 1280
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/review/date-target-format.test.ts",
+   "tests": 35,
+   "ms": 45
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/interaction/readonly-search.test.ts",
+   "tests": 27,
+   "ms": 691
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/generic/row-save.test.ts",
+   "tests": 13,
+   "ms": 973
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/policy/native-form-profile-options.test.ts",
+   "tests": 31,
+   "ms": 3902
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/interaction/search-selection-effects.test.ts",
+   "tests": 18,
+   "ms": 79
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/generic/structure-workflow.integration.test.tsx",
+   "tests": 4,
+   "ms": 9954
+  },
+  {
+   "shard": "4/8",
+   "file": "src/profile/page-import/ImportConfirmCards.test.tsx",
+   "tests": 15,
+   "ms": 878
+  },
+  {
+   "shard": "4/8",
+   "file": "scripts/live-qa/requests.test.mjs",
+   "tests": 47,
+   "ms": 18
+  },
+  {
+   "shard": "4/8",
+   "file": "scripts/live-qa/page/clear.test.mjs",
+   "tests": 13,
+   "ms": 396
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/adapters/hyundai/catalog-identity.test.ts",
+   "tests": 58,
+   "ms": 2822
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.loading.test.tsx",
+   "tests": 6,
+   "ms": 1001
+  },
+  {
+   "shard": "4/8",
+   "file": "src/storage/chrome-profile-storage.test.ts",
+   "tests": 13,
+   "ms": 19
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/dom/generic-form-groups.test.ts",
+   "tests": 16,
+   "ms": 170
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/generic/structure-loop.split-block-repeat.test.ts",
+   "tests": 5,
+   "ms": 3111
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/workflow/workflow-analysis.progress.test.ts",
+   "tests": 8,
+   "ms": 1381
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/workflow/WorkflowResults.guidance.test.tsx",
+   "tests": 20,
+   "ms": 2945
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/adapters/hyundai/date-fields.test.ts",
+   "tests": 2,
+   "ms": 667
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.address.test.tsx",
+   "tests": 3,
+   "ms": 1379
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/write/calendar-unit-probe.test.ts",
+   "tests": 4,
+   "ms": 4227
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/workflow/generic-repeat-preparation.test.ts",
+   "tests": 5,
+   "ms": 1797
+  },
+  {
+   "shard": "4/8",
+   "file": "scripts/live-qa/dialogs.test.mjs",
+   "tests": 6,
+   "ms": 15
+  },
+  {
+   "shard": "4/8",
+   "file": "entrypoints/sidepanel/App.shortcut.test.tsx",
+   "tests": 9,
+   "ms": 2982
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/interaction/dialog-date-picker.test.ts",
+   "tests": 8,
+   "ms": 358
+  },
+  {
+   "shard": "4/8",
+   "file": "site/landing/TrialScene.test.tsx",
+   "tests": 7,
+   "ms": 1951
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/write/unfilled-presentation.test.ts",
+   "tests": 6,
+   "ms": 610
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/workflow/progress-model.greeting-employment.test.ts",
+   "tests": 3,
+   "ms": 636
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/dom/page-title.test.ts",
+   "tests": 10,
+   "ms": 52
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.review-diagnostics.test.tsx",
+   "tests": 2,
+   "ms": 367
+  },
+  {
+   "shard": "4/8",
+   "file": "entrypoints/options/App.resume-import.test.tsx",
+   "tests": 3,
+   "ms": 1108
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/address/provider.test.ts",
+   "tests": 4,
+   "ms": 69
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/workflow/dom-snapshot.woowahan-r2605009.test.ts",
+   "tests": 9,
+   "ms": 6708
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/interaction/js-result-click-bridge.test.ts",
+   "tests": 6,
+   "ms": 253
+  },
+  {
+   "shard": "4/8",
+   "file": "entrypoints/onboarding/flow/PrivacyStep.test.tsx",
+   "tests": 6,
+   "ms": 506
+  },
+  {
+   "shard": "4/8",
+   "file": "site/landing/alert-frame.test.ts",
+   "tests": 7,
+   "ms": 22
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/adapters/company.test.ts",
+   "tests": 16,
+   "ms": 57
+  },
+  {
+   "shard": "4/8",
+   "file": "entrypoints/options/DeveloperSettings.test.tsx",
+   "tests": 5,
+   "ms": 325
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/interaction/search-surface-detector.test.ts",
+   "tests": 3,
+   "ms": 221
+  },
+  {
+   "shard": "4/8",
+   "file": "src/extension/profile-panel-controller.test.ts",
+   "tests": 9,
+   "ms": 8
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/workflow/revealed-fields.test.ts",
+   "tests": 2,
+   "ms": 259
+  },
+  {
+   "shard": "4/8",
+   "file": "src/job-postings/PostingIcon.test.tsx",
+   "tests": 5,
+   "ms": 193
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/workflow/progress-model.custom.test.ts",
+   "tests": 3,
+   "ms": 214
+  },
+  {
+   "shard": "4/8",
+   "file": "scripts/live-qa/sites.test.mjs",
+   "tests": 10,
+   "ms": 12
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/adapters/sk/university-date-write.test.ts",
+   "tests": 1,
+   "ms": 270
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/write/native-executor.phone-format.test.ts",
+   "tests": 3,
+   "ms": 281
+  },
+  {
+   "shard": "4/8",
+   "file": "src/job-postings/site-favicon.test.ts",
+   "tests": 5,
+   "ms": 29
+  },
+  {
+   "shard": "4/8",
+   "file": "src/profile/address.test.ts",
+   "tests": 6,
+   "ms": 6
+  },
+  {
+   "shard": "4/8",
+   "file": "scripts/assert-build-info.test.mjs",
+   "tests": 13,
+   "ms": 22
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/workflow/dom-snapshot.naver-education-stage.test.ts",
+   "tests": 2,
+   "ms": 1610
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.hplace-review-diagnostics.test.tsx",
+   "tests": 2,
+   "ms": 5012
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/address/kakao.test.ts",
+   "tests": 8,
+   "ms": 56
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/policy/native-form-legacy-fallback.test.ts",
+   "tests": 2,
+   "ms": 8010
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/workflow/result-preview.test.ts",
+   "tests": 3,
+   "ms": 6
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/write/native-executor.transfer-status.test.ts",
+   "tests": 1,
+   "ms": 214
+  },
+  {
+   "shard": "4/8",
+   "file": "entrypoints/autofill.content/style.test.ts",
+   "tests": 3,
+   "ms": 148
+  },
+  {
+   "shard": "4/8",
+   "file": "src/profile/profile-repository.test.ts",
+   "tests": 4,
+   "ms": 6
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill-demo/model.test.ts",
+   "tests": 3,
+   "ms": 6
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/dom/collect.dialog-date.test.ts",
+   "tests": 2,
+   "ms": 241
+  },
+  {
+   "shard": "4/8",
+   "file": "entrypoints/onboarding/App.test.tsx",
+   "tests": 2,
+   "ms": 649
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/workflow/preparation-options.test.ts",
+   "tests": 5,
+   "ms": 260
+  },
+  {
+   "shard": "4/8",
+   "file": "scripts/live-qa/replay/snapshot.test.mjs",
+   "tests": 2,
+   "ms": 8
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/api/interaction-decision-session.test.ts",
+   "tests": 3,
+   "ms": 7
+  },
+  {
+   "shard": "4/8",
+   "file": "scripts/live-qa/page/mounts.test.mjs",
+   "tests": 2,
+   "ms": 38
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/interaction/calendar-controls.test.ts",
+   "tests": 3,
+   "ms": 26
+  },
+  {
+   "shard": "4/8",
+   "file": "src/extension/InPageProfilePanel.shortcut.test.tsx",
+   "tests": 1,
+   "ms": 398
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/dom/icon-glyph.test.ts",
+   "tests": 11,
+   "ms": 29
+  },
+  {
+   "shard": "4/8",
+   "file": "src/styles/extension-theme.isolation.test.ts",
+   "tests": 1,
+   "ms": 22
+  },
+  {
+   "shard": "4/8",
+   "file": "scripts/live-qa/page/page-functions.test.mjs",
+   "tests": 11,
+   "ms": 6
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/workflow/result-tag.test.ts",
+   "tests": 12,
+   "ms": 5
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill-demo/AutofillOverlay.styles.test.ts",
+   "tests": 2,
+   "ms": 5
+  },
+  {
+   "shard": "4/8",
+   "file": "src/autofill/profile/profile-field-key.test.ts",
+   "tests": 2,
+   "ms": 4
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/api/validate-response.test.ts",
+   "tests": 109,
+   "ms": 46
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/interaction/component-email-close-bridge.test.ts",
+   "tests": 55,
+   "ms": 7922
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/interaction/zero-result-direct-entry.test.ts",
+   "tests": 31,
+   "ms": 21617
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/adapters/careerlink/entries.test.ts",
+   "tests": 35,
+   "ms": 13652
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/dom/collect.greeting.test.ts",
+   "tests": 10,
+   "ms": 768
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/interaction/calendar-deferred.test.ts",
+   "tests": 16,
+   "ms": 8392
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/policy/components/write.test.ts",
+   "tests": 26,
+   "ms": 569
+  },
+  {
+   "shard": "7/8",
+   "file": "scripts/live-qa/driver.test.mjs",
+   "tests": 14,
+   "ms": 8033
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/generic/click-policy.test.ts",
+   "tests": 132,
+   "ms": 921
+  },
+  {
+   "shard": "7/8",
+   "file": "entrypoints/onboarding/flow/OnboardingFlow.test.tsx",
+   "tests": 19,
+   "ms": 1702
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/dom/structural-labels.test.ts",
+   "tests": 28,
+   "ms": 1088
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/policy/native-form-exam.test.ts",
+   "tests": 28,
+   "ms": 3176
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/workflow/test-utils/mixed-education-layer.fixture.test.ts",
+   "tests": 18,
+   "ms": 259
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/write/calendar-settle.test.ts",
+   "tests": 10,
+   "ms": 4458
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/dom/button-dropdown.test.ts",
+   "tests": 19,
+   "ms": 1035
+  },
+  {
+   "shard": "7/8",
+   "file": "src/job-postings/JobPostings.expiry.test.tsx",
+   "tests": 12,
+   "ms": 1142
+  },
+  {
+   "shard": "7/8",
+   "file": "src/profile/page-import/merge.test.ts",
+   "tests": 36,
+   "ms": 15
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/policy/native-form-sections.test.ts",
+   "tests": 6,
+   "ms": 602
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/workflow/result-value-match.greeting.test.ts",
+   "tests": 15,
+   "ms": 192
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/policy/native-form-drivers.test.ts",
+   "tests": 13,
+   "ms": 7318
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/generic/other-person-composite.test.ts",
+   "tests": 16,
+   "ms": 7860
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/workflow/workflow-analysis.native-dependents.test.ts",
+   "tests": 3,
+   "ms": 2320
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/workflow/write-accuracy/write-accuracy.runner.test.ts",
+   "tests": 11,
+   "ms": 1899
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/policy/components/catalog-language.integration.test.ts",
+   "tests": 15,
+   "ms": 2771
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/dom/split-email.test.ts",
+   "tests": 15,
+   "ms": 1263
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/dom/metadata.select-label.property.test.ts",
+   "tests": 5,
+   "ms": 1084
+  },
+  {
+   "shard": "7/8",
+   "file": "scripts/live-qa/report/pregrade-reuse.test.mjs",
+   "tests": 10,
+   "ms": 34
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.pre-approval.test.tsx",
+   "tests": 4,
+   "ms": 2929
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.direct-write.test.tsx",
+   "tests": 7,
+   "ms": 4276
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/write/recovery-boundary-safety.test.ts",
+   "tests": 8,
+   "ms": 1002
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/adapters/hplace/registration.test.ts",
+   "tests": 43,
+   "ms": 1046
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/preparation/executor.greeting-expanded.test.ts",
+   "tests": 6,
+   "ms": 997
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/adapters/careerlink/photo.workflow.test.tsx",
+   "tests": 9,
+   "ms": 4712
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.test.ts",
+   "tests": 3,
+   "ms": 255
+  },
+  {
+   "shard": "7/8",
+   "file": "src/profile/profile-search.test.ts",
+   "tests": 11,
+   "ms": 8
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/generic/review-diagnostics.mapping.test.ts",
+   "tests": 13,
+   "ms": 7
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/review/review-plan.semantic-choice.test.ts",
+   "tests": 9,
+   "ms": 430
+  },
+  {
+   "shard": "7/8",
+   "file": "src/profile/resume-import/pdf-text.test.ts",
+   "tests": 6,
+   "ms": 197
+  },
+  {
+   "shard": "7/8",
+   "file": "src/job-postings/VisibilityCheck.test.tsx",
+   "tests": 8,
+   "ms": 270
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/adapters/collection.test.ts",
+   "tests": 4,
+   "ms": 50
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/write/search-gated-query.test.ts",
+   "tests": 3,
+   "ms": 2949
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/write/catalog-options.integration.test.ts",
+   "tests": 9,
+   "ms": 342
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/policy/__fixtures__/hplace-mrs2-linked-form.test.ts",
+   "tests": 8,
+   "ms": 165
+  },
+  {
+   "shard": "7/8",
+   "file": "scripts/live-qa/report/capture-compare.test.mjs",
+   "tests": 7,
+   "ms": 6
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.hplace-policy.test.tsx",
+   "tests": 3,
+   "ms": 9701
+  },
+  {
+   "shard": "7/8",
+   "file": "src/profile/standard-values.test.ts",
+   "tests": 23,
+   "ms": 14
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/adapters/lotte/profile-rows.test.ts",
+   "tests": 9,
+   "ms": 1515
+  },
+  {
+   "shard": "7/8",
+   "file": "src/profile/components/CatalogNameInput.test.tsx",
+   "tests": 6,
+   "ms": 282
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/interaction/readonly-search-executor.fragment-hash.test.ts",
+   "tests": 6,
+   "ms": 1119
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/policy/native-form-highschool-qualification.test.ts",
+   "tests": 2,
+   "ms": 832
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/address/kakao-executor.locked.test.ts",
+   "tests": 13,
+   "ms": 5316
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/workflow/reveal-watch.test.ts",
+   "tests": 7,
+   "ms": 302
+  },
+  {
+   "shard": "7/8",
+   "file": "src/extension/open-in-page-panel.test.ts",
+   "tests": 5,
+   "ms": 7
+  },
+  {
+   "shard": "7/8",
+   "file": "src/profile/page-import/ImportConfirmCards.focus.test.tsx",
+   "tests": 5,
+   "ms": 315
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/interaction/queryless-region-list.test.ts",
+   "tests": 8,
+   "ms": 399
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/workflow/WorkflowScreens.selection-panels.test.tsx",
+   "tests": 4,
+   "ms": 532
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/write/executor.hplace.test.ts",
+   "tests": 3,
+   "ms": 376
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/dom/metadata.select-label.test.ts",
+   "tests": 10,
+   "ms": 160
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/workflow/use-review-diagnostics.test.tsx",
+   "tests": 4,
+   "ms": 355
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/write/executor.fragment-url.test.ts",
+   "tests": 9,
+   "ms": 234
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/review/review-plan.radio-default.test.ts",
+   "tests": 2,
+   "ms": 295
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/profile/value-binding.university-majors.test.ts",
+   "tests": 10,
+   "ms": 6
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/attachments/fill-url.test.ts",
+   "tests": 5,
+   "ms": 254
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/adapters/hyundai/write-standard-option.test.ts",
+   "tests": 2,
+   "ms": 27
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/api/result-role-contract.test.ts",
+   "tests": 10,
+   "ms": 5
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/interaction/search-icon-submit.test.ts",
+   "tests": 5,
+   "ms": 187
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/write/native-executor.forbidden-context.test.ts",
+   "tests": 6,
+   "ms": 160
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill-demo/AutofillOverlay.unsupported.test.tsx",
+   "tests": 2,
+   "ms": 245
+  },
+  {
+   "shard": "7/8",
+   "file": "entrypoints/onboarding/flow/steps.test.ts",
+   "tests": 5,
+   "ms": 5
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/workflow/execution-policy.hplace.test.ts",
+   "tests": 4,
+   "ms": 198
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/interaction/search-surface.modal.test.ts",
+   "tests": 3,
+   "ms": 23
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/address/integration-contract.test.ts",
+   "tests": 2,
+   "ms": 9
+  },
+  {
+   "shard": "7/8",
+   "file": "src/job-postings/messages.test.ts",
+   "tests": 2,
+   "ms": 3
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/adapters/hplace/college-names.test.ts",
+   "tests": 7,
+   "ms": 13
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/dom/custom-field-value.test.ts",
+   "tests": 8,
+   "ms": 12
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/workflow/result-guidance.codes.test.ts",
+   "tests": 4,
+   "ms": 4
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/generic/structure-context.fixed-stage.test.ts",
+   "tests": 8,
+   "ms": 4
+  },
+  {
+   "shard": "7/8",
+   "file": "src/extension/toolbar-panel.test.ts",
+   "tests": 2,
+   "ms": 5
+  },
+  {
+   "shard": "7/8",
+   "file": "src/autofill/preparation/failure-message.test.ts",
+   "tests": 3,
+   "ms": 3
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/attachments/attach-file.browser.test.ts",
+   "tests": 5,
+   "ms": 14
+  },
+  {
+   "shard": "6/8",
+   "file": "entrypoints/autofill.content/style.browser.test.ts",
+   "tests": 2,
+   "ms": 206
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/policy/components/workflow.test.ts",
+   "tests": 42,
+   "ms": 6862
+  },
+  {
+   "shard": "6/8",
+   "file": "scripts/live-qa/page/census.test.mjs",
+   "tests": 52,
+   "ms": 1694
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill-demo/AutofillOverlay.greeting.test.tsx",
+   "tests": 9,
+   "ms": 2933
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.hplace-step3-shaped.test.tsx",
+   "tests": 3,
+   "ms": 20556
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/api/validate-generic-response.test.ts",
+   "tests": 84,
+   "ms": 12
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/workflow/button-dropdown.integration.test.tsx",
+   "tests": 16,
+   "ms": 3259
+  },
+  {
+   "shard": "6/8",
+   "file": "src/analytics/background-analytics.test.ts",
+   "tests": 51,
+   "ms": 20
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/policy/components/catalog-school-region.integration.test.ts",
+   "tests": 30,
+   "ms": 1015
+  },
+  {
+   "shard": "6/8",
+   "file": "src/job-postings/push-subscription.test.ts",
+   "tests": 18,
+   "ms": 13
+  },
+  {
+   "shard": "6/8",
+   "file": "entrypoints/options/AttachmentManager.test.tsx",
+   "tests": 11,
+   "ms": 2220
+  },
+  {
+   "shard": "6/8",
+   "file": "src/profile/components/ProfileForm.certificate-issuer.test.tsx",
+   "tests": 15,
+   "ms": 1713
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/dom/implicit-repeat-rows.test.ts",
+   "tests": 32,
+   "ms": 703
+  },
+  {
+   "shard": "6/8",
+   "file": "src/job-postings/push-background.test.ts",
+   "tests": 8,
+   "ms": 275
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.sk-career.test.tsx",
+   "tests": 5,
+   "ms": 14563
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.hplace-license-dependents.test.tsx",
+   "tests": 3,
+   "ms": 2345
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/policy/native-form-date.test.ts",
+   "tests": 14,
+   "ms": 12619
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/workflow/mixed-education-fail-closed.property.test.ts",
+   "tests": 5,
+   "ms": 18307
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/workflow/workflow-analysis.hplace.test.ts",
+   "tests": 4,
+   "ms": 1633
+  },
+  {
+   "shard": "6/8",
+   "file": "scripts/live-qa/tabs.test.mjs",
+   "tests": 11,
+   "ms": 33
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/adapters/sk/address.test.ts",
+   "tests": 9,
+   "ms": 500
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/debug/developer-mode.test.tsx",
+   "tests": 16,
+   "ms": 127
+  },
+  {
+   "shard": "6/8",
+   "file": "src/extension/autofill-frame-selection.test.ts",
+   "tests": 20,
+   "ms": 497
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/generic/row-kind-options.test.ts",
+   "tests": 9,
+   "ms": 9
+  },
+  {
+   "shard": "6/8",
+   "file": "scripts/live-qa/scope.test.mjs",
+   "tests": 21,
+   "ms": 26
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/write/stale-target-after-rerender.repro.test.ts",
+   "tests": 2,
+   "ms": 616
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/generic/posting-title.test.ts",
+   "tests": 9,
+   "ms": 1293
+  },
+  {
+   "shard": "6/8",
+   "file": "entrypoints/sidepanel/App.styles.test.tsx",
+   "tests": 4,
+   "ms": 762
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/address/in-page-search.test.ts",
+   "tests": 5,
+   "ms": 7484
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/policy/components/workflow-search-expanded.test.ts",
+   "tests": 7,
+   "ms": 297
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/interaction/calendar-surface.test.ts",
+   "tests": 10,
+   "ms": 91
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/interaction/day-calendar-surface.test.ts",
+   "tests": 26,
+   "ms": 153
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/workflow/workflow-analysis.greeting-career.test.ts",
+   "tests": 3,
+   "ms": 704
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/quality/report-queue.test.ts",
+   "tests": 7,
+   "ms": 20
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.generic-structure-diagnostics.test.tsx",
+   "tests": 2,
+   "ms": 3167
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/adapters/hyundai/language-skill.test.ts",
+   "tests": 1,
+   "ms": 469
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.row-save.test.tsx",
+   "tests": 2,
+   "ms": 4467
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/dom/collect.page-chrome.test.ts",
+   "tests": 23,
+   "ms": 392
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/interaction/search-surface-positive.test.ts",
+   "tests": 6,
+   "ms": 196
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/policy/native-form-write.test.ts",
+   "tests": 11,
+   "ms": 705
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/adapters/sk/nationality-write.test.ts",
+   "tests": 2,
+   "ms": 190
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.hplace-project.test.tsx",
+   "tests": 3,
+   "ms": 25050
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/write/native-executor.lone-checkbox.test.ts",
+   "tests": 6,
+   "ms": 243
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/workflow/calendar-installed-ui.integration.test.tsx",
+   "tests": 1,
+   "ms": 711
+  },
+  {
+   "shard": "6/8",
+   "file": "scripts/live-qa/keepalive.test.mjs",
+   "tests": 19,
+   "ms": 35
+  },
+  {
+   "shard": "6/8",
+   "file": "scripts/live-qa/report/recount.test.mjs",
+   "tests": 6,
+   "ms": 7
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/dom/candidate-registry-rerender.test.ts",
+   "tests": 14,
+   "ms": 466
+  },
+  {
+   "shard": "6/8",
+   "file": "src/evaluation/capture/nhn-dataset.test.ts",
+   "tests": 4,
+   "ms": 9959
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/workflow/visible-fields-settle.test.ts",
+   "tests": 7,
+   "ms": 7
+  },
+  {
+   "shard": "6/8",
+   "file": "src/job-postings/background-cleanup.test.ts",
+   "tests": 3,
+   "ms": 260
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/workflow/generic-follow-up.test.ts",
+   "tests": 6,
+   "ms": 149
+  },
+  {
+   "shard": "6/8",
+   "file": "site/demo/Simulation.test.tsx",
+   "tests": 4,
+   "ms": 9054
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/adapters/hyundai/language-failure-group.test.ts",
+   "tests": 9,
+   "ms": 40
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/policy/background.test.ts",
+   "tests": 13,
+   "ms": 11
+  },
+  {
+   "shard": "6/8",
+   "file": "src/job-postings/unread-postings.test.ts",
+   "tests": 5,
+   "ms": 6
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/adapters/hplace/unverified-structure.test.ts",
+   "tests": 7,
+   "ms": 1748
+  },
+  {
+   "shard": "6/8",
+   "file": "entrypoints/sidepanel/App.workflow.test.tsx",
+   "tests": 2,
+   "ms": 580
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/adapters/hplace/v1-basic.workflow.test.tsx",
+   "tests": 2,
+   "ms": 22277
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/adapters/lotte/personal.test.ts",
+   "tests": 9,
+   "ms": 152
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/workflow/retained-drivers.test.ts",
+   "tests": 5,
+   "ms": 14
+  },
+  {
+   "shard": "6/8",
+   "file": "src/profile/catalog-search.test.ts",
+   "tests": 11,
+   "ms": 5
+  },
+  {
+   "shard": "6/8",
+   "file": "src/profile/editor-presentation.test.ts",
+   "tests": 4,
+   "ms": 10
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/dom/trusted-id.test.ts",
+   "tests": 13,
+   "ms": 31
+  },
+  {
+   "shard": "6/8",
+   "file": "entrypoints/onboarding/flow/scenes/scenes.test.tsx",
+   "tests": 4,
+   "ms": 85
+  },
+  {
+   "shard": "6/8",
+   "file": "site/experiment/LoadingVariant.test.tsx",
+   "tests": 16,
+   "ms": 250
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/address/runtime.test.ts",
+   "tests": 2,
+   "ms": 6
+  },
+  {
+   "shard": "6/8",
+   "file": "src/profile/page-import/review-selection.test.ts",
+   "tests": 4,
+   "ms": 6
+  },
+  {
+   "shard": "6/8",
+   "file": "scripts/live-qa/replay/browser.test.mjs",
+   "tests": 4,
+   "ms": 7
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/dom/collect.hidden-radio.test.ts",
+   "tests": 3,
+   "ms": 283
+  },
+  {
+   "shard": "6/8",
+   "file": "entrypoints/sidepanel/PostingsGuidance.test.tsx",
+   "tests": 5,
+   "ms": 131
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/generic/education-stage-rows.test.ts",
+   "tests": 4,
+   "ms": 39
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/workflow/dom-snapshot.nhn-presales.test.ts",
+   "tests": 3,
+   "ms": 1922
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/generic/record-kind-key.test.ts",
+   "tests": 15,
+   "ms": 5
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/profile/catalog-evidence.test.ts",
+   "tests": 5,
+   "ms": 180
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/workflow/WorkflowResults.empty.test.tsx",
+   "tests": 2,
+   "ms": 329
+  },
+  {
+   "shard": "6/8",
+   "file": "src/job-postings/favicon.test.ts",
+   "tests": 3,
+   "ms": 6
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/interaction/search-surface.result-roots.test.ts",
+   "tests": 2,
+   "ms": 131
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/generic/major-key.test.ts",
+   "tests": 8,
+   "ms": 4
+  },
+  {
+   "shard": "6/8",
+   "file": "src/autofill/dom/collect.icon-glyph-scope.test.ts",
+   "tests": 1,
+   "ms": 127
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/dom/structural-labels.browser.test.ts",
+   "tests": 1,
+   "ms": 15
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/interaction/readonly-search-executor.browser.test.ts",
+   "tests": 3,
+   "ms": 5703
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/adapters/hplace/v1-history.test.ts",
+   "tests": 105,
+   "ms": 9519
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/adapters/hplace/v1-basic.test.ts",
+   "tests": 59,
+   "ms": 93300
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/adapters/hplace/v1-extra.test.ts",
+   "tests": 35,
+   "ms": 1835
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/policy/components/workflow-search.test.ts",
+   "tests": 48,
+   "ms": 13867
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/preparation/executor.test.ts",
+   "tests": 18,
+   "ms": 562
+  },
+  {
+   "shard": "3/8",
+   "file": "entrypoints/autofill.content/index.test.tsx",
+   "tests": 33,
+   "ms": 1044
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/adapters/lotte/history.workflow.test.tsx",
+   "tests": 26,
+   "ms": 188372
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/adapters/sk/autocomplete-bridge.test.ts",
+   "tests": 46,
+   "ms": 470
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/adapters/sk/repeat-preparation.test.ts",
+   "tests": 14,
+   "ms": 1706
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/adapters/sk/exam-search.integration.test.ts",
+   "tests": 7,
+   "ms": 2912
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/adapters/hyundai/education.test.ts",
+   "tests": 17,
+   "ms": 470
+  },
+  {
+   "shard": "3/8",
+   "file": "scripts/live-qa/report/report.test.mjs",
+   "tests": 21,
+   "ms": 10
+  },
+  {
+   "shard": "3/8",
+   "file": "src/profile/profile-transfer.test.ts",
+   "tests": 38,
+   "ms": 19
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/adapters/hyundai/write.test.ts",
+   "tests": 14,
+   "ms": 216
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/adapters/sk/write.test.ts",
+   "tests": 9,
+   "ms": 302
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/interaction/readonly-search-decisions.test.ts",
+   "tests": 19,
+   "ms": 130
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/workflow/day-calendar.integration.test.ts",
+   "tests": 14,
+   "ms": 9087
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/dom/readonly-input-dropdown.test.ts",
+   "tests": 10,
+   "ms": 2477
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.sensitive-profile.test.tsx",
+   "tests": 3,
+   "ms": 686
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/interaction/day-calendar-executor.test.ts",
+   "tests": 30,
+   "ms": 2879
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/profile/choice-option.test.ts",
+   "tests": 48,
+   "ms": 12
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/adapters/hyundai/workflow-language.integration.test.tsx",
+   "tests": 2,
+   "ms": 3031
+  },
+  {
+   "shard": "3/8",
+   "file": "src/attachments/attachment-storage.test.ts",
+   "tests": 20,
+   "ms": 13
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/write/field-presentation.test.ts",
+   "tests": 14,
+   "ms": 348
+  },
+  {
+   "shard": "3/8",
+   "file": "entrypoints/onboarding/flow/RolesStep.test.tsx",
+   "tests": 12,
+   "ms": 980
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/quality/background-reporting.test.ts",
+   "tests": 24,
+   "ms": 19
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/workflow/result-field-state.test.ts",
+   "tests": 12,
+   "ms": 265
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/adapters/sk/education-repeat-preparation.test.ts",
+   "tests": 5,
+   "ms": 968
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/workflow/generic-search-follow-up.test.tsx",
+   "tests": 4,
+   "ms": 2156
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.hplace-registration.test.tsx",
+   "tests": 8,
+   "ms": 5856
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/workflow/WorkflowError.test.tsx",
+   "tests": 18,
+   "ms": 297
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/policy/components/address.test.ts",
+   "tests": 8,
+   "ms": 480
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/policy/components/catalog-numbered-college.integration.test.ts",
+   "tests": 5,
+   "ms": 1278
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/address/kakao-executor.generic.test.ts",
+   "tests": 10,
+   "ms": 7635
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/interaction/day-calendar-role-classification.test.ts",
+   "tests": 6,
+   "ms": 682
+  },
+  {
+   "shard": "3/8",
+   "file": "src/extension/InPageProfilePanel.resume-result.test.tsx",
+   "tests": 7,
+   "ms": 5510
+  },
+  {
+   "shard": "3/8",
+   "file": "site/SiteApp.analytics.test.tsx",
+   "tests": 9,
+   "ms": 1640
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/policy/action-plan.test.ts",
+   "tests": 17,
+   "ms": 70
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/review/repeat-group-plan.test.ts",
+   "tests": 4,
+   "ms": 2863
+  },
+  {
+   "shard": "3/8",
+   "file": "src/analytics/posthog.test.ts",
+   "tests": 8,
+   "ms": 10
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/interaction/repeat-group-search.integration.test.ts",
+   "tests": 1,
+   "ms": 707
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/interaction/fragment-result-activation.test.ts",
+   "tests": 15,
+   "ms": 277
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/quality/management-ui.test.ts",
+   "tests": 3,
+   "ms": 92
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/adapters/careerlink/confirmation.workflow.test.tsx",
+   "tests": 24,
+   "ms": 18751
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/debug/autofill-debug.test.ts",
+   "tests": 9,
+   "ms": 6
+  },
+  {
+   "shard": "3/8",
+   "file": "src/job-postings/job-roles.test.ts",
+   "tests": 13,
+   "ms": 6
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/policy/components/english-name.test.ts",
+   "tests": 5,
+   "ms": 418
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.row-save-entries.test.tsx",
+   "tests": 1,
+   "ms": 885
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/workflow/pre-approval.test.ts",
+   "tests": 13,
+   "ms": 5
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/policy/native-form-exam-language.test.ts",
+   "tests": 4,
+   "ms": 573
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/adapters/lotte/added-row.test.ts",
+   "tests": 6,
+   "ms": 848
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/generic/generic-analysis.record-hint.test.ts",
+   "tests": 6,
+   "ms": 274
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/policy/staged-address-collection.test.ts",
+   "tests": 5,
+   "ms": 253
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/review/profile-value-resolution.test.ts",
+   "tests": 7,
+   "ms": 5
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/review/review-plan.native-unbound.test.ts",
+   "tests": 2,
+   "ms": 2002
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/interaction/calendar-role-snapshot.test.ts",
+   "tests": 18,
+   "ms": 290
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/adapters/lotte/same-existing-value.test.ts",
+   "tests": 5,
+   "ms": 625
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/interaction/calendar-unit.repeat-column.test.ts",
+   "tests": 9,
+   "ms": 106
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/api/background-quality.test.ts",
+   "tests": 3,
+   "ms": 9
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.hyundai-score.test.tsx",
+   "tests": 2,
+   "ms": 636
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/adapters/lotte/language-search.test.ts",
+   "tests": 12,
+   "ms": 1198
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/dom/semantic-context.block-heading.test.ts",
+   "tests": 7,
+   "ms": 456
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/workflow/WorkflowResults.tag.test.tsx",
+   "tests": 6,
+   "ms": 394
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/policy/native-form-education-contract.test.ts",
+   "tests": 8,
+   "ms": 34
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/adapters/sk/profile-count.test.ts",
+   "tests": 2,
+   "ms": 213
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/adapters/careerlink/personal.test.ts",
+   "tests": 10,
+   "ms": 329
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/address/profile-address-check.test.ts",
+   "tests": 11,
+   "ms": 4
+  },
+  {
+   "shard": "3/8",
+   "file": "scripts/live-qa/page/hplace-step.test.mjs",
+   "tests": 6,
+   "ms": 40
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/quality/report-batch.test.ts",
+   "tests": 2,
+   "ms": 11
+  },
+  {
+   "shard": "3/8",
+   "file": "src/extension/installed-build-info.test.ts",
+   "tests": 3,
+   "ms": 6
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/generic/field-grading.option-match.test.ts",
+   "tests": 5,
+   "ms": 6
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/dom/candidate-registry.test.ts",
+   "tests": 1,
+   "ms": 85
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/interaction/search-surface-results.test.ts",
+   "tests": 3,
+   "ms": 125
+  },
+  {
+   "shard": "3/8",
+   "file": "site/demo/simulation-controller.test.ts",
+   "tests": 3,
+   "ms": 5
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/profile/date-format.test.ts",
+   "tests": 23,
+   "ms": 5
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/dom/semantic-context.vocabulary.test.ts",
+   "tests": 4,
+   "ms": 4
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/policy/sender-origin.test.ts",
+   "tests": 12,
+   "ms": 4
+  },
+  {
+   "shard": "3/8",
+   "file": "src/autofill/generic/field-grading.date-target.test.ts",
+   "tests": 10,
+   "ms": 4
+  },
+  {
+   "shard": "3/8",
+   "file": "scripts/assert-release-flags.test.mjs",
+   "tests": 2,
+   "ms": 4
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/workflow/result-model.test.ts",
+   "tests": 60,
+   "ms": 39
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/review/review-plan.single-row.test.ts",
+   "tests": 24,
+   "ms": 9374
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/interaction/calendar-executor.test.ts",
+   "tests": 16,
+   "ms": 1386
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill-demo/AutofillOverlay.test.tsx",
+   "tests": 14,
+   "ms": 4736
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/review/readonly-search-plan.test.ts",
+   "tests": 32,
+   "ms": 1791
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/adapters/hyundai/nationality.test.ts",
+   "tests": 18,
+   "ms": 447
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/quality/observation.test.ts",
+   "tests": 28,
+   "ms": 593
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/interaction/catalog-search.test.ts",
+   "tests": 32,
+   "ms": 11458
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/adapters/hyundai/military-veteran-write.test.ts",
+   "tests": 31,
+   "ms": 201
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/adapters/careerlink/personal.workflow.test.tsx",
+   "tests": 32,
+   "ms": 160760
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/adapters/hplace/detail.test.ts",
+   "tests": 37,
+   "ms": 5403
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/workflow/split-email.integration.test.tsx",
+   "tests": 15,
+   "ms": 1239
+  },
+  {
+   "shard": "8/8",
+   "file": "src/job-postings/push-receiver.test.ts",
+   "tests": 25,
+   "ms": 37
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/adapters/hyundai/address.test.ts",
+   "tests": 23,
+   "ms": 2055
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/attachments/AttachmentSection.test.tsx",
+   "tests": 12,
+   "ms": 822
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/policy/committed-search.test.ts",
+   "tests": 31,
+   "ms": 3760
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/adapters/hplace/fingerprint.test.ts",
+   "tests": 124,
+   "ms": 821
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/policy/components/catalog-identity.integration.test.ts",
+   "tests": 21,
+   "ms": 2495
+  },
+  {
+   "shard": "8/8",
+   "file": "src/job-postings/RoleSelector.test.tsx",
+   "tests": 13,
+   "ms": 912
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/policy/native-form-collection.test.ts",
+   "tests": 19,
+   "ms": 2164
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.hplace-legacy-regression.test.tsx",
+   "tests": 8,
+   "ms": 41217
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill-demo/AutofillOverlay.failure-lifecycle.test.tsx",
+   "tests": 6,
+   "ms": 665
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.sk-education.test.tsx",
+   "tests": 3,
+   "ms": 5448
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/adapters/careerlink/entries.workflow.test.tsx",
+   "tests": 11,
+   "ms": 44933
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/generic/review-diagnostics.grouping.test.tsx",
+   "tests": 4,
+   "ms": 1312
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/policy/native-form-preparation.test.ts",
+   "tests": 9,
+   "ms": 873
+  },
+  {
+   "shard": "8/8",
+   "file": "src/profile/resume-import/draft-candidates.test.ts",
+   "tests": 12,
+   "ms": 13
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/adapters/sk/career-write.test.ts",
+   "tests": 2,
+   "ms": 4049
+  },
+  {
+   "shard": "8/8",
+   "file": "entrypoints/onboarding/flow/AlertsGuideStep.test.tsx",
+   "tests": 12,
+   "ms": 1071
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/debug/structural-diagnostics.test.ts",
+   "tests": 10,
+   "ms": 4626
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/policy/hplace-mrs2-live-fidelity.test.ts",
+   "tests": 20,
+   "ms": 7219
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/workflow/WorkflowScreens.review-keyboard.test.tsx",
+   "tests": 9,
+   "ms": 1301
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/interaction/calendar-deferred-roles.test.ts",
+   "tests": 10,
+   "ms": 1702
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.hplace.test.tsx",
+   "tests": 7,
+   "ms": 404
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/workflow/hplace-run2-english.test.ts",
+   "tests": 24,
+   "ms": 3646
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/review/day-calendar-approval.test.ts",
+   "tests": 20,
+   "ms": 335
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/adapters/hplace/v1-extra.workflow.test.tsx",
+   "tests": 5,
+   "ms": 17906
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/review/automatic-profile-fields.test.ts",
+   "tests": 26,
+   "ms": 1152
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/workflow/WorkflowScreens.generic-tiers.test.tsx",
+   "tests": 6,
+   "ms": 1196
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.profile-groups.test.tsx",
+   "tests": 3,
+   "ms": 2511
+  },
+  {
+   "shard": "8/8",
+   "file": "src/job-postings/background.test.ts",
+   "tests": 5,
+   "ms": 24
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/write/execution-registry-isolation.test.ts",
+   "tests": 5,
+   "ms": 366
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/adapters/hyundai/workflow-address.integration.test.tsx",
+   "tests": 1,
+   "ms": 705
+  },
+  {
+   "shard": "8/8",
+   "file": "scripts/live-qa/health.test.mjs",
+   "tests": 7,
+   "ms": 124
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/write/native-executor.greeting.test.ts",
+   "tests": 11,
+   "ms": 471
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/workflow/test-utils/hplace-native-workflow.test.tsx",
+   "tests": 4,
+   "ms": 28526
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/generic/generic-analysis.paired-date.test.ts",
+   "tests": 6,
+   "ms": 426
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/generic/field-context-safety.test.ts",
+   "tests": 17,
+   "ms": 7111
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/workflow/row-save-fields.test.ts",
+   "tests": 5,
+   "ms": 201
+  },
+  {
+   "shard": "8/8",
+   "file": "entrypoints/onboarding/flow/UsageStep.test.tsx",
+   "tests": 7,
+   "ms": 604
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/preparation/executor.greeting.test.ts",
+   "tests": 1,
+   "ms": 395
+  },
+  {
+   "shard": "8/8",
+   "file": "site/try/Trial.test.tsx",
+   "tests": 8,
+   "ms": 3797
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/profile/catalog-identity.test.ts",
+   "tests": 5,
+   "ms": 16
+  },
+  {
+   "shard": "8/8",
+   "file": "src/profile/resume-import/resume-file.test.ts",
+   "tests": 19,
+   "ms": 22
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/workflow/fresh-university-defaults.test.ts",
+   "tests": 8,
+   "ms": 14
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/write/catalog-dropdown.integration.test.ts",
+   "tests": 2,
+   "ms": 524
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill-demo/AutofillOverlay.presentation.test.tsx",
+   "tests": 3,
+   "ms": 1270
+  },
+  {
+   "shard": "8/8",
+   "file": "src/extension/navigation.test.ts",
+   "tests": 9,
+   "ms": 11
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.quality.test.tsx",
+   "tests": 2,
+   "ms": 2915
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/preparation/select-profile-option.test.ts",
+   "tests": 14,
+   "ms": 317
+  },
+  {
+   "shard": "8/8",
+   "file": "src/extension/panel-shortcut.test.ts",
+   "tests": 5,
+   "ms": 10
+  },
+  {
+   "shard": "8/8",
+   "file": "src/extension/frame-declined-panel.test.ts",
+   "tests": 9,
+   "ms": 10
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/generic/field-grading.semantic-choice.test.ts",
+   "tests": 17,
+   "ms": 13
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/workflow/calendar-selection.integration.test.tsx",
+   "tests": 2,
+   "ms": 426
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/profile/value-binding.campus-type.test.ts",
+   "tests": 7,
+   "ms": 7
+  },
+  {
+   "shard": "8/8",
+   "file": "src/extension/InPageProfilePanel.greeting-page.test.tsx",
+   "tests": 1,
+   "ms": 343
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/interaction/search-query-commit.test.ts",
+   "tests": 10,
+   "ms": 365
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/write/catalog-qa.test.ts",
+   "tests": 10,
+   "ms": 1351
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/attachments/AttachmentSection.attached.test.tsx",
+   "tests": 1,
+   "ms": 226
+  },
+  {
+   "shard": "8/8",
+   "file": "scripts/live-qa/replay/grade.test.mjs",
+   "tests": 6,
+   "ms": 10
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/policy/native-form-campus-type-contract.test.ts",
+   "tests": 3,
+   "ms": 40
+  },
+  {
+   "shard": "8/8",
+   "file": "src/job-postings/repository.test.ts",
+   "tests": 5,
+   "ms": 21
+  },
+  {
+   "shard": "8/8",
+   "file": "src/job-postings/notification-action.test.ts",
+   "tests": 1,
+   "ms": 107
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/profile/catalog-identity.language-test.test.ts",
+   "tests": 1,
+   "ms": 5
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/preparation/wait-for-fields.test.ts",
+   "tests": 3,
+   "ms": 171
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/interaction/calendar-unit.date-suffix.test.ts",
+   "tests": 7,
+   "ms": 29
+  },
+  {
+   "shard": "8/8",
+   "file": "scripts/live-qa/replay/cli.test.mjs",
+   "tests": 2,
+   "ms": 883
+  },
+  {
+   "shard": "8/8",
+   "file": "src/styles/global.test.ts",
+   "tests": 1,
+   "ms": 25
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/quality/safe-observation.test.ts",
+   "tests": 1,
+   "ms": 7
+  },
+  {
+   "shard": "8/8",
+   "file": "src/autofill/write/write-result.test.ts",
+   "tests": 1,
+   "ms": 4
+  },
+  {
+   "shard": "2/8",
+   "file": "src/profile/page-import/NameSplitEditor.browser.test.tsx",
+   "tests": 1,
+   "ms": 307
+  },
+  {
+   "shard": "2/8",
+   "file": "entrypoints/sidepanel/App.browser.test.tsx",
+   "tests": 2,
+   "ms": 257
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/workflow/WorkflowResults.test.tsx",
+   "tests": 29,
+   "ms": 4328
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/write/calendar-executor.test.ts",
+   "tests": 22,
+   "ms": 768
+  },
+  {
+   "shard": "2/8",
+   "file": "src/job-postings/push-api.test.ts",
+   "tests": 66,
+   "ms": 33
+  },
+  {
+   "shard": "2/8",
+   "file": "src/job-postings/service.test.ts",
+   "tests": 32,
+   "ms": 34
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/adapters/sk/military-type-write.test.ts",
+   "tests": 19,
+   "ms": 636
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/policy/native-form-row-identity.test.ts",
+   "tests": 18,
+   "ms": 3414
+  },
+  {
+   "shard": "2/8",
+   "file": "src/profile/page-import/merge.expanded.test.ts",
+   "tests": 28,
+   "ms": 13
+  },
+  {
+   "shard": "2/8",
+   "file": "src/job-postings/push-background-handler.test.ts",
+   "tests": 13,
+   "ms": 10
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/interaction/readonly-search-popup.test.ts",
+   "tests": 27,
+   "ms": 372
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/policy/components/gpa.test.ts",
+   "tests": 17,
+   "ms": 1623
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/profile/value-binding.test.ts",
+   "tests": 24,
+   "ms": 11
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/policy/__fixtures__/hplace-mrs2-education.synthetic.test.ts",
+   "tests": 14,
+   "ms": 1292
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/debug/write-trace.test.ts",
+   "tests": 5,
+   "ms": 197
+  },
+  {
+   "shard": "2/8",
+   "file": "src/profile/components/AddressSearchPanel.test.tsx",
+   "tests": 22,
+   "ms": 945
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/policy/components/collection-expanded.test.ts",
+   "tests": 20,
+   "ms": 99
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/interaction/search-follow-up.test.ts",
+   "tests": 11,
+   "ms": 519
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/workflow/use-review-diagnostics.mapping.test.tsx",
+   "tests": 7,
+   "ms": 397
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/api/validate-interaction-response.test.ts",
+   "tests": 16,
+   "ms": 6
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.hyundai.test.tsx",
+   "tests": 1,
+   "ms": 1268
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.hplace-address.test.tsx",
+   "tests": 7,
+   "ms": 7696
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/workflow/workflow-analysis.greeting-language.test.ts",
+   "tests": 2,
+   "ms": 817
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.hplace-detail.test.tsx",
+   "tests": 5,
+   "ms": 3486
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/generic/structure-loop.listbox-kind.test.ts",
+   "tests": 3,
+   "ms": 1062
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/write/calendar-rerender-safety.test.ts",
+   "tests": 9,
+   "ms": 3005
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/review/calendar-approval.test.ts",
+   "tests": 12,
+   "ms": 113
+  },
+  {
+   "shard": "2/8",
+   "file": "src/profile/page-import/ImportCategoryList.test.tsx",
+   "tests": 9,
+   "ms": 467
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/workflow/workflow-analysis.generic-driver.test.ts",
+   "tests": 2,
+   "ms": 735
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/workflow/static-fields-session.test.ts",
+   "tests": 10,
+   "ms": 414
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/workflow/SearchFailure.integration.test.tsx",
+   "tests": 2,
+   "ms": 768
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/policy/components/workflow-search-no-exact-match.test.ts",
+   "tests": 11,
+   "ms": 5443
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/generic/review-diagnostics.test.ts",
+   "tests": 16,
+   "ms": 10
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/interaction/readonly-search-close.test.ts",
+   "tests": 11,
+   "ms": 10485
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/workflow/dialog-date.integration.test.ts",
+   "tests": 5,
+   "ms": 1978
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/workflow/WorkflowResults.styles.test.tsx",
+   "tests": 3,
+   "ms": 459
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/policy/committed-search.dependencies.test.ts",
+   "tests": 5,
+   "ms": 1978
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.interrupted.test.tsx",
+   "tests": 8,
+   "ms": 1746
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/workflow/dom-snapshot.lg-ai-research.test.ts",
+   "tests": 5,
+   "ms": 1075
+  },
+  {
+   "shard": "2/8",
+   "file": "entrypoints/onboarding/flow/scenes/step-scenes.test.tsx",
+   "tests": 7,
+   "ms": 209
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/interaction/search-surface-dom.test.ts",
+   "tests": 9,
+   "ms": 188
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/policy/native-form-drivers.failure-codes.test.ts",
+   "tests": 7,
+   "ms": 976
+  },
+  {
+   "shard": "2/8",
+   "file": "src/job-postings/saved-postings.test.ts",
+   "tests": 16,
+   "ms": 9
+  },
+  {
+   "shard": "2/8",
+   "file": "src/profile/page-import/NameSplitEditor.test.tsx",
+   "tests": 8,
+   "ms": 334
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/interaction/search-result-integration.test.ts",
+   "tests": 6,
+   "ms": 4203
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/workflow/test-utils/seeded-generators.test.ts",
+   "tests": 17,
+   "ms": 57
+  },
+  {
+   "shard": "2/8",
+   "file": "scripts/live-qa/report/grade-input-cli.test.mjs",
+   "tests": 2,
+   "ms": 1596
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/profile/search-value-plan.test.ts",
+   "tests": 10,
+   "ms": 6
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.hplace-run2.test.tsx",
+   "tests": 3,
+   "ms": 1815
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/interaction/readonly-search-query-bound.test.ts",
+   "tests": 10,
+   "ms": 18085
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.policy-gate.test.tsx",
+   "tests": 6,
+   "ms": 322
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/generic/generic-analysis.certificate-date.test.ts",
+   "tests": 3,
+   "ms": 1376
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/workflow/mixed-section-preparation.test.ts",
+   "tests": 6,
+   "ms": 1290
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/write/native-executor.readback-target.test.ts",
+   "tests": 6,
+   "ms": 241
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/interaction/search-session.test.ts",
+   "tests": 7,
+   "ms": 12
+  },
+  {
+   "shard": "2/8",
+   "file": "entrypoints/options/App.analytics.test.tsx",
+   "tests": 5,
+   "ms": 2611
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/workflow/calendar-verified.integration.test.ts",
+   "tests": 1,
+   "ms": 325
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/write/native-executor.static-gate.test.ts",
+   "tests": 2,
+   "ms": 180
+  },
+  {
+   "shard": "2/8",
+   "file": "scripts/build-info.test.ts",
+   "tests": 6,
+   "ms": 275
+  },
+  {
+   "shard": "2/8",
+   "file": "src/evaluation/capture/record-calls.test.ts",
+   "tests": 4,
+   "ms": 448
+  },
+  {
+   "shard": "2/8",
+   "file": "site/landing/useSteppedScene.test.tsx",
+   "tests": 7,
+   "ms": 25
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/review/review-plan.native-number.test.ts",
+   "tests": 4,
+   "ms": 5743
+  },
+  {
+   "shard": "2/8",
+   "file": "site/landing/step-playback.test.ts",
+   "tests": 12,
+   "ms": 6
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/profile/education-row-kind.test.ts",
+   "tests": 26,
+   "ms": 6
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/generic/option-match.test.ts",
+   "tests": 17,
+   "ms": 7
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/workflow/WorkflowResults.profile-groups.test.tsx",
+   "tests": 4,
+   "ms": 248
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/review/review-plan.search-region.test.ts",
+   "tests": 2,
+   "ms": 208
+  },
+  {
+   "shard": "2/8",
+   "file": "src/extension/panel-font.test.ts",
+   "tests": 3,
+   "ms": 19
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/dom/broken-label-context.test.ts",
+   "tests": 14,
+   "ms": 441
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/policy/native-form-binding-order.test.ts",
+   "tests": 4,
+   "ms": 327
+  },
+  {
+   "shard": "2/8",
+   "file": "scripts/live-qa/report/structure-hash.test.mjs",
+   "tests": 5,
+   "ms": 5
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/profile/relation-grade-choices.test.ts",
+   "tests": 5,
+   "ms": 6
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/generic/grade-reason-text.test.ts",
+   "tests": 3,
+   "ms": 4
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/address/contract.test.ts",
+   "tests": 2,
+   "ms": 7
+  },
+  {
+   "shard": "2/8",
+   "file": "entrypoints/onboarding/flow/scenes/timeline.test.ts",
+   "tests": 4,
+   "ms": 22
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/workflow/write-accuracy/write-accuracy.routes.test.ts",
+   "tests": 8,
+   "ms": 308
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/adapters/sk/catalog-qa.test.ts",
+   "tests": 16,
+   "ms": 360
+  },
+  {
+   "shard": "2/8",
+   "file": "site/demo/fixtures.test.ts",
+   "tests": 2,
+   "ms": 4
+  },
+  {
+   "shard": "2/8",
+   "file": "site/experiment/ApplicationForm.test.tsx",
+   "tests": 1,
+   "ms": 248
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/workflow/calendar-routing.test.ts",
+   "tests": 1,
+   "ms": 3
+  },
+  {
+   "shard": "2/8",
+   "file": "src/autofill/workflow/workflow-write-items.test.ts",
+   "tests": 1,
+   "ms": 3
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/interaction/day-calendar-executor.browser.test.ts",
+   "tests": 3,
+   "ms": 174
+  },
+  {
+   "shard": "5/8",
+   "file": "src/evaluation/page/evaluation-page.test.ts",
+   "tests": 29,
+   "ms": 939
+  },
+  {
+   "shard": "5/8",
+   "file": "src/job-postings/JobPostings.test.tsx",
+   "tests": 36,
+   "ms": 2392
+  },
+  {
+   "shard": "5/8",
+   "file": "src/research/hypothesis-validation-interview.test.ts",
+   "tests": 22,
+   "ms": 2016
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/dom/collect.test.ts",
+   "tests": 29,
+   "ms": 965
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/adapters/sk/collection.test.ts",
+   "tests": 14,
+   "ms": 998
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.sk-military.test.tsx",
+   "tests": 13,
+   "ms": 7160
+  },
+  {
+   "shard": "5/8",
+   "file": "entrypoints/options/App.test.tsx",
+   "tests": 21,
+   "ms": 4791
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/write/search-popup-recollect.test.ts",
+   "tests": 30,
+   "ms": 15261
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/write/executor.greeting.test.ts",
+   "tests": 14,
+   "ms": 2936
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/policy/components/collection.test.ts",
+   "tests": 21,
+   "ms": 129
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/interaction/local-result-readiness.property.test.ts",
+   "tests": 3,
+   "ms": 15780
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/adapters/hplace/v1-history.workflow.test.tsx",
+   "tests": 9,
+   "ms": 295178
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/interaction/calendar-role-resolver.test.ts",
+   "tests": 19,
+   "ms": 226
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/interaction/local-result-readiness.test.ts",
+   "tests": 31,
+   "ms": 744
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/workflow/WorkflowResults.summary.test.tsx",
+   "tests": 14,
+   "ms": 2281
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/dom/repeat-groups.test.ts",
+   "tests": 14,
+   "ms": 3544
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/api/background-handler.test.ts",
+   "tests": 22,
+   "ms": 18
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/workflow/mixed-education-rows.integration.test.tsx",
+   "tests": 5,
+   "ms": 13021
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/generic/structure-loop.single-row-repeat.test.ts",
+   "tests": 5,
+   "ms": 4248
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/interaction/search-surface-layer.test.ts",
+   "tests": 16,
+   "ms": 665
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/adapters/hplace/write.test.ts",
+   "tests": 22,
+   "ms": 3073
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/write/search-followup-halt-scope.test.ts",
+   "tests": 13,
+   "ms": 5753
+  },
+  {
+   "shard": "5/8",
+   "file": "src/job-postings/SubscriptionSettings.test.tsx",
+   "tests": 11,
+   "ms": 368
+  },
+  {
+   "shard": "5/8",
+   "file": "src/profile/components/ProfileForm.language-tests.test.tsx",
+   "tests": 11,
+   "ms": 769
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/policy/committed-search.hplace-names.test.ts",
+   "tests": 12,
+   "ms": 975
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/policy/staged-address-live-handler.test.ts",
+   "tests": 17,
+   "ms": 7707
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.generic-structure-loop.test.tsx",
+   "tests": 5,
+   "ms": 3121
+  },
+  {
+   "shard": "5/8",
+   "file": "site/experiment/Experiment.test.tsx",
+   "tests": 9,
+   "ms": 4985
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/workflow/WorkflowLoading.test.tsx",
+   "tests": 10,
+   "ms": 251
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/adapters/hyundai/repeat-write.test.ts",
+   "tests": 1,
+   "ms": 600
+  },
+  {
+   "shard": "5/8",
+   "file": "src/evaluation/capture/woowahan-dataset.test.ts",
+   "tests": 8,
+   "ms": 18483
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/workflow/result-value-match.test.ts",
+   "tests": 38,
+   "ms": 18
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/adapters/sk/profile-priority.test.ts",
+   "tests": 18,
+   "ms": 435
+  },
+  {
+   "shard": "5/8",
+   "file": "src/profile/catalog.test.ts",
+   "tests": 26,
+   "ms": 32
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/interaction/search-surface-layer.property.test.ts",
+   "tests": 3,
+   "ms": 1650
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/generic/field-grading.names.test.ts",
+   "tests": 23,
+   "ms": 7
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/policy/native-form-gpa.test.ts",
+   "tests": 15,
+   "ms": 20150
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/workflow/WorkflowScreens.search-value-plan.test.tsx",
+   "tests": 3,
+   "ms": 367
+  },
+  {
+   "shard": "5/8",
+   "file": "src/profile/profile-fixtures.test.ts",
+   "tests": 42,
+   "ms": 30
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/generic/collect.mixed-detection-option.test.ts",
+   "tests": 5,
+   "ms": 21811
+  },
+  {
+   "shard": "5/8",
+   "file": "src/styles/extension-theme.test.ts",
+   "tests": 5,
+   "ms": 10
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/policy/__fixtures__/hplace-mrs2-career.synthetic.test.ts",
+   "tests": 5,
+   "ms": 419
+  },
+  {
+   "shard": "5/8",
+   "file": "entrypoints/popup/App.test.tsx",
+   "tests": 5,
+   "ms": 277
+  },
+  {
+   "shard": "5/8",
+   "file": "src/storage/profile-write-handler.test.ts",
+   "tests": 6,
+   "ms": 6
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/workflow/progress-model.disabled-retry.test.ts",
+   "tests": 10,
+   "ms": 341
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/review/review-plan.greeting-majors.test.ts",
+   "tests": 3,
+   "ms": 418
+  },
+  {
+   "shard": "5/8",
+   "file": "scripts/live-qa/browser.test.mjs",
+   "tests": 8,
+   "ms": 32
+  },
+  {
+   "shard": "5/8",
+   "file": "src/job-postings/notification-check.test.ts",
+   "tests": 7,
+   "ms": 6
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.hplace-search.test.tsx",
+   "tests": 1,
+   "ms": 866
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/adapters/hplace/legacy-diagnostics.test.ts",
+   "tests": 7,
+   "ms": 299
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/adapters/sk/language-failure-group.test.ts",
+   "tests": 7,
+   "ms": 31
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/workflow/hplace-run2-gender.test.ts",
+   "tests": 10,
+   "ms": 2247
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/workflow/WorkflowResults.attachments.test.tsx",
+   "tests": 6,
+   "ms": 690
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/workflow/AutofillWorkflow.hplace-empty-step.test.tsx",
+   "tests": 1,
+   "ms": 211
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/adapters/lotte/personal.workflow.test.tsx",
+   "tests": 4,
+   "ms": 4651
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/generic/generic-analysis.language-result.test.ts",
+   "tests": 2,
+   "ms": 209
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/adapters/hyundai/collection-context.test.ts",
+   "tests": 2,
+   "ms": 356
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/workflow/workflow-model.test.tsx",
+   "tests": 6,
+   "ms": 4
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/profile/catalog-receipt.test.ts",
+   "tests": 4,
+   "ms": 9
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/policy/native-form-unit.test.ts",
+   "tests": 9,
+   "ms": 435
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill-demo/AutofillDemo.test.tsx",
+   "tests": 3,
+   "ms": 417
+  },
+  {
+   "shard": "5/8",
+   "file": "src/styles/extension-buttons.test.ts",
+   "tests": 6,
+   "ms": 8
+  },
+  {
+   "shard": "5/8",
+   "file": "site/experiment/study.test.ts",
+   "tests": 14,
+   "ms": 7
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/adapters/lotte/college.test.ts",
+   "tests": 9,
+   "ms": 669
+  },
+  {
+   "shard": "5/8",
+   "file": "src/profile/certificate-issuer.test.ts",
+   "tests": 7,
+   "ms": 10
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/attachments/file-fields.snapshots.test.ts",
+   "tests": 8,
+   "ms": 1120
+  },
+  {
+   "shard": "5/8",
+   "file": "site/experiment/scenario.test.ts",
+   "tests": 4,
+   "ms": 74
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/preparation/executor.hplace.test.ts",
+   "tests": 2,
+   "ms": 137
+  },
+  {
+   "shard": "5/8",
+   "file": "src/profile/field-display.test.ts",
+   "tests": 3,
+   "ms": 3
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/api/public-link.test.ts",
+   "tests": 11,
+   "ms": 11
+  },
+  {
+   "shard": "5/8",
+   "file": "entrypoints/onboarding/flow/ProgressRail.test.tsx",
+   "tests": 3,
+   "ms": 240
+  },
+  {
+   "shard": "5/8",
+   "file": "src/job-postings/model.test.ts",
+   "tests": 14,
+   "ms": 17
+  },
+  {
+   "shard": "5/8",
+   "file": "scripts/live-qa/page/temp-save.test.mjs",
+   "tests": 3,
+   "ms": 113
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/workflow/driver-failure-scope.test.ts",
+   "tests": 12,
+   "ms": 4
+  },
+  {
+   "shard": "5/8",
+   "file": "src/profile/resume-import/resume-log.test.ts",
+   "tests": 3,
+   "ms": 5
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/interaction/search-result-structure.test.ts",
+   "tests": 12,
+   "ms": 159
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/generic/scale-key.test.ts",
+   "tests": 7,
+   "ms": 4
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/address/match.test.ts",
+   "tests": 3,
+   "ms": 3
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/adapters/hplace/major-names.test.ts",
+   "tests": 5,
+   "ms": 3
+  },
+  {
+   "shard": "5/8",
+   "file": "src/autofill/profile/sensitive-confirmation.test.ts",
+   "tests": 6,
+   "ms": 3
+  }
+ ],
+ "shards": [
+  {
+   "shard": "1/8",
+   "vitestSeconds": 192.89,
+   "files": 81
+  },
+  {
+   "shard": "2/8",
+   "vitestSeconds": 186.52,
+   "files": 81
+  },
+  {
+   "shard": "3/8",
+   "vitestSeconds": 465.16,
+   "files": 81
+  },
+  {
+   "shard": "4/8",
+   "vitestSeconds": 216.37,
+   "files": 81
+  },
+  {
+   "shard": "5/8",
+   "vitestSeconds": 564.65,
+   "files": 81
+  },
+  {
+   "shard": "6/8",
+   "vitestSeconds": 272.63,
+   "files": 80
+  },
+  {
+   "shard": "7/8",
+   "vitestSeconds": 229.85,
+   "files": 80
+  },
+  {
+   "shard": "8/8",
+   "vitestSeconds": 518.94,
+   "files": 80
+  }
+ ]
+}

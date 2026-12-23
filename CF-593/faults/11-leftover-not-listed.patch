@@ -1,0 +1,13 @@
+diff --git a/frontend/src/autofill/adapters/lotte/profile-rows.ts b/frontend/src/autofill/adapters/lotte/profile-rows.ts
+index e2859cf..3cdf81c 100644
+--- a/frontend/src/autofill/adapters/lotte/profile-rows.ts
++++ b/frontend/src/autofill/adapters/lotte/profile-rows.ts
+@@ -65,7 +65,7 @@ export function planLotteEntries(document: Document, profile: Profile): EntryPla
+       const section = getCategoryDefinition(rows.category).sections.find(
+         ({ id }) => id === rows.section,
+       )!;
+-      return splitEntries(group, profile).remaining.map(({ entry }) => ({
++      return splitEntries(group, profile).remaining.slice(0, 0).map(({ entry }) => ({
+         // 확인 필요의 다른 항목과 같은 제목으로 적는다.
+         section: section.label.replaceAll("·", "/"),
+         entry: entry.values[rows.title]?.trim() || "이름 없는 항목",

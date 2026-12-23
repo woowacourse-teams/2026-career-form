@@ -1,0 +1,14 @@
+diff --git a/frontend/src/autofill/adapters/lotte/college.ts b/frontend/src/autofill/adapters/lotte/college.ts
+index f6d00c9..22e0634 100644
+--- a/frontend/src/autofill/adapters/lotte/college.ts
++++ b/frontend/src/autofill/adapters/lotte/college.ts
+@@ -75,8 +75,7 @@ export function syncLotteNoCollege(
+     hasCollegeValue(section)
+   )
+     return false;
+-  box.click();
+-  return !box.checked;
++  return false;
+ }
+ 
+ /**

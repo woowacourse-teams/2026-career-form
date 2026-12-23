@@ -1,0 +1,26 @@
+diff --git a/frontend/src/autofill/adapters/lotte/school-search.ts b/frontend/src/autofill/adapters/lotte/school-search.ts
+index 73d8236..d22212c 100644
+--- a/frontend/src/autofill/adapters/lotte/school-search.ts
++++ b/frontend/src/autofill/adapters/lotte/school-search.ts
+@@ -53,7 +53,7 @@ export async function writeLotteSchool(
+   if (!(await domestic(row, search.region, owned))) return "failed";
+   const opener = only<HTMLButtonElement>(row, `[name="${search.area}"] button.bttn`);
+   const steps: SearchStep[] = [
+-    { list: list("resultSchool"), matches: exactly(school) },
++    { list: list("resultSchool"), matches: (label: string) => label.includes(school) },
+   ];
+   if (major) steps.push({ list: list("resultMajor"), matches: exactly(major) });
+   return searchAndAdd(
+diff --git a/frontend/src/autofill/adapters/lotte/search-popup.ts b/frontend/src/autofill/adapters/lotte/search-popup.ts
+index 2b9d50c..d68fcb5 100644
+--- a/frontend/src/autofill/adapters/lotte/search-popup.ts
++++ b/frontend/src/autofill/adapters/lotte/search-popup.ts
+@@ -68,7 +68,7 @@ async function pick(
+         : [],
+     )
+     .filter((button) => step.matches(text(button)));
+-  if (found.length !== 1) return found.length ? "failed" : "option-unmatched";
++  if (!found.length) return "option-unmatched";
+   const before = snapshot(popup);
+   stale.clear();
+   before.forEach((li) => stale.add(li));

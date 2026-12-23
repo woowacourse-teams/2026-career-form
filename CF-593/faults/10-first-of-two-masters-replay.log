@@ -1,0 +1,35 @@
+서버: <작업 폴더>/replay-tool/backend
+확장: <작업 폴더>/integration (78c67a5)
+기록: <작업 폴더>/logs/replay-on7qxN
+
+[lotte-history] 전문대학과 대학교 두 곳
+  정답 22/22
+
+[lotte-history] 모든 묶음
+  정답 72/72
+
+[lotte-history] 없는 학교와 빈 이력
+  정답 14/14
+
+[lotte-history] 사용자가 먼저 적은 값
+  정답 7/7
+
+[lotte-history] 전문대학만 있는 프로필
+  정답 11/11
+
+[lotte-history] 화면과 맞지 않는 값
+  정답 16/21
+  틀림 master.school: 기대 "", 화면 "한양대학교"
+  틀림 master.start: 기대 "", 화면 "202103"
+  틀림 master.thesisTitle: 기대 "", 화면 "가상 논문"
+  틀림 master.thesisSummary: 기대 "", 화면 "가상 논문 요약"
+  틀림 pending.0: 기대 "대학교 / 학교명 (1)", 화면 "대학원: 지원서에 최대 1개까지만 넣을 수 있어 넣지 않았어요."
+
+[lotte-history] 전문대학 칸에 남은 값
+  정답 8/8
+
+[lotte-history] 목록 등급과 넘치는 자격증
+  정답 20/20
+
+시나리오 8개 중 7개 통과 (38초)
+재생 도구 종료 코드: 1

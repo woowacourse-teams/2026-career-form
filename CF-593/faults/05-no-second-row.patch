@@ -1,0 +1,13 @@
+diff --git a/frontend/src/autofill/adapters/lotte/profile-rows.ts b/frontend/src/autofill/adapters/lotte/profile-rows.ts
+index e2859cf..d483cb2 100644
+--- a/frontend/src/autofill/adapters/lotte/profile-rows.ts
++++ b/frontend/src/autofill/adapters/lotte/profile-rows.ts
+@@ -50,7 +50,7 @@ export function lotteProfileCount(
+   profile: Profile,
+ ): number | undefined {
+   const group = lotteRowGroups.find((g) => lotteAddName(g) === actionDomId);
+-  return group ? splitEntries(group, profile).fitting.length : undefined;
++  return group ? Math.min(1, splitEntries(group, profile).fitting.length) : undefined;
+ }
+ 
+ /** 최대 행 수를 넘어 넣지 못하는 항목. 이력사항 단계에 보이는 묶음만 알린다. */

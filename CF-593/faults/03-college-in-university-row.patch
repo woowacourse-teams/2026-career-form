@@ -1,0 +1,13 @@
+diff --git a/frontend/src/autofill/adapters/lotte/history-controls.ts b/frontend/src/autofill/adapters/lotte/history-controls.ts
+index 34c6f02..efe4420 100644
+--- a/frontend/src/autofill/adapters/lotte/history-controls.ts
++++ b/frontend/src/autofill/adapters/lotte/history-controls.ts
+@@ -164,7 +164,7 @@ const groups = {
+     rows: 'fieldset.form-field-body[name="univ"]',
+     toggled: false,
+     maxRows: 3,
+-    profile: { category: "education", section: "university", title: "schoolName", education: notCollege },
++    profile: { category: "education", section: "university", title: "schoolName" },
+     school: { popup: "ui-popup-findschool-typ05", region: "univ-region", area: "univDomastic" },
+     fields: {
+       school: schoolSearch("univDomastic", "schnmfull", "학교명", `${university}.schoolName`),

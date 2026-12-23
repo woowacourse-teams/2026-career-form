@@ -1,0 +1,13 @@
+diff --git a/frontend/src/autofill/adapters/lotte/language-search.ts b/frontend/src/autofill/adapters/lotte/language-search.ts
+index 39aa23a..b023ece 100644
+--- a/frontend/src/autofill/adapters/lotte/language-search.ts
++++ b/frontend/src/autofill/adapters/lotte/language-search.ts
+@@ -144,8 +144,6 @@ export async function writeLotteLanguage(
+       return fail("failed");
+   } else {
+     // 사이트는 등급 칸을 먼저 보이고 목록은 응답이 온 뒤에 바꾼다. 그 전에는 앞 시험의 목록이 남아 있다.
+-    if (!(await waitFor(gradesArrived, owned, resultWaitMs)))
+-      return fail("failed");
+     const grades = gradeSelect();
+     if (!grades) return fail("failed");
+     const labels = gradeLabels(selectOptions(grades).map(text), score);

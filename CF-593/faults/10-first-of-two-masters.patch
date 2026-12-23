@@ -1,0 +1,13 @@
+diff --git a/frontend/src/autofill/adapters/lotte/profile-rows.ts b/frontend/src/autofill/adapters/lotte/profile-rows.ts
+index e2859cf..5ea392a 100644
+--- a/frontend/src/autofill/adapters/lotte/profile-rows.ts
++++ b/frontend/src/autofill/adapters/lotte/profile-rows.ts
+@@ -40,7 +40,7 @@ function groupEntries(
+ function splitEntries(group: LotteRowGroup, profile: Profile) {
+   const entries = groupEntries(group, profile);
+   const { maxRows } = lotteRowGroup(group);
+-  const end = maxRows > 1 ? maxRows : entries.length;
++  const end = maxRows;
+   return { fitting: entries.slice(0, end), remaining: entries.slice(end) };
+ }
+ 

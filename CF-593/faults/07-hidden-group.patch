@@ -1,0 +1,13 @@
+diff --git a/frontend/src/autofill/adapters/lotte/history-controls.ts b/frontend/src/autofill/adapters/lotte/history-controls.ts
+index 34c6f02..d584d47 100644
+--- a/frontend/src/autofill/adapters/lotte/history-controls.ts
++++ b/frontend/src/autofill/adapters/lotte/history-controls.ts
+@@ -336,8 +336,6 @@ export function lotteRows(
+   const config: RowGroup = groups[group];
+   const root = rootOf(document, group);
+   if (!root) return undefined;
+-  if (document.defaultView?.getComputedStyle(root).display === "none")
+-    return [];
+   const rows = Array.from(
+     root.querySelectorAll<HTMLFieldSetElement>(config.rows),
+   );

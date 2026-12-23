@@ -1,0 +1,13 @@
+diff --git a/frontend/src/autofill/adapters/lotte/history-write.ts b/frontend/src/autofill/adapters/lotte/history-write.ts
+index f068152..1ecb9af 100644
+--- a/frontend/src/autofill/adapters/lotte/history-write.ts
++++ b/frontend/src/autofill/adapters/lotte/history-write.ts
+@@ -46,7 +46,7 @@ function monthTarget(value: string): string | undefined {
+ /** 프로필 날짜(YYYY-MM-DD)를 화면의 8자리 날짜로. 일자가 없으면 쓰지 않는다. */
+ function dayTarget(value: string): string | undefined {
+   const match = /^(\d{4})[-.](\d{2})[-.](\d{2})$/.exec(value.trim());
+-  return match ? `${match[1]}${match[2]}${match[3]}` : undefined;
++  return match ? `${match[1]}${match[3]}${match[2]}` : undefined;
+ }
+ 
+ export function lotteHistoryTarget(
