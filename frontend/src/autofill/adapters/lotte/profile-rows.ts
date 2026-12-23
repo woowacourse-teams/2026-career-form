@@ -2,10 +2,13 @@ import { getCategoryDefinition } from "../../../profile/field-definitions";
 import type { Profile, ProfileEntry } from "../../../profile/model";
 import type { FieldCandidateHandle } from "../../dom/types";
 import { kindOfEntry } from "../../profile/education-row-kind";
-import type { EntryIssue, EntryPlan } from "../workflow";
+import { resultFieldLabel } from "../../workflow/result-label";
+import type { EmptyRequiredField, EntryIssue, EntryPlan } from "../workflow";
 import { lotteStep } from "./fingerprint";
 import {
   lotteAddName,
+  lotteHistoryControls,
+  lotteHistoryName,
   lotteRowGroup,
   lotteRowGroups,
   lotteRows,
@@ -98,4 +101,48 @@ export function lotteProfileAssignment(
   return count === entries.length && entries[control.row]
     ? entries[control.row].index
     : { reason: mismatch };
+}
+
+/**
+ * 프로필에 값이 있는데 화면 구조가 명세와 달라 수집하지 못한 빈 검색 칸. 수집하지 못한 칸은
+ * 검토와 기입에 나타나지 않으므로 결과 화면의 확인 필요에 따로 알린다.
+ */
+export function lotteUnrecognizedSearches(
+  document: Document,
+  profile: Profile,
+): EmptyRequiredField[] {
+  if (lotteStep(document) !== "history") return [];
+  const recognized = new Set(
+    lotteHistoryControls(document).map(({ name }) => name),
+  );
+  return lotteRowGroups.flatMap((group) => {
+    const entries = groupEntries(group, profile);
+    const { fields, maxRows } = lotteRowGroup(group);
+    const searches = Object.entries(fields).filter(([, spec]) => spec.opener);
+    return (lotteRows(document, group) ?? [])
+      .slice(0, maxRows)
+      .flatMap((rowElement, row) =>
+        searches.flatMap(([key, spec]) => {
+          const assigned = entries[row];
+          const fieldId = spec.profile.split(".").at(-1)!;
+          const inputs = [
+            ...rowElement.querySelectorAll<HTMLInputElement>(spec.selector),
+          ];
+          return assigned?.entry.values[fieldId]?.trim() &&
+            !recognized.has(lotteHistoryName(group, row, key)) &&
+            !inputs.some((input) => input.value.trim())
+            ? [
+                {
+                  label: resultFieldLabel({
+                    fieldLabel: spec.label,
+                    profileFieldKey: spec.profile,
+                    itemIndex: assigned.index,
+                  }),
+                  element: inputs[0] ?? rowElement,
+                },
+              ]
+            : [];
+        }),
+      );
+  });
 }

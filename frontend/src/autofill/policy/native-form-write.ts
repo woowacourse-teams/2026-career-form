@@ -19,6 +19,7 @@ import {
 } from "./native-form-collection";
 import { text, visible } from "./primitives";
 import { observedGradeLabel } from "./exam-grade-alias";
+import { languageExamTitle } from "./exam-language-title";
 import { searchNodes, searchTuple } from "./native-form-search-dom";
 import type { NativeField } from "./native-form-contract";
 import type { FailureReporter, WriteFailureCode } from "../write/failure";
@@ -61,6 +62,7 @@ function peerControl(o: NativeOwnership, name: string) {
 export function nativeTarget(
   handle: FieldCandidateHandle,
   value: string,
+  language?: string,
 ): string | undefined {
   const o = currentNativeOwner(handle),
     el = handle.elements[0];
@@ -68,6 +70,10 @@ export function nativeTarget(
   if (!nativeUnitMatches(el, o.row, o.field.unit)) return;
   const f = o.field;
   if (f.gpa) return nativeGpaTarget(handle, value);
+  if (f.search?.kind === "EXAM") {
+    const nodes = searchNodes(o.row, f, o.index);
+    return languageExamTitle(value, language, nodes ? [nodes.name.value] : []);
+  }
   if (f.type === "select" && f.dynamicOptions?.codeFormat === "OBSERVED")
     return observedGradeLabel(
       value,
@@ -305,6 +311,7 @@ export function nativeValueMatches(
 export function nativeRetainedValueMatches(
   handle: FieldCandidateHandle,
   expected: string,
+  language?: string,
 ): boolean {
   const o = currentNativeOwner(handle),
     el = handle.elements[0];
@@ -314,7 +321,7 @@ export function nativeRetainedValueMatches(
     if (!nodes) return false;
     const [name, code, display] = searchTuple(nodes);
     return (
-      name === expected &&
+      name === languageExamTitle(expected, language, [name]) &&
       display === name &&
       /^[A-Za-z0-9_-]{1,64}$/.test(code) &&
       !/^0+$/.test(code)

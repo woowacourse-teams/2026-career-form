@@ -302,7 +302,11 @@ export function buildResultModel(input: ResultModelInput): ResultModel {
       item.itemIndex !== undefined &&
       live?.handle &&
       saved.length === 1 &&
-      nativeRetainedValueMatches(live.handle, saved[0].value)
+      nativeRetainedValueMatches(
+        live.handle,
+        saved[0].value,
+        item.searchLanguage,
+      )
     ) {
       skip("기존 값 유지");
     } else if (

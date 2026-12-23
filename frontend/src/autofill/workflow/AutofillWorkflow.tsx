@@ -1523,7 +1523,7 @@ function PolicyReadyWorkflow({
         pageDocument.removeEventListener(name, check, true),
       );
     };
-  }, [stage, hidden, pageDocument]);
+  }, [stage, hidden, pageDocument, profile]);
 
   return (
     <WorkflowScreens

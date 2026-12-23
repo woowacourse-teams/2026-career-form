@@ -193,9 +193,6 @@ export const scenarios = {
       },
       openPopups: 0,
     },
-    known: {
-      "universities.1.school": "#584",
-    },
   },
   "전문대학과 대학교 두 곳": {
     profile: profile({
@@ -220,10 +217,6 @@ export const scenarios = {
       },
       master: { school: "한양대학교" },
       openPopups: 0,
-    },
-    known: {
-      "universities.1.school": "#584",
-      "universities.1.major": "#584",
     },
   },
   "화면과 맞지 않는 값": {

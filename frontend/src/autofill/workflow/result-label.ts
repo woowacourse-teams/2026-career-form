@@ -1,7 +1,12 @@
 import { PROFILE_CATEGORIES } from "../../profile/field-definitions";
 import type { ReviewPlanItem } from "../review/review-plan";
 
-export function resultFieldLabel(item: ReviewPlanItem): string {
+export function resultFieldLabel(
+  item: Pick<
+    ReviewPlanItem,
+    "analysis" | "fieldLabel" | "itemIndex" | "profileFieldKey"
+  >,
+): string {
   const key =
     item.analysis?.valueBinding?.profileFieldKey ?? item.profileFieldKey;
   const [categoryId, sectionId, fieldId] = key?.split(".") ?? [];

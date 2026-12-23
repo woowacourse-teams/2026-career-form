@@ -69,7 +69,11 @@ import {
   prepareLotteHistoryDrivers,
   writeLotteHistory,
 } from "./lotte/history-write";
-import { lotteProfileCount, planLotteEntries } from "./lotte/profile-rows";
+import {
+  lotteProfileCount,
+  lotteUnrecognizedSearches,
+  planLotteEntries,
+} from "./lotte/profile-rows";
 import { lotteUnfilledCollege, syncLotteNoCollege } from "./lotte/college";
 import { searchCareerlinkAddress } from "./careerlink/address";
 import { checkMilitaryConfirmation } from "./careerlink/confirmation";
@@ -161,7 +165,10 @@ export interface EmptyRequiredField {
 }
 
 export interface WorkflowAdapter {
-  /** Every empty required field outside the page's own dialogs. Read-only. */
+  /**
+   * Empty fields outside the page's own dialogs that the user still has to
+   * fill, even when no field was collected for them. Read-only.
+   */
   emptyRequiredFields?(
     document: Document,
     profile: Profile,
@@ -487,7 +494,10 @@ const lotteWorkflowAdapter: WorkflowAdapter = {
     prepareLotteHistoryDrivers(drivers);
     return writable && syncLotteNoCollege(document, profile, drivers);
   },
-  emptyRequiredFields: lotteUnfilledCollege,
+  emptyRequiredFields: (document, profile) => [
+    ...lotteUnrecognizedSearches(document, profile),
+    ...lotteUnfilledCollege(document, profile),
+  ],
   executeStateDriver: (
     _document,
     handle,

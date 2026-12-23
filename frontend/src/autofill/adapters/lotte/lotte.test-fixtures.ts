@@ -2,7 +2,10 @@ import type {
   FieldAnalysis,
   FieldsAnalyzeRequest,
   FieldsAnalyzeResponse,
+  MatchedFieldAnalysis,
 } from "../../api/types";
+import { collectFieldsSnapshot } from "../../dom/collect";
+import type { FieldCandidateHandle } from "../../dom/types";
 import { createEmptyProfile, type Profile } from "../../../profile/model";
 import { setHplacePage } from "../../workflow/test-utils/hplace.fixture";
 import sample from "./__fixtures__/personal-fields-response.json";
@@ -198,4 +201,22 @@ export function lotteAnalysis(
           : [];
       }),
   };
+}
+
+/** 지금 화면에서 이름으로 찾은 칸 하나와 그 분석 응답. */
+export function analyzedField(
+  domName: string,
+  analyze: typeof lotteAnalysis,
+): { handle: FieldCandidateHandle; analysis: MatchedFieldAnalysis } {
+  const snapshot = collectFieldsSnapshot(document);
+  const candidate = snapshot.request.sections
+    .flatMap((section) => section.fields)
+    .find((f) => f.domName === domName);
+  if (!candidate) throw new Error(`not collected: ${domName}`);
+  const lookup = snapshot.registry.lookupField(candidate.candidateId);
+  if (!("handle" in lookup)) throw new Error(`no handle: ${domName}`);
+  const analysis = analyze(snapshot.request).fields.find(
+    (f) => f.candidateId === candidate.candidateId,
+  ) as MatchedFieldAnalysis;
+  return { handle: lookup.handle, analysis };
 }
