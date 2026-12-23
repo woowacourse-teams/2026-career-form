@@ -2,6 +2,7 @@ import { recordOf } from "./row-save-fields";
 import type { FieldCandidateHandle } from "../dom/types";
 import type { Profile, RepeatedProfileCategoryId } from "../../profile/model";
 import { PROFILE_CATEGORIES } from "../../profile/field-definitions";
+import type { EmptyRequiredField } from "../adapters/workflow";
 import type { ReviewPlanItem } from "../review/review-plan";
 import type { ApprovedWriteResult } from "../write/executor";
 import type { WriteFailureCode } from "../write/failure";
@@ -33,6 +34,8 @@ export interface ResultModelInput {
     | undefined;
   /** Rows the extension registered with the site's row save button. */
   savedRowKeys?: ReadonlySet<string>;
+  /** Empty required fields read from the page itself. */
+  emptyRequired?: readonly EmptyRequiredField[];
 }
 export interface ResultModel {
   completed: WriteProgress[];
@@ -169,6 +172,21 @@ function unplacedEntries(
   });
 }
 
+const valuelessItem = (
+  candidateId: string,
+  fieldLabel: string,
+): ReviewPlanItem => ({
+  candidateId,
+  fieldLabel,
+  currentValue: "",
+  previewValue: "",
+  status: "unavailable",
+  selected: false,
+  disabled: true,
+  revealed: false,
+  reason: "",
+});
+
 export function buildResultModel(input: ResultModelInput): ResultModel {
   const {
     reviewItems,
@@ -180,6 +198,7 @@ export function buildResultModel(input: ResultModelInput): ResultModel {
     progressStateFor,
     fieldStateFor,
     savedRowKeys,
+    emptyRequired = [],
   } = input;
   const items = new Map(reviewItems.map((item) => [item.candidateId, item]));
   const resultsById = new Map(
@@ -377,20 +396,26 @@ export function buildResultModel(input: ResultModelInput): ResultModel {
       ...(entry.status === "skipped" && entry.failureCode
         ? { failureCode: entry.failureCode }
         : {}),
-      item: {
-        candidateId: id,
-        fieldLabel: entry.label,
-        currentValue: "",
-        previewValue: "",
-        status: "unavailable",
-        selected: false,
-        disabled: true,
-        revealed: false,
-        reason: "",
-      },
+      item: valuelessItem(id, entry.label),
     });
   }
   pending.push(...unplacedEntries(items.values(), profile));
+  const reported = pending.flatMap(({ id }) => {
+    const handle = fieldStateFor?.(id)?.handle;
+    return [...(handle?.elements ?? []), ...(handle?.customElements ?? [])];
+  });
+  emptyRequired.forEach(({ label, element }, index) => {
+    if (reported.some((own) => own.contains(element))) return;
+    // Like other rows without a collected field, it has no position to go to.
+    const id = `progress:required-${index}`;
+    pending.push({
+      id,
+      written: false,
+      reason: "입력 못함",
+      detail: "비어 있는 필수 칸이에요. 직접 입력해 주세요.",
+      item: valuelessItem(id, label),
+    });
+  });
   return {
     completed: [...completed.values()],
     pending: mergeSameControl(pending, fieldStateFor),

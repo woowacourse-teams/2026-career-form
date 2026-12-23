@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
@@ -57,10 +58,41 @@ class CareerlinkPersonalPolicyTest {
         bindings.put("englishName", new DerivedBinding(DerivedRecipe.ENGLISH_FULL_NAME_FAMILY_FIRST));
         bindings.put("hanjaName", new DerivedBinding(DerivedRecipe.HANJA_FULL_NAME));
         bindings.put("birthDate", new DirectBinding("personal.personal.birthDate"));
+        bindings.put("postalCode", new DirectBinding("contact.contact.postalCode"));
+        bindings.put("address", new DirectBinding("contact.contact.addressLine1"));
         bindings.put("addressDetail", new DirectBinding("contact.contact.addressLine2"));
         bindings.put("gender", new LookupBinding("personal.personal.gender", Map.of("남성", "남", "여성", "여")));
         bindings.put("militaryStatus", new LookupBinding("military.military.militaryStatus",
             Map.of("군필", "군필", "미필", "미필", "면제", "면제", "비대상", "해당없음")));
+        bindings.put("militaryBranch", new LookupBinding("military.military.militaryBranch",
+            Map.of("육군", "육군", "해군", "해군", "공군", "공군", "해병대", "해병", "전투경찰", "전경", "의무경찰", "의경",
+                "해양경찰", "해경", "의무소방", "의무소방")));
+        bindings.put("militaryRank", new LookupBinding("military.military.militaryRank",
+            Map.of("이병", "이병", "일병", "일병", "상병", "상병", "병장", "병장")));
+        bindings.put("militarySpecialty", new DirectBinding("military.military.militarySpecialty"));
+        bindings.put("serviceStartDate", new DirectBinding("military.military.serviceStartDate"));
+        bindings.put("serviceEndDate", new DirectBinding("military.military.serviceEndDate"));
+        bindings.put("dischargeType", new LookupBinding("military.military.dischargeType",
+            Map.of("만기전역", "만기제대", "만기제대", "만기제대", "의가사전역", "의가사제대", "의가사제대", "의가사제대",
+                "의병전역", "의병제대", "의병제대", "의병제대", "불명예전역", "불명예제대", "불명예제대", "불명예제대",
+                "소집해제", "소집해제", "기타", "기타")));
+        bindings.put("exemptionReason", new DirectBinding("military.military.exemptionReason"));
+        bindings.put("nationality", new DirectBinding("personal.personal.nationality"));
+        bindings.put("emergencyCountryCode", new LookupBinding("contact.contact.residenceCountry",
+            Map.of("대한민국", "+82", "한국", "+82")));
+        bindings.put("emergencyPhone", new DirectBinding("contact.contact.emergencyPhoneNumber"));
+        bindings.put("desiredSalary", new DirectBinding("compensation.compensation.desiredSalary"));
+        bindings.put("previousSalary", new DirectBinding("compensation.compensation.previousSalary"));
+        bindings.put("disability", new LookupBinding("disability.disability.disabilityStatus",
+            Map.of("대상", "대상", "비대상", "비대상")));
+        bindings.put("disabilityGrade", new LookupBinding("disability.disability.disabilityGrade",
+            Map.of("중증", "중증", "경증", "경증")));
+        bindings.put("disabilityType", new DirectBinding("disability.disability.disabilityType"));
+        bindings.put("disabilityNumber", new DirectBinding("disability.disability.disabilityRegistrationNumber"));
+        bindings.put("veteran", new LookupBinding("veteran.veteran.veteranStatus",
+            Map.of("대상", "대상", "비대상", "비대상")));
+        bindings.put("veteranRelation", new DirectBinding("veteran.veteran.veteranRelation"));
+        bindings.put("veteranNumber", new DirectBinding("veteran.veteran.veteranNumber"));
         return bindings;
     }
 
@@ -152,7 +184,7 @@ class CareerlinkPersonalPolicyTest {
     }
 
     private static FormControl control(String key) {
-        return key.equals("gender") || key.equals("militaryStatus") ? RADIO : TEXT;
+        return Set.of("gender", "militaryStatus", "disability", "veteran").contains(key) ? RADIO : TEXT;
     }
 
     private static FieldsAnalysisRequest request(String host, String path, Section section) {

@@ -1,5 +1,5 @@
 import type { ProfileEntry } from "../../../profile/model";
-import { isVisibleWriteElement } from "../../dom/write-target";
+import { isDisplayed } from "../../dom/write-target";
 import { waitFor } from "../hplace/v1-basic-write";
 import { dialogButton, v1Text } from "../hplace/v1-dialog";
 import {
@@ -30,6 +30,8 @@ type EntryOutcome =
       status: "saved";
       entry: ProfileEntry;
       unfilled: string[];
+      /** 화면이 정한 값이 프로필과 다른 칸. */
+      differing: string[];
       /** 선택지가 정해진 구역에서 다른 항목도 선택지에 있다. */
       moreOffered: boolean;
     }
@@ -39,6 +41,7 @@ type EntryOutcome =
       entry: ProfileEntry;
       missing: string[];
       unfilled: string[];
+      differing: string[];
     }
   /** 저장하기를 눌렀지만 줄이 늘지 않았다. */
   | { status: "unconfirmed"; entry: ProfileEntry }
@@ -116,42 +119,68 @@ type Located = { label: string } & (
   | { kind: "input"; input: Control }
   | { kind: "select"; trigger: HTMLElement }
   | { kind: "toggle"; buttons: HTMLButtonElement[] }
+  | { kind: "rating"; stars: HTMLInputElement[] }
 );
 
-const selectTrigger = (native: Element) =>
+export const selectTrigger = (native: Element) =>
   native.parentElement?.querySelector<HTMLElement>(
     '[role="button"][aria-haspopup="listbox"]',
   ) ?? undefined;
 
 /** 이름 있는 칸의 라벨은 입력과 연결돼 있지 않고 같은 묶음 안에 있다. */
-const labelFor = (control: Control): Element | null =>
+export const labelFor = (control: Control): Element | null =>
   control.labels?.[0] ??
   control.closest('[class*="FormControl-root"]')?.querySelector("label") ??
   null;
 
-/** 화면에 보이는 입력 칸 전부. 자동 높이용으로 숨긴 복제 칸은 빠진다. */
-function visibleControls(dialog: HTMLElement): Located[] {
+const isStarred = (box: Element | null) =>
+  [...(box?.querySelectorAll("p") ?? [])].some((text) => v1Text(text) === "*");
+
+/** 별점은 라벨 요소 대신 묶음의 첫 문단에 이름이 있다. */
+const ratingBox = (stars: readonly HTMLInputElement[]) =>
+  stars[0].closest('[class*="FormControl-root"]');
+const ratings = (dialog: HTMLElement): Located[] =>
+  [...dialog.querySelectorAll<HTMLElement>('[class*="Rating-root"]')]
+    .filter(isDisplayed)
+    .map((root) => [
+      ...root.querySelectorAll<HTMLInputElement>('input[type="radio"]'),
+    ])
+    // 저장된 줄은 수준을 입력 없는 별 그림으로만 보여 준다.
+    .filter((stars) => stars.length > 0)
+    .map((stars) => ({
+      kind: "rating",
+      stars,
+      label: v1Text(ratingBox(stars)?.querySelector("p")),
+    }));
+
+/**
+ * `root`에 그려진 입력 칸 전부. 자동 높이용으로 숨긴 복제 칸은 빠진다. 창이 열려 있으면 화면이
+ * 본문을 aria-hidden으로 가리므로 그것만으로는 숨은 칸이 아니다.
+ */
+function visibleControls(root: HTMLElement): Located[] {
   const controls = [
-    ...dialog.querySelectorAll<Control>("input, textarea"),
+    ...root.querySelectorAll<Control>(
+      'input:not([type="radio"], [type="file"]), textarea',
+    ),
   ].flatMap((control): Located[] => {
     const label = labelText(labelFor(control));
     const trigger = selectTrigger(control);
-    if (trigger && control.getAttribute("aria-hidden") === "true")
-      return isVisibleWriteElement(trigger)
+    if (control.getAttribute("aria-hidden") === "true")
+      return trigger && isDisplayed(trigger)
         ? [{ kind: "select", trigger, label }]
         : [];
-    return isVisibleWriteElement(control)
+    return isDisplayed(control)
       ? [{ kind: "input", input: control, label }]
       : [];
   });
-  const toggles = toggleGroups(dialog)
-    .filter(([button]) => isVisibleWriteElement(button))
+  const toggles = toggleGroups(root)
+    .filter(([button]) => isDisplayed(button))
     .map((buttons): Located => ({
       kind: "toggle",
       buttons,
       label: buttons.map((button) => v1Text(button)).join("/"),
     }));
-  return [...controls, ...toggles];
+  return [...controls, ...toggles, ...ratings(root)];
 }
 
 const nativeOf = (located: Located): Control | undefined =>
@@ -174,6 +203,8 @@ function matchesField(located: Located, field: EntryField): boolean {
       return (
         located.kind === "select" && nativeOf(located)?.name === field.name
       );
+    case "rating":
+      return located.kind === "rating" && located.stars[0].name === field.name;
     case "text":
       return located.kind === "input" && located.input.name === field.name;
     case "check":
@@ -213,6 +244,8 @@ async function locate(
 
 const isEmpty = (located: Located) => {
   if (located.kind === "toggle") return !located.buttons.some(isPressed);
+  if (located.kind === "rating")
+    return !located.stars.some(({ checked, value }) => checked && value);
   if (located.kind === "select") return selectText(located.trigger) === "";
   return located.input instanceof HTMLInputElement &&
     located.input.type === "checkbox"
@@ -221,8 +254,10 @@ const isEmpty = (located: Located) => {
 };
 
 const isLocked = (located: Located) =>
-  located.kind === "toggle"
-    ? located.buttons.some((button) => button.disabled)
+  located.kind === "toggle" || located.kind === "rating"
+    ? (located.kind === "toggle" ? located.buttons : located.stars).some(
+        ({ disabled }) => disabled,
+      )
     : nativeOf(located)?.disabled === true ||
       (located.kind === "select" &&
         located.trigger.getAttribute("aria-disabled") === "true");
@@ -236,6 +271,14 @@ async function write(
     const button =
       field.kind === "toggle" && toggleByLabel(located.buttons, field.choice);
     return !!button && pressToggle(button, current);
+  }
+  if (located.kind === "rating") {
+    const star =
+      field.kind === "rating" &&
+      located.stars.find(({ value }) => value === field.value);
+    if (!star) return false;
+    star.click();
+    return waitFor(() => star.checked, current);
   }
   if (located.kind === "select")
     return (
@@ -277,14 +320,17 @@ async function fill(
 }
 
 function isRequired(located: Located): boolean {
-  if (located.kind === "toggle")
+  if (located.kind === "toggle") {
+    const box = located.buttons[0].closest('[class*="FormControl-root"]');
     return (
-      located.buttons[0]
-        .closest('[class*="FormControl-root"]')
+      isStarred(box) ||
+      box
         ?.querySelector('[class*="FormHelperText-root"]')
         ?.textContent?.trim()
         .startsWith("필수") === true
     );
+  }
+  if (located.kind === "rating") return isStarred(ratingBox(located.stars));
   const native = nativeOf(located);
   return (
     !!native &&
@@ -292,11 +338,37 @@ function isRequired(located: Located): boolean {
   );
 }
 
-/** 비어 있는 필수 칸의 라벨. 화면이 채우는 잠긴 칸도 비어 있으면 저장되지 않는다. */
-const missingRequired = (dialog: HTMLElement) =>
-  visibleControls(dialog)
+/** 비어 있는 필수 칸. 화면이 채우는 잠긴 칸도 비어 있으면 저장되지 않는다. */
+export const emptyRequired = (
+  root: HTMLElement,
+): { label: string; element: HTMLElement }[] =>
+  visibleControls(root)
     .filter((located) => isRequired(located) && isEmpty(located))
-    .map(({ label }) => label);
+    .map((located) => ({
+      label: located.label,
+      element:
+        located.kind === "input"
+          ? located.input
+          : located.kind === "select"
+            ? located.trigger
+            : located.kind === "toggle"
+              ? located.buttons[0]
+              : located.stars[0],
+    }));
+
+/** 학교를 고르면 화면이 정하고 잠그는 선택 칸 가운데 프로필과 뜻이 다른 것. */
+const differingValues = (dialog: HTMLElement, fields: readonly EntryField[]) =>
+  fields.flatMap((field) => {
+    if (field.kind !== "select") return [];
+    const [located] = visibleControls(dialog).filter((control) =>
+      matchesField(control, field),
+    );
+    return located?.kind === "select" &&
+      !isEmpty(located) &&
+      !field.accepts(selectText(located.trigger))
+      ? [located.label]
+      : [];
+  });
 
 /** 저장하기를 한 번만 누르고, 창이 닫히고 줄이 하나 늘었는지 본다. */
 async function save(
@@ -315,14 +387,51 @@ async function save(
   );
 }
 
-async function closeWithoutSaving(
+/** 창 제목의 닫기만 누르고 사라지기를 기다린다. */
+export async function dismissDialog(dialog: HTMLElement): Promise<void> {
+  dialog.querySelector<HTMLButtonElement>('button[aria-label="닫기"]')?.click();
+  await waitFor(() => !dialog.isConnected, always, saveMs);
+}
+
+/** 확장이 연 입력 창을 저장하지 않고 닫는다. 남은 창이 없으면 true. */
+export async function closeWithoutSaving(
   document: Document,
   section: CareerlinkSection,
-  dialog: HTMLElement,
-): Promise<void> {
-  dialog.querySelector<HTMLButtonElement>('button[aria-label="닫기"]')?.click();
-  await waitFor(() => !openDialogs(document).length, always, saveMs);
+): Promise<boolean> {
+  const [dialog] = openDialogs(document);
+  if (dialog) await dismissDialog(dialog);
   await settledRowCount(document, section);
+  return !openDialogs(document).length;
+}
+
+/** 창이 모두 닫히거나 멈출 때까지 화면이 바뀔 때만 확인한다. */
+function dialogsClosed(document: Document, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const check = () => {
+      if (!signal.aborted && openDialogs(document).length) return;
+      observer.disconnect();
+      signal.removeEventListener("abort", check);
+      resolve();
+    };
+    const observer = new MutationObserver(check);
+    observer.observe(document.body, { childList: true, subtree: true });
+    signal.addEventListener("abort", check);
+    check();
+  });
+}
+
+/** 사용자가 창을 닫고 줄 수가 잠잠해질 때까지 시간 제한 없이 기다린다. 멈추면 false. */
+export async function userClosesDialogs(
+  document: Document,
+  section: CareerlinkSection,
+  signal: AbortSignal,
+): Promise<boolean> {
+  do {
+    await dialogsClosed(document, signal);
+    if (signal.aborted) return false;
+    await settledRowCount(document, section);
+  } while (openDialogs(document).length);
+  return !signal.aborted;
 }
 
 /** 넣을 수 있는 항목. 선택지가 정해진 구역은 화면의 선택지에 있는 것만 남긴다. */
@@ -346,13 +455,15 @@ async function acceptedEntries(
 
 /**
  * 추가 버튼으로 입력 창을 열어 항목 하나를 채우고 저장한다. 필수 칸이 비면 저장하지 않고
- * 창을 열어 둔다. 저장하기는 이 창 안의 것만, 많아야 한 번 누른다.
+ * 창을 열어 둔다. 저장하기는 이 창 안의 것만, 많아야 한 번 누른다. `saves`가 false면
+ * 채우기만 하고 저장은 사용자에게 맡긴다.
  */
 export async function addEntry(
   document: Document,
   section: CareerlinkSection,
   candidates: readonly ProfileEntry[],
   signal: AbortSignal,
+  saves = true,
 ): Promise<EntryOutcome> {
   const rowsBefore = sectionRows(document, section).length;
   const dialog = await openEntryDialog(document, section);
@@ -374,19 +485,23 @@ export async function addEntry(
   const [entry] = accepted;
   if (!current()) return halted(entry);
   if (!entry) {
-    await closeWithoutSaving(document, section, dialog);
+    await closeWithoutSaving(document, section);
     return { status: "no-choice" };
   }
-  const failed = await fill(dialog, section.fields(entry), current);
+  const fields = section.fields(entry);
+  const failed = await fill(dialog, fields, current);
   if (!current()) return halted(entry);
-  const missing = missingRequired(dialog);
+  const missing = emptyRequired(dialog).map(({ label }) => label);
+  const differing = differingValues(dialog, fields);
   const unfilled = failed.filter((label) => !missing.includes(label));
-  if (missing.length) return { status: "left-open", entry, missing, unfilled };
+  if (missing.length || !saves)
+    return { status: "left-open", entry, missing, unfilled, differing };
   return (await save(document, section, dialog, rowsBefore))
     ? {
         status: "saved",
         entry,
         unfilled,
+        differing,
         moreOffered: !!section.offered && accepted.length > 1,
       }
     : { status: "unconfirmed", entry };

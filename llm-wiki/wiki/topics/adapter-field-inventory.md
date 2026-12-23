@@ -2,9 +2,9 @@
 
 > Topic: adapter-field-inventory
 > Status: Current
-> Current: [CF-570 커리어링크 필드 현황](../../raw/issues/CF-570/documents/careerlink-field-inventory.md)
-> History: [근거 1](../../raw/issues/CF-41/documents/indexes/location-dependent-policies.md); [근거 2](../../raw/issues/CF-46/documents/adapter-field-inventory.md); [CF-83 근거](../../raw/issues/CF-83/documents/adapter-field-inventory.md); [CF-86 근거](../../raw/issues/CF-86/documents/adapter-field-inventory.md); [CF-94 근거](../../raw/issues/CF-94/documents/adapter-field-inventory.md); [CF-160 근거](../../raw/issues/CF-160/documents/adapter-field-inventory.md); [CF-168 근거](../../raw/issues/CF-168/documents/adapter-field-inventory.md); [CF-169 근거](../../raw/issues/CF-169/documents/adapter-field-inventory.md); [CF-177 근거](../../raw/issues/CF-177/documents/adapter-field-inventory.md); [CF-177 step 2·3 근거](../../raw/issues/CF-177/documents/live-step23.md); [CF-177 C12·C13·시연 근거](../../raw/issues/CF-177/documents/live-c12-c13-demo.md); [CF-177 KDI·구조 미확인 근거](../../raw/issues/CF-177/documents/live-kdi-unverified.md); [CF-177 후속 보완 묶음 근거](../../raw/issues/CF-177/documents/live-followup-bundle.md); [CF-335 현대 v25 경력 날짜·종료사유·자격 등급 지원 현황](../../raw/issues/CF-335/documents/hyundai-v25-field-inventory.md); [CF-346 Greeting v19 직접 입력 지원 범위](../../raw/issues/CF-346/documents/greeting-v19-field-inventory.md); [CF-368 Greeting 고교·대학 학교명 확정 범위](../../raw/issues/CF-368/documents/greeting-school-name-field-inventory.md); [CF-505 Hplace v1 1단계 필드 현황](../../raw/issues/CF-505/documents/hplace-v1-field-inventory.md); [CF-507 Hplace v1 1단계 현주소·사진 필드 현황](../../raw/issues/CF-507/documents/hplace-v1-address-photo-field-inventory.md); [CF-509 Hplace v1 2단계 필드 현황](../../raw/issues/CF-509/documents/hplace-v1-step2-field-inventory.md); [CF-510 Hplace v1 3단계 필드 현황](../../raw/issues/CF-510/documents/hplace-v1-step3-field-inventory.md); [CF-510 Hplace v1 두 번째 테넌트 현황](../../raw/issues/CF-510/documents/hplace-v1-second-tenant.md); [CF-549 근거](../../raw/issues/CF-549/documents/lotte-field-inventory.md); [CF-570 근거](../../raw/issues/CF-570/documents/careerlink-field-inventory.md)
-> Updated: 2026-12-22
+> Current: [CF-572 커리어링크 필드 현황 (누락 칸 보완 뒤)](../../raw/issues/CF-572/documents/careerlink-field-inventory.md)
+> History: [근거 1](../../raw/issues/CF-41/documents/indexes/location-dependent-policies.md); [근거 2](../../raw/issues/CF-46/documents/adapter-field-inventory.md); [CF-83 근거](../../raw/issues/CF-83/documents/adapter-field-inventory.md); [CF-86 근거](../../raw/issues/CF-86/documents/adapter-field-inventory.md); [CF-94 근거](../../raw/issues/CF-94/documents/adapter-field-inventory.md); [CF-160 근거](../../raw/issues/CF-160/documents/adapter-field-inventory.md); [CF-168 근거](../../raw/issues/CF-168/documents/adapter-field-inventory.md); [CF-169 근거](../../raw/issues/CF-169/documents/adapter-field-inventory.md); [CF-177 근거](../../raw/issues/CF-177/documents/adapter-field-inventory.md); [CF-177 step 2·3 근거](../../raw/issues/CF-177/documents/live-step23.md); [CF-177 C12·C13·시연 근거](../../raw/issues/CF-177/documents/live-c12-c13-demo.md); [CF-177 KDI·구조 미확인 근거](../../raw/issues/CF-177/documents/live-kdi-unverified.md); [CF-177 후속 보완 묶음 근거](../../raw/issues/CF-177/documents/live-followup-bundle.md); [CF-335 현대 v25 경력 날짜·종료사유·자격 등급 지원 현황](../../raw/issues/CF-335/documents/hyundai-v25-field-inventory.md); [CF-346 Greeting v19 직접 입력 지원 범위](../../raw/issues/CF-346/documents/greeting-v19-field-inventory.md); [CF-368 Greeting 고교·대학 학교명 확정 범위](../../raw/issues/CF-368/documents/greeting-school-name-field-inventory.md); [CF-505 Hplace v1 1단계 필드 현황](../../raw/issues/CF-505/documents/hplace-v1-field-inventory.md); [CF-507 Hplace v1 1단계 현주소·사진 필드 현황](../../raw/issues/CF-507/documents/hplace-v1-address-photo-field-inventory.md); [CF-509 Hplace v1 2단계 필드 현황](../../raw/issues/CF-509/documents/hplace-v1-step2-field-inventory.md); [CF-510 Hplace v1 3단계 필드 현황](../../raw/issues/CF-510/documents/hplace-v1-step3-field-inventory.md); [CF-510 Hplace v1 두 번째 테넌트 현황](../../raw/issues/CF-510/documents/hplace-v1-second-tenant.md); [CF-549 근거](../../raw/issues/CF-549/documents/lotte-field-inventory.md); [CF-570 근거](../../raw/issues/CF-570/documents/careerlink-field-inventory.md); [CF-572 근거](../../raw/issues/CF-572/documents/careerlink-field-inventory.md)
+> Updated: 2026-12-23
 
 ## 현재 상태
 
@@ -18,21 +18,22 @@ CF-82는 표준 ID 어학 값을 현재 페이지의 정확히 하나인 메뉴 
 
 CF-169는 현대 어학 언어·시험과 SK 어학 언어 상태 드라이버의 실패를 같은 행으로 격리하고 현대 국적과 SK 우대 여부 드라이버는 근거가 없어 제외한다([근거](../../raw/issues/CF-169/documents/adapter-field-inventory.md)).
 
-## 커리어링크 (CF-570, 2026-12-22)
+## 커리어링크 (CF-572, 2026-12-23)
 
 | 구역 | 기입 칸 | 쓰지 않는 칸 | 검증 상태 |
 |---|---|---|---|
-| 기본정보 | 영문 이름, 한문 이름, 생년월일, 상세주소, 성별, 병역(군필·미필·면제·해당없음) | 병역 하위 칸, 주소 검색, 국적, 긴급 연락처, 보훈 | 회귀 테스트, 실제 화면 코드 4곳 |
-| 고등학교 | 학교명, 소재지, 졸업 구분, 재학기간, 검정고시 | - | 회귀 테스트, 실제 화면 코드 4곳 |
-| 전문대학 | 대학교와 같음 | 대학교와 같음 | 회귀 테스트, 실제 화면 코드 3곳 |
-| 대학교 | 국내·국외, 학교명, 소재지, 주전공, 계열, 복수·부전공, 편입, 졸업 구분, 기준 학점, 학점, 주·야간, 재학기간 | 국외 학교의 국가 | 회귀 테스트, 실제 화면 코드 4곳 |
-| 대학원 | 대학교와 같음, 학위 구분 | 대학교와 같음 | 회귀 테스트, 실제 화면 코드 3곳 |
-| 어학 | 언어, 시험명, 점수 또는 등급, 취득일, 등록번호 | 외부 기관 조회 안내가 뜨는 시험은 창을 연 채 멈춤 | 회귀 테스트, 실제 화면 코드 4곳 |
-| 필수 자격 | 선택지에 있는 자격, 취득일, 번호 | 선택지에 없는 자격 | 회귀 테스트, 실제 화면 코드 1곳 |
-| 자격 | 자격명, 취득일, 번호(발급기관은 화면이 채움) | - | 회귀 테스트, 실제 화면 코드 4곳 |
-| 경력 | 회사명(직접입력 포함), 고용형태, 재직 여부, 기간, 부서, 직위, 담당업무, 퇴직 사유 | 연봉, 소재지, 업무구분, 재직 중인 경력의 종료일 | 회귀 테스트, 실제 화면 코드 4곳(두 곳은 필수 칸이 비어 창을 연 채 멈춤) |
+| 지원정보 | 희망 연봉, 직전 연봉 | 지원 직무, 지원 경로, 입사가능일 | 회귀 테스트, 실제 화면 코드 1곳 |
+| 기본정보 | 영문·한문 이름, 생년월일, 성별, 우편번호, 기본주소, 상세주소, 국적, 긴급 연락처 번호와 국가번호, 확장에 등록한 증명사진 | 긴급 연락처의 관계 | 회귀 테스트, 실제 화면 코드 4곳 |
+| 병역 | 병역 구분, 군별, 계급, 병과, 입대·전역날짜, 전역사유, 면제 사유, 조건이 맞을 때 병역 확인 체크 | 미필·복무중이거나 문구가 다른 병역 확인 체크 | 회귀 테스트, 실제 화면 코드 4곳(면제는 2곳) |
+| 장애·보훈 | 대상일 때만 체크, 장애 정도·유형·번호, 보훈 관계·번호 | 증명서, 보훈 가점 비율 | 회귀 테스트, 실제 화면 코드 2곳 |
+| 학력 | #570과 같음, 글자 칸으로 된 복수·부전공, 국외 대학원의 국가 | 후보가 여럿인 전공은 막힌 항목 | 회귀 테스트, 실제 화면 코드 4곳(국외는 테스트만) |
+| 어학 | #570과 같음 | 외부 조회 시험은 마지막에 엶 | 회귀 테스트, 실제 화면 코드 4곳 |
+| 자격 | #570과 같음, 괄호 안팎이 바뀐 이름 | 목록에 없는 자격은 막힌 항목 | 회귀 테스트, 실제 화면 코드 4곳 |
+| 경력 | #570과 같음 | 연봉, 소재지, 업무구분, 업종은 막힌 항목 | 회귀 테스트, 실제 화면 코드 4곳 |
+| 경험·활동 | 기관명, 기간, 역할, 내용(프로필의 프로젝트) | 활동 구분(막힌 항목) | 회귀 테스트, 실제 화면 코드 2곳 |
+| 외국어 활용 | 언어, 1~5 숫자로 적은 회화 수준 | 작문·독해 수준(막힌 항목) | 회귀 테스트, 실제 화면 코드 1곳 |
 
-실제 화면 코드 검증은 가짜 서버로 했고 실제 지원서에는 저장하지 않았다. 검정고시와 국외 학교는 회귀 테스트로만 확인했다. 근거는 [CF-570 커리어링크 필드 현황](../../raw/issues/CF-570/documents/careerlink-field-inventory.md)을 따른다.
+실제 화면 코드 검증은 가짜 서버로 했고 실제 지원서에는 저장하지 않았다. 검정고시와 국외 학교는 회귀 테스트로만 확인했다. 근거는 [CF-572 커리어링크 필드 현황](../../raw/issues/CF-572/documents/careerlink-field-inventory.md)을 따른다.
 
 ## 롯데그룹 통합 채용 (CF-549, 2026-12-16)
 

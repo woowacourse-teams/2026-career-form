@@ -17,28 +17,45 @@ import { openDialogs } from "./entry-dialog";
 import {
   careerlinkPersonalControls,
   careerlinkPersonalSectionId,
+  elementsOf,
+  eligible,
   ownedCareerlinkPersonal,
   type CareerlinkPersonalControl,
 } from "./personal";
 
-/** 토글 버튼은 하나만 고르는 칸이라 서버에는 라디오로 보낸다. */
+/** 고를 수 있는 버튼과 이름. 선택 칸의 목록은 열어야 보여 담지 않는다. */
+function choicesOf(
+  control: CareerlinkPersonalControl,
+): { element: HTMLElement; label: string }[] {
+  if (control.kind === "card")
+    return [{ element: control.card, label: eligible }];
+  return control.kind === "toggle"
+    ? control.buttons.map((button) => ({
+        element: button,
+        label: button.textContent!.trim(),
+      }))
+    : [];
+}
+
+/** 토글 버튼과 카드는 하나만 고르는 칸이라 서버에는 라디오로 보낸다. */
 function candidateOf(
   control: CareerlinkPersonalControl,
   candidateId: string,
 ): FieldCandidate {
+  const choices = choicesOf(control);
   return {
     candidateId,
     domId: control.name,
     domName: control.name,
     element: "input",
-    control: control.kind === "toggle" ? "radio" : "text",
-    displayName: control.label,
+    control: choices.length ? "radio" : "text",
+    displayName: control.spec.label,
     visibility: "visible",
-    ...(control.kind === "toggle"
+    ...(choices.length
       ? {
-          options: control.buttons.map((button, index) => ({
+          options: choices.map(({ label }, index) => ({
             optionId: String(index),
-            displayName: button.textContent!.trim(),
+            displayName: label,
           })),
         }
       : {}),
@@ -58,19 +75,22 @@ export function collectCareerlinkFields(
     : careerlinkPersonalControls(document);
   const fields = controls.map((control, index) => {
     const candidate = candidateOf(control, `field-${index + 1}`);
-    const buttons = control.kind === "toggle" ? control.buttons : [];
-    const inputs = control.kind === "toggle" ? [] : [control.input];
+    const inputs = "input" in control ? [control.input] : [];
+    const customElements = "input" in control ? [] : elementsOf(control);
     const handle: FieldCandidateHandle = {
       kind: "field",
       candidateId: candidate.candidateId,
       candidate,
       sectionId: careerlinkPersonalSectionId,
       elements: inputs,
-      ...(buttons.length ? { customElements: buttons } : {}),
+      ...(customElements.length ? { customElements } : {}),
       optionElements: new Map(
-        buttons.map((button, option) => [String(option), button]),
+        choicesOf(control).map(({ element }, option) => [
+          String(option),
+          element,
+        ]),
       ),
-      signature: createStructuralSignature([...inputs, ...buttons]),
+      signature: createStructuralSignature([...inputs, ...customElements]),
       isCurrentContext: () => ownedCareerlinkPersonal(handle) !== undefined,
     };
     registry.registerField(handle);

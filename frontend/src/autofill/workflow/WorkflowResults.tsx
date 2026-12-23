@@ -4,7 +4,11 @@ import { useEffect, useId, useState } from "react";
 import styles from "./WorkflowResults.module.css";
 import resultCss from "./WorkflowResults.module.css?inline";
 import type { Profile } from "../../profile/model";
-import type { EntryIssue, EntryReport } from "../adapters/workflow";
+import type {
+  EmptyRequiredField,
+  EntryIssue,
+  EntryReport,
+} from "../adapters/workflow";
 import type { WriteProgress } from "./progress-model";
 import { buildResultModel } from "./result-model";
 import { CompletedReview } from "./CompletedReview";
@@ -36,6 +40,7 @@ export interface WorkflowResultsProps {
   onCounts?(counts: ResultCounts): void;
   /** Rows added in the page's own dialogs and the entries left to the user. */
   entryReport?: EntryReport;
+  emptyRequired?: readonly EmptyRequiredField[];
 }
 export interface ResultCounts {
   completed: number;
@@ -60,6 +65,7 @@ export function WorkflowResults({
   savedRowKeys,
   onCounts,
   entryReport,
+  emptyRequired,
 }: WorkflowResultsProps) {
   const tabsId = useId();
   const [selectedTab, setSelectedTab] = useState<
@@ -75,6 +81,7 @@ export function WorkflowResults({
     progressStateFor,
     fieldStateFor,
     ...(savedRowKeys ? { savedRowKeys } : {}),
+    ...(emptyRequired ? { emptyRequired } : {}),
   });
   const { completed, pending } = model;
   const savedRows = entryReport?.saved ?? [];

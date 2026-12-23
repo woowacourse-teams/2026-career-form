@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CATALOG_VERSION } from "../../../profile/catalog";
 import type { ProfileEntry } from "../../../profile/model";
 import { resetHplacePage } from "../../workflow/test-utils/hplace.fixture";
 import {
@@ -12,7 +13,7 @@ import {
   type PageShape,
 } from "./application.test-fixtures";
 import { addEntry } from "./entry-dialog";
-import { careerlinkSection } from "./sections";
+import { careerlinkSection, matchesCertificate } from "./sections";
 
 beforeEach(() => void vi.useFakeTimers());
 afterEach(() => {
@@ -402,6 +403,43 @@ describe("화면 기본값과 다른 학력", () => {
     ).toBe("국외");
   });
 
+  it("chooses the country of an overseas graduate school", async () => {
+    const page = mount("GRDSCL_INFO");
+
+    expect(
+      await add("GRDSCL_INFO", [
+        entries.graduateSchool({
+          schoolRegion: "region:overseas",
+          country: "미국",
+        }),
+      ]),
+    ).toMatchObject({ status: "saved" });
+    expect(page.rows("GRDSCL_INFO")[0].country).toBe("미국");
+  });
+
+  it.each([
+    [{}, "국어국문학과"],
+    [
+      { doubleMajorStatus: "없음", minorStatus: "있음", minorName: "기계과" },
+      "기계과",
+    ],
+    [{ doubleMajorStatus: "없음" }, undefined],
+  ])(
+    "types the second major where the page has a text field",
+    async (values, name) => {
+      const { UNIV_INFO } = pageShapes.statusFirst;
+      const page = mountApplication({
+        UNIV_INFO: {
+          ...UNIV_INFO,
+          fields: [...UNIV_INFO.fields, ["secondNameText", "복수/부전공"]],
+        },
+      });
+      await add("UNIV_INFO", [entries.university(values)]);
+
+      expect(page.rows("UNIV_INFO")[0].secondNameText).toBe(name);
+    },
+  );
+
   it("checks 검정고시 for a qualification exam", async () => {
     const page = mount("HISC_INFO");
     await add("HISC_INFO", [
@@ -444,6 +482,69 @@ describe("필수 자격", () => {
       status: "not-opened",
     });
     expect(page.counts.save).toBe(1);
+  });
+});
+
+describe("자격 이름의 괄호", () => {
+  const issuer = "한국데이터산업진흥원";
+  const listed = `SQL개발자(SQLD자격) | ${issuer}`;
+  const matches = (name: string, option = listed, by = issuer) =>
+    matchesCertificate(entries.certificate({ name, issuer: by }), option);
+
+  it.each(["SQLD(SQL개발자)", "SQL개발자(SQLD)", "SQL 개발자"])(
+    "takes %s for the listed name of the same issuer",
+    (name) => {
+      expect(matches(name)).toBe(true);
+      expect(matches(name, listed, "")).toBe(false);
+      expect(matches(name, listed, "다른협회")).toBe(false);
+    },
+  );
+
+  it("takes SQLD chosen from the catalog, which stores the catalog's name", () => {
+    const name = "SQL 개발자";
+    const chosen: ProfileEntry = {
+      ...entries.certificate({ name, issuer }),
+      identity: {
+        status: "selected",
+        catalogId: "certificate:kdata:sqld",
+        displayName: name,
+        originalText: "SQLD",
+        catalogVersion: CATALOG_VERSION,
+      },
+    };
+    expect(matchesCertificate(chosen, listed)).toBe(true);
+  });
+
+  it.each([
+    ["SQLP(SQL전문가)", listed],
+    ["합성능력(1급)", `합성능력(2급) | ${issuer}`],
+    ["합성면허(보통)", `합성면허(대형) | ${issuer}`],
+    ["정보처리(기사)", `정보처리(산업기사) | ${issuer}`],
+    ["정보처리(산업기사)", `정보처리(기사) | ${issuer}`],
+    ["전산세무", `전산세무(1급) | ${issuer}`],
+    ["합성면허", `합성면허(대형) | ${issuer}`],
+  ])("does not take %s for %s", (name, option) => {
+    expect(matches(name, option)).toBe(false);
+  });
+
+  it("takes a listed grade only when the profile states that grade", () => {
+    const graded = entries.certificate({
+      name: "전산세무",
+      grade: "1급",
+      issuer,
+    });
+
+    expect(matchesCertificate(graded, `전산세무(1급) | ${issuer}`)).toBe(true);
+    expect(matchesCertificate(graded, `전산세무(2급) | ${issuer}`)).toBe(false);
+  });
+
+  it("searches and saves the swapped spelling", async () => {
+    const page = mount("LCNS_INFO");
+    await add("LCNS_INFO", [
+      entries.certificate({ name: "가상자격(가상개발자)" }),
+    ]);
+
+    expect(page.rows("LCNS_INFO")[0].certificate).toBe("가상개발자");
   });
 });
 

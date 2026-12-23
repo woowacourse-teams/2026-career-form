@@ -25,7 +25,8 @@ const list =
     return lists.length === 2 ? lists[index] : undefined;
   };
 
-const nameParts = (name: string) => {
+/** 괄호 밖과 안. 괄호가 없으면 이름 하나다. */
+export const nameParts = (name: string) => {
   const parts = /^([^()]+?)\s*\(([^()]+)\)$/.exec(name.trim());
   return parts ? [parts[1].trim(), parts[2].trim()] : [name.trim()];
 };

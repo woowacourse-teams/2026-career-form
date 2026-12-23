@@ -4,10 +4,13 @@ import { AutofillWorkflow } from "../../workflow/AutofillWorkflow";
 import type { Profile } from "../../../profile/model";
 import { resetHplacePage } from "../../workflow/test-utils/hplace.fixture";
 import {
+  activityShapes,
   entries,
   mountApplication,
   pageShapes,
+  type CareerlinkPage,
   type PageOptions,
+  type PageShape,
 } from "./application.test-fixtures";
 import {
   careerlinkAnalysis,
@@ -45,8 +48,14 @@ const profile = (): Profile => ({
 });
 const { LCNS_INFO, CARR_INFO } = pageShapes.datesFirst;
 
-function start(options: PageOptions = {}, stored: Profile = profile()) {
-  const page = mountApplication({ LCNS_INFO, CARR_INFO }, options);
+function start(
+  options: PageOptions = {},
+  stored: Profile = profile(),
+  shape: PageShape = { LCNS_INFO, CARR_INFO },
+  prepare: (page: CareerlinkPage) => void = () => undefined,
+) {
+  const page = mountApplication(shape, options);
+  prepare(page);
   const load = vi.fn(async () => stored);
   const view = render(
     <AutofillWorkflow
@@ -93,37 +102,76 @@ it.each([
   },
 );
 
-it("lists the open entry and the entries left in 확인 필요 and counts the saved rows", async () => {
-  start({ personal: ["koreanName"] });
-  fireEvent.click(await appears(() => button("4줄 기입하기")));
-  await appears(result);
+const waiting = () =>
+  screen.queryByRole("status", { name: "이어서 채울 항목" });
 
+it("shows what is left and the empty required field, then opens the next entry after the user saves", async () => {
+  const { page } = start(
+    { personal: ["koreanName"] },
+    {
+      ...profile(),
+      careers: [
+        entries.career({ department: "" }),
+        entries.career({ companyName: "다음회사", department: "" }),
+      ],
+    },
+  );
+  fireEvent.click(await appears(() => button("4줄 기입하기")));
+  await appears(waiting);
+
+  expect(waiting()).toHaveTextContent("막힌 항목 2개 남음");
+  expect(waiting()).toHaveTextContent("빈 필수 칸: 근무부서");
   expect(screen.getByRole("tab", { name: "확인 필요 2개" })).toBeVisible();
   expect(screen.getByRole("tab", { name: "입력 완료 2개" })).toBeVisible();
-  const issues = screen.getByRole("region", { name: "경력사항" });
-  expect(issues).toHaveTextContent("모의회사");
-  expect(issues).toHaveTextContent("빈 필수 칸: 근무부서");
-  expect(issues).toHaveTextContent("다음회사");
+
+  page.userFills("department", "직접");
+  page.userSaves();
+  await appears(() => screen.queryByText("막힌 항목 1개 남음"));
+  expect(page.dialog()).not.toBeNull();
+  expect(screen.getByRole("tab", { name: "입력 완료 3개" })).toBeVisible();
+
+  page.userCloses();
+  await appears(() => (waiting() ? null : page));
+  expect(screen.getByRole("tab", { name: "확인 필요 1개" })).toBeVisible();
+  expect(screen.getByRole("region", { name: "경력사항" })).toHaveTextContent(
+    "다음회사",
+  );
+});
+
+it("opens nothing more when the panel closes while the user fills a blocked entry", async () => {
+  const { page, unmount } = start({ personal: ["koreanName"] });
+  fireEvent.click(await appears(() => button("4줄 기입하기")));
+  await appears(waiting);
+  const { add } = page.counts;
+  unmount();
+  page.userCloses();
+  await vi.advanceTimersByTimeAsync(30_000);
+
+  expect(page.counts.add).toBe(add);
 });
 
 it("keeps the written basic fields under 입력 완료 while a dialog stays open", async () => {
-  const { page } = start({
+  const stored = profile();
+  stored.military = { militaryStatus: "군필", militaryRank: "병장" };
+  const options: PageOptions = {
     personal: [
       "englishName",
       "hanjaName",
       "birthDate",
       "gender",
-      "military",
+      "militaryDetails",
       "address",
     ],
-  });
+  };
+  const { page } = start(options, stored);
   fireEvent.click(await appears(() => button("4줄 기입하기")));
   await appears(result);
 
   expect(page.dialog()).not.toBeNull();
-  // 기본정보 6칸과 저장한 자격 2줄, 열어 둔 경력과 남은 경력.
-  expect(screen.getByRole("tab", { name: "입력 완료 8개" })).toBeVisible();
-  expect(screen.getByRole("tab", { name: "확인 필요 2개" })).toBeVisible();
+  // 기본정보 6칸과 병역 하위 1칸, 저장한 자격 2줄과 경력 1줄. 열어 둔 경력.
+  expect(screen.getByRole("tab", { name: "입력 완료 10개" })).toBeVisible();
+  // 열어 둔 경력, 프로필에 없는 병역 하위 5칸과 주소 2칸.
+  expect(screen.getByRole("tab", { name: "확인 필요 8개" })).toBeVisible();
 });
 
 it("adds no row when the user declines", async () => {
@@ -153,4 +201,66 @@ it("stops before the next entry when the panel closes", async () => {
 
   expect(page.counts.add).toBe(1);
   expect(page.rows("LCNS_INFO")).toHaveLength(1);
+});
+
+const { EXPC_INFO, LANG_USE_INFO } = activityShapes;
+
+it("keeps the panel and opens the next entry after a language-use row was saved", async () => {
+  const { page } = start(
+    { personal: ["koreanName"] },
+    {
+      ...careerlinkProfile(),
+      languages: [entries.languageSkill()],
+      projects: [entries.project()],
+    },
+    { LANG_USE_INFO, EXPC_INFO },
+  );
+  fireEvent.click(await appears(() => button("2줄 기입하기")));
+  await appears(waiting);
+  page.userFills("writing", "3");
+  page.userFills("reading", "3");
+  page.userSaves();
+  await appears(() => screen.queryByText("막힌 항목 1개 남음"));
+
+  expect(page.rows("LANG_USE_INFO")).toHaveLength(1);
+  expect(page.dialog()).toHaveTextContent("활동구분");
+});
+
+it("shows the result on a page that already has a language-use row", async () => {
+  const { page } = start(
+    { personal: ["koreanName"] },
+    careerlinkProfile(),
+    { LANG_USE_INFO },
+    (page) => page.userAddsRow("LANG_USE_INFO", { language: "영어" }),
+  );
+  await appears(result);
+
+  expect(page.rows("LANG_USE_INFO")).toHaveLength(1);
+  expect(screen.getByRole("tab", { name: "확인 필요 0개" })).toBeVisible();
+});
+
+it("stops reading the page once the result is gone", async () => {
+  const { unmount } = start({ personal: ["entryPath"] }, careerlinkProfile());
+  await appears(result);
+  const settle = () =>
+    act(async () => void (await vi.advanceTimersByTimeAsync(1000)));
+  /** 고친 일이 새로 잡은 예약 수. 남은 예약은 먼저 끝낸다. */
+  const scheduledBy = async (edit: () => void) => {
+    await settle();
+    const before = vi.getTimerCount();
+    edit();
+    await Promise.resolve();
+    return vi.getTimerCount() - before;
+  };
+  const typed = () =>
+    document.body.dispatchEvent(new Event("input", { bubbles: true }));
+  const redrawn = () =>
+    document.getElementById("root")!.append(document.createElement("i"));
+
+  expect(await scheduledBy(typed)).toBe(1);
+  expect(await scheduledBy(redrawn)).toBe(1);
+  await settle();
+  unmount();
+  expect(await scheduledBy(typed)).toBe(0);
+  expect(await scheduledBy(redrawn)).toBe(0);
 });

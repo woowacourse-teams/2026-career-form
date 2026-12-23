@@ -163,6 +163,11 @@ export function matchesResultValue(
   if (lone) return lone.isConnected && !lone.checked;
   const left = current.trim();
   const right = expected.trim();
+  // careerlink: dates and labels keep the page's own spelling, and a card left
+  // unpressed (an empty value) is how the page says 비대상.
+  const careerlink =
+    handle && right && careerlinkPersonalSameValue(handle, item, left, right);
+  if (typeof careerlink === "boolean") return careerlink;
   if (!left || !right) return false;
   // v1 step-2 본교/분교: bound to the school name but compared as the
   // campus label, before the school's catalog selection is consulted.
@@ -255,10 +260,6 @@ export function matchesResultValue(
   // and certificate names and issuers have aliases.
   const lotte = handle && lotteHistoryResultMatches(handle, item, left, right);
   if (lotte !== undefined) return lotte;
-  // careerlink: the birth date and toggle labels keep the page's own spelling.
-  const careerlink =
-    handle && careerlinkPersonalSameValue(handle, item, left, right);
-  if (careerlink !== undefined) return careerlink;
   const basic = handle && ownedBasicControl(handle);
   if (
     basic &&

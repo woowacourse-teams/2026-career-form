@@ -16,7 +16,7 @@ import {
   type EducationRowKind,
 } from "../../profile/education-row-kind";
 import { buildLocalSearchValuePlan } from "../../profile/search-value-plan";
-import { sameCertificateName } from "../lotte/certificate-search";
+import { nameParts, sameCertificateName } from "../lotte/certificate-search";
 import type { SearchTarget } from "./search-list";
 
 /** 입력 창의 칸 하나와 넣을 값. 이름이 없는 날짜·검색 칸만 라벨로 찾는다. */
@@ -32,7 +32,9 @@ export type EntryField =
   | { kind: "search"; label: RegExp; target: SearchTarget; appears?: true }
   /** `group` 라벨의 버튼이 있는 묶음에서 `choice`를 누른다. */
   | { kind: "toggle"; group: string; choice: string }
-  | { kind: "check"; label: string };
+  | { kind: "check"; label: string }
+  /** 별점. `value`는 1부터 5까지의 숫자다. */
+  | { kind: "rating"; name: string; value: string };
 
 export interface CareerlinkSection {
   code: string;
@@ -43,6 +45,8 @@ export interface CareerlinkSection {
   title(entry: ProfileEntry): string;
   /** 넣는 순서대로. 다른 칸을 바꾸거나 지우는 칸이 먼저다. */
   fields(entry: ProfileEntry): EntryField[];
+  /** 고르면 외부 기관 조회 안내 창이 떠 사용자가 이어서 채워야 하는 항목. */
+  asksAgency?(entry: ProfileEntry): boolean;
   /** 선택지에 있는 항목만 받는 구역: 그 선택 칸과 비교 방법. */
   offered?: {
     name: string;
@@ -167,6 +171,16 @@ function schoolRegion(entry: ProfileEntry): Optional {
   );
 }
 
+/** 국외를 고르면 나타난다. 프로필에는 대학원에만 국가가 있다. */
+function overseasCountry(entry: ProfileEntry): Optional {
+  const target = nameSearch(unique([valueOf(entry, "country")]));
+  return (
+    schoolRegionOption(valueOf(entry, "schoolRegion"))?.value ===
+      "region:overseas" &&
+    target && { kind: "search", label: /^국가/, target, appears: true }
+  );
+}
+
 const schoolPeriod = (entry: ProfileEntry): Optional[] => [
   date(/시작일/, valueOf(entry, "startDate")),
   date(/종료일/, valueOf(entry, "endDate")),
@@ -186,7 +200,9 @@ function secondMajor(entry: ProfileEntry): Optional[] {
           : undefined;
   if (!chosen) return [];
   const target = nameSearch(unique([chosen.name]));
+  // 회사에 따라 버튼과 검색 칸 대신 글자 칸 하나만 있다.
   return [
+    text("ADD_1_NM", chosen.name),
     { kind: "toggle", group: "복수전공", choice: chosen.choice },
     target && {
       kind: "search",
@@ -211,6 +227,7 @@ function transfer(entry: ProfileEntry): Optional {
 const collegeFields = (entry: ProfileEntry): EntryField[] =>
   present([
     origin(entry),
+    overseasCountry(entry),
     search(/학교명/, schoolSearch(entry)),
     schoolRegion(entry),
     select("grdscl_gbcd", valueOf(entry, "degreeLevel")),
@@ -251,11 +268,18 @@ function gradeNames(testName: string, grade: string): string[] {
   return unique([grade, standard?.label ?? "", ...(standard?.aliases ?? [])]);
 }
 
+function testNames(entry: ProfileEntry): string[] {
+  const testName = valueOf(entry, "testName");
+  const test = testOption(testName);
+  return unique([testName, test?.label ?? "", ...(test?.aliases ?? [])]);
+}
+
+/** 공개 시험 목록을 하나씩 골라 확인한, 주관사 조회 안내가 뜨는 시험. */
+const agencyExams = ["TOEIC", "TOEIC Speaking", "TOEIC Writing Test"];
+
 function languageFields(entry: ProfileEntry): EntryField[] {
   const testName = valueOf(entry, "testName");
   const grade = valueOf(entry, "grade");
-  const test = testOption(testName);
-  const names = unique([testName, test?.label ?? "", ...(test?.aliases ?? [])]);
   const result: Optional = /^\d+(?:\.\d+)?$/.test(grade)
     ? { kind: "text", name: "max_scrg", value: grade, appears: true }
     : !!grade && {
@@ -267,7 +291,7 @@ function languageFields(entry: ProfileEntry): EntryField[] {
   // 시험을 고르면 화면이 점수·등급·취득일·등록번호를 비운다.
   return present([
     select("lang_gbcd", labelOf(entry, "language")),
-    search(/시험명/, nameSearch(names)),
+    search(/시험명/, nameSearch(testNames(entry))),
     result,
     text("EXAM_REG_NO", valueOf(entry, "registrationNo")),
     date(/^취득/, valueOf(entry, "acquisitionDate")),
@@ -298,9 +322,29 @@ function certificateNames(entry: ProfileEntry): string[] {
   ]);
 }
 
+const aliasSuffix = /자격$/;
+
 /**
- * 화면의 자격 이름이 프로필 자격과 같은지. 화면은 "SQL개발자(SQLD자격)"처럼 약칭을 괄호로
- * 덧붙인다. 괄호를 뺀 이름만 같으면 다른 자격일 수 있어 발급기관까지 같을 때만 같은 자격이다.
+ * 화면은 "SQL개발자(SQLD자격)"처럼 약칭을 괄호로 덧붙이고, 프로필은 "SQLD(SQL개발자)"처럼 괄호
+ * 안팎을 바꿔 적기도 한다. 남은 쪽까지 같아야 급수나 종류가 같은 자격이다. 프로필 이름에 괄호가
+ * 없으면 화면의 괄호는 약칭이거나 프로필에 적힌 급수일 때만 받아들인다.
+ */
+function sameBracketedName(entry: ProfileEntry, listed: string): boolean {
+  const bare = (part: string) =>
+    normalizedCatalogLabel(part).replace(aliasSuffix, "");
+  const [outside, inside = ""] = nameParts(listed);
+  const parts = nameParts(valueOf(entry, "name"));
+  return parts.some(
+    (part, index) =>
+      sameName([part])(outside) &&
+      (bare(inside) === bare(parts[1 - index] ?? valueOf(entry, "grade")) ||
+        (parts.length === 1 && aliasSuffix.test(inside))),
+  );
+}
+
+/**
+ * 화면의 자격 이름이 프로필 자격과 같은지. 괄호까지 같지 않으면 다른 자격일 수 있어
+ * 발급기관까지 같을 때만 같은 자격이다.
  */
 export function matchesCertificate(
   entry: ProfileEntry,
@@ -311,7 +355,7 @@ export function matchesCertificate(
   return (
     sameName(names)(name) ||
     names.some((candidate) => sameCertificateName(candidate, name)) ||
-    (sameName([valueOf(entry, "name")])(name.replace(/\([^()]*\)$/, "")) &&
+    (sameBracketedName(entry, name) &&
       sameIssuer(issuer, valueOf(entry, "issuer")))
   );
 }
@@ -368,6 +412,34 @@ function careerFields(entry: ProfileEntry): EntryField[] {
   ]);
 }
 
+/** 활동 구분은 프로필에 없어 사용자가 고른다. */
+function projectFields(entry: ProfileEntry): EntryField[] {
+  const project = valueOf(entry, "projectName");
+  const organization = valueOf(entry, "organization");
+  return present([
+    text("EXPC_TITL", organization || project),
+    date(/시작일/, valueOf(entry, "startDate")),
+    date(/종료일/, valueOf(entry, "endDate")),
+    text("EXPC_MAIN_TSK", valueOf(entry, "role")),
+    // 기관명을 제목에 쓰면 프로젝트 이름이 남을 곳이 없다.
+    text(
+      "EXPC_CNTN",
+      [organization && project, valueOf(entry, "activityDetails")]
+        .filter(Boolean)
+        .join("\n"),
+    ),
+  ]);
+}
+
+/** 회화 수준은 1~5 숫자로 적었을 때만 별점으로 옮긴다. 작문과 독해는 프로필에 없다. */
+function languageSkillFields(entry: ProfileEntry): EntryField[] {
+  const level = valueOf(entry, "conversationalLevel");
+  return present([
+    select("lang_gbcd", labelOf(entry, "language")),
+    /^[1-5]$/.test(level) && { kind: "rating", name: "CNVS_LVL", value: level },
+  ]);
+}
+
 const ofKind =
   (...kinds: EducationRowKind[]) =>
   ({ education }: Profile) =>
@@ -377,7 +449,8 @@ const ofKind =
     });
 const ofSection =
   (
-    category: "education" | "languages" | "certifications" | "careers",
+    category:
+      "education" | "languages" | "certifications" | "careers" | "projects",
     id: string,
   ) =>
   (profile: Profile) =>
@@ -415,6 +488,7 @@ const sections: readonly CareerlinkSection[] = [
     entries: ofSection("languages", "languageTest"),
     title: titled("testName"),
     fields: languageFields,
+    asksAgency: (entry) => agencyExams.some(sameName(testNames(entry))),
   },
   {
     ...certificate,
@@ -445,6 +519,20 @@ const sections: readonly CareerlinkSection[] = [
     entries: ofSection("careers", "career"),
     title: titled("companyName"),
     fields: careerFields,
+  },
+  {
+    code: "EXPC_INFO",
+    wrapsRows: true,
+    entries: ofSection("projects", "project"),
+    title: titled("projectName"),
+    fields: projectFields,
+  },
+  {
+    code: "LANG_USE_INFO",
+    wrapsRows: true,
+    entries: ofSection("languages", "languageSkill"),
+    title: (entry) => labelOf(entry, "language"),
+    fields: languageSkillFields,
   },
 ];
 

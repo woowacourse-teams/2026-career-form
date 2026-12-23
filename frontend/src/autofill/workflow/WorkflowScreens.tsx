@@ -9,6 +9,7 @@ import {
 import type { AddressResult } from "../address/types";
 import type {
   EntryPlan,
+  EmptyRequiredField,
   EntryReport,
   WorkflowAdapter,
   WorkflowDiagnostic,
@@ -121,6 +122,7 @@ interface WorkflowScreensProps {
   /** Rows waiting for the user's approval (stage "entry-review"). */
   entryPlan?: EntryPlan;
   entryReport?: EntryReport;
+  emptyRequired?: readonly EmptyRequiredField[];
   fillEntryRows?(): Promise<void>;
   declineEntryRows?(): void;
 }
@@ -278,6 +280,7 @@ export function WorkflowScreens({
   savedRowKeys,
   entryPlan,
   entryReport,
+  emptyRequired,
   fillEntryRows,
   declineEntryRows,
   attachmentSection,
@@ -734,6 +737,17 @@ export function WorkflowScreens({
             developerMode={developerMode}
           />
         )}
+        {entryReport?.waiting && (
+          <div role="status" aria-label="이어서 채울 항목">
+            <strong>막힌 항목 {entryReport.waiting.remaining}개 남음</strong>
+            <p className={styles.lead}>
+              {entryReport.waiting.missing?.length
+                ? `빈 필수 칸: ${entryReport.waiting.missing.join(", ")}`
+                : "열린 창을 확인해 주세요."}
+            </p>
+            <p className={styles.lead}>저장하거나 닫으면 다음 항목이 열려요.</p>
+          </div>
+        )}
         <WorkflowResults
           wasWritten={wasWritten}
           progressIdFor={progressIdFor}
@@ -752,6 +766,7 @@ export function WorkflowScreens({
           onCounts={onResultCounts}
           {...(savedRowKeys ? { savedRowKeys } : {})}
           entryReport={entryReport}
+          emptyRequired={emptyRequired}
         />
         {attachmentSection}
         {manualRevealedLabels.length > 0 && (

@@ -1455,3 +1455,11 @@
 - 에이전트가 사람의 상시 지시(2026-11-19)에 따라 자동 승인한 후보 11개를 [CF-570 bundle](../raw/issues/CF-570/manifest.md)에 기록했다. 플랫폼 판별과 호환 규칙, 입력 창 저장과 줄 승인, 이어서 채우기, 검색 목록과 자격 이름 규칙, 한계, 실측 방법과 교훈이다.
 - [커리어링크 어댑터](topics/adapter-careerlink.md)를 새로 만들고 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 Current를 CF-570으로 바꿨다.
 - 대화 전문, 지원 정보, 계정, 회사 이름, 화면 원문, 선택자, 시크릿은 저장하지 않았다.
+
+## [2026-12-23] ingest | CF-572 커리어링크 누락 칸과 막힌 항목 처리
+
+- Approval-Digest: c74bad5825a585712351ffc4b9f064864be0ae863c5585f744b59fced2dbf714
+- Source-Revision: 7240d165
+- 에이전트가 사람의 상시 지시(2026-11-19)에 따라 자동 승인한 후보 11개를 [CF-572 bundle](../raw/issues/CF-572/manifest.md)에 기록했다. 완료 판단 기준, 병역과 주소, 막힌 항목 미루기, 외부 조회 시험, 자격 이름, 잠긴 값, 못 채우는 칸, 테스트 화면의 한계, 사진, 병역 확인 체크다.
+- [커리어링크 어댑터](topics/adapter-careerlink.md)와 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 Current를 CF-572로 바꿨다.
+- 대화 전문, 지원 정보, 계정, 회사 이름, 화면 원문, 선택자, 시크릿은 저장하지 않았다.

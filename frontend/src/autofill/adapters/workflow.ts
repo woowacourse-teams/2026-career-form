@@ -71,9 +71,14 @@ import {
 } from "./lotte/history-write";
 import { lotteProfileCount } from "./lotte/profile-rows";
 import { markLotteNoCollege } from "./lotte/college";
+import { searchCareerlinkAddress } from "./careerlink/address";
+import { checkMilitaryConfirmation } from "./careerlink/confirmation";
+import { careerlinkPhotoHint } from "./careerlink/photo";
 import {
+  careerlinkEmptyRequired,
   careerlinkPersonalRetained,
   isCareerlinkPersonalDriver,
+  prepareCareerlinkPersonal,
   writeCareerlinkPersonal,
 } from "./careerlink/personal";
 import {
@@ -140,18 +145,37 @@ export interface EntryPlan {
 export interface EntryReport {
   saved: { section: string; count: number }[];
   issues: EntryIssue[];
+  /** Set while an entry dialog is open for the user to finish. */
+  waiting?: {
+    /** Entries left for the user, the open one included. */
+    remaining: number;
+    /** Empty required fields of the open dialog; absent when a page notice covers it. */
+    missing?: string[];
+  };
+}
+
+/** A required field of the page that is still empty, tried or not. */
+export interface EmptyRequiredField {
+  label: string;
+  element: Element;
 }
 
 export interface WorkflowAdapter {
+  /** Every empty required field outside the page's own dialogs. Read-only. */
+  emptyRequiredFields?(document: Document): EmptyRequiredField[];
   /** Rows the page registers one by one in its own dialog. Read-only. */
   planEntries?(document: Document, profile: Profile): EntryPlan;
-  /** Adds the planned rows. Runs only after the user approved their number. */
+  /**
+   * Adds the planned rows. Runs only after the user approved their number.
+   * Yields a report whenever the user has to finish an open dialog; asking for
+   * the next one waits, without a time limit, until that dialog is closed.
+   */
   fillEntries?(
     document: Document,
     profile: Profile,
     signal: AbortSignal,
     onProgress: (done: number, section: string) => void,
-  ): Promise<EntryReport>;
+  ): AsyncGenerator<EntryReport, void, void>;
   // Explicit company/field policy only; never a general conflict bypass.
   prefersProfileValue?(
     handle: FieldCandidateHandle,
@@ -197,6 +221,23 @@ export interface WorkflowAdapter {
   runAddress?(
     options: import("../address/types").AddressExecutionOptions,
   ): Promise<import("../address/types").AddressResult>;
+  /** Finds the page's own address controls and searches once; undefined when nothing is to be searched. */
+  searchAddress?(
+    options: Omit<
+      import("../address/types").AddressExecutionOptions,
+      "button" | "targets"
+    >,
+  ): Promise<import("../address/types").AddressResult | undefined>;
+  /**
+   * Checks a confirmation the stored profile proves true, at most one click.
+   * Returns the box it checked; undefined when nothing was or stayed checked.
+   */
+  checkConfirmation?(
+    document: Document,
+    profile: Profile,
+    loadCurrent: () => Promise<Profile>,
+    signal: AbortSignal,
+  ): Promise<FieldCandidateHandle | undefined>;
   // The detail field must never be written without its verified search.
   addressRequiresSearch?: boolean;
   diagnosticsTitle?: string;
@@ -475,6 +516,8 @@ const careerlinkWorkflowAdapter: WorkflowAdapter = {
     name?.startsWith("careerlink.personal.") === true,
   stateDriverStage: (item, handle) =>
     isCareerlinkPersonalDriver(handle, item) ? 1 : undefined,
+  prepareStateDrivers: (_drivers, { document, profile }) =>
+    prepareCareerlinkPersonal(document, profile),
   executeStateDriver: (
     _document,
     handle,
@@ -486,6 +529,10 @@ const careerlinkWorkflowAdapter: WorkflowAdapter = {
   settleStateDriver: async (_document, handle, _report, context) =>
     !!context && careerlinkPersonalRetained(handle, context.item),
   continueAfterDriverFailure: () => true,
+  searchAddress: searchCareerlinkAddress,
+  checkConfirmation: checkMilitaryConfirmation,
+  emptyRequiredFields: careerlinkEmptyRequired,
+  attachmentFieldHint: careerlinkPhotoHint,
   planEntries: planCareerlinkEntries,
   fillEntries: fillCareerlinkEntries,
 };

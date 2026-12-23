@@ -153,6 +153,8 @@ export type ReviewItemStatus =
   "available" | "needs-review" | "conflict" | "unavailable";
 
 export interface ReviewPlanItem {
+  /** The page's own section title, for a field no profile field describes. */
+  pageSection?: string;
   candidateId: string;
   fieldLabel: string;
   profileFieldKey?: string;

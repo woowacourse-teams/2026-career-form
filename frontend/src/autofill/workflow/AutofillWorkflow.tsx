@@ -45,7 +45,7 @@ import {
   retainedDriverCandidates,
   retainedDriverReviewResults,
 } from "./retained-drivers";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { createFieldPresentation } from "../write/field-presentation";
 import { createUnfilledPresentation } from "../write/unfilled-presentation";
 import { progressCategory, type WorkflowActivity } from "./progress-model";
@@ -143,6 +143,7 @@ import {
   AttachmentSection,
   type AttachedFile,
 } from "../attachments/AttachmentSection";
+import { careerlinkPhotoFollowUp } from "../adapters/careerlink/photo";
 import { v1PhotoAttachFollowUp } from "../adapters/hplace/v1-photo-dialog";
 import {
   isV1HistoryPage,
@@ -1485,6 +1486,45 @@ function PolicyReadyWorkflow({
     hidden,
   ]);
 
+  // The required fields are read from the page, so a field the user fills by
+  // hand leaves the list only when the page is read again.
+  const [, rereadPage] = useReducer((count: number) => count + 1, 0);
+  useEffect(() => {
+    const read = adapter.emptyRequiredFields;
+    if (stage !== "result" || hidden || !read) return;
+    const labels = () =>
+      JSON.stringify(read(pageDocument).map(({ label }) => label));
+    let shown = labels();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const check = () => {
+      timer ??= setTimeout(() => {
+        timer = undefined;
+        const now = labels();
+        if (now === shown) return;
+        shown = now;
+        rereadPage();
+      }, 200);
+    };
+    // Chosen options and pressed buttons change the page without an input event.
+    const observer = new MutationObserver(check);
+    observer.observe(pageDocument.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ["aria-pressed", "class", "style"],
+    });
+    const events = ["input", "change"] as const;
+    events.forEach((name) => pageDocument.addEventListener(name, check, true));
+    return () => {
+      observer.disconnect();
+      clearTimeout(timer);
+      events.forEach((name) =>
+        pageDocument.removeEventListener(name, check, true),
+      );
+    };
+  }, [stage, hidden, pageDocument]);
+
   return (
     <WorkflowScreens
       progress={progress}
@@ -1551,6 +1591,11 @@ function PolicyReadyWorkflow({
       currentCategory={entryRows.progress?.section ?? currentCategory}
       entryPlan={entryRows.plan}
       entryReport={entryRows.report}
+      emptyRequired={
+        stage === "result"
+          ? adapter.emptyRequiredFields?.(pageDocument)
+          : undefined
+      }
       fillEntryRows={fillEntryRows}
       declineEntryRows={entryRows.decline}
       operatedCategories={operatedCategories}
@@ -1592,7 +1637,9 @@ function PolicyReadyWorkflow({
             store={attachmentStore}
             profile={profile}
             onAttachedChange={setAttachedFiles}
-            attachFollowUp={v1PhotoAttachFollowUp}
+            attachFollowUp={(input) =>
+              v1PhotoAttachFollowUp(input) ?? careerlinkPhotoFollowUp(input)
+            }
           />
         ) : undefined
       }

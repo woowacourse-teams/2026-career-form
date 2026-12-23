@@ -1,7 +1,13 @@
 import type { Profile, ProfileEntry } from "../../../profile/model";
 import { kindOfEntry } from "../../profile/education-row-kind";
 import type { EntryIssue, EntryPlan, EntryReport } from "../workflow";
-import { addEntry, openDialogs, sectionRows } from "./entry-dialog";
+import {
+  addEntry,
+  closeWithoutSaving,
+  openDialogs,
+  sectionRows,
+  userClosesDialogs,
+} from "./entry-dialog";
 import {
   careerlinkSection,
   matchesCertificate,
@@ -144,12 +150,11 @@ function sectionState(
     ),
     issues: entries
       .filter(({ id }) => memory.skipped.has(id))
-      .map((entry) =>
-        issueFor(page, entry, "저장하지 않고 닫아 건너뛰었어요."),
-      ),
+      .map((entry) => issueFor(page, entry, skippedReason)),
   };
 }
 
+const skippedReason = "저장하지 않고 닫아 건너뛰었어요.";
 const openDialogIssue: EntryIssue = {
   section: "입력 창",
   reason: "열려 있는 창을 저장하거나 닫은 뒤 다시 눌러 주세요.",
@@ -196,122 +201,349 @@ export function planCareerlinkEntries(
   };
 }
 
-const stopReasons = {
-  "left-open": "빈 필수 칸을 채워 저장한 뒤 다시 자동 기입을 눌러 주세요.",
-  unconfirmed: "저장을 확인하지 못했어요. 입력 창을 확인해 주세요.",
-  interrupted: "입력 창을 끝까지 채우지 못했어요. 창을 확인해 주세요.",
-  stopped: "중단해서 끝까지 넣지 못했어요.",
-  "not-opened": "입력 창이 열리지 않았어요. 최대 개수를 확인해 주세요.",
+const reasons = {
+  deferred: "빈 필수 칸이 있어 마지막에 열어요.",
+  refused: "화면이 저장하지 않아 마지막에 열어요.",
+  open: "열린 창에서 빈 필수 칸을 채워 저장해 주세요.",
+  complete: "열린 창을 확인하고 저장해 주세요.",
+  agency: "외부 기관 조회가 필요해 마지막에 열어요.",
+  notice: "안내 창을 확인한 뒤 저장해 주세요.",
+  skipped: skippedReason,
+  changedRows: "줄 수가 달라져 넣지 않았어요.",
+  unconfirmed: "저장을 확인하지 못했어요. 지원서의 줄을 확인해 주세요.",
+  notReached: "앞 항목의 저장을 확인하지 못해 넣지 않았어요.",
+  notOpened: "입력 창이 열리지 않았어요. 최대 개수를 확인해 주세요.",
 } as const;
-const notReached = "앞 항목에서 멈춰 넣지 않았어요.";
 
-/** 구역 하나를 채운다. 저장되지 않은 항목에서 멈추고 남은 항목을 이유와 함께 돌려준다. */
-async function fillSection(
-  document: Document,
-  page: PageSection,
-  state: SectionState & { memory: SectionMemory },
-  signal: AbortSignal,
-  onSaved: () => void,
-): Promise<{ saved: number; issues: EntryIssue[] }> {
-  const { section } = page;
-  const issues: EntryIssue[] = [];
-  let { memory, remaining } = state;
-  let saved = 0;
-  const remember = (next: SectionMemory) => {
-    memory = next;
-    memoryOf(document).set(section.code, next);
+/** 나머지를 모두 저장한 뒤 다시 열 항목. */
+interface Deferred {
+  page: PageSection;
+  entry: ProfileEntry;
+  reason: string;
+  missing?: string[];
+  /** 화면이 정한 값이 프로필과 다른 칸. */
+  differing?: string[];
+  /** 아직 닫은 적이 없어, 필수 칸이 다 차면 확장이 저장해도 되는 항목. */
+  saves: boolean;
+}
+
+interface Run {
+  document: Document;
+  signal: AbortSignal;
+  saved: Map<string, number>;
+  issues: EntryIssue[];
+  deferred: Deferred[];
+  onSaved(page: PageSection): void;
+}
+
+const deferredIssue = ({ page, entry, reason, missing }: Deferred) => ({
+  ...issueFor(page, entry, reason),
+  ...(missing?.length ? { missing } : {}),
+});
+
+/** `open`은 사용자가 지금 채우고 있는 항목이다. */
+function reportOf(
+  { saved, issues, deferred }: Run,
+  open?: Deferred,
+): EntryReport {
+  return {
+    saved: [...saved].map(([section, count]) => ({ section, count })),
+    issues: [
+      ...issues,
+      ...[...(open ? [open] : []), ...deferred].map(deferredIssue),
+    ],
+    ...(open
+      ? {
+          waiting: {
+            remaining: deferred.length + 1,
+            ...(open.missing ? { missing: open.missing } : {}),
+          },
+        }
+      : {}),
   };
-  remember(memory);
+}
+
+function remember(
+  { document }: Run,
+  { section }: PageSection,
+  memory: SectionMemory,
+) {
+  memoryOf(document).set(section.code, memory);
+}
+
+/** 창을 연 항목. 줄 수를 다시 보기 전에는 저장됐는지 모른다. */
+const markPending = (run: Run, page: PageSection, entry: ProfileEntry) =>
+  remember(run, page, {
+    ...(memoryOf(run.document).get(page.section.code) ?? noRows),
+    pending: entry.id,
+  });
+
+/** 닫힌 창의 줄 수를 기억에 옮긴다. 다르게 바뀐 줄이 있으면 undefined. */
+function settle(run: Run, page: PageSection): SectionMemory | undefined {
+  const memory = knownRows(run.document, page.section);
+  if (memory) remember(run, page, memory);
+  return memory;
+}
+
+function countSaved(run: Run, page: PageSection) {
+  run.saved.set(page.title, (run.saved.get(page.title) ?? 0) + 1);
+}
+
+/** 사용자도 고칠 수 없는 칸이라 저장은 하고 다르다는 것만 알린다. */
+function noteDiffering(
+  run: Run,
+  page: PageSection,
+  entry: ProfileEntry,
+  differing: readonly string[] = [],
+) {
+  if (differing.length)
+    run.issues.push(
+      issueFor(
+        page,
+        entry,
+        `화면이 정한 값이 프로필과 달라요: ${differing.join(", ")}`,
+      ),
+    );
+}
+
+/** 열린 창을 사용자가 저장하거나 닫을 때까지 결과를 보여 주며 기다린다. */
+async function* waitForUser(
+  run: Run,
+  open: Deferred,
+): AsyncGenerator<EntryReport, void, void> {
+  const { page, entry } = open;
+  markPending(run, page, entry);
+  yield reportOf(run, open);
+  if (!(await userClosesDialogs(run.document, page.section, run.signal)))
+    return;
+  const memory = settle(run, page);
+  if (memory?.saved.has(entry.id)) {
+    countSaved(run, page);
+    noteDiffering(run, page, entry, open.differing);
+    return;
+  }
+  run.issues.push(
+    deferredIssue({
+      ...open,
+      reason: memory ? reasons.skipped : reasons.changedRows,
+    }),
+  );
+}
+
+/** 저장을 눌렀지만 줄이 늘지 않은 항목. 화면이 거절한 것이 분명할 때만 뒤로 미룬다. */
+async function resolveUnconfirmed(
+  run: Run,
+  page: PageSection,
+  entry: ProfileEntry,
+): Promise<"saved" | "deferred" | "unknown"> {
+  const refused = openDialogs(run.document).length > 0;
+  markPending(run, page, entry);
+  const closed = await closeWithoutSaving(run.document, page.section);
+  const before = memoryOf(run.document).get(page.section.code)!;
+  const memory = knownRows(run.document, page.section);
+  if (memory?.saved.has(entry.id)) {
+    remember(run, page, memory);
+    return "saved";
+  }
+  if (!refused || !closed || !memory) return "unknown";
+  remember(run, page, { ...before, pending: undefined });
+  return "deferred";
+}
+
+/** 구역 하나에서 저장할 수 있는 항목을 모두 저장하고, 막힌 항목은 닫아 뒤로 미룬다. */
+async function* fillSection(
+  run: Run,
+  page: PageSection,
+  entries: readonly ProfileEntry[],
+): AsyncGenerator<EntryReport, void, void> {
+  const { document, signal, issues, deferred } = run;
+  const { section } = page;
+  const asksAgency = (entry: ProfileEntry) =>
+    section.asksAgency?.(entry) === true;
+  deferred.push(
+    ...entries
+      .filter(asksAgency)
+      .map((entry) => ({ page, entry, reason: reasons.agency, saves: true })),
+  );
+  let remaining = entries.filter((entry) => !asksAgency(entry));
+  const giveUp = (reason: string) =>
+    issues.push(...remaining.map((entry) => issueFor(page, entry, reason)));
   while (remaining.length && !signal.aborted) {
-    const outcome = await addEntry(document, section, remaining, signal);
-    const entry = "entry" in outcome ? outcome.entry : undefined;
-    if (outcome.status === "saved") {
-      remember({
-        ...memory,
-        rows: memory.rows + 1,
-        saved: new Set([...memory.saved, outcome.entry.id]),
-      });
-      saved++;
-      onSaved();
-      remaining = remaining.filter(({ id }) => id !== outcome.entry.id);
-      if (outcome.unfilled.length)
-        issues.push(
-          issueFor(
-            page,
-            outcome.entry,
-            `저장했지만 못 채운 칸이 있어요: ${outcome.unfilled.join(", ")}`,
-          ),
-        );
-      if (section.offered && !outcome.moreOffered) break;
-      continue;
+    const memory = settle(run, page);
+    if (!memory) {
+      giveUp(reasons.changedRows);
+      return;
     }
+    const outcome = await addEntry(document, section, remaining, signal);
     // 선택지에 없거나 최대 개수를 넘은 자격은 추가 자격 구역에서 넣는다.
     if (
       outcome.status === "no-choice" ||
       (section.offered && outcome.status === "not-opened")
     )
-      break;
-    const stopped = entry ?? remaining[0];
-    if (entry) remember({ ...memory, pending: entry.id });
-    issues.push({
-      ...issueFor(page, stopped, stopReasons[outcome.status]),
-      ...(outcome.status === "left-open" ? { missing: outcome.missing } : {}),
-    });
-    issues.push(
-      ...remaining
-        .filter(({ id }) => id !== stopped.id)
-        .map((next) =>
-          issueFor(
-            page,
-            next,
-            outcome.status === "not-opened"
-              ? stopReasons["not-opened"]
-              : notReached,
-          ),
-        ),
-    );
-    break;
+      return;
+    if (outcome.status === "not-opened") {
+      giveUp(reasons.notOpened);
+      return;
+    }
+    const entry = outcome.entry ?? remaining[0];
+    if (outcome.status === "stopped") {
+      markPending(run, page, entry);
+      return;
+    }
+    remaining = remaining.filter(({ id }) => id !== entry.id);
+    if (outcome.status === "interrupted") {
+      yield* waitForUser(run, {
+        page,
+        entry,
+        reason: reasons.notice,
+        saves: false,
+      });
+      continue;
+    }
+    if (outcome.status === "left-open") {
+      const { missing, differing } = outcome;
+      const blocked = { page, entry, missing, differing, saves: false };
+      if (await closeWithoutSaving(document, section))
+        deferred.push({ ...blocked, reason: reasons.deferred });
+      else yield* waitForUser(run, { ...blocked, reason: reasons.open });
+      continue;
+    }
+    if (outcome.status === "unconfirmed") {
+      const result = await resolveUnconfirmed(run, page, entry);
+      if (result === "unknown") {
+        issues.push(issueFor(page, entry, reasons.unconfirmed));
+        giveUp(reasons.notReached);
+        return;
+      }
+      if (result === "saved") run.onSaved(page);
+      else
+        deferred.push({ page, entry, reason: reasons.refused, saves: false });
+      continue;
+    }
+    recordSaved(run, page, memory, outcome);
+    if (section.offered && !outcome.moreOffered) return;
   }
-  return { saved, issues };
+}
+
+function recordSaved(
+  run: Run,
+  page: PageSection,
+  memory: SectionMemory,
+  {
+    entry,
+    unfilled,
+    differing,
+  }: { entry: ProfileEntry; unfilled: string[]; differing: string[] },
+) {
+  remember(run, page, {
+    ...memory,
+    rows: memory.rows + 1,
+    saved: new Set([...memory.saved, entry.id]),
+  });
+  run.onSaved(page);
+  if (unfilled.length)
+    run.issues.push(
+      issueFor(
+        page,
+        entry,
+        `저장했지만 못 채운 칸이 있어요: ${unfilled.join(", ")}`,
+      ),
+    );
+  noteDiffering(run, page, entry, differing);
+}
+
+/** 미룬 항목을 하나씩 다시 열어 아는 칸을 채워 둔다. 닫힌 적이 있는 항목은 저장하지 않는다. */
+async function* openDeferred(
+  run: Run,
+): AsyncGenerator<EntryReport, void, void> {
+  const { document, signal, issues, deferred } = run;
+  while (deferred.length && !signal.aborted) {
+    const item = deferred.shift()!;
+    const { page, entry, saves } = item;
+    const memory = settle(run, page);
+    if (!memory) {
+      issues.push(deferredIssue({ ...item, reason: reasons.changedRows }));
+      continue;
+    }
+    const outcome = await addEntry(
+      document,
+      page.section,
+      [entry],
+      signal,
+      saves,
+    );
+    switch (outcome.status) {
+      case "saved":
+        recordSaved(run, page, memory, outcome);
+        break;
+      case "stopped":
+        markPending(run, page, entry);
+        return;
+      case "not-opened":
+      case "no-choice":
+        issues.push(deferredIssue({ ...item, reason: reasons.notOpened }));
+        break;
+      case "interrupted":
+        yield* waitForUser(run, {
+          ...item,
+          reason: reasons.notice,
+          missing: undefined,
+        });
+        break;
+      case "left-open":
+        yield* waitForUser(run, {
+          ...item,
+          reason: outcome.missing.length ? reasons.open : reasons.complete,
+          missing: outcome.missing,
+          differing: outcome.differing,
+        });
+        break;
+      case "unconfirmed":
+        yield* waitForUser(run, { ...item, reason: reasons.complete });
+    }
+  }
 }
 
 /**
- * 줄이 0개이거나 확장이 만든 줄만 있는 구역에 프로필 항목을 하나씩 등록한다.
- * 입력 창이 열린 채 멈추면 뒤의 구역도 멈춘다.
+ * 줄이 0개이거나 확장이 만든 줄만 있는 구역에 프로필 항목을 하나씩 등록한다. 저장할 수 있는
+ * 항목을 모두 저장한 뒤 막힌 항목을 하나씩 열고, 사용자가 창을 닫으면 다음 항목을 연다.
  */
-export async function fillCareerlinkEntries(
+export async function* fillCareerlinkEntries(
   document: Document,
   profile: Profile,
   signal: AbortSignal,
   onProgress: (done: number, section: string) => void,
-): Promise<EntryReport> {
-  if (openDialogs(document).length)
-    return { saved: [], issues: [openDialogIssue] };
-  const report: EntryReport = { saved: [], issues: [] };
+): AsyncGenerator<EntryReport, void, void> {
+  if (openDialogs(document).length) {
+    yield { saved: [], issues: [openDialogIssue] };
+    return;
+  }
   let done = 0;
+  const run: Run = {
+    document,
+    signal,
+    saved: new Map(),
+    issues: [],
+    deferred: [],
+    onSaved: (page) => {
+      countSaved(run, page);
+      onProgress(++done, page.title);
+    },
+  };
   for (const page of pageSections(document)) {
     if (signal.aborted) break;
     const state = sectionState(document, page, profile);
-    report.issues.push(...state.issues);
-    if (!state.memory || !state.remaining.length) continue;
-    if (openDialogs(document).length) {
-      if (!page.section.offered)
-        report.issues.push(
-          ...state.remaining.map((entry) => issueFor(page, entry, notReached)),
-        );
-      continue;
-    }
-    onProgress(done, page.title);
-    const { saved, issues } = await fillSection(
-      document,
-      page,
-      { ...state, memory: state.memory },
-      signal,
-      () => onProgress(++done, page.title),
+    run.issues.push(...state.issues);
+    if (!state.memory) continue;
+    // 막힌 필수 자격을 추가 자격에 또 넣으면 같은 자격이 두 줄이 된다.
+    const entries = state.remaining.filter(
+      ({ id }) => !run.deferred.some(({ entry }) => entry.id === id),
     );
-    if (saved) report.saved.push({ section: page.title, count: saved });
-    report.issues.push(...issues);
+    if (!entries.length) continue;
+    onProgress(done, page.title);
+    yield* fillSection(run, page, entries);
   }
-  report.issues.push(...unknownSchools(document, profile));
-  return report;
+  run.issues.push(...unknownSchools(document, profile));
+  yield* openDeferred(run);
+  yield reportOf(run);
 }

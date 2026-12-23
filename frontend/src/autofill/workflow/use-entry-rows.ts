@@ -43,7 +43,7 @@ export function useEntryRows({
     controller.current = run;
     const { total } = plan;
     setPhase({ status: "filling", total, done: 0 });
-    const report = await adapter.fillEntries(
+    const reports = adapter.fillEntries(
       pageDocument,
       profile,
       run.signal,
@@ -51,7 +51,10 @@ export function useEntryRows({
         !run.signal.aborted &&
         setPhase({ status: "filling", total, done, section }),
     );
-    if (!run.signal.aborted) setPhase({ status: "finished", report });
+    for await (const report of reports) {
+      if (run.signal.aborted) return;
+      setPhase({ status: "finished", report });
+    }
   };
 
   const shownStage: Stage =

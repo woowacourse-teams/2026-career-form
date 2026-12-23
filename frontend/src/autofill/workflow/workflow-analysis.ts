@@ -51,7 +51,7 @@ import {
   requiresAdapterAnswer,
   isUnsupportedHplace,
 } from "../adapters/company";
-import type { CandidateRegistry } from "../dom/candidate-registry";
+import { CandidateRegistry } from "../dom/candidate-registry";
 import { componentGpaSafe } from "../policy/components/gpa";
 import { resultFieldState } from "./result-field-state";
 import { matchesResultValue } from "./result-value-match";
@@ -554,6 +554,92 @@ export function createAnalyzeFields({
           : undefined,
     );
 
+    if (
+      analysis.mode === "ADAPTER" &&
+      adapter.searchAddress &&
+      !run.addressSearched
+    ) {
+      run.addressSearched = true;
+      onActivity?.("address");
+      const shownValue = (candidateId: string) =>
+        resultFieldState(snapshot.registry, pageDocument, candidateId)?.value ??
+        "";
+      const before = analysis.fields.map((field) =>
+        shownValue(field.candidateId),
+      );
+      const addressResult = await adapter.searchAddress({
+        document: pageDocument,
+        expected: addressValue(loadedProfile),
+        loadCurrent: async () => addressValue(await repository.load()),
+        signal: run.controller.signal,
+        search: addressSearch,
+      });
+      if (run.controller.signal.aborted) return;
+      if (addressResult) setAddressResult(addressResult);
+      // The plan below already sees the searched values; without this record
+      // they would count as values the page had before the run.
+      if (addressResult?.status === "written")
+        analysis.fields.forEach(({ candidateId }, index) => {
+          const value = shownValue(candidateId);
+          if (value === before[index]) return;
+          onWriteResult?.(
+            {
+              candidateId,
+              fieldLabel: "주소",
+              currentValue: before[index],
+              profileValue: value,
+              previewValue: value,
+              status: "available",
+              selected: true,
+              disabled: false,
+              revealed: true,
+              reason: addressResult.reason,
+            },
+            { candidateId, status: "written" },
+            snapshot.registry,
+          );
+        });
+      onActivity?.("matching");
+    }
+    if (
+      analysis.mode === "ADAPTER" &&
+      adapter.checkConfirmation &&
+      !run.confirmationChecked
+    ) {
+      run.confirmationChecked = true;
+      const handle = await adapter.checkConfirmation(
+        pageDocument,
+        loadedProfile,
+        () => repository.load(),
+        run.controller.signal,
+      );
+      if (run.controller.signal.aborted) return;
+      if (handle) {
+        // No single profile field maps to it, so it is never a collected
+        // candidate; its own registry lets the result read the box back.
+        const registry = new CandidateRegistry();
+        registry.registerField(handle);
+        const { candidateId } = handle;
+        const label = handle.candidate.displayName ?? "";
+        onWriteResult?.(
+          {
+            candidateId,
+            fieldLabel: label,
+            pageSection: label,
+            currentValue: "",
+            profileValue: label,
+            previewValue: label,
+            status: "available",
+            selected: true,
+            disabled: false,
+            revealed: true,
+            reason: "",
+          },
+          { candidateId, status: "written" },
+          registry,
+        );
+      }
+    }
     // The section flow writes nothing before the user approves the review.
     // Generic pages run the same address step: the vendor postcode widget is
     // site-independent, and runAddressAnalysis already fails closed when the
