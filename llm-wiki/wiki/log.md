@@ -1458,8 +1458,8 @@
 
 ## [2026-12-23] ingest | CF-572 커리어링크 누락 칸과 막힌 항목 처리
 
-- Approval-Digest: 0830c8b91c3a63edce78e3e1316778aea20cadc591c031970a21230c70b966f5
-- Source-Revision: 627ae0e2
-- 에이전트가 사람의 상시 지시(2026-11-19)에 따라 자동 승인한 후보 9개를 [CF-572 bundle](../raw/issues/CF-572/manifest.md)에 기록했다. 완료 판단 기준, 병역과 주소, 막힌 항목 미루기, 외부 조회 시험, 자격 이름, 잠긴 값, 못 채우는 칸, 테스트 화면의 한계다.
+- Approval-Digest: ec4541cf1d57917915273ae0354ceef7270084388040387f39a77bd049d5183a
+- Source-Revision: e2c4e4d1
+- 에이전트가 사람의 상시 지시(2026-11-19)에 따라 자동 승인한 후보 11개를 [CF-572 bundle](../raw/issues/CF-572/manifest.md)에 기록했다. 완료 판단 기준, 병역과 주소, 막힌 항목 미루기, 외부 조회 시험, 자격 이름, 잠긴 값, 못 채우는 칸, 테스트 화면의 한계, 사진, 병역 확인 체크다.
 - [커리어링크 어댑터](topics/adapter-careerlink.md)와 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 Current를 CF-572로 바꿨다.
 - 대화 전문, 지원 정보, 계정, 회사 이름, 화면 원문, 선택자, 시크릿은 저장하지 않았다.
