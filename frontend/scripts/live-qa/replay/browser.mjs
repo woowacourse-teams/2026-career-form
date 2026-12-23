@@ -55,7 +55,7 @@ export async function serveSnapshot(context, site) {
     if (answer) {
       const origin = request.headers().origin;
       return route.fulfill({
-        status: answer.status ?? 200,
+        status: 200,
         contentType: answer.contentType,
         body: answer.body,
         headers: origin

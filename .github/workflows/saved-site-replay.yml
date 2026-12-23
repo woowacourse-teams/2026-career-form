@@ -93,7 +93,7 @@ jobs:
           npm exec -- wxt build
       - name: 서버 응답 확인
         run: |
-          curl --fail --silent --show-error --retry 60 --retry-delay 1 --retry-all-errors \
+          curl --fail --silent --retry 60 --retry-delay 1 --retry-all-errors \
             http://localhost:8080/actuator/health || { tail -50 "$RUNNER_TEMP/backend.log"; exit 1; }
       - name: 저장본에 자동 기입하고 정답표와 비교
         working-directory: frontend

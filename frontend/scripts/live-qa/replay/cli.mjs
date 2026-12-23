@@ -32,6 +32,11 @@ if (!options.snapshots) {
   console.error("site-snapshots 저장소의 위치를 --snapshots로 알려 주세요.");
   process.exit(2);
 }
+const unknown = options.suite?.filter((suite) => !SUITES[suite]) ?? [];
+if (unknown.length) {
+  console.error(`없는 묶음: ${unknown}. 있는 묶음: ${Object.keys(SUITES)}`);
+  process.exit(2);
+}
 
 const snapshots = snapshotReader(resolve(options.snapshots));
 
