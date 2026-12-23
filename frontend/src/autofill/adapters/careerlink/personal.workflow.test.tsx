@@ -325,6 +325,45 @@ it.each([
   expect(tab(`확인 필요 ${asks}개`)).toBeVisible();
 });
 
+it("drops a required field once the applicant fills it", async () => {
+  mountPersonal([
+    "gender",
+    "entryPath",
+    "desiredSalary",
+    "previousSalary",
+    "confirmation",
+  ]);
+  const profile = careerlinkProfile();
+  profile.personal.gender = "";
+  await run(profile);
+  await finished();
+  const left = (count: number) =>
+    screen.findByRole("tab", { name: `확인 필요 ${count}개` });
+  expect(pendingNames()).toEqual([
+    "성별",
+    "신입/경력",
+    "희망 연봉",
+    "직전 연봉",
+    "병역사항",
+  ]);
+
+  const salary =
+    document.querySelector<HTMLInputElement>('[name="HOPE_ANIC"]')!;
+  salary.value = "4000";
+  salary.dispatchEvent(new Event("input", { bubbles: true }));
+  await left(4);
+  toggles("SEX_GBCD")[1].click();
+  await left(3);
+  document
+    .querySelector('#center-AFE_PATH_GBCD [role="button"]')!
+    .dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+  document.querySelector<HTMLElement>('[role="option"]')!.click();
+  await left(2);
+  document.querySelector<HTMLInputElement>("#center-QITM input")!.click();
+  await left(1);
+  expect(pendingNames()).toEqual(["직전 연봉"]);
+});
+
 it("lists every empty required field, also the ones it never tried", async () => {
   const page = mountPersonal([
     "koreanName",

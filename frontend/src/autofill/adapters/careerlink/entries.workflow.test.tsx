@@ -238,3 +238,29 @@ it("shows the result on a page that already has a language-use row", async () =>
   expect(page.rows("LANG_USE_INFO")).toHaveLength(1);
   expect(screen.getByRole("tab", { name: "확인 필요 0개" })).toBeVisible();
 });
+
+it("stops reading the page once the result is gone", async () => {
+  const { unmount } = start({ personal: ["entryPath"] }, careerlinkProfile());
+  await appears(result);
+  const settle = () =>
+    act(async () => void (await vi.advanceTimersByTimeAsync(1000)));
+  /** 고친 일이 새로 잡은 예약 수. 남은 예약은 먼저 끝낸다. */
+  const scheduledBy = async (edit: () => void) => {
+    await settle();
+    const before = vi.getTimerCount();
+    edit();
+    await Promise.resolve();
+    return vi.getTimerCount() - before;
+  };
+  const typed = () =>
+    document.body.dispatchEvent(new Event("input", { bubbles: true }));
+  const redrawn = () =>
+    document.getElementById("root")!.append(document.createElement("i"));
+
+  expect(await scheduledBy(typed)).toBe(1);
+  expect(await scheduledBy(redrawn)).toBe(1);
+  await settle();
+  unmount();
+  expect(await scheduledBy(typed)).toBe(0);
+  expect(await scheduledBy(redrawn)).toBe(0);
+});
