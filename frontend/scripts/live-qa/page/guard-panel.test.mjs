@@ -202,6 +202,11 @@ describe("panelState", () => {
     });
   });
 
+  it("reads the result screen whose title is the panel header", () => {
+    mount("<header><h1>기입 결과</h1></header>");
+    expect(panelState()).toEqual({ stage: "result", counts: {}, pending: [] });
+  });
+
   it("recognizes review, preparation and exception screens", () => {
     mount(`<button>3개 항목 기입하기</button>`);
     expect(panelState()).toEqual({ stage: "review", writeEnabled: true });

@@ -1471,3 +1471,11 @@
 - 에이전트가 사람의 상시 지시(2026-11-19)에 따라 자동 승인한 후보 3개를 [CF-573 bundle](../raw/issues/CF-573/manifest.md)에 기록했다.
 - [Issue 개발 흐름](topics/issue-development-workflow.md)의 Current를 CF-573으로 바꿨다.
 - 대화 전문, 지원 정보, 계정, 회사 이름, 시크릿은 저장하지 않았다.
+
+## [2026-12-23] ingest | CF-585 저장한 지원서 화면으로 하는 자동 기입 검사
+
+- Approval-Digest: a60482731ae3809ea95e93ba0d5d5a658e37417665e6516136830cea18d19545
+- Source-Revision: 380d15b4
+- 에이전트가 사람의 상시 지시(2026-11-19)에 따라 자동 승인한 후보 3개를 [CF-585 bundle](../raw/issues/CF-585/manifest.md)에 기록했다.
+- [프론트 브라우저 테스트](topics/frontend-browser-testing.md)의 Current를 CF-585로 바꿨다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
