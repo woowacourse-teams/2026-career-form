@@ -27,7 +27,7 @@ export function panelState() {
       title: "사이트 정책을 불러오지 못했습니다",
       policy: true,
     };
-  const headings = all("h2").map((e) => clean(e));
+  const headings = all("h1, h2").map((e) => clean(e));
   if (headings.includes("아직 지원하지 않아요"))
     return { stage: "unsupported" };
   if (headings.includes("기입 결과")) {
