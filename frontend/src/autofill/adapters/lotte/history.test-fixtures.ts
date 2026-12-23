@@ -425,6 +425,9 @@ function wireCertificateSearch(): void {
     } else if (button.textContent === "추가하기" && name && issuer) {
       target!.querySelector<HTMLInputElement>('input[name="licensename"]')!.value = name;
       target!.querySelector<HTMLInputElement>('input[name="licenseorgnm"]')!.value = issuer;
+      // 사이트는 자격을 넣으며 그 행의 취득일자와 등록번호를 지운다(2026-12-23 저장본 확인).
+      for (const field of ["licensedate", "input_licenseno"])
+        target!.querySelector<HTMLInputElement>(`input[name="${field}"]`)!.value = "";
       close();
     } else if (button.textContent === "취소") close();
   });
