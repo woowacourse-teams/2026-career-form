@@ -1,6 +1,6 @@
 // site-snapshots 저장소의 파일을 읽는다.
 import { createHash } from "node:crypto";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 export const JSON_TYPE = "application/json; charset=utf-8";
@@ -10,6 +10,7 @@ export function snapshotReader(root) {
   const read = (...parts) => readFileSync(join(root, ...parts));
   return {
     text: (...parts) => read(...parts).toString("utf8"),
+    exists: (...parts) => existsSync(join(root, ...parts)),
     /** 화면 코드 묶음: 경로를 주면 파일을, 없으면 undefined를 돌려준다. */
     assets(...directory) {
       const index = JSON.parse(read(...directory, "index.json"));
@@ -19,6 +20,24 @@ export function snapshotReader(root) {
           file && { body: read(...directory, file.f), contentType: file.ct }
         );
       };
+    },
+    /**
+     * 응답 하나가 파일 하나인 화면 코드 묶음(`u` 주소, `h` 머리글, `b` base64 본문). 주소의 회사 자리
+     * `{company}`를 채워 주소의 경로까지로 찾는다. 앞 폴더에 같은 주소가 있으면 그것을 쓴다.
+     */
+    responses(company, ...directories) {
+      const files = new Map();
+      for (const directory of directories.toReversed())
+        for (const name of readdirSync(join(root, ...directory))) {
+          const { u, h, b } = JSON.parse(read(...directory, name));
+          const url = new URL(u.replaceAll("{company}", company));
+          const type = h.find((header) => header.name === "content-type");
+          files.set(url.origin + url.pathname, {
+            body: Buffer.from(b, "base64"),
+            contentType: type?.value,
+          });
+        }
+      return (url) => files.get(url.origin + url.pathname);
     },
     /** 검색 응답: 종류와 요청 본문이 저장할 때와 같아야 한다. */
     search(directory, kind, body) {

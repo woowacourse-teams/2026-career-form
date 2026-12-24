@@ -8,7 +8,7 @@
 
 `replay/`는 실제 사이트 대신 저장해 둔 화면에 확장을 실행하고 정답표와 비교한다. 로그인이 필요 없고 공고가 내려가도 결과가 같다. 자동 기입이나 서버 정책을 바꾸는 PR에서는 CI가 돌린다. 저장한 날의 화면이므로 사이트가 바뀌었는지는 알 수 없다. 그 확인은 아래의 실사이트 도구로 한다.
 
-준비물은 비공개 저장소 `career-form/site-snapshots`와 8080 포트의 로컬 서버다. 롯데와 에이치닷에는 AI 키가 필요 없다.
+준비물은 비공개 저장소 `career-form/site-snapshots`와 8080 포트의 로컬 서버다. 롯데, 에이치닷, 커리어링크에는 AI 키가 필요 없다.
 
 ```bash
 cd frontend
@@ -18,7 +18,7 @@ node scripts/live-qa/replay/cli.mjs --snapshots <site-snapshots 위치>
 
 | 인자 | 뜻 |
 |---|---|
-| `--suite lotte-history` | 한 묶음만 돌린다. `hplace-v1-basic`, `hplace-v1-history`, `hplace-v1-extra`, `hplace-v1-glovis-basic`, `hplace-v1-glovis-history`, `hplace-v1-glovis-extra`도 있고 여러 번 쓸 수 있다 |
+| `--suite lotte-history` | 한 묶음만 돌린다. `hplace-v1-basic`, `hplace-v1-history`, `hplace-v1-extra`, `hplace-v1-glovis-basic`, `hplace-v1-glovis-history`, `hplace-v1-glovis-extra`, `careerlink-hanjucorp`, `careerlink-semes`, `careerlink-kbam`도 있고 여러 번 쓸 수 있다 |
 | `--show` | 브라우저 창을 보인다 |
 | `--screenshots <폴더>` | 입력이 끝난 전체 화면을 찍는다. 폴더는 저장소 밖에 둔다 |
 | `--jobs 1` | 하나씩 돌린다. 기본은 2이고, 늘리면 결과가 빠질 수 있다 |
@@ -32,6 +32,8 @@ node scripts/live-qa/replay/cli.mjs --snapshots <site-snapshots 위치>
 - `저장본에 없는 요청`: 화면이 저장하지 않은 자료를 불렀다. 새 학교나 시험을 정답표에 넣으려면 그 검색 결과를 먼저 `site-snapshots`에 저장한다. 에이치닷의 주소 검색도 같다. 주소 검색 요청에는 사이트의 키가 들어 있어 경로만 적는다.
 
 시나리오는 `replay/scenarios/`에 있고 공용 가짜 프로필(`frontend/fixtures/`)을 바탕으로 한다. 정답은 사람이 적는다. 실행 결과를 정답으로 옮겨 적지 않는다. `pending`에는 결과 패널의 확인 필요 목록을 보이는 순서대로 적는다. 항목 이름이 있으면 그 이름을, 최대 개수를 넘어 칸이 없는 항목은 `구역: 이유`를 쓴다. 사이트를 더할 때는 `replay/sites/`에 응답 규칙과 화면을 읽는 방법을 파일 하나로 둔다.
+
+커리어링크는 가짜 로그인 쿠키로 지원서를 연다. 줄을 더하기 전에 패널이 묻는 승인은 검사가 누른다. 확장이 입력 창에서 누르는 저장하기는 가짜 응답으로 받고, 받은 줄을 지원서에 붙여 돌려준다. 임시저장과 최종 제출에는 답하지 않아 `저장본에 없는 요청`으로 실패한다. 계정 정보는 저장하지 않아 사이트가 계정으로 채우는 이름, 휴대폰 번호, 이메일은 비어 있다. 주소 찾기 창도 저장하지 않아 시나리오의 프로필은 우편번호와 주소를 비운다.
 
 `site-snapshots`를 고치면 `.github/workflows/saved-site-replay.yml`의 `ref`를 새 커밋으로 바꾼다. 사이트 화면 코드는 공개 저장소, CI 로그, 산출물에 넣지 않는다.
 

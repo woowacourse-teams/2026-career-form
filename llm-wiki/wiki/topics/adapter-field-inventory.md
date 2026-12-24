@@ -524,7 +524,7 @@ v1 2단계(`step=2`, 학력 및 연구/경력)는 카드가 0장이어도 지원
 | 고등학교 (`highschool`) | `graduationTypeCode`, `academyName`, `locationCode`, `dayOrNight`, `entranceDate`, `graduationDate` | 카드 1장. 대입 검정고시 항목은 추가하지 않음. 소재지는 국내 시도만 |
 | 대학교 (`college`) | `degreeTypeCode`, `academyName`, `entranceDate`, `graduationDate`, `graduationTypeCode`, `entranceTypeCode`, `score`, `perfectScore`, `major0.majorName` | 학위는 학사·전문학사. 평점과 만점기준은 둘 다 써질 때만. 전공 줄은 전공명이 있을 때 1줄 |
 | 대학원 (`graduateSchool`) | 대학교와 같은 9칸 | 학위는 석사·박사. 입학구분은 같은 이름으로 대응 |
-| 직장경력 (`career`) | `employmentType`, `workingStatus`, `entranceDate`, `leavingDate`, `company`, `department`, `position`, `assignedTask` | 퇴사일은 퇴사를 고른 뒤 다음 분석에서. 회사명 추천은 고르지 않음 |
+| 직장경력 (`career`) | `employmentType`, `workingStatus`, `entranceDate`, `leavingDate`, `company`, `department`, `position`, `assignedTask` | 퇴사일은 퇴사를 고른 뒤 다음 분석에서. 회사명은 안내 문구와 관계없이 `회사명` 줄의 입력 하나에 씀. 입력이 없거나 둘 이상이면 입력 못함(CF-594). 회사명 추천은 고르지 않음 |
 
 - 학교명·전공명은 검색 칸이다. 정확히 일치하는 줄이 하나일 때만 고르고, 없거나 여럿이면 확인 필요로 남긴다.
 - 날짜는 첫 번째 테넌트에서 연.월.일 전체만 넣는다. 미래 졸업일은 졸업구분과 관계없이 6년 이내면 넣는다(CF-510에서 바뀜, 아래 두 번째 테넌트 절). 월 단위만 남기는 테넌트는 아래 두 번째 테넌트 절을 따른다(CF-510).
