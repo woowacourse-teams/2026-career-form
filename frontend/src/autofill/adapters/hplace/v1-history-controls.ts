@@ -123,9 +123,8 @@ export type HistorySpec =
       label: string;
       row: string;
       profile: string;
-      /** Unnamed input identified by placeholder (회사명). */
-      placeholder?: string;
-      /** Named input: `<prefix>.<i>.<name>`. */
+      /** Named input: `<prefix>.<i>.<name>`. Without one, the row's only
+       * input (회사명: tenants word its placeholder differently, CF-594). */
       name?: string;
       numeric?: true;
       /** Typing opens an optional suggestion list that is never picked. */
@@ -291,7 +290,6 @@ export function historySpecs(
           kind: "text",
           label: "회사명",
           row: "회사명",
-          placeholder: "회사명을 입력해주세요.",
           profile: `${p}.companyName`,
           suggestions: true,
         },
@@ -924,10 +922,15 @@ function locate(
           `input[name="${name}"]`,
         ),
       )
-    : Array.from(row.querySelectorAll("input")).filter(
-        (i) => !i.hasAttribute("name") && i.placeholder === spec.placeholder,
-      );
-  if (!candidates.length) return { status: "absent" };
+    : spec.kind === "date"
+      ? Array.from(row.querySelectorAll("input")).filter(
+          (i) => !i.hasAttribute("name") && i.placeholder === spec.placeholder,
+        )
+      : // 회사명: the row's only input, whatever its placeholder (CF-594).
+        Array.from(row.querySelectorAll("input"));
+  if (!candidates.length)
+    // A 회사명 row without its input is reported, never left out silently.
+    return spec.kind === "text" && !name ? malformed() : { status: "absent" };
   const input = candidates[0];
   const type = spec.kind === "text" && spec.numeric ? "number" : "text";
   if (
@@ -996,14 +999,14 @@ export function v1HistoryControls(document: Document): HistoryControl[] {
   });
 }
 
-/** Malformed but open controls of sound cards (reported, never written). */
+/** Malformed but open controls of sound cards, and a 회사명 row without its
+ * one input (reported, never written). */
 export function v1HistoryMalformed(
   document: Document,
 ): { group: HistoryGroup; index: number; field: HistoryField }[] {
   if (!isV1HistoryPage(document)) return [];
   return allLocated(document).flatMap(({ level, index, field, found }) =>
     found.status === "malformed" &&
-    found.nodes.length > 0 &&
     found.nodes.every((n) => !n.matches(":disabled"))
       ? [{ group: level.group, index, field }]
       : [],
