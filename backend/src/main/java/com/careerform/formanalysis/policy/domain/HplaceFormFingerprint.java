@@ -203,6 +203,7 @@ public final class HplaceFormFingerprint {
         school.put("degreeTypeCode", FormControl.RADIO);
         school.put("academyName", FormControl.TEXT);
         school.put("campusType", FormControl.RADIO);
+        school.put("locationCode", FormControl.SELECT);
         school.put("entranceDate", FormControl.TEXT);
         school.put("graduationDate", FormControl.TEXT);
         school.put("graduationTypeCode", FormControl.RADIO);
