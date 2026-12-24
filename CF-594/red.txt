@@ -1,0 +1,138 @@
+# CF-594 실패 테스트 (수정 전). HEAD 441ac8d, 바뀐 파일: v1-history.test.ts(테스트 추가), scenarios/hplace-v1.mjs(단위 테스트와 무관)
+# 명령: cd frontend && npm run test:unit -- src/autofill/adapters/hplace/v1-history.test.ts --maxWorkers=2 (light.sh)
+# 마지막 EXIT=0은 색 제거용 sed 파이프의 종료 코드다. vitest 결과는 1 failed.
+
+> career-form-extension@0.1.0 test:unit
+> vitest run --project unit src/autofill/adapters/hplace/v1-history.test.ts --maxWorkers=2
+
+
+ RUN  v4.1.10 $W/CF-594/frontend
+
+ ❯  unit  src/autofill/adapters/hplace/v1-history.test.ts (106 tests | 1 failed) 10815ms
+     ✓ supports step 2 with zero cards and keeps steps 1 and 3 unchanged 139ms
+     ✓ needs one 학력사항 or 경력사항 header and never a repeated one (tenant sections vary) 23ms
+     ✓ offers the exact add actions (cards, 경력기술서, 포트폴리오) with their counts 37ms
+     ✓ presses a row's 추가하기 once for the needed entry, never twice 247ms
+     ✓ finds the add control in both shapes 55ms
+     ✓ adds profile entries minus existing cards, one verified card per click 265ms
+     ✓ fails closed when a click adds no card 61ms
+     ✓ adds cards as direct children of each level container (fresh, first, second)  675ms
+     ✓ adds one major sub-row only to the card that has none 183ms
+     ✓ never takes a card that holds another level's row 46ms
+     ✓ rejects a page index that disagrees with the card order 27ms
+     ✓ ignores the attachment containers 8ms
+     ✓ sends indexed exact names per card and the item count per level 71ms
+     ✓ collects 퇴사일 once 퇴사 unlocks it 20ms
+     ✓ selects exact toggle and dropdown labels  308ms
+     ✓ writes only full past days, and a future 졸업일 for any card status 222ms
+     ✓ refuses a 졸업일 beyond six years and a future 입학일 48ms
+       ✓ clicks 분교 for a 분교 college 58ms
+       ✓ clicks 분교 for a 분교 graduateSchool 45ms
+       ✓ keeps 본교 for a 본교 school 41ms
+       ✓ compares the toggle label, not the school name, for a catalog-selected school 48ms
+       ✓ sets 본교 back from 분교 only over the page default 39ms
+       ✓ writes nothing for a name with both campuses 37ms
+       ✓ writes nothing for a name without a catalog match 39ms
+     ✓ keeps a typed 회사명 and closes its suggestions without picking  351ms
+     ✓ never overwrites a value and checks the page maxLength 77ms
+     ✓ runs 재직중/퇴사 as a stage-1 driver that unlocks 퇴사일 125ms
+     ✓ writes a GPA only as a score and scale pair 69ms
+     ✓ sends open search inputs and keeps the rest of a row after a pick 50ms
+     ✓ picks the single exact row and verifies the chip 89ms
+     ✓ leaves 없는학교 unpicked, cleared and closed (SEARCH_NO_EXACT_MATCH) 40ms
+     ✓ leaves 동명학교 unpicked, cleared and closed (SEARCH_AMBIGUOUS) 41ms
+     ✓ leaves 목록없음 unpicked, cleared and closed (SEARCH_TIMEOUT) 45ms
+     ✓ searches a major in its own card while another card's list is open 104ms
+     ✓ reports an existing chip: same name kept, a different one as a conflict 58ms
+     ✓ clears a typed score when its scale cannot be chosen 208ms
+     ✓ writes the score and the scale together 197ms
+     ✓ does not write 퇴사일 unless the profile status is 퇴사 31ms
+     ✓ replaces only the measured fresh-card defaults 123ms
+     ✓ logs every step-2 write that is not written, value-free 166ms
+     ✓ writes the CONDITIONAL field hplace.v1.career.0.company  698ms
+     ✓ writes the CONDITIONAL field hplace.v1.highschool.0.locationCode 145ms
+     ✓ writes the CONDITIONAL field hplace.v1.highschool.0.dayOrNight 78ms
+     ✓ writes the CONDITIONAL field hplace.v1.highschool.0.graduationTypeCode 92ms
+     ✓ writes the CONDITIONAL field hplace.v1.college.0.degreeTypeCode 76ms
+     ✓ writes the CONDITIONAL field hplace.v1.college.0.graduationTypeCode 100ms
+     ✓ writes the CONDITIONAL field hplace.v1.college.0.entranceTypeCode 75ms
+     ✓ keeps a CONDITIONAL default that equals the profile as written 57ms
+     ✓ names the failing approval condition in the diagnostic, value-free 33ms
+     × writes 회사명 whatever placeholder the tenant shows 19ms
+     ✓ waits past a transient register row (held 600 ms) for the long, scroll-wrapped results 65ms
+     ✓ does the same for the major sub-row next to its disabled inputs 64ms
+     ✓ names the row shape it could not verify, value-free 48ms
+     ✓ confirms a written search field by the chip that replaced its input  836ms
+     ✓ presses 등록하기 once for hplace.v1.college.0.academyName and verifies the chip 67ms
+     ✓ presses 등록하기 once for hplace.v1.college.0.major0.majorName and verifies the chip 71ms
+     ✓ never presses a register row for 다른등록 44ms
+     ✓ never presses a register row for 섞인목록 43ms
+     ✓ reports a register press whose chip shows another name as unverified  313ms
+     ✓ 고등학교 hplace.v1.highschool.0.academyName: picks the real row after a transient register row held 학교정보/합성고등학교 ms (600) 46ms
+     ✓ 고등학교 hplace.v1.highschool.0.academyName: picks the real row after a transient register row held 학교정보/합성고등학교 ms (900) 53ms
+     ✓ 대학교 hplace.v1.college.0.academyName: picks the real row after a transient register row held 학교정보/합성대학교 ms (600) 62ms
+     ✓ 대학교 hplace.v1.college.0.academyName: picks the real row after a transient register row held 학교정보/합성대학교 ms (900) 59ms
+     ✓ 대학원 hplace.v1.graduateSchool.0.academyName: picks the real row after a transient register row held 학교정보/합성대학원 ms (600) 58ms
+     ✓ 대학원 hplace.v1.graduateSchool.0.academyName: picks the real row after a transient register row held 학교정보/합성대학원 ms (900) 53ms
+     ✓ 대학교 hplace.v1.college.0.major0.majorName: picks the real row after a transient register row held 전공/합성공학 ms (600) 59ms
+     ✓ 대학교 hplace.v1.college.0.major0.majorName: picks the real row after a transient register row held 전공/합성공학 ms (900) 62ms
+     ✓ never presses the transient register row across a main-thread pause 46ms
+     ✓ 고등학교 hplace.v1.highschool.0.academyName: presses the final register row only after 1000 ms 51ms
+     ✓ 대학교 hplace.v1.college.0.academyName: presses the final register row only after 1000 ms 54ms
+     ✓ 대학원 hplace.v1.graduateSchool.0.academyName: presses the final register row only after 1000 ms 54ms
+     ✓ 대학교 hplace.v1.college.0.major0.majorName: presses the final register row only after 1000 ms 66ms
+     ✓ never presses a register-like row quoted with other characters (fails closed) 93ms
+     ✓ recognises 등록하기 outside the quoted-name span (three text nodes) 5ms
+     ✓ verifies the chip in the 전공 row located again and counts the item written  1206ms
+   ✓ reads a major chip only as one chip widget in the 전공 row 75ms
+     ✓ offers each row's 추가하기 with its entry count 8ms
+     ✓ needs one entry exactly when a matching file or link is stored 1ms
+     ✓ leaves an added entry to the attachment feature: kind and URL box 68ms
+     ✓ recognises the page whatever the step nav labels read 7ms
+     ✓ accepts an add label with a required marker, in any child position 14ms
+     ✓ claims no level for a label with anything else after the name 7ms
+     ✓ recognises a 대학교 card that shows only some of the measured rows 22ms
+     ✓ skips a row no level measures and reports it as 입력 불가 47ms
+     ✓ takes a card's level from its container, whatever the 학위구분 labels read 27ms
+     ✓ takes a 대학원 card showing the 대학교 rows as 대학원 from its container 15ms
+     ✓ re-identifies the add after the first card: last, div[tabindex], no marker 13ms
+     ✓ skips the 퇴직사유 row of a 직장경력 card and reports it as 입력 불가 39ms
+     ✓ counts a 포트폴리오 entry that has no URL input 7ms
+     ✓ never counts an entry whose text input carries another name 8ms
+     ✓ takes a card whose rows sit in a wrapper, next to a button outside the rows 19ms
+     ✓ still rejects a card with a data control outside its rows 10ms
+     ✓ names the container child that fails, value-free 14ms
+     ✓ counts a 전공 sub-row that carries no page-indexed name 27ms
+     ✓ never counts an unnamed 전공 row once a major shows as picked 13ms
+     ✓ counts the measured 경력기술서 and 포트폴리오 entries 10ms
+     ✓ names every preparation stop in one value-free line 55ms
+     ✓ says why an add's count cannot be read, value-free 17ms
+     ✓ reads a picked school without review-key spans and reports no structure row 49ms
+     ✓ reads a picked major the same way 11ms
+     ✓ reads no chip while two texts remain in the row 10ms
+     ✓ keeps an 입학일 the page cuts to its year and month as one written outcome 139ms
+     ✓ writes a month-only profile date as YYYY.MM where the page keeps months  394ms
+     ✓ never accepts a different year or month 78ms
+     ✓ reports a month-only date a full-day page drops 115ms
+     ✓ names the shape when a picked 학교명 cannot be read, value-free 23ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL   unit  src/autofill/adapters/hplace/v1-history.test.ts > v1 step 2 회사명 row (CF-594) > writes 회사명 whatever placeholder the tenant shows
+AssertionError: expected [ …(6) ] to include 'hplace.v1.career.0.company'
+ ❯ src/autofill/adapters/hplace/v1-history.test.ts:1202:23
+    1200|       const c = appendCard("직장경력");
+    1201|       companyInput(c).placeholder = "회사명을 검색해주세요.";
+    1202|       expect(names()).toContain("hplace.v1.career.0.company");
+       |                       ^
+    1203|       const written = write("hplace.v1.career.0.company", "합성회사");
+    1204|       await vi.runAllTimersAsync();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 105 passed (106)
+   Start at  12:29:18
+   Duration  15.27s (transform 2.84s, setup 179ms, import 3.42s, tests 10.82s, environment 708ms)
+

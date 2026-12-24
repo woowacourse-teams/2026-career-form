@@ -1,0 +1,19 @@
+{
+  "counts": {
+    "needsReview": 1,
+    "completed": 18
+  },
+  "pending": [
+    {
+      "category": "대학교",
+      "label": "대학교 / 평점 (1)",
+      "guidance": null,
+      "written": false
+    }
+  ],
+  "total": 12,
+  "wrong": [],
+  "known": [],
+  "fixed": [],
+  "missed": []
+}

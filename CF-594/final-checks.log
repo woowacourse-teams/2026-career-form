@@ -1,0 +1,155 @@
+START 12:52:28 pid=56851
+HEAD 4704b43a0cc43b798f0b216f25363aec935ca4e1 status=0
+== unit v1-history
+unit EXIT=0
+ Test Files  1 passed (1)
+      Tests  110 passed (110)
+== typecheck
+WXT 0.21.4
+ℹ Generating types...
+✔ Finished in 518 ms
+typecheck EXIT=0
+== lint
+> career-form-extension@0.1.0 lint
+> eslint .
+
+lint EXIT=0
+== build
+Σ Total size: 20.61 MB                                              
+✔ Finished in 6.010 s
+build EXIT=0
+== replay
+확장: $W/CF-594 (4704b43, 바뀐 파일 0개)
+서버 켜짐: http://localhost:8080 (9876c4833a7cc005853dc5487726f734e7c3222b.jar)
+기록: $W/run-1224/logs/replay-ufVh30
+
+[lotte-history] 전문대학과 대학교 두 곳
+  정답 22/22
+
+[lotte-history] 모든 묶음
+  정답 72/72
+
+[lotte-history] 없는 학교와 빈 이력
+  정답 14/14
+
+[lotte-history] 사용자가 먼저 적은 값
+  정답 7/7
+
+[lotte-history] 전문대학만 있는 프로필
+  정답 11/11
+
+[lotte-history] 화면과 맞지 않는 값
+  정답 21/21
+
+[lotte-history] 전문대학 칸에 남은 값
+  정답 8/8
+
+[lotte-history] 목록 등급과 넘치는 자격증
+  정답 20/20
+
+[hplace-v1-history] 학력과 경력
+  정답 23/23
+
+[hplace-v1-history] 사용자가 먼저 적은 입학일
+  정답 2/2
+
+[hplace-v1-history] 재직중과 졸업예정
+  정답 5/5
+
+[hplace-v1-history] 프로필보다 많은 경력 카드
+  정답 7/7
+
+[hplace-v1-history] 고를 수 없는 학교
+  정답 8/8
+
+[hplace-v1-extra] 어학과 자격증
+  정답 2/2
+
+[hplace-v1-glovis-history] 학력과 경력
+  정답 12/12
+
+[hplace-v1-glovis-extra] 어학과 자격증
+  정답 2/2
+
+시나리오 16개 중 16개 통과 (73초)
+저장본 검사 종료 코드: 0 (74초)
+replay EXIT=0
+== photo
+확장: $W/CF-594 (4704b43, 바뀐 파일 0개)
+{
+  "counts": {
+    "needsReview": 1,
+    "completed": 18
+  },
+  "pending": [
+    {
+      "category": "대학교",
+      "label": "대학교 / 평점 (1)",
+      "guidance": null,
+      "written": false
+    }
+  ],
+  "total": 12,
+  "wrong": [],
+  "known": [],
+  "fixed": [],
+  "missed": []
+}
+사진 촬영 종료 코드: 0
+photo EXIT=0
+== shape two-inputs
+확장: $W/CF-594 (4704b43, 바뀐 파일 0개)
+{
+  "shape": "two-inputs",
+  "counts": {
+    "needsReview": 2,
+    "completed": 17
+  },
+  "pending": [
+    {
+      "category": "대학교",
+      "label": "대학교 / 평점 (1)",
+      "guidance": null,
+      "written": false
+    },
+    {
+      "category": "직장경력",
+      "label": "직장명",
+      "guidance": null,
+      "written": false
+    }
+  ],
+  "company": [
+    "",
+    ""
+  ]
+}
+사진 촬영 종료 코드: 0
+shape two-inputs EXIT=0
+== shape no-input
+확장: $W/CF-594 (4704b43, 바뀐 파일 0개)
+{
+  "shape": "no-input",
+  "counts": {
+    "needsReview": 2,
+    "completed": 17
+  },
+  "pending": [
+    {
+      "category": "대학교",
+      "label": "대학교 / 평점 (1)",
+      "guidance": null,
+      "written": false
+    },
+    {
+      "category": "직장경력",
+      "label": "직장명",
+      "guidance": null,
+      "written": false
+    }
+  ],
+  "company": []
+}
+사진 촬영 종료 코드: 0
+shape no-input EXIT=0
+EXIT=0

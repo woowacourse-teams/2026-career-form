@@ -1,0 +1,25 @@
+{
+  "shape": "two-inputs",
+  "counts": {
+    "needsReview": 2,
+    "completed": 17
+  },
+  "pending": [
+    {
+      "category": "대학교",
+      "label": "대학교 / 평점 (1)",
+      "guidance": null,
+      "written": false
+    },
+    {
+      "category": "직장경력",
+      "label": "직장명",
+      "guidance": null,
+      "written": false
+    }
+  ],
+  "company": [
+    "",
+    ""
+  ]
+}

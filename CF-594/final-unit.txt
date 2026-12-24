@@ -1,0 +1,30 @@
+
+> career-form-extension@0.1.0 test:unit
+> vitest run --project unit src/autofill/adapters/hplace/v1-history.test.ts --maxWorkers=2
+
+
+ RUN  v4.1.10 $W/CF-594/frontend
+
+ ✓  unit  src/autofill/adapters/hplace/v1-history.test.ts (110 tests) 18255ms
+     ✓ supports step 2 with zero cards and keeps steps 1 and 3 unchanged  317ms
+     ✓ presses a row's 추가하기 once for the needed entry, never twice  436ms
+     ✓ adds profile entries minus existing cards, one verified card per click  450ms
+     ✓ adds cards as direct children of each level container (fresh, first, second)  1253ms
+     ✓ adds one major sub-row only to the card that has none  484ms
+     ✓ selects exact toggle and dropdown labels  532ms
+     ✓ writes only full past days, and a future 졸업일 for any card status  465ms
+     ✓ keeps a typed 회사명 and closes its suggestions without picking  633ms
+     ✓ writes the score and the scale together  331ms
+     ✓ writes the CONDITIONAL field hplace.v1.career.0.company  785ms
+     ✓ writes 회사명 whatever placeholder the tenant shows (회사명을 검색해주세요.)  367ms
+     ✓ writes 회사명 whatever placeholder the tenant shows (회사명을 입력해주세요.)  358ms
+     ✓ confirms a written search field by the chip that replaced its input  910ms
+     ✓ reports a register press whose chip shows another name as unverified  946ms
+     ✓ verifies the chip in the 전공 row located again and counts the item written  1229ms
+     ✓ writes a month-only profile date as YYYY.MM where the page keeps months  400ms
+
+ Test Files  1 passed (1)
+      Tests  110 passed (110)
+   Start at  12:52:28
+   Duration  25.59s (transform 4.15s, setup 521ms, import 5.15s, tests 18.25s, environment 1.48s)
+
