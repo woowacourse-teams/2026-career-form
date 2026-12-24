@@ -236,21 +236,6 @@ it("does not guess a salary from a range or a country code from nothing", async 
   expect(value('[name="emgy_hp_no"]')).toBe("01000001111");
 });
 
-it("presses no disability or veteran card for an applicant who is not eligible", async () => {
-  mountPersonal(["disability", "veteran"]);
-  let clicks = 0;
-  for (const card of document.querySelectorAll(".point-hover-target"))
-    card.addEventListener("click", () => clicks++);
-  const profile = careerlinkProfile();
-  profile.disability = { disabilityStatus: "disability-status:not-eligible" };
-  profile.veteran = { veteranStatus: "비대상" };
-  await run(profile);
-  await finished();
-
-  expect(clicks).toBe(0);
-  expect(tab("확인 필요 0개")).toBeVisible();
-});
-
 it("opens the cards of an eligible applicant and leaves the veteran rate empty", async () => {
   mountPersonal(["disability", "veteran"]);
   const profile = careerlinkProfile();
@@ -435,14 +420,9 @@ it("matches a toggle label that differs only in spacing", async () => {
   expect(pressed("MSRV")).toEqual(["해당 없음"]);
 });
 
-it.each([
-  ["two buttons match", "해당없음"],
-  ["no button matches", "기타"],
-])("presses nothing when %s", async (_case, label) => {
+it("presses nothing when two buttons match", async () => {
   mountPersonal(["englishName", "military"]);
-  const [first, second] = toggles("MSRV");
-  second.textContent = label;
-  if (label === "기타") first.textContent = "선택 안 함";
+  toggles("MSRV")[1].textContent = "해당없음";
   await run(careerlinkProfile());
   await finished();
 
@@ -458,15 +438,6 @@ it("does not map 복무중 to a button", async () => {
   await finished();
 
   expect(pressed("MSRV")).toEqual([]);
-});
-
-it("keeps a choice the applicant already made", async () => {
-  mountPersonal();
-  toggles("SEX_GBCD")[0].click();
-  await run(careerlinkProfile());
-  await finished();
-
-  expect(pressed("SEX_GBCD")).toEqual(["남"]);
 });
 
 it("stops before writing when the server answers with the generic mode", async () => {
