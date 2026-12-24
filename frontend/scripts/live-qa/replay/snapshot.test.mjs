@@ -29,6 +29,38 @@ describe("snapshotReader", () => {
     expect(assets("/js/b.js")).toBeUndefined();
   });
 
+  it("answers a recorded response by its address, the company folder first", () => {
+    const record = (directory, name, u, body) =>
+      writeFileSync(
+        join(root, directory, `${name}.json`),
+        JSON.stringify({
+          u,
+          s: 200,
+          h: [{ name: "content-type", value: "text/javascript" }],
+          b: Buffer.from(body).toString("base64"),
+        }),
+      );
+    mkdirSync(join(root, "own"));
+    record("assets", "a", "https://{company}.example.com/a.js", "shared()");
+    record("assets", "b", "https://{company}.example.com/b.js", "shared()");
+    record("own", "b", "https://acme.example.com/b.js?v=1", "own()");
+    const responses = snapshotReader(root).responses(
+      "acme",
+      ["own"],
+      ["assets"],
+    );
+    expect(responses(new URL("https://acme.example.com/a.js"))).toEqual({
+      body: Buffer.from("shared()"),
+      contentType: "text/javascript",
+    });
+    expect(
+      responses(new URL("https://acme.example.com/b.js?v=2")).body.toString(),
+    ).toBe("own()");
+    expect(
+      responses(new URL("https://other.example.com/a.js")),
+    ).toBeUndefined();
+  });
+
   it("answers a search only when the kind and the whole body match", () => {
     const key = createHash("sha1").update("school\nname=a").digest("hex");
     writeFileSync(

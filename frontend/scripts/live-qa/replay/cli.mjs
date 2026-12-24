@@ -3,8 +3,10 @@ import { parseArgs } from "node:util";
 import { resolve } from "node:path";
 import { openReplayBrowser, runAutofill, serveSnapshot } from "./browser.mjs";
 import { grade } from "./grade.mjs";
+import * as careerlinkScenarios from "./scenarios/careerlink.mjs";
 import * as hplaceScenarios from "./scenarios/hplace-v1.mjs";
 import { scenarios as lotteHistory } from "./scenarios/lotte-history.mjs";
+import { careerlink } from "./sites/careerlink.mjs";
 import { hplaceV1 } from "./sites/hplace-v1.mjs";
 import { lotte } from "./sites/lotte.mjs";
 import { snapshotReader } from "./snapshot.mjs";
@@ -26,6 +28,18 @@ const SUITES = {
   "hplace-v1-glovis-extra": {
     site: hplaceV1("glovis", 3),
     scenarios: hplaceScenarios.extra,
+  },
+  "careerlink-hanjucorp": {
+    site: careerlink("hanjucorp"),
+    scenarios: careerlinkScenarios.hanjucorp,
+  },
+  "careerlink-semes": {
+    site: careerlink("semes"),
+    scenarios: careerlinkScenarios.semes,
+  },
+  "careerlink-kbam": {
+    site: careerlink("kbam"),
+    scenarios: careerlinkScenarios.kbam,
   },
 };
 
@@ -59,11 +73,16 @@ async function check({ suite, name, site, scenario }) {
   });
   try {
     const missed = await serveSnapshot(browser.context, site);
+    await site.prepare?.(browser.context);
     const page = await browser.context.newPage();
     await page.goto(site.url);
     await site.open(page);
     await scenario.before?.(page);
-    const { pending } = await runAutofill({ worker: browser.worker, page });
+    const { pending } = await runAutofill({
+      worker: browser.worker,
+      page,
+      limitMs: site.runLimitMs,
+    });
     const result = grade(scenario, {
       ...(await site.read(page)),
       // 최대 개수를 넘어 칸이 없는 항목은 구역과 이유로 비교한다.
