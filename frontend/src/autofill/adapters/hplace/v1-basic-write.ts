@@ -190,7 +190,7 @@ const outOfScopePlaceholders = [
 const dropdownPlaceholders = new Set<string>([
   ...outOfScopePlaceholders,
   ...Object.values(v1Specs).flatMap((s) =>
-    s.kind === "dropdown" ? [s.placeholder] : [],
+    s.kind === "dropdown" ? s.placeholders : [],
   ),
 ]);
 

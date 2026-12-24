@@ -68,7 +68,8 @@ type Spec =
       label: string;
       row: string;
       index: number;
-      placeholder: string;
+      /** What the empty trigger shows: tenants word it differently (#610). */
+      placeholders: readonly string[];
       options: Record<string, string>;
       profile: string;
       parent?: V1Driver;
@@ -137,7 +138,7 @@ export const v1Specs = {
     label: "계급",
     row: "병역",
     index: 0,
-    placeholder: "계급을 선택해주세요.",
+    placeholders: ["계급을 선택해주세요."],
     options: {
       ...codes([
         "이병",
@@ -171,7 +172,7 @@ export const v1Specs = {
     label: "제대구분",
     row: "병역",
     index: 1,
-    placeholder: "제대구분을 선택해주세요.",
+    placeholders: ["제대구분을 선택해주세요."],
     options: codes([
       "만기제대",
       "소집해제",
@@ -188,7 +189,7 @@ export const v1Specs = {
     label: "군별",
     row: "병역",
     index: 2,
-    placeholder: "군별을 선택해주세요.",
+    placeholders: ["군별을 선택해주세요."],
     options: {
       ...codes([
         "육군",
@@ -228,7 +229,7 @@ export const v1Specs = {
     label: "장애 정도",
     row: "장애여부",
     index: 0,
-    placeholder: "장애 정도",
+    placeholders: ["장애 정도", "장애 정도를 선택해주세요."],
     options: { "100": "심한 장애인", "200": "심하지 않은 장애인" },
     profile: "disability.disability.disabilityGrade",
     parent: "disabilityStatus",
@@ -238,7 +239,7 @@ export const v1Specs = {
     label: "장애 유형",
     row: "장애여부",
     index: 1,
-    placeholder: "장애 유형",
+    placeholders: ["장애 유형", "장애 유형을 선택해주세요."],
     options: {
       "01": "간장애",
       "02": "뇌전증장애(간질장애)",
@@ -280,7 +281,7 @@ export const v1Specs = {
     label: "보훈 관계",
     row: "보훈여부",
     index: 0,
-    placeholder: "관계를 선택해주세요.",
+    placeholders: ["관계를 선택해주세요."],
     options: same([
       "부",
       "모",
@@ -302,7 +303,7 @@ export const v1Specs = {
     label: "국적",
     row: "국적",
     index: 0,
-    placeholder: "국적을 선택해주세요.",
+    placeholders: ["국적을 선택해주세요."],
     options: { KR: "대한민국" },
     profile: "personal.personal.nationality",
   },
@@ -631,7 +632,7 @@ function locate(document: Document, key: V1Key): Located {
   if (!trigger) return { status: "absent" };
   const shown = text(trigger);
   if (
-    shown !== spec.placeholder &&
+    !spec.placeholders.includes(shown) &&
     !Object.values(spec.options).includes(shown)
   )
     return malformed("option-mismatch", [trigger]);
@@ -770,7 +771,7 @@ export function v1ControlValue(control: V1Control): string | undefined {
         : "";
   }
   const shown = text(control.custom[0]);
-  return shown === spec.placeholder ? "" : shown;
+  return spec.placeholders.includes(shown) ? "" : shown;
 }
 
 export function v1Value(handle: FieldCandidateHandle): string | undefined {

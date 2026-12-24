@@ -676,6 +676,22 @@ describe("writing", () => {
     expect(resultOf("veteranStatus")?.status).toBe("written");
     expect(selectedToggle("보훈여부")).toEqual(["대상"]);
   });
+
+  it.each([
+    ["a grade the user picked", "심한 장애인"],
+    ["an unknown placeholder", "장애 정도를 골라 주세요."],
+  ])(
+    "keeps 비대상 and reports it while the list shows %s",
+    async (_, shown) => {
+      mountV1Step1();
+      dropdownTrigger("grade").textContent = shown;
+      const pass = analyzePass(v1Profile());
+      expect(pass.item("disabilityStatus").status).toBe("conflict");
+      const resultOf = await writeKeys(pass, ["disabilityStatus"]);
+      expect(resultOf("disabilityStatus")?.status).toBe("skipped");
+      expect(selectedToggle("장애여부")).toEqual(["비대상"]);
+    },
+  );
 });
 
 const addressKeys = ["postalCode", "addressLine1", "addressLine2"];
