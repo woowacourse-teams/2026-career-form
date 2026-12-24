@@ -71,12 +71,13 @@ class HplaceV1HistoryPolicyTest {
     private final FormAnalysisRouter router = TestRouters.router((host, path) -> new NotRegistered(),
         (host, path) -> Decision.NO_POSITIVE_EVIDENCE, Unavailable::new, provider);
 
-    /** group -> field -> control, in design order (34 templates). */
+    /** group -> field -> control, in design order (37 templates). */
     private static Map<String, Map<String, FormControl>> templates() {
         var education = new LinkedHashMap<String, FormControl>();
         education.put("degreeTypeCode", RADIO);
         education.put("academyName", TEXT);
         education.put("campusType", RADIO);
+        education.put("locationCode", SELECT);
         education.put("entranceDate", TEXT);
         education.put("graduationDate", TEXT);
         education.put("graduationTypeCode", RADIO);
@@ -100,6 +101,7 @@ class HplaceV1HistoryPolicyTest {
         career.put("department", TEXT);
         career.put("position", TEXT);
         career.put("assignedTask", TEXT);
+        career.put("retirementReason", TEXT);
         var all = new LinkedHashMap<String, Map<String, FormControl>>();
         all.put("highschool", highschool);
         all.put("college", education);
@@ -130,6 +132,7 @@ class HplaceV1HistoryPolicyTest {
             String profile = group.equals("college") ? "education.university." : "education.graduateSchool.";
             expected.put(group + ".academyName", new DirectBinding(profile + "schoolName"));
             expected.put(group + ".campusType", new DirectBinding(profile + "schoolName"));
+            expected.put(group + ".locationCode", new LookupBinding(profile + "schoolRegion", regions));
             expected.put(group + ".entranceDate", new DirectBinding(profile + "startDate"));
             expected.put(group + ".graduationDate", new DirectBinding(profile + "endDate"));
             expected.put(group + ".graduationTypeCode", mrs2(group + ".graduationTypeCode"));
@@ -153,15 +156,16 @@ class HplaceV1HistoryPolicyTest {
         expected.put("career.department", new DirectBinding("careers.career.department"));
         expected.put("career.position", new DirectBinding("careers.career.position"));
         expected.put("career.assignedTask", new DirectBinding("careers.career.responsibilities"));
+        expected.put("career.retirementReason", new DirectBinding("careers.career.terminationReason"));
         return expected;
     }
 
     @Test
     void everyHistoryTemplateHasItsExactBindingAndWriteCommandAtFirstAndLaterOrdinals() {
         var templates = templates();
-        assertThat(templates.values().stream().mapToInt(Map::size).sum()).isEqualTo(34);
+        assertThat(templates.values().stream().mapToInt(Map::size).sum()).isEqualTo(37);
         var expected = expectedBindings();
-        assertThat(expected).hasSize(34);
+        assertThat(expected).hasSize(37);
         var fields = new ArrayList<FieldCandidate>();
         var bindingByName = new LinkedHashMap<String, ValueBinding>();
         var controlByName = new LinkedHashMap<String, FormControl>();
@@ -256,13 +260,13 @@ class HplaceV1HistoryPolicyTest {
             int max = group.equals("highschool") ? 0 : 9;
             for (int i = 0; i <= max; i++) for (String field : fieldControls.keySet()) expectedNames.add("hplace.v1." + group + "." + i + "." + field);
         });
-        assertThat(expectedNames).hasSize(286);
+        assertThat(expectedNames).hasSize(316);
         Set<String> historyRules = policy.fieldRules().stream().map(FieldRule::structuralName)
             .filter(name -> name.matches("hplace\\.v1\\.(highschool|college|graduateSchool|career)\\..*"))
             .collect(Collectors.toSet());
         assertThat(historyRules).isEqualTo(expectedNames);
-        // 23 step-1 rules, 286 step-2 rules and the 50 step-3 rules (HplaceV1ExtraPolicyTest).
-        assertThat(policy.fieldRules()).hasSize(23 + 286 + 50);
+        // 23 step-1 rules, 316 step-2 rules and the 50 step-3 rules (HplaceV1ExtraPolicyTest).
+        assertThat(policy.fieldRules()).hasSize(23 + 316 + 50);
         assertThat(policy.fieldRules()).allMatch(rule -> rule.structuralName().equals(rule.requiredDomName()));
         assertThat(policy.fieldsFingerprint().requiredSectionIds()).containsExactlyInAnyOrder("hplace-v1-basic", SECTION,
             "hplace-v1-extra");
@@ -284,7 +288,7 @@ class HplaceV1HistoryPolicyTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"highschool-1", "college-10", "graduate-10", "career-10", "leading-zero", "wildcard",
-        "negative", "credits", "second-major", "category", "college-location", "highschool-major", "basic-name",
+        "negative", "credits", "second-major", "category", "highschool-major", "basic-name",
         "history-in-basic", "mrs2-name", "control", "element", "select-as-radio", "radio-as-select", "duplicate-name",
         "duplicate-candidate", "disabled", "readonly", "inert", "hidden", "dom-id", "parent", "items", "two-sections",
         "unknown-section", "empty"})
@@ -305,7 +309,6 @@ class HplaceV1HistoryPolicyTest {
             case "credits" -> fields.add(candidate("college.0.majorCredits", TEXT));
             case "second-major" -> fields.add(candidate("college.0.major1.majorName", TEXT));
             case "category" -> fields.add(candidate("college.0.collegeCategoryCode", SELECT));
-            case "college-location" -> fields.add(candidate("college.0.locationCode", SELECT));
             case "highschool-major" -> fields.add(candidate("highschool.0.major0.majorName", TEXT));
             case "basic-name" -> fields.add(candidate("birthday", TEXT));
             case "history-in-basic" -> section = "hplace-v1-basic";

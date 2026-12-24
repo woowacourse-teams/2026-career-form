@@ -74,7 +74,15 @@ const levelRows: Record<HistoryGroup, readonly string[]> = {
     "학업성적",
     "전공",
   ],
-  career: ["고용형태", "근무기간", "회사명", "부서", "직급", "담당업무"],
+  career: [
+    "고용형태",
+    "근무기간",
+    "회사명",
+    "부서",
+    "직급",
+    "담당업무",
+    "퇴직사유",
+  ],
 };
 const degreeLabels: Partial<Record<HistoryGroup, string[]>> = {
   college: ["학사", "전문학사"],
@@ -129,6 +137,8 @@ export type HistorySpec =
       numeric?: true;
       /** Typing opens an optional suggestion list that is never picked. */
       suggestions?: true;
+      /** Read and written only while the card shows 퇴사. */
+      retired?: true;
     }
   | {
       /** A search input the page replaces with a chip once a row is picked. */
@@ -160,9 +170,10 @@ export type HistoryField =
   | "company"
   | "department"
   | "position"
-  | "assignedTask";
+  | "assignedTask"
+  | "retirementReason";
 
-/** HS 소재지 options after 선택안함, as measured (step2-probe-fail.json hsRegion). */
+/** 소재지 options after 선택안함, as measured (step2-probe-fail.json hsRegion). */
 const regionLabels = [
   "서울",
   "부산",
@@ -324,6 +335,16 @@ export function historySpecs(
           profile: `${p}.responsibilities`,
         },
       ],
+      [
+        "retirementReason",
+        {
+          kind: "text",
+          label: "퇴직사유",
+          row: "퇴직사유",
+          profile: `${p}.terminationReason`,
+          retired: true,
+        },
+      ],
     ];
   const graduation: HistorySpec = {
     kind: "toggle",
@@ -347,27 +368,23 @@ export function historySpecs(
     placeholder: "학교명을 검색해주세요.",
     profile: `${p}.schoolName`,
   };
+  // 대학교 and 대학원 open it once a school is picked.
+  const location = (count: number): HistorySpec => ({
+    kind: "dropdown",
+    label: "학교 소재지",
+    row: "학교정보",
+    index: 0,
+    count,
+    // Measured without a period (step2-probe-close.json triggerText).
+    placeholders: ["학교 소재지를 선택해주세요", "학교 소재지를 선택해주세요."],
+    options: regionLabels,
+    profile: `${p}.schoolRegion`,
+  });
   if (group === "highschool")
     return [
       ["academyName", school],
       ["graduationTypeCode", graduation],
-      [
-        "locationCode",
-        {
-          kind: "dropdown",
-          label: "학교 소재지",
-          row: "학교정보",
-          index: 0,
-          count: 2,
-          // Measured without a period (step2-probe-close.json triggerText).
-          placeholders: [
-            "학교 소재지를 선택해주세요",
-            "학교 소재지를 선택해주세요.",
-          ],
-          options: regionLabels,
-          profile: `${p}.schoolRegion`,
-        },
-      ],
+      ["locationCode", location(2)],
       [
         "dayOrNight",
         {
@@ -396,6 +413,7 @@ export function historySpecs(
         campus: true,
       },
     ],
+    ["locationCode", location(1)],
     [
       "degreeTypeCode",
       {
@@ -765,8 +783,8 @@ export function v1HistoryLevels(document: Document): HistoryLevel[] {
 }
 
 /**
- * Rows of sound cards that no spec of their level reads (a second tenant's
- * 퇴직사유): skipped, never written or clicked, reported as 입력 불가.
+ * Rows of sound cards that no spec of their level reads: skipped, never
+ * written or clicked, reported as 입력 불가.
  */
 export function v1HistoryUnknownRows(
   document: Document,
@@ -838,6 +856,14 @@ function locate(
   const card = level.cards[index];
   const row = card?.rows?.get(spec.row);
   if (level.status !== "ok" || !card || !row) return { status: "absent" };
+  if (spec.kind === "text" && spec.retired) {
+    const status = locate(level, index, "workingStatus");
+    if (
+      status.status !== "ok" ||
+      v1HistoryControlValue(status.control) !== "퇴사"
+    )
+      return { status: "absent" };
+  }
   const malformed = (nodes: HTMLElement[] = []): Located => ({
     status: "malformed",
     nodes,
@@ -926,10 +952,11 @@ function locate(
       ? Array.from(row.querySelectorAll("input")).filter(
           (i) => !i.hasAttribute("name") && i.placeholder === spec.placeholder,
         )
-      : // 회사명: the row's only input, whatever its placeholder (CF-594).
+      : // 회사명, 퇴직사유: the row's only input, whatever its placeholder (CF-594).
         Array.from(row.querySelectorAll("input"));
   if (!candidates.length)
-    // A 회사명 row without its input is reported, never left out silently.
+    // A 회사명 or 퇴직사유 row without its input is reported, never left out
+    // silently.
     return spec.kind === "text" && !name ? malformed() : { status: "absent" };
   const input = candidates[0];
   const type = spec.kind === "text" && spec.numeric ? "number" : "text";

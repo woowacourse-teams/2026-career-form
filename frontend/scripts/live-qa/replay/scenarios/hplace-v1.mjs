@@ -200,17 +200,9 @@ const graduateSchoolRow = {
   학업성적: "4.2, 4.5",
   전공: "건축설계학과, 주전공, 주간",
 };
+// 대학교 복수전공은 줄이 생기지 않는다(#628). 대학원 입학구분은 맞게 골랐는데 확인 필요에 나온다(#627).
 // 이 회사의 대학원 전공 칸은 안내 문구가 대학교와 달라 확장이 찾지 못한다.
-// 대학교와 대학원의 소재지는 확장이 모르는 칸이라 비고 알리지도 않는다.
-const graduateSchoolKnown = {
-  "대학원.학교정보": "#602",
-  "대학원.전공": "#621",
-};
-const schoolsKnown = {
-  ...graduateSchoolKnown,
-  "대학교 1.학교정보": "#602",
-  "대학교 2.학교정보": "#602",
-};
+const graduateMajorKnown = { "대학원.전공": "#621" };
 const testTrading = {
   고용형태: "정규직",
   근무기간: "퇴사, 2023.03.02, 2024.02.29",
@@ -244,7 +236,7 @@ export const history = {
       "직장경력 1": testTrading,
       "직장경력 2": sampleTech,
     },
-    known: schoolsKnown,
+    known: graduateMajorKnown,
     blank: careerBlank,
   },
   "사용자가 먼저 적은 입학일": {
@@ -264,7 +256,7 @@ export const history = {
       "직장경력 1": testTrading,
       "직장경력 2": sampleTech,
     },
-    known: schoolsKnown,
+    known: graduateMajorKnown,
     blank: careerBlank,
   },
   "재직중과 졸업예정": {
@@ -286,7 +278,6 @@ export const history = {
       // 재직중이면 퇴사일은 비운다.
       직장경력: { ...testTrading, 근무기간: "재직중, 2023.03.02" },
     },
-    known: { "대학교.학교정보": "#602" },
     blank: careerBlank,
   },
   "고를 수 없는 학교": {
@@ -307,8 +298,16 @@ export const history = {
       // 목록에 없는 이름은 사이트의 등록하기로 넣는다.
       대학원: { ...graduateSchoolRow, 학교정보: "없는대학원, 서울, 본교" },
       직장경력: testTrading,
+      // 학교를 고르지 못하면 소재지가 잠겨 있다. 쓰지 않고 알린다. 사이의 전공명은 #621이다.
+      pending: {
+        0: "고등학교 / 학교명 (1)",
+        1: "대학교 / 학교명 (1)",
+        2: "대학교 / 학교명 (2)",
+        4: "대학교 / 학교 소재지 (1)",
+        6: "대학교 / 학교 소재지 (2)",
+      },
     },
-    known: graduateSchoolKnown,
+    known: graduateMajorKnown,
     blank: careerBlank,
   },
   "프로필보다 많은 경력 카드": {
@@ -345,8 +344,9 @@ export const glovisHistory = {
       고등학교: highSchoolRow,
       대학교: universityRow,
       직장경력: { ...testTrading, 퇴직사유: "이직" },
+      // 프로필에 항목이 없는 줄은 비우고 알린다. 3.7로 보이는 평점 3.70은 알리지 않는다.
+      pending: { length: 2, 0: "연봉", 1: "업무요약 및 성과" },
     },
-    known: { "대학교.학교정보": "#602", "직장경력.퇴직사유": "#602" },
     blank: { ...careerBlank, "직장경력.연봉": BLANK.notInProfile },
   },
 };

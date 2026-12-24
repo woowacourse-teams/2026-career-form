@@ -288,7 +288,7 @@ export function buildResultModel(input: ResultModelInput): ResultModel {
       review("입력 결과 확인", undefined, item.addressManualReason);
     } else if (analysisFailed(item)) {
       review("입력 못함", undefined, gradeDetail(item));
-    } else if (!saved.length) {
+    } else if (!saved.length && item.failureCode !== "STRUCTURE_UNVERIFIED") {
       skip(
         item.profileFieldKey ||
           item.analysis?.profileFieldKey ||
