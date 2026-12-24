@@ -76,8 +76,10 @@ export async function serveSnapshot(context, site) {
   return missed;
 }
 
-/** 패널을 열어 자동 기입을 누르고 결과 화면까지 기다린다. */
-/** `limitMs`는 사이트가 정한다. 정하지 않으면 120초다. */
+/**
+ * 패널을 열어 자동 기입을 누르고 결과 화면까지 기다린다. `limitMs`는 사이트가 정한다. 정하지 않으면
+ * 120초다.
+ */
 export async function runAutofill({ worker, page, limitMs = RUN_LIMIT_MS }) {
   await page.bringToFront();
   // 사람이 아이콘을 누르면 Chrome이 탭 주소를 함께 넘긴다. 확장은 tabs 권한이 없어 직접 읽지 못한다.
