@@ -2,8 +2,8 @@
 
 > Topic: adapter-hplace
 > Status: Current
-> Current: [CF-600 에이치닷 새 방식 1단계의 칸 확인과 회사별 차이](../../raw/issues/CF-600/documents/hplace-v1-step1-lookup.md)
-> History: [CF-177 근거](../../raw/issues/CF-177/documents/adapter-hplace.md); [CF-177 step 2·3 근거](../../raw/issues/CF-177/documents/live-step23.md); [CF-177 C12·C13·시연 근거](../../raw/issues/CF-177/documents/live-c12-c13-demo.md); [CF-177 KDI·구조 미확인 근거](../../raw/issues/CF-177/documents/live-kdi-unverified.md); [CF-177 후속 보완 묶음 근거](../../raw/issues/CF-177/documents/live-followup-bundle.md); [CF-310 요청 구조 근거](../../raw/issues/CF-310/documents/hplace-mrs2-requests.md); [CF-310 4단계 분석·패널 근거](../../raw/issues/CF-310/documents/hplace-step4-analyze-and-panel.md); [CF-310 빈 단계 분석 생략 근거](../../raw/issues/CF-310/documents/hplace-empty-step-analysis-skip.md); [CF-327 활성 정책 버전 설정값 근거](../../raw/issues/CF-327/documents/hplace-active-policy-version.md); [CF-505 v1 지원자 앱 1단계 근거](../../raw/issues/CF-505/documents/hplace-v1-step1.md); [CF-507 v1 현주소·사진 등록 근거](../../raw/issues/CF-507/documents/hplace-v1-address-photo.md); [CF-509 v1 지원자 앱 2단계 근거](../../raw/issues/CF-509/documents/hplace-v1-step2.md); [CF-510 v1 지원자 앱 3단계 근거](../../raw/issues/CF-510/documents/hplace-v1-step3.md); [CF-510 v1 두 번째 테넌트 실측](../../raw/issues/CF-510/documents/hplace-v1-second-tenant.md); [CF-523 MRS2 템플릿 2.0.3a hidden 코드 입력](../../raw/issues/CF-523/documents/hplace-mrs2-template-203a.md); [CF-525 MRS2 학교·전공 검색 이름 규칙](../../raw/issues/CF-525/documents/hplace-mrs2-school-major-names.md); [CF-532 MRS2 정책 v5 대학교 본교/분교](../../raw/issues/CF-532/documents/hplace-mrs2-campus-type-v5.md); [CF-594 에이치닷 새 방식 회사명 칸을 줄로 찾기](../../raw/issues/CF-594/documents/hplace-v1-company-row.md); [CF-605 에이치닷 전역구분의 전역과 제대 표기 연결](../../raw/issues/CF-605/documents/hplace-discharge-type.md); [CF-606 에이치닷 옛 방식 현주소의 법정동 괄호](../../raw/issues/CF-606/documents/hplace-mrs2-address-reference.md); [CF-600 에이치닷 새 방식 1단계의 칸 확인과 회사별 차이](../../raw/issues/CF-600/documents/hplace-v1-step1-lookup.md)
+> Current: [CF-610 에이치닷 새 방식 1단계의 회사별 화면 차이와 면제사유](../../raw/issues/CF-610/documents/hplace-v1-step1-company-differences.md)
+> History: [CF-177 근거](../../raw/issues/CF-177/documents/adapter-hplace.md); [CF-177 step 2·3 근거](../../raw/issues/CF-177/documents/live-step23.md); [CF-177 C12·C13·시연 근거](../../raw/issues/CF-177/documents/live-c12-c13-demo.md); [CF-177 KDI·구조 미확인 근거](../../raw/issues/CF-177/documents/live-kdi-unverified.md); [CF-177 후속 보완 묶음 근거](../../raw/issues/CF-177/documents/live-followup-bundle.md); [CF-310 요청 구조 근거](../../raw/issues/CF-310/documents/hplace-mrs2-requests.md); [CF-310 4단계 분석·패널 근거](../../raw/issues/CF-310/documents/hplace-step4-analyze-and-panel.md); [CF-310 빈 단계 분석 생략 근거](../../raw/issues/CF-310/documents/hplace-empty-step-analysis-skip.md); [CF-327 활성 정책 버전 설정값 근거](../../raw/issues/CF-327/documents/hplace-active-policy-version.md); [CF-505 v1 지원자 앱 1단계 근거](../../raw/issues/CF-505/documents/hplace-v1-step1.md); [CF-507 v1 현주소·사진 등록 근거](../../raw/issues/CF-507/documents/hplace-v1-address-photo.md); [CF-509 v1 지원자 앱 2단계 근거](../../raw/issues/CF-509/documents/hplace-v1-step2.md); [CF-510 v1 지원자 앱 3단계 근거](../../raw/issues/CF-510/documents/hplace-v1-step3.md); [CF-510 v1 두 번째 테넌트 실측](../../raw/issues/CF-510/documents/hplace-v1-second-tenant.md); [CF-523 MRS2 템플릿 2.0.3a hidden 코드 입력](../../raw/issues/CF-523/documents/hplace-mrs2-template-203a.md); [CF-525 MRS2 학교·전공 검색 이름 규칙](../../raw/issues/CF-525/documents/hplace-mrs2-school-major-names.md); [CF-532 MRS2 정책 v5 대학교 본교/분교](../../raw/issues/CF-532/documents/hplace-mrs2-campus-type-v5.md); [CF-594 에이치닷 새 방식 회사명 칸을 줄로 찾기](../../raw/issues/CF-594/documents/hplace-v1-company-row.md); [CF-605 에이치닷 전역구분의 전역과 제대 표기 연결](../../raw/issues/CF-605/documents/hplace-discharge-type.md); [CF-606 에이치닷 옛 방식 현주소의 법정동 괄호](../../raw/issues/CF-606/documents/hplace-mrs2-address-reference.md); [CF-600 에이치닷 새 방식 1단계의 칸 확인과 회사별 차이](../../raw/issues/CF-600/documents/hplace-v1-step1-lookup.md); [CF-610 에이치닷 새 방식 1단계의 회사별 화면 차이와 면제사유](../../raw/issues/CF-610/documents/hplace-v1-step1-company-differences.md)
 > Updated: 2026-12-24
 
 ## 현재 상태
@@ -66,13 +66,13 @@ MRS2 등록의 이름·휴대전화·이메일과 기존 기본정보 계약을 
 
 ## v1 지원자 앱 1단계 (2026-11-21)
 
-- **범위:** 경로 `/v1/applicant/resume-form/<숫자>`, 쿼리 `step=1`, v1 플랫폼 지문, 검증된 칸 1개 이상일 때만 지원 화면이다. 대상은 영문이름·생년월일·성별·비상연락처, 병역 상태와 하위 6칸, 장애 여부와 하위 3칸, 보훈 여부와 하위 2칸, 국적의 19칸이다. v1 로그인·마이페이지·4단계 이후는 미지원 안내를 유지한다. 2단계와 3단계는 아래 각 절을 따른다(CF-509, CF-510).
-- **식별:** 빌드 해시 클래스는 쓰지 않는다. 고정 `name`, 행 제목(행의 첫 자식 `span[aria-hidden="true"]`), placeholder, 선택지 글자와 구조로 찾는다. 상태 행 제목은 `병역`, `장애여부`, `보훈여부`다. 칸 단위로 검증해 다르면 그 칸만 제외한다.
+- **범위:** 경로 `/v1/applicant/resume-form/<숫자>`, 쿼리 `step=1`, v1 플랫폼 지문, 검증된 칸 1개 이상일 때만 지원 화면이다. 대상은 영문이름·생년월일·성별·비상연락처, 병역 상태와 하위 7칸, 장애 여부와 하위 3칸, 보훈 여부와 하위 2칸, 국적의 20칸이다. v1 로그인·마이페이지·4단계 이후는 미지원 안내를 유지한다. 2단계와 3단계는 아래 각 절을 따른다(CF-509, CF-510).
+- **식별:** 빌드 해시 클래스는 쓰지 않는다. 고정 `name`, 행 제목(행의 첫 자식 `span[aria-hidden="true"]`), placeholder, 선택지 글자와 구조로 찾는다. 상태 행 제목은 `병역`, `장애여부`, `보훈여부`다. 칸 단위로 검증해 다르면 그 칸만 제외한다. 이름으로 찾는 칸은 `data-review-key` 묶음으로 줄을 확인한다. 화면에 이 묶음이 하나도 없으면 줄 제목이 맞는 한 줄에 그 이름의 칸이 모두 있을 때만 쓴다(CF-610).
 - **위젯:** 성별 라디오는 감싼 `label`을 눌러야 선택된다. 상태 선택은 `li > button` 묶음이고 선택 표시는 클래스 두 개뿐이다. 드롭다운은 버튼과, 열렸을 때만 있는 `#dropdown-body`의 `ul > li > button[value]`이며 Escape로 닫히지 않는다. 입대일은 포커스를 잃으면 월 정밀도로 바뀐다.
 - **전송 계약:** 섹션 `hplace-v1-basic`, 칸 이름 `hplace.v1.<key>`. 버튼형 위젯은 `input`/`radio`와 `select`/`select`로 보내고 실제 조작은 프론트 v1 writer가 한다.
 - **정책 분리:** 백엔드 v1 규칙은 저장하지 않는 v1 전용 정책 객체에 있다. MRS2 저장 문서(v3, v4), `hplace-mrs2-v4.json`, 활성 정책 버전 기본값은 바꾸지 않는다. 백엔드는 단계를 알 수 없어 섹션 ID와 칸 이름 허용 목록으로만 판정하고 `step=1`은 프론트가 확인한다.
 - **실행 순서:** 병역·장애·보훈 상태는 stage 1 driver다. 하위 칸은 잠금이 풀린 뒤 다음 분석에서 기입하며 분석 한도 3회 안에서 끝난다. 선택지 불일치는 기입 단계에서 `OPTION_UNMATCHED`로 보고한다. 기존 값은 덮어쓰지 않고, 기본값 비대상만 같은 행 하위 칸이 비어 있을 때 프로필 값으로 바꾼다.
-- **실측:** v1 테넌트 1곳에서 분석 ADAPTER·COMPLETE 2회, 18칸 기입, 사이트로 가는 GET 이외 요청 0건이었다. 같은 화면의 범용 실험은 2칸 기입이었다. 미필·면제·복무중이 여는 칸은 측정하지 않았다.
+- **실측:** v1 테넌트 1곳에서 분석 ADAPTER·COMPLETE 2회, 18칸 기입, 사이트로 가는 GET 이외 요청 0건이었다. 같은 화면의 범용 실험은 2칸 기입이었다. `면제`는 면제사유 칸 하나만 연다(CF-610 저장본). 미필·복무중이 여는 칸은 측정하지 않았다.
 - **정책 조회:** 확장 백그라운드의 정책 조회는 호스트 일치와 경로 형식만 검사한다. 이전의 경로 일치 검사는 같은 문서 안에서 경로가 바뀌는 화면(v1의 로그인 → 지원서)에서 조회를 거절해 자동 기입이 시작되지 않았다.
 - **현주소 창:** 현주소 3칸(`hplace.v1.postalCode`, `addressLine1`, `addressLine2`)은 잠겨 있고 사이트 자체 검색 창(제목 `주소입력`, iframe 없음)으로만 채워진다. 잠긴 칸이지만 창을 거쳐 쓰는 대상이라 보이는 후보로 수집한다. 백엔드 v1 정책에 세 칸의 규칙과 허용 목록이 있다.
 - **결과 선택:** 프로필 기본주소로 한 번 검색하고, 도로명이 일치하는 결과가 정확히 한 줄일 때만 고른다. 상세주소를 넣고 창의 `확인`을 누른다. 일치가 없거나 여럿이면 `취소`로 닫고 확인 필요로 남긴다. 결과 줄에는 우편번호가 없다. 결과 목록을 감싼 스크롤 상자는 항상 그려지지 않으므로 결과 줄은 `도로명` 라벨이 있는 목록 줄로 찾는다.
@@ -82,8 +82,10 @@ MRS2 등록의 이름·휴대전화·이메일과 기존 기본정보 계약을 
 - **공용 첨부 경계:** 공용 첨부 구역에는 사이트 지식 없는 선택적 후속 단계(`attachFollowUp`) 하나만 있다. v1 동작은 어댑터 쪽에 있고, 다른 화면과 다른 사이트의 첨부 동작은 바뀌지 않는다.
 - **사용자 결정:** `주소입력` 창의 `확인`과 `사진 등록` 창의 `저장`을 확장이 누르는 것은 2026-11-21 사용자 결정이다. `직접입력`(해외 주소)과 사진 자르기 영역 조정은 다루지 않는다.
 - **쓰기 직전 확인:** 칸에 쓰기 직전마다 자기 칸만 다시 찾고 결과를 저장해 두지 않는다. 화면이 바꾼 옛 칸에 쓰지 않으려는 장치다. 주소 세 칸은 주소입력 버튼과 한 줄로 맞아야 유효해 하나를 확인해도 함께 본다(CF-600).
-- **회사별 차이로 남은 버그:** 이름으로 찾는 칸은 `data-review-key` 묶음이 있어야 인정해, 공고의 AI로 채우기 설정이 꺼진 회사에서는 성별, 영문이름, 비상연락처, 장애등록번호, 보훈번호가 빈다(#611). 장애 정도와 유형의 안내 문구가 다른 회사에서는 장애 대상인데 `비대상`이 남는다(#610). `면제`가 여는 면제사유는 쓰지도 알리지도 않는다(#612). 2026-12-24 저장본에서 확인했다(CF-600).
-- 필드별 현황은 [필드 현황](adapter-field-inventory.md), 근거는 [CF-505 v1 지원자 앱 1단계 근거](../../raw/issues/CF-505/documents/hplace-v1-step1.md), [CF-507 v1 현주소·사진 등록 근거](../../raw/issues/CF-507/documents/hplace-v1-address-photo.md)와 [CF-600 1단계의 칸 확인과 회사별 차이](../../raw/issues/CF-600/documents/hplace-v1-step1-lookup.md)를 따른다.
+- **회사별 안내 문구:** 목록 칸의 안내 문구는 칸마다 여러 개를 둔다. 장애 정도와 유형은 저장본에서 확인한 두 문구만 빈칸으로 본다. 모르는 문구는 고른 값일 수 있어 쓰지 않고 결과 화면에 알린다(CF-610).
+- **면제사유:** `hplace.v1.exemptionReason`은 `면제`를 골랐을 때만 생기는 글자 칸(최대 100자)이다. 하위 칸마다 자신을 여는 상태를 적어 두고 그 상태가 여는 칸만 기다린다. 이 칸을 모르는 서버는 요청 전체를 거절하므로 서버를 먼저 배포한다(CF-610).
+- **남은 문제:** 현대글로비스의 희망연봉, 직전연봉, 희망직급은 프로필에 값이 있어도 안내 없이 빈다. 확장의 칸 정의에 없다(2026-12-24 저장본).
+- 필드별 현황은 [필드 현황](adapter-field-inventory.md), 근거는 [CF-505 v1 지원자 앱 1단계 근거](../../raw/issues/CF-505/documents/hplace-v1-step1.md), [CF-507 v1 현주소·사진 등록 근거](../../raw/issues/CF-507/documents/hplace-v1-address-photo.md), [CF-600 1단계의 칸 확인과 회사별 차이](../../raw/issues/CF-600/documents/hplace-v1-step1-lookup.md), [CF-610 에이치닷 새 방식 1단계의 회사별 화면 차이와 면제사유](../../raw/issues/CF-610/documents/hplace-v1-step1-company-differences.md)를 따른다.
 
 ## v1 지원자 앱 2단계 (2026-11-22)
 
@@ -155,6 +157,8 @@ MRS2 등록의 이름·휴대전화·이메일과 기존 기본정보 계약을 
 활성 정책 버전은 DB 포인터가 아니라 Spring 속성 `careerform.hplace.active-policy-version`이며 기본값이 4다. `HplaceFormPolicySeeder`는 v3·v4·v5 문서를 없을 때만 insert하고 `MongoHplacePolicyProvider`는 설정값으로 문서를 고른다(4가 없으면 3). `application-prod.yml`, `infra/compose.deploy.yaml`, deploy workflow 어디서도 이 값을 전달하지 않아 백엔드 배포 즉시 v4가 활성화되고 운영에서 끌 레버가 없다. 끄거나 v3로 되돌리려면 설정 전달 경로를 추가하는 infra 변경이 필요하다. 이전 raw의 "DB 활성 포인터를 사람이 올린다"는 서술은 이 내용으로 정정하며, 그 결과 [확장·백엔드 호환 배포](release-compatibility.md)의 순서가 v4 활성화를 제어하는 유일한 수단이다. 근거는 [CF-327 활성 정책 버전 설정값 근거](../../raw/issues/CF-327/documents/hplace-active-policy-version.md)를 따른다.
 
 ## 변경 이유
+
+2026-12-24에는 v1 1단계가 한 회사의 화면만 기준으로 삼아 다른 회사에서 비던 칸을 고쳤다. `data-review-key`가 없는 화면의 성별·영문이름·비상연락처·장애등록번호·보훈번호, 안내 문구가 다른 장애 칸, 확장과 서버가 모르던 면제사유다(CF-610).
 
 2026-12-24에는 1단계에서 칸 하나를 확인할 때마다 22칸을 모두 찾던 것을 자기 칸만 찾게 줄였다. 저장본 두 회사의 1단계를 처음 검사하면서 회사별 차이로 생긴 버그 네 개를 찾아 Issue로 남겼다(CF-600).
 
