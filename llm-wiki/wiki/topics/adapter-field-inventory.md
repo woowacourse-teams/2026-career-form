@@ -392,7 +392,7 @@ BE 정적 규칙과 FE 수집·반복행 준비·검색·날짜·선택 실행�
 | --- | --- | --- |
 | `military.military.militaryStatus` — 병역 상태 | 구현 / 정책 키: `hplace.detail.militaryStatus` | step1; 현재 활성 제어와 정확 옵션·소유·기존 값·프로필 재확인 |
 | `military.military.militaryType` — 병역구분 | 미지원 사유: 의미 불일치 | 현역병/상근예비역 등과 militaryTypeCode의 군필/면제 상태를 혼용하지 않음 |
-| `military.military.militaryBranch` — 군별 | 구현 / 정책 키: `hplace.mrs2.basic.militaryBranchCode` | step1; 현재 활성 제어와 정확 옵션·소유·기존 값·프로필 재확인 |
+| `military.military.militaryBranch` — 군별 | 구현 / 정책 키: `hplace.mrs2.basic.militaryBranchCode` | step1; 현재 활성 제어와 정확 옵션·소유·기존 값·프로필 재확인; 프로필과 이름이 다른 네 가지는 규칙이 바꾼 이름으로 찾음(CF-613) |
 | `military.military.militarySpecialty` — 병과 | 구현 / 정책 키: `hplace.mrs2.basic.militaryRole` | step1; 현재 활성 제어와 정확 옵션·소유·기존 값·프로필 재확인 |
 | `military.military.militaryRank` — 계급 | 구현 / 정책 키: `hplace.detail.militaryRank` | step1; 현재 활성 제어와 정확 옵션·소유·기존 값·프로필 재확인 |
 | `military.military.serviceStartDate` — 복무 시작일 | 구현 / 정책 키: `hplace.detail.serviceStartDate` | step1; 현재 활성 제어와 정확 옵션·소유·기존 값·프로필 재확인 |
