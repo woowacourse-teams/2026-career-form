@@ -66,7 +66,7 @@ public final class HplaceFormFingerprint {
     public static final int V1_HISTORY_MAX_CARDS = 10;
     /** group -> field -> control. The high-school group has one card only. */
     public static final Map<String, Map<String, FormControl>> V1_HISTORY_TEMPLATES = historyTemplates();
-    /** Exact name -> control for every allowed history field (286 names). */
+    /** Exact name -> control for every allowed history field (316 names). */
     public static final Map<String, FormControl> V1_HISTORY_FIELDS = historyFields();
     /** Exact add-action names: one per card level, plus the first major add of each school card. */
     public static final List<String> V1_HISTORY_CARD_ADDS = List.of("hplace.v1.highschool.add", "hplace.v1.college.add",
@@ -203,6 +203,7 @@ public final class HplaceFormFingerprint {
         school.put("degreeTypeCode", FormControl.RADIO);
         school.put("academyName", FormControl.TEXT);
         school.put("campusType", FormControl.RADIO);
+        school.put("locationCode", FormControl.SELECT);
         school.put("entranceDate", FormControl.TEXT);
         school.put("graduationDate", FormControl.TEXT);
         school.put("graduationTypeCode", FormControl.RADIO);
@@ -220,7 +221,8 @@ public final class HplaceFormFingerprint {
         LinkedHashMap<String, FormControl> career = new LinkedHashMap<String, FormControl>();
         career.put("employmentType", FormControl.SELECT);
         career.put("workingStatus", FormControl.RADIO);
-        for (String key : List.of("entranceDate", "leavingDate", "company", "department", "position", "assignedTask")) {
+        for (String key : List.of("entranceDate", "leavingDate", "company", "department", "position", "assignedTask",
+            "retirementReason")) {
             career.put(key, FormControl.TEXT);
         }
         LinkedHashMap<String, Map<String, FormControl>> groups = new LinkedHashMap<String, Map<String, FormControl>>();

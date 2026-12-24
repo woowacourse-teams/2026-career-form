@@ -10,10 +10,11 @@ import {
   executeApprovedPreparationPlans,
   type PreparationSnapshot,
 } from "../../preparation/executor";
-import type { ReviewPlanItem } from "../../review/review-plan";
+import { buildReviewPlan, type ReviewPlanItem } from "../../review/review-plan";
 import { resetHplacePage } from "../../workflow/test-utils/hplace.fixture";
 import { CATALOG, CATALOG_VERSION } from "../../../profile/catalog";
 import { approveCatalogMatch } from "../../profile/catalog-identity";
+import { buildResultModel } from "../../workflow/result-model";
 import { matchesResultValue } from "../../workflow/result-value-match";
 import { isUnsupportedHplace } from "../company";
 import { getWorkflowAdapter } from "../workflow";
@@ -1010,6 +1011,73 @@ describe("v1 step 2 school and major search", () => {
   });
 });
 
+/** One entry per level: a card is matched to an entry only when they pair up. */
+function oneEntryEach() {
+  const profile = v1HistoryProfile();
+  profile.education = profile.education.filter(({ id }) => id !== "univ-2");
+  profile.careers = profile.careers.slice(0, 1);
+  return profile;
+}
+
+/** The page reviewed and reported by the real review and result functions. */
+function review(profile = oneEntryEach()) {
+  const { request, registry } = collectFieldsSnapshot(document);
+  const plan = buildReviewPlan({
+    analysis: v1HistoryAnalysis(request),
+    profile,
+    registry,
+  });
+  const items = [
+    ...plan.items,
+    ...hplaceUnverifiedRows(document, request, profile),
+  ];
+  const fields = request.sections.flatMap((s) => s.fields);
+  return {
+    itemOf: (name: string) => {
+      const id = fields.find((f) => f.domName === name)?.candidateId;
+      return items.find((item) => item.candidateId === id);
+    },
+    pending: buildResultModel({
+      reviewItems: items,
+      results: [],
+      profile,
+    }).pending.map(({ item, reason }) => [item?.fieldLabel, reason]),
+  };
+}
+
+describe("v1 step 2 대학교 소재지 (CF-602)", () => {
+  const name = "hplace.v1.college.0.locationCode";
+  const openCard = (shown?: string) => {
+    mountV1Step2();
+    const region = cardDropdown(appendCard("대학교"), "region");
+    region.disabled = false;
+    if (shown) region.textContent = shown;
+    return region;
+  };
+
+  it("keeps a 소재지 already chosen and reports the difference", async () => {
+    const region = openCard("부산");
+    const { itemOf, pending } = review();
+    expect(itemOf(name)).toMatchObject({
+      status: "conflict",
+      currentValue: "부산",
+      profileValue: "서울",
+    });
+    expect(pending).toContainEqual(["학교 소재지", "기존 값과 다름"]);
+    expect(await write(name, "서울")).toBe("failed");
+    expect(region.textContent).toBe("부산");
+  });
+
+  it("reports a region the page does not list", () => {
+    openCard();
+    const profile = oneEntryEach();
+    profile.education[1].values.schoolRegion = "region:overseas";
+    const { itemOf, pending } = review(profile);
+    expect(itemOf(name)?.status).toBe("unavailable");
+    expect(pending.map(([label]) => label)).toContain("학교 소재지");
+  });
+});
+
 describe("v1 step 2 pair and status rules", () => {
   it("clears a typed score when its scale cannot be chosen", async () => {
     const page = mountV1Step2();
@@ -1030,6 +1098,24 @@ describe("v1 step 2 pair and status rules", () => {
     expect(cardDropdown(u0, "scale").textContent).toBe("만점기준");
     expect(document.querySelector("#dropdown-body")).toBeNull();
   });
+
+  it.each([
+    ["3.7", "available", "written"],
+    ["3.8", "conflict", "failed"],
+  ])(
+    "reads a 평점 %s on the page against the profile's 3.70 as %s",
+    async (shown, status, result) => {
+      mountV1Step2();
+      const score = cardNamed(appendCard("대학교"), "collegeGrade.score");
+      score.value = shown;
+      const profile = oneEntryEach();
+      profile.education[1].values.gpaScore = "3.70";
+      const name = "hplace.v1.college.0.score";
+      expect(review(profile).itemOf(name)?.status).toBe(status);
+      expect(await write(name, "3.70")).toBe(result);
+      expect(score.value).toBe(shown);
+    },
+  );
 
   it("writes the score and the scale together", async () => {
     mountV1Step2();
@@ -1796,16 +1882,25 @@ describe("v1 step 2 on a second tenant (k-step2-skeleton.json)", () => {
     expect(v1HistoryUnknownRows(document)).toEqual([
       { group: "college", index: 0, title: "합성항목" },
     ]);
-    const rows = hplaceUnverifiedRows(
-      document,
-      collectFieldsSnapshot(document).request,
-      v1HistoryProfile(),
-    );
+    // Shown in the result although no profile field answers the row.
+    const profile = v1HistoryProfile();
+    const { pending } = buildResultModel({
+      reviewItems: hplaceUnverifiedRows(
+        document,
+        collectFieldsSnapshot(document).request,
+        profile,
+      ),
+      results: [],
+      profile,
+    });
     expect(
-      rows
-        .filter((r) => r.fieldLabel === "합성항목")
-        .map((r) => [r.status, r.failureCode]),
-    ).toEqual([["unavailable", "STRUCTURE_UNVERIFIED"]]);
+      pending.filter(({ item }) => item?.fieldLabel === "합성항목"),
+    ).toMatchObject([
+      {
+        reason: "입력 못함",
+        failureCode: "STRUCTURE_UNVERIFIED",
+      },
+    ]);
   });
 
   it("takes a card's level from its container, whatever the 학위구분 labels read", () => {
@@ -1850,33 +1945,66 @@ describe("v1 step 2 on a second tenant (k-step2-skeleton.json)", () => {
     expect(snapshot.countRepeatableGroups(hs.candidateId)).toBe(1);
   });
 
-  it("skips the 퇴직사유 row of a 직장경력 card and reports it as 입력 불가", () => {
-    mountV1Step2("2", "k");
-    appendCard("직장경력");
-    expect(
-      v1HistoryLevels(document).find((l) => l.group === "career")?.status,
-    ).toBe("ok");
-    expect(names()).toEqual(
-      expect.arrayContaining([
-        "hplace.v1.career.0.employmentType",
-        "hplace.v1.career.0.company",
-        "hplace.v1.career.0.assignedTask",
-      ]),
-    );
-    expect(names().some((n) => /retire/i.test(n ?? ""))).toBe(false);
-    expect(v1HistoryUnknownRows(document)).toEqual([
-      { group: "career", index: 0, title: "퇴직사유" },
-    ]);
-    const rows = hplaceUnverifiedRows(
-      document,
-      collectFieldsSnapshot(document).request,
-      v1HistoryProfile(),
-    );
-    expect(
-      rows
-        .filter((r) => r.fieldLabel === "퇴직사유")
-        .map((r) => [r.status, r.failureCode]),
-    ).toEqual([["unavailable", "STRUCTURE_UNVERIFIED"]]);
+  describe("퇴직사유 (CF-602)", () => {
+    const name = "hplace.v1.career.0.retirementReason";
+    const retiredCard = async () => {
+      mountV1Step2("2", "k");
+      const c = appendCard("직장경력");
+      await drive("hplace.v1.career.0.workingStatus", "퇴사");
+      return cardNamed(c, "retirementReason");
+    };
+
+    it("is read only while the card shows 퇴사", async () => {
+      mountV1Step2("2", "k");
+      appendCard("직장경력");
+      expect(names()).toContain("hplace.v1.career.0.assignedTask");
+      expect(names()).not.toContain(name);
+      await retiredCard();
+      expect(names()).toContain(name);
+      expect(v1HistoryUnknownRows(document)).toEqual([]);
+    });
+
+    it("is not written under an applicant's own 퇴사", async () => {
+      mountV1Step2("2", "k");
+      const c = appendCard("직장경력");
+      cardToggle(c, "근무기간", "퇴사").click();
+      expect(await write(name, "합성 사유")).toBe("failed");
+      expect(cardNamed(c, "retirementReason").value).toBe("");
+    });
+
+    it("keeps a reason already on the page", async () => {
+      const input = await retiredCard();
+      input.value = "기존 사유";
+      expect(review().pending).toContainEqual(["퇴직사유", "기존 값과 다름"]);
+      expect(await write(name, "합성 사유")).toBe("failed");
+      expect(input.value).toBe("기존 사유");
+    });
+
+    it("reports a reason longer than the page accepts and writes nothing", async () => {
+      const input = await retiredCard();
+      const profile = oneEntryEach();
+      profile.careers[0].values.terminationReason = "가".repeat(101);
+      const { registry } = collectFieldsSnapshot(document);
+      const item = { ...review(profile).itemOf(name)!, selected: true };
+      expect(item.status).toBe("available");
+      const results = await executeApprovedWritesAfterPageSettles({
+        items: [item],
+        approvedCandidateIds: new Set([item.candidateId]),
+        registry,
+        document,
+      });
+      expect(input.value).toBe("");
+      expect(
+        buildResultModel({ reviewItems: [item], results, profile }).pending,
+      ).toMatchObject([{ id: item.candidateId, reason: "입력 못함" }]);
+    });
+
+    it("reports the row when its input is not found", async () => {
+      const input = await retiredCard();
+      input.remove();
+      expect(names()).not.toContain(name);
+      expect(review().pending).toContainEqual(["퇴직사유", "입력 못함"]);
+    });
   });
 });
 

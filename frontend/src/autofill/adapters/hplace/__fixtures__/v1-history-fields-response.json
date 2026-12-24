@@ -1,5 +1,5 @@
 {
-  "source": "POST /api/v1/fields/analyze on the local backend (da8c2ac), synthetic request: fe509/real-response-sample.json; campusType entries re-captured on the rebuilt local backend (CF-510)",
+  "source": "POST /api/v1/fields/analyze on the local backend (da8c2ac), synthetic request: fe509/real-response-sample.json; campusType entries re-captured on the rebuilt local backend (CF-510); 대학교 and 대학원 locationCode follow the highschool entry (CF-602); retirementReason follows assignedTask (CF-602)",
   "mode": "ADAPTER",
   "analysisStatus": "COMPLETE",
   "fields": {
@@ -574,6 +574,117 @@
       "valueBinding": {
         "type": "DIRECT",
         "profileFieldKey": "careers.career.responsibilities"
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    },
+    "college.locationCode": {
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "LOOKUP",
+        "profileFieldKey": "education.university.schoolRegion",
+        "optionMap": {
+          "region:daegu": "대구",
+          "region:gyeongnam": "경남",
+          "세종": "세종",
+          "경남": "경남",
+          "region:chungnam": "충남",
+          "region:seoul": "서울",
+          "제주": "제주",
+          "region:jeonnam": "전남",
+          "region:sejong": "세종",
+          "광주": "광주",
+          "강원": "강원",
+          "region:gwangju": "광주",
+          "인천": "인천",
+          "region:busan": "부산",
+          "전북": "전북",
+          "대전": "대전",
+          "경기": "경기",
+          "region:gyeongbuk": "경북",
+          "region:incheon": "인천",
+          "대구": "대구",
+          "region:jeju": "제주",
+          "충북": "충북",
+          "부산": "부산",
+          "region:ulsan": "울산",
+          "region:chungbuk": "충북",
+          "region:gangwon": "강원",
+          "서울": "서울",
+          "전남": "전남",
+          "region:jeonbuk": "전북",
+          "울산": "울산",
+          "경북": "경북",
+          "region:daejeon": "대전",
+          "region:gyeonggi": "경기",
+          "충남": "충남"
+        }
+      },
+      "autofillPolicy": "CONDITIONAL",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SELECT_OPTION"
+      }
+    },
+    "graduateSchool.locationCode": {
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "LOOKUP",
+        "profileFieldKey": "education.graduateSchool.schoolRegion",
+        "optionMap": {
+          "region:daegu": "대구",
+          "region:gyeongnam": "경남",
+          "세종": "세종",
+          "경남": "경남",
+          "region:chungnam": "충남",
+          "region:seoul": "서울",
+          "제주": "제주",
+          "region:jeonnam": "전남",
+          "region:sejong": "세종",
+          "광주": "광주",
+          "강원": "강원",
+          "region:gwangju": "광주",
+          "인천": "인천",
+          "region:busan": "부산",
+          "전북": "전북",
+          "대전": "대전",
+          "경기": "경기",
+          "region:gyeongbuk": "경북",
+          "region:incheon": "인천",
+          "대구": "대구",
+          "region:jeju": "제주",
+          "충북": "충북",
+          "부산": "부산",
+          "region:ulsan": "울산",
+          "region:chungbuk": "충북",
+          "region:gangwon": "강원",
+          "서울": "서울",
+          "전남": "전남",
+          "region:jeonbuk": "전북",
+          "울산": "울산",
+          "경북": "경북",
+          "region:daejeon": "대전",
+          "region:gyeonggi": "경기",
+          "충남": "충남"
+        }
+      },
+      "autofillPolicy": "CONDITIONAL",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SELECT_OPTION"
+      }
+    },
+    "career.retirementReason": {
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DIRECT",
+        "profileFieldKey": "careers.career.terminationReason"
       },
       "autofillPolicy": "ALLOWED",
       "mappingStatus": "ADAPTER_VERIFIED",
