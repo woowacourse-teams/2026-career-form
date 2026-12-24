@@ -36,7 +36,7 @@ jobs:
           fi
 
   replay:
-    name: 롯데와 에이치닷 저장본에 자동 기입
+    name: 롯데, 에이치닷, 커리어링크 저장본에 자동 기입
     needs: access
     if: ${{ needs.access.outputs.available == 'true' }}
     runs-on: ubuntu-latest
@@ -58,7 +58,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: career-form/site-snapshots
-          ref: 33b62707d4acae5a0022d0731155f9403ac3ffb8
+          ref: 3523078dcd6b0333c28b93a701c7167daa7545cd
           ssh-key: ${{ secrets.SITE_SNAPSHOTS_DEPLOY_KEY }}
           path: site-snapshots
           persist-credentials: false
@@ -74,7 +74,7 @@ jobs:
           node-version: "22"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      # 롯데와 에이치닷은 정해진 규칙으로 분석하므로 AI 키가 필요 없다.
+      # 롯데, 에이치닷, 커리어링크는 정해진 규칙으로 분석하므로 AI 키가 필요 없다.
       - name: 서버 빌드와 실행
         working-directory: backend
         env:
@@ -98,3 +98,8 @@ jobs:
       - name: 저장본에 자동 기입하고 정답표와 비교
         working-directory: frontend
         run: node scripts/live-qa/replay/cli.mjs --snapshots ../site-snapshots
+      - name: 프로필의 모든 선택지를 정답표와 비교
+        working-directory: frontend
+        env:
+          SITE_SNAPSHOTS: ${{ github.workspace }}/site-snapshots
+        run: npm run test:unit -- scripts/live-qa/replay/choices
