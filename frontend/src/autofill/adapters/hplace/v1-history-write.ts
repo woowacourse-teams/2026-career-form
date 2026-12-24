@@ -206,9 +206,14 @@ export function showsDate(shown: string, target: string): boolean {
   );
 }
 
-/** A control shows `target`: exactly, or for a date by `showsDate`. */
+const isNumeric = (spec: HistorySpec) => spec.kind === "text" && !!spec.numeric;
+
+/** A control shows `target`: exactly, for a date by `showsDate`, or for 평점
+ * as the same number (the page drops a trailing 0). */
 const shownAs = (spec: HistorySpec, shown: string, target: string) =>
-  shown === target || (spec.kind === "date" && showsDate(shown, target));
+  shown === target ||
+  (spec.kind === "date" && showsDate(shown, target)) ||
+  (isNumeric(spec) && numeric(shown) === numeric(target));
 
 const campusKinds = {
   college: "university",
@@ -418,7 +423,7 @@ export function v1HistoryRetained(
   );
 }
 
-/** Result comparison for a step-2 date against the profile's stored form. */
+/** Result comparison for a step-2 date or 평점 against the profile's stored form. */
 export function v1HistoryResultMatches(
   handle: FieldCandidateHandle,
   item: ReviewPlanItem,
@@ -430,6 +435,7 @@ export function v1HistoryResultMatches(
     !control ||
     !(
       control.spec.kind === "date" ||
+      isNumeric(control.spec) ||
       (control.spec.kind === "toggle" && control.spec.campus)
     ) ||
     handle.candidateId !== item.candidateId ||
@@ -460,7 +466,8 @@ export function isV1HistoryCampusHandle(handle: FieldCandidateHandle): boolean {
   return control?.spec.kind === "toggle" && !!control.spec.campus;
 }
 
-/** Review: the page's 본교/분교 already is the campus of the profile school. */
+/** Review: the page's 본교/분교 already is the campus of the profile school, or
+ * its 평점 the same number. */
 export function v1HistorySameExistingValue(
   handle: FieldCandidateHandle,
   item: Pick<ReviewPlanItem, "analysis">,
@@ -468,12 +475,17 @@ export function v1HistorySameExistingValue(
   profile: string,
 ): boolean {
   const control = ownedV1HistoryControl(handle);
-  return (
-    control?.spec.kind === "toggle" &&
-    !!control.spec.campus &&
-    approved(control.spec, item) &&
-    v1HistoryTarget(control, profile) === page.trim()
-  );
+  if (
+    !control ||
+    !(
+      isNumeric(control.spec) ||
+      (control.spec.kind === "toggle" && control.spec.campus)
+    ) ||
+    !approved(control.spec, item)
+  )
+    return false;
+  const target = v1HistoryTarget(control, profile);
+  return target !== undefined && shownAs(control.spec, page.trim(), target);
 }
 
 /** Why a step-2 write was refused, for the result screen. */

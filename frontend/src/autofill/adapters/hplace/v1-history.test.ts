@@ -1099,6 +1099,24 @@ describe("v1 step 2 pair and status rules", () => {
     expect(document.querySelector("#dropdown-body")).toBeNull();
   });
 
+  it.each([
+    ["3.7", "available", "written"],
+    ["3.8", "conflict", "failed"],
+  ])(
+    "reads a 평점 %s on the page against the profile's 3.70 as %s",
+    async (shown, status, result) => {
+      mountV1Step2();
+      const score = cardNamed(appendCard("대학교"), "collegeGrade.score");
+      score.value = shown;
+      const profile = oneEntryEach();
+      profile.education[1].values.gpaScore = "3.70";
+      const name = "hplace.v1.college.0.score";
+      expect(review(profile).itemOf(name)?.status).toBe(status);
+      expect(await write(name, "3.70")).toBe(result);
+      expect(score.value).toBe(shown);
+    },
+  );
+
   it("writes the score and the scale together", async () => {
     mountV1Step2();
     const u0 = appendCard("대학교");

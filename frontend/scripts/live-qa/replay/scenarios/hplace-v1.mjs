@@ -297,6 +297,14 @@ export const history = {
       // 목록에 없는 이름은 사이트의 등록하기로 넣는다.
       대학원: { ...graduateSchoolRow, 학교정보: "없는대학원, 서울, 본교" },
       직장경력: testTrading,
+      // 학교를 고르지 못하면 소재지가 잠겨 있다. 쓰지 않고 알린다. 사이의 전공명은 #621이다.
+      pending: {
+        0: "고등학교 / 학교명 (1)",
+        1: "대학교 / 학교명 (1)",
+        2: "대학교 / 학교명 (2)",
+        4: "대학교 / 학교 소재지 (1)",
+        6: "대학교 / 학교 소재지 (2)",
+      },
     },
     known: graduateMajorKnown,
     blank: careerBlank,
@@ -335,6 +343,8 @@ export const glovisHistory = {
       고등학교: highSchoolRow,
       대학교: universityRow,
       직장경력: { ...testTrading, 퇴직사유: "이직" },
+      // 사이트가 3.70을 3.7로 보여도 기입된 평점은 알리지 않는다.
+      pending: { length: 0 },
     },
     blank: { ...careerBlank, "직장경력.연봉": BLANK.notInProfile },
   },
