@@ -25,9 +25,12 @@ type Spec =
   | {
       kind: "text";
       label: string;
+      row: string;
       name: string;
       profile?: string;
       parent?: V1Driver;
+      /** The parent label that shows this input, when not its `unlocks`. */
+      opens?: string;
     }
   | {
       kind: "date";
@@ -42,6 +45,7 @@ type Spec =
   | {
       kind: "radio";
       label: string;
+      row: string;
       name: string;
       options: Record<string, string>;
       profile: string;
@@ -68,7 +72,8 @@ type Spec =
       label: string;
       row: string;
       index: number;
-      placeholder: string;
+      /** What the empty trigger shows: tenants word it differently (#610). */
+      placeholders: readonly string[];
       options: Record<string, string>;
       profile: string;
       parent?: V1Driver;
@@ -78,6 +83,7 @@ export const v1Specs = {
   englishName: {
     kind: "text",
     label: "영문이름",
+    row: "영문이름",
     name: "basicInfoGroupAnswers.englishName",
   },
   birthday: {
@@ -91,6 +97,7 @@ export const v1Specs = {
   gender: {
     kind: "radio",
     label: "성별",
+    row: "성별",
     name: "basicInfoGroupAnswers.gender",
     options: { M: "남", F: "여" },
     profile: "personal.personal.gender",
@@ -98,6 +105,7 @@ export const v1Specs = {
   emergencyPhone: {
     kind: "text",
     label: "비상연락처",
+    row: "긴급연락처",
     name: "basicInfoGroupAnswers.emergencyContact.emergencyPhoneNumber",
     profile: "contact.contact.emergencyPhoneNumber",
   },
@@ -128,6 +136,7 @@ export const v1Specs = {
   militarySpecialty: {
     kind: "text",
     label: "병과",
+    row: "병역",
     name: "militaryGroupAnswers.militaryItemAnswer.militaryRole",
     profile: "military.military.militarySpecialty",
     parent: "militaryStatus",
@@ -137,7 +146,7 @@ export const v1Specs = {
     label: "계급",
     row: "병역",
     index: 0,
-    placeholder: "계급을 선택해주세요.",
+    placeholders: ["계급을 선택해주세요."],
     options: {
       ...codes([
         "이병",
@@ -171,7 +180,7 @@ export const v1Specs = {
     label: "제대구분",
     row: "병역",
     index: 1,
-    placeholder: "제대구분을 선택해주세요.",
+    placeholders: ["제대구분을 선택해주세요."],
     options: codes([
       "만기제대",
       "소집해제",
@@ -188,7 +197,7 @@ export const v1Specs = {
     label: "군별",
     row: "병역",
     index: 2,
-    placeholder: "군별을 선택해주세요.",
+    placeholders: ["군별을 선택해주세요."],
     options: {
       ...codes([
         "육군",
@@ -208,6 +217,15 @@ export const v1Specs = {
     profile: "military.military.militaryBranch",
     parent: "militaryStatus",
   },
+  exemptionReason: {
+    kind: "text",
+    label: "면제사유",
+    row: "병역",
+    name: "militaryGroupAnswers.militaryItemAnswer.exemptionReason",
+    profile: "military.military.exemptionReason",
+    parent: "militaryStatus",
+    opens: "면제",
+  },
   disabilityStatus: {
     kind: "toggle",
     label: "장애여부",
@@ -219,6 +237,7 @@ export const v1Specs = {
   disabilityRegistrationNumber: {
     kind: "text",
     label: "장애등록번호",
+    row: "장애여부",
     name: "preferentialEmploymentGroupResumeItemAnswers.handicapAnswer.handicapRegistrationNumber",
     profile: "disability.disability.disabilityRegistrationNumber",
     parent: "disabilityStatus",
@@ -228,7 +247,7 @@ export const v1Specs = {
     label: "장애 정도",
     row: "장애여부",
     index: 0,
-    placeholder: "장애 정도",
+    placeholders: ["장애 정도", "장애 정도를 선택해주세요."],
     options: { "100": "심한 장애인", "200": "심하지 않은 장애인" },
     profile: "disability.disability.disabilityGrade",
     parent: "disabilityStatus",
@@ -238,7 +257,7 @@ export const v1Specs = {
     label: "장애 유형",
     row: "장애여부",
     index: 1,
-    placeholder: "장애 유형",
+    placeholders: ["장애 유형", "장애 유형을 선택해주세요."],
     options: {
       "01": "간장애",
       "02": "뇌전증장애(간질장애)",
@@ -271,6 +290,7 @@ export const v1Specs = {
   veteranNumber: {
     kind: "text",
     label: "보훈번호",
+    row: "보훈여부",
     name: "preferentialEmploymentGroupResumeItemAnswers.patriotAnswer.patriotNumber",
     profile: "veteran.veteran.veteranNumber",
     parent: "veteranStatus",
@@ -280,7 +300,7 @@ export const v1Specs = {
     label: "보훈 관계",
     row: "보훈여부",
     index: 0,
-    placeholder: "관계를 선택해주세요.",
+    placeholders: ["관계를 선택해주세요."],
     options: same([
       "부",
       "모",
@@ -302,7 +322,7 @@ export const v1Specs = {
     label: "국적",
     row: "국적",
     index: 0,
-    placeholder: "국적을 선택해주세요.",
+    placeholders: ["국적을 선택해주세요."],
     options: { KR: "대한민국" },
     profile: "personal.personal.nationality",
   },
@@ -334,6 +354,15 @@ export const v1Drivers: readonly V1Driver[] = [
   "veteranStatus",
 ];
 export const v1Spec = (key: V1Key): Spec => v1Specs[key];
+
+/** The driver label that opens a dependent control. */
+export function v1OpeningLabel(key: V1Key): string | undefined {
+  const spec = v1Spec(key);
+  if (!("parent" in spec) || !spec.parent) return undefined;
+  if ("opens" in spec && spec.opens) return spec.opens;
+  const driver = v1Spec(spec.parent);
+  return driver.kind === "toggle" ? driver.unlocks : undefined;
+}
 
 /** Catalog entries in page order (object keys like "10" would sort first). */
 export function v1OptionEntries(key: V1Key): [string, string][] {
@@ -381,6 +410,25 @@ function v1Rows(document: Document, title: string): Element[] {
         span.parentElement?.firstElementChild === span && text(span) === title,
     )
     .map((span) => span.parentElement!);
+}
+
+/**
+ * The row of a named control: the parent of its review-key wrapper. A page
+ * without any review key (the notice has "AI로 채우기" off) is read by row title
+ * instead: the one row with that title must hold every input of the name.
+ */
+function namedRow(
+  document: Document,
+  title: string,
+  inputs: HTMLInputElement[],
+): Element | undefined {
+  const keyed = inputs[0].closest("[data-review-key]")?.parentElement;
+  if (keyed) return keyed;
+  if (document.querySelector("#root [data-review-key]")) return undefined;
+  const rows = v1Rows(document, title);
+  return rows.length === 1 && inputs.every((i) => rows[0].contains(i))
+    ? rows[0]
+    : undefined;
 }
 
 /** Dropdown triggers of a row, in document order. */
@@ -490,7 +538,7 @@ type Located =
 
 /** The nodes a row-identified control would use in `row`. */
 function rowNodes(
-  spec: Extract<Spec, { row: string }>,
+  spec: Extract<Spec, { kind: "date" | "toggle" | "dropdown" }>,
   row: Element,
 ): HTMLElement[] {
   if (spec.kind === "date") {
@@ -551,7 +599,7 @@ function locate(document: Document, key: V1Key): Located {
     if (!nodes.every((e) => root.contains(e) && e instanceof HTMLInputElement))
       return malformed("owner-mismatch");
     const inputs = nodes as HTMLInputElement[];
-    const row = inputs[0].closest("[data-review-key]")?.parentElement;
+    const row = namedRow(document, spec.row, inputs);
     if (!row) return malformed("owner-mismatch");
     if (spec.kind === "text") {
       if (inputs.length !== 1 || inputs[0].type !== "text") return malformed();
@@ -631,7 +679,7 @@ function locate(document: Document, key: V1Key): Located {
   if (!trigger) return { status: "absent" };
   const shown = text(trigger);
   if (
-    shown !== spec.placeholder &&
+    !spec.placeholders.includes(shown) &&
     !Object.values(spec.options).includes(shown)
   )
     return malformed("option-mismatch", [trigger]);
@@ -666,22 +714,20 @@ export function v1PresentControls(
           // Address inputs are always disabled: their row is open for input.
           (spec.kind === "address" ||
             nodes.every((n) => !n.matches(":disabled"))) &&
-          (!("parent" in spec) ||
-            !spec.parent ||
-            unlocked(document, spec.parent)),
+          opened(document, key),
       },
     ];
   });
 }
 
-/** Whether a status row's toggle is on the label that unlocks its dependents. */
-function unlocked(document: Document, driver: V1Driver): boolean {
-  const spec = v1Spec(driver);
-  const found = locate(document, driver);
+/** Whether a dependent's status row is on the label that opens it. */
+function opened(document: Document, key: V1Key): boolean {
+  const spec = v1Spec(key);
+  if (!("parent" in spec) || !spec.parent) return true;
+  const driver = locate(document, spec.parent);
   return (
-    spec.kind === "toggle" &&
-    found.status === "ok" &&
-    v1ControlValue(found.control) === spec.unlocks
+    driver.status === "ok" &&
+    v1ControlValue(driver.control) === v1OpeningLabel(key)
   );
 }
 
@@ -770,7 +816,7 @@ export function v1ControlValue(control: V1Control): string | undefined {
         : "";
   }
   const shown = text(control.custom[0]);
-  return shown === spec.placeholder ? "" : shown;
+  return spec.placeholders.includes(shown) ? "" : shown;
 }
 
 export function v1Value(handle: FieldCandidateHandle): string | undefined {

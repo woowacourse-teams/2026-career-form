@@ -500,13 +500,13 @@ BE 정적 규칙과 FE 수집·반복행 준비·검색·날짜·선택 실행�
 
 ## Hplace v1 지원자 앱 1단계 현황 (CF-505, 2026-11-21)
 
-위의 Hplace 공통 정책 현황은 MRS2 화면의 것이며 그대로 유지한다. 그 표의 "v1/JOBDA 입력은 구조 미확인"은 v1 1단계의 아래 19칸에 한해 이 절로 바뀐다. v1 2단계와 3단계는 아래 각 절을 따르고, v1 4단계 이후와 JOBDA는 계속 구조 미확인이다. 전체 표와 다루지 않는 칸의 분류는 [CF-505 근거](../../raw/issues/CF-505/documents/hplace-v1-field-inventory.md)를 따른다.
+위의 Hplace 공통 정책 현황은 MRS2 화면의 것이며 그대로 유지한다. 그 표의 "v1/JOBDA 입력은 구조 미확인"은 v1 1단계의 아래 20칸에 한해 이 절로 바뀐다. v1 2단계와 3단계는 아래 각 절을 따르고, v1 4단계 이후와 JOBDA는 계속 구조 미확인이다. 전체 표와 다루지 않는 칸의 분류는 [CF-505 근거](../../raw/issues/CF-505/documents/hplace-v1-field-inventory.md)를 따른다.
 
 | 범주 | 구현 키 (`hplace.v1.<key>`) | 조건 |
 | --- | --- | --- |
 | 기본 인적사항 | `englishName.familyFirst`, `birthday`, `gender`, `nationality` | 영문이름은 성 이름 순서, 국적은 대한민국만 |
-| 연락처 | `emergencyPhone` | 실화면 기입 미확인 |
-| 병역 | `militaryStatus`, `serviceStartDate`, `serviceEndDate`, `militarySpecialty`, `militaryRank`, `dischargeType`, `militaryBranch` | 상태 선택 뒤 열린 칸만. 전역구분의 `전역` 표기는 같은 말의 `제대` 선택지로 이음(CF-605) |
+| 연락처 | `emergencyPhone` | 저장본 두 회사에서 기입 확인(CF-610) |
+| 병역 | `militaryStatus`, `serviceStartDate`, `serviceEndDate`, `militarySpecialty`, `militaryRank`, `dischargeType`, `militaryBranch`, `exemptionReason` | 상태 선택 뒤 열린 칸만. 면제사유는 면제일 때만, 최대 100자(CF-610). 전역구분의 `전역` 표기는 같은 말의 `제대` 선택지로 이음(CF-605) |
 | 장애 | `disabilityStatus`, `disabilityRegistrationNumber`, `disabilityGrade`, `disabilityType` | 대상일 때만 하위 칸 |
 | 보훈 | `veteranStatus`, `veteranNumber`, `veteranRelation` | 대상일 때만 하위 칸 |
 | 현주소 (CF-507) | `postalCode`, `addressLine1`, `addressLine2` | 잠긴 칸. `주소입력` 창에서 도로명이 일치하는 결과가 한 줄일 때만 기입. 도로명은 끝의 괄호 부분을 떼고, 우편번호·상세주소는 정확히 비교. 기존 값은 같으면 유지, 다르면 충돌 |

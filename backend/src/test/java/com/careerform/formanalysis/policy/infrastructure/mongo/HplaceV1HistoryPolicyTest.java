@@ -261,8 +261,8 @@ class HplaceV1HistoryPolicyTest {
             .filter(name -> name.matches("hplace\\.v1\\.(highschool|college|graduateSchool|career)\\..*"))
             .collect(Collectors.toSet());
         assertThat(historyRules).isEqualTo(expectedNames);
-        // 22 step-1 rules, 286 step-2 rules and the 50 step-3 rules (HplaceV1ExtraPolicyTest).
-        assertThat(policy.fieldRules()).hasSize(22 + 286 + 50);
+        // 23 step-1 rules, 286 step-2 rules and the 50 step-3 rules (HplaceV1ExtraPolicyTest).
+        assertThat(policy.fieldRules()).hasSize(23 + 286 + 50);
         assertThat(policy.fieldRules()).allMatch(rule -> rule.structuralName().equals(rule.requiredDomName()));
         assertThat(policy.fieldsFingerprint().requiredSectionIds()).containsExactlyInAnyOrder("hplace-v1-basic", SECTION,
             "hplace-v1-extra");

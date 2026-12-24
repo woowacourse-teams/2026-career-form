@@ -1527,3 +1527,11 @@
 - 에이전트가 이번 작업 지시(지식 후보는 사람 승인 없이 에이전트가 정해 기록)에 따라 정한 후보 8개를 [CF-600 bundle](../raw/issues/CF-600/manifest.md)에 기록했다. 사람이 승인하거나 검토하지는 않았다.
 - [프론트 브라우저 테스트](topics/frontend-browser-testing.md)와 [Hplace 공통 어댑터](topics/adapter-hplace.md)의 Current를 CF-600으로 바꿨다.
 - 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
+
+## [2026-12-24] ingest | CF-610 에이치닷 새 방식 1단계의 회사별 화면 차이와 면제사유
+
+- Approval-Digest: ec5c2d0b33727631a32a612f9aa598ddc431439fd35697d7d4a487562c26e200
+- Source-Revision: d77d6d5b
+- 사용자가 지식 후보의 판단을 에이전트에 맡겨, 에이전트가 정한 후보 5개를 [CF-610 bundle](../raw/issues/CF-610/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
+- [Hplace 공통 어댑터](topics/adapter-hplace.md)의 Current를 CF-610으로 바꾸고 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 v1 1단계 표에 면제사유를 더했다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.

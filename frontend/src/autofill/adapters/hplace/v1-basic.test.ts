@@ -30,12 +30,14 @@ import {
   confirmAddressRow,
   dateInput,
   dropdownTrigger,
+  exemptionName,
   mountV1Step1,
   named,
   rowOf,
   selectedToggle,
   toggleButton,
   unlockDependents,
+  until,
   v1Address,
   v1AddressProfile,
   v1Analysis,
@@ -484,6 +486,25 @@ describe("collection", () => {
     );
   });
 
+  it("without review keys, takes a named control only from the one row with its title", () => {
+    mountV1Step1();
+    for (const keyed of document.querySelectorAll("[data-review-key]"))
+      keyed.removeAttribute("data-review-key");
+    expect(fieldNames()).toEqual(lockedNames);
+    named("basicInfoGroupAnswers.englishName").value = "Kept Name";
+    expect(
+      analyzePass(v1Profile()).item("englishName.familyFirst").status,
+    ).toBe("conflict");
+    rowOf("영문이름").insertAdjacentHTML(
+      "afterend",
+      '<div><span aria-hidden="true">영문이름</span></div>',
+    );
+    expect(fieldNames()).toEqual(
+      lockedNames.filter((n) => n !== name("englishName.familyFirst")),
+    );
+    expect(unverifiedIds()).toEqual(["hplace-unverified-v1-englishName"]);
+  });
+
   it.each([
     [
       "englishName.familyFirst",
@@ -675,6 +696,51 @@ describe("writing", () => {
     expect(selectedToggle("병역")).toEqual(["미필"]);
     expect(resultOf("veteranStatus")?.status).toBe("written");
     expect(selectedToggle("보훈여부")).toEqual(["대상"]);
+  });
+
+  it.each([
+    ["a grade the user picked", "심한 장애인"],
+    ["an unknown placeholder", "장애 정도를 골라 주세요."],
+  ])(
+    "keeps 비대상 and reports it while the list shows %s",
+    async (_, shown) => {
+      mountV1Step1();
+      dropdownTrigger("grade").textContent = shown;
+      const pass = analyzePass(v1Profile());
+      expect(pass.item("disabilityStatus").status).toBe("conflict");
+      const resultOf = await writeKeys(pass, ["disabilityStatus"]);
+      expect(resultOf("disabilityStatus")?.status).toBe("skipped");
+      expect(selectedToggle("장애여부")).toEqual(["비대상"]);
+    },
+  );
+
+  it("writes an exemption reason only when it fits, is empty and the profile is exempt", async () => {
+    mountV1Step1();
+    toggleButton("병역", "면제").click();
+    await until(() => !!named(exemptionName));
+    const planFor = (militaryStatus: string, exemptionReason: string) => {
+      const profile = v1Profile();
+      Object.assign(profile.military, { militaryStatus, exemptionReason });
+      return analyzePass(profile);
+    };
+    const write = async (exemptionReason: string) =>
+      (await writeKeys(planFor("면제", exemptionReason), ["exemptionReason"]))(
+        "exemptionReason",
+      );
+    // A reason left over from another status is not a value to write.
+    expect(
+      planFor("군필", "질병").item("exemptionReason").profileValue,
+    ).toBeFalsy();
+    expect(await write("가".repeat(101))).toMatchObject({
+      status: "skipped",
+      outcome: "needs-verification",
+    });
+    expect(named(exemptionName).value).toBe("");
+    expect((await write("가".repeat(100)))?.status).toBe("written");
+    // The reason now on the page is kept against another profile value.
+    expect(planFor("면제", "질병").item("exemptionReason").status).toBe(
+      "conflict",
+    );
   });
 });
 
