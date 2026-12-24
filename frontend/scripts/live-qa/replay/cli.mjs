@@ -8,7 +8,9 @@ import * as hplaceScenarios from "./scenarios/hplace-v1.mjs";
 import { scenarios as lotteHistory } from "./scenarios/lotte-history.mjs";
 import { careerlink } from "./sites/careerlink.mjs";
 import { hplaceV1 } from "./sites/hplace-v1.mjs";
+import { hplaceMrs2 } from "./sites/hplace-mrs2.mjs";
 import { lotte } from "./sites/lotte.mjs";
+import * as mrs2Scenarios from "./scenarios/hplace-mrs2.mjs";
 import { snapshotReader } from "./snapshot.mjs";
 
 const SUITES = {
@@ -36,6 +38,30 @@ const SUITES = {
   "hplace-v1-glovis-extra": {
     site: hplaceV1("glovis", 3),
     scenarios: hplaceScenarios.extra,
+  },
+  "hplace-mrs2-gsenc-basic": {
+    site: hplaceMrs2("gsenc", 1),
+    scenarios: mrs2Scenarios.gsencBasic,
+  },
+  "hplace-mrs2-ahnlab-basic": {
+    site: hplaceMrs2("ahnlab", 1),
+    scenarios: mrs2Scenarios.ahnlabBasic,
+  },
+  "hplace-mrs2-gsenc-history": {
+    site: hplaceMrs2("gsenc", 2),
+    scenarios: mrs2Scenarios.gsencHistory,
+  },
+  "hplace-mrs2-gsenc-extra": {
+    site: hplaceMrs2("gsenc", 3),
+    scenarios: mrs2Scenarios.gsencExtra,
+  },
+  "hplace-mrs2-ahnlab-history": {
+    site: hplaceMrs2("ahnlab", 2),
+    scenarios: mrs2Scenarios.ahnlabHistory,
+  },
+  "hplace-mrs2-ahnlab-extra": {
+    site: hplaceMrs2("ahnlab", 3),
+    scenarios: mrs2Scenarios.ahnlabExtra,
   },
   "careerlink-hanjucorp": {
     site: careerlink("hanjucorp"),

@@ -58,7 +58,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: career-form/site-snapshots
-          ref: 33b62707d4acae5a0022d0731155f9403ac3ffb8
+          ref: 3523078dcd6b0333c28b93a701c7167daa7545cd
           ssh-key: ${{ secrets.SITE_SNAPSHOTS_DEPLOY_KEY }}
           path: site-snapshots
           persist-credentials: false

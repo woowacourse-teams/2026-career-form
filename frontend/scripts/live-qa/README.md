@@ -16,13 +16,13 @@ VITE_API_BASE_URL=http://localhost:8080 npx wxt build
 node scripts/live-qa/replay/cli.mjs --snapshots <site-snapshots 위치>
 ```
 
-| 인자 | 뜻 |
-|---|---|
-| `--suite lotte-history` | 한 묶음만 돌린다. `hplace-v1-basic`, `hplace-v1-history`, `hplace-v1-extra`, `hplace-v1-glovis-basic`, `hplace-v1-glovis-history`, `hplace-v1-glovis-extra`, `careerlink-hanjucorp`, `careerlink-semes`, `careerlink-kbam`도 있고 여러 번 쓸 수 있다 |
-| `--show` | 브라우저 창을 보인다 |
-| `--screenshots <폴더>` | 입력이 끝난 전체 화면을 찍는다. 폴더는 저장소 밖에 둔다 |
-| `--jobs 1` | 하나씩 돌린다. 기본은 2이고, 늘리면 결과가 빠질 수 있다 |
-| `--extension <폴더>` | 다른 곳에 빌드한 확장을 쓴다 |
+| 인자                    | 뜻                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--suite lotte-history` | 한 묶음만 돌린다. `hplace-mrs2-gsenc-basic`, `hplace-mrs2-gsenc-history`, `hplace-mrs2-gsenc-extra`, `hplace-mrs2-ahnlab-basic`, `hplace-mrs2-ahnlab-history`, `hplace-mrs2-ahnlab-extra`, `hplace-v1-basic`, `hplace-v1-history`, `hplace-v1-extra`, `hplace-v1-glovis-basic`, `hplace-v1-glovis-history`, `hplace-v1-glovis-extra`, `careerlink-hanjucorp`, `careerlink-semes`, `careerlink-kbam`도 있고 여러 번 쓸 수 있다 |
+| `--show`                | 브라우저 창을 보인다                                                                                                                                                                                                                                                                                                                                                                                                          |
+| `--screenshots <폴더>`  | 입력이 끝난 전체 화면을 찍는다. 폴더는 저장소 밖에 둔다                                                                                                                                                                                                                                                                                                                                                                       |
+| `--jobs 1`              | 하나씩 돌린다. 기본은 2이고, 늘리면 결과가 빠질 수 있다                                                                                                                                                                                                                                                                                                                                                                       |
+| `--extension <폴더>`    | 다른 곳에 빌드한 확장을 쓴다                                                                                                                                                                                                                                                                                                                                                                                                  |
 
 결과는 이렇게 읽는다.
 
@@ -36,6 +36,8 @@ node scripts/live-qa/replay/cli.mjs --snapshots <site-snapshots 위치>
 시나리오는 `replay/scenarios/`에 있고 공용 가짜 프로필(`frontend/fixtures/`)을 바탕으로 한다. 정답은 사람이 적는다. 실행 결과를 정답으로 옮겨 적지 않는다. `pending`에는 결과 패널의 확인 필요 목록을 보이는 순서대로 적는다. 항목 이름이 있으면 그 이름을, 최대 개수를 넘어 칸이 없는 항목은 `구역: 이유`를 쓴다. 사이트를 더할 때는 `replay/sites/`에 응답 규칙과 화면을 읽는 방법을 파일 하나로 둔다. 읽는 함수는 화면에 보이는 칸을 모두 돌려준다. 이름을 적어 둔 칸만 읽으면 새로 생긴 칸을 놓친다. 숨었거나 잠긴 칸은 판정하지 않도록 `{ off: "숨김", value }`, `{ off: "잠김", value }`로 둔다.
 
 비워 두는 칸은 시나리오의 `blank`에 이유와 함께 적는다. 이유는 `grade.mjs`의 `BLANK`에 있는 여섯 가지만 쓴다. 칸 이름에서 반복되는 줄의 순번은 뺀다(`직장경력.경력기술서`). 묶음 이름만 적으면 묶음 전체가 비어 있어야 한다. 이유를 적은 칸에 값이 들어가면 `틀림`이다. 프로필에 값이 있는데 확장이 채우지 못하는 칸은 이유가 아니라 버그이므로 `known`에 Issue 번호로 적는다.
+
+에이치닷 옛 방식(`hplace-mrs2`)의 칸 이름은 화면의 `name` 속성이다(`college[0].academyName`은 `college.0.academyName`). 단계 이동과 저장이 같은 단추에 묶여 있어 단계마다 새로 연다. 저장 요청에는 답하지 않아 `저장본에 없는 요청`으로 실패한다.
 
 커리어링크는 가짜 로그인 쿠키로 지원서를 연다. 줄을 더하기 전에 패널이 묻는 승인은 검사가 누른다. 확장이 입력 창에서 누르는 저장하기는 가짜 응답으로 받고, 받은 줄을 지원서에 붙여 돌려준다. 임시저장과 최종 제출에는 답하지 않아 `저장본에 없는 요청`으로 실패한다. 계정 정보는 저장하지 않아 사이트가 계정으로 채우는 이름, 휴대폰 번호, 이메일은 비어 있다. 주소 찾기 창도 저장하지 않아 시나리오의 프로필은 우편번호와 주소를 비운다.
 
