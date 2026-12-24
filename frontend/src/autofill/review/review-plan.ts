@@ -48,6 +48,7 @@ import type {
   FieldAnalysis,
   FieldsAnalyzeResponse,
   MatchedFieldAnalysis,
+  OptionCandidate,
 } from "../api/types";
 import type { CandidateRegistry } from "../dom/candidate-registry";
 import type { FieldCandidateHandle } from "../dom/types";
@@ -79,7 +80,10 @@ import {
   sameIssuer,
 } from "../../profile/certificate-issuer";
 import { resolveChoiceOption } from "../profile/choice-option";
-import { matchStandardOption } from "../profile/standard-option-match";
+import {
+  matchStandardOption,
+  type StandardOptionMatch,
+} from "../profile/standard-option-match";
 import { schoolRegionSearchValues } from "../../profile/standard-values";
 import type { SearchContextValue } from "../interaction/search-gate";
 import { formatProfileDate } from "../profile/date-format";
@@ -475,6 +479,23 @@ function nativeChoicePresence(
   )
     return;
   return nativeOptionPresence(owner, handle, label);
+}
+
+/**
+ * The option a static adapter writes for a standard value. A site that offers
+ * none of the value's own names may still offer the name its LOOKUP maps to
+ * (해병대 → 해병); only a single exact match counts.
+ */
+function matchAdapterOption(
+  binding: ValueBinding,
+  standardValueId: string,
+  siteLabel: string,
+  options: readonly OptionCandidate[],
+): StandardOptionMatch {
+  const match = matchStandardOption(standardValueId, options);
+  if (match.status !== "none" || binding.type !== "LOOKUP") return match;
+  const named = options.filter(({ displayName }) => displayName === siteLabel);
+  return named.length === 1 ? { status: "unique", option: named[0] } : match;
 }
 
 /** Profile entries left without a row because the tenant does not offer
@@ -1346,13 +1367,14 @@ function itemForResolvedAnalysis(
         }
       : finalizedProfileValue;
 
-  // Static adapters keep their verified standard-ID matching unchanged.
   const adapterOptionMatch =
     !generic &&
     analysis.writePlan.command === "SELECT_OPTION" &&
     profileValue.standardValueId
-      ? matchStandardOption(
+      ? matchAdapterOption(
+          binding,
           profileValue.standardValueId,
+          profileValue.value,
           lookup.handle.candidate.options ?? [],
         )
       : undefined;
