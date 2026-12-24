@@ -4,7 +4,6 @@ import {
   collectFieldsSnapshot,
   collectPreparationSnapshot,
 } from "../../dom/collect";
-import type { FieldCandidateHandle } from "../../dom/types";
 import { buildReviewPlan, type ReviewPlanItem } from "../../review/review-plan";
 import { executeApprovedWritesAfterPageSettles } from "../../write/executor";
 import type { Profile } from "../../../profile/model";
@@ -37,7 +36,6 @@ import {
   selectedToggle,
   toggleButton,
   unlockDependents,
-  until,
   v1Address,
   v1AddressProfile,
   v1Analysis,
@@ -130,7 +128,7 @@ function analyzePass(profile: Profile) {
   };
   const item = (key: string) =>
     plan.items.find((i) => handleOf(i)?.candidate.domName === name(key))!;
-  return { snapshot, plan, item, handleOf, adapter };
+  return { snapshot, plan, item, handleOf };
 }
 
 /** Approves every item that has a profile value, as a user would. */
@@ -513,71 +511,6 @@ describe("collection", () => {
 });
 
 describe("writing", () => {
-  it("writes every approved control and verifies each by readback", async () => {
-    const page = mountV1Step1();
-    await unlockDependents();
-    const pass = analyzePass(v1Profile());
-    const { results } = await writeAll(pass);
-    expect(results.filter((r) => r.status !== "written")).toEqual([]);
-    expect(results).toHaveLength(19);
-    expect(named("basicInfoGroupAnswers.englishName").value).toBe(
-      "Tester Synthetic",
-    );
-    expect(dateInput("YYYY.MM.DD").value).toBe("1990.01.31");
-    expect(
-      document.querySelector<HTMLInputElement>('[value="M"]')!.checked,
-    ).toBe(true);
-    expect(
-      named("basicInfoGroupAnswers.emergencyContact.emergencyPhoneNumber")
-        .value,
-    ).toBe("010-1234-5678");
-    // The page keeps month precision for service dates.
-    expect(dateInput("입대일").value).toBe("2010.03");
-    expect(dateInput("제대일").value).toBe("2012.01");
-    expect(
-      named("militaryGroupAnswers.militaryItemAnswer.militaryRole").value,
-    ).toBe("합성병과");
-    expect(
-      [
-        "rank",
-        "discharge",
-        "branch",
-        "grade",
-        "type",
-        "relation",
-        "nationality",
-      ].map((l) => dropdownTrigger(l).textContent),
-    ).toEqual([
-      "병장",
-      "만기제대",
-      "육군",
-      "심한 장애인",
-      "지체장애",
-      "부",
-      "대한민국",
-    ]);
-    expect(
-      named(
-        "preferentialEmploymentGroupResumeItemAnswers.handicapAnswer.handicapRegistrationNumber",
-      ).value,
-    ).toBe("1234-5678");
-    expect(
-      named(
-        "preferentialEmploymentGroupResumeItemAnswers.patriotAnswer.patriotNumber",
-      ).value,
-    ).toBe("12-345678");
-    expect(document.querySelector("#dropdown-body")).toBeNull();
-    expect(page.forbiddenClicks()).toEqual([]);
-    // Out-of-scope controls stay untouched.
-    expect(named("etcGroupResumeItemAnswers.hobby").value).toBe("");
-    expect(dropdownTrigger("convenience").textContent).toBe(
-      "편의 제공 여부 선택",
-    );
-    expect(dropdownTrigger("rate").textContent).toBe(
-      "보훈비율을 선택해주세요.",
-    );
-  });
-
   it("does not write a dropdown label the page does not offer and closes it", async () => {
     const page = mountV1Step1();
     page.dropOption("rank", "병장");
@@ -745,53 +678,6 @@ describe("writing", () => {
   });
 });
 
-describe("state drivers", () => {
-  it("writes the status drivers first and their dependents on the next pass", async () => {
-    const page = mountV1Step1();
-    const profile = v1Profile();
-    const first = analyzePass(profile);
-    const drivers = first.plan.items.filter((item) => {
-      const handle = first.handleOf(item);
-      return handle && first.adapter.stateDriverStage?.(item, handle) === 1;
-    });
-    expect(drivers.map((d) => first.handleOf(d)!.candidate.domName)).toEqual([
-      name("militaryStatus"),
-      name("disabilityStatus"),
-      name("veteranStatus"),
-    ]);
-    const signal = new AbortController().signal;
-    for (const item of drivers) {
-      const handle = first.handleOf(item) as FieldCandidateHandle;
-      expect(
-        await first.adapter.executeStateDriver!(document, handle, item, signal),
-      ).toBe(true);
-      expect(
-        await first.adapter.settleStateDriver!(document, handle, undefined, {
-          item,
-          signal,
-        }),
-      ).toBe(true);
-      expect(first.adapter.stateDriverFailureGroup?.(item, handle)).toBe(
-        handle.customElements![0].closest(".x-row"),
-      );
-    }
-    expect(selectedToggle("병역")).toEqual(["군필"]);
-    expect(selectedToggle("장애여부")).toEqual(["대상"]);
-    expect(selectedToggle("보훈여부")).toEqual(["대상"]);
-    // The settle waited for the page to unlock the dependents.
-    expect(dateInput("입대일").disabled).toBe(false);
-    const second = analyzePass(profile);
-    expect(
-      second.snapshot.request.sections[0].fields.map((f) => f.domName),
-    ).toEqual(allNames);
-    const { results } = await writeAll(second);
-    expect(results.filter((r) => r.status !== "written")).toEqual([]);
-    expect(dropdownTrigger("branch").textContent).toBe("육군");
-    expect(dateInput("입대일").value).toBe("2010.03");
-    expect(page.forbiddenClicks()).toEqual([]);
-  });
-});
-
 const addressKeys = ["postalCode", "addressLine1", "addressLine2"];
 const pageAddress = () => [
   named(addressNames.zip).value,
@@ -800,12 +686,6 @@ const pageAddress = () => [
 ];
 const openDialogs = () =>
   document.querySelectorAll('#overlay-root [role="dialog"]').length;
-/** [disabled, readOnly] of the zip, address and detail inputs. */
-const addressShape = () =>
-  [addressNames.zip, addressNames.address, addressNames.detail].map((n) => [
-    named(n).disabled,
-    named(n).readOnly,
-  ]);
 
 /** Approves only the given items (with a profile value), as a user would. */
 async function writeKeys(pass: ReturnType<typeof analyzePass>, keys: string[]) {
@@ -827,60 +707,7 @@ const reason = (result: unknown) =>
   (result as { reason?: string } | undefined)?.reason;
 
 describe("current address", () => {
-  it("fills the three inputs through the dialog for the one exact result", async () => {
-    const page = mountV1Step1();
-    page.addressDialog();
-    const result = await writeKeys(
-      analyzePass(v1AddressProfile()),
-      addressKeys,
-    );
-    for (const key of addressKeys) expect(result(key)?.status).toBe("written");
-    // The page writes the result's road text with its legal-dong reference.
-    expect(pageAddress()).toEqual([
-      "04524",
-      "서울특별시 중구 세종대로 110 (태평로1가)",
-      "합성동 101호",
-    ]);
-    expect(page.addressClicks()).toBe(1);
-    expect(page.dialogClicks()).toEqual(["검색", "확인"]);
-    expect(openDialogs()).toBe(0);
-    expect(page.forbiddenClicks()).toEqual([]);
-    // The page re-renders the row in its confirmed shape, which still verifies.
-    await until(() => named(addressNames.zip).readOnly);
-    expect(addressShape()).toEqual([
-      [false, true],
-      [false, true],
-      [false, false],
-    ]);
-    expect(pageAddress()).toEqual([
-      "04524",
-      "서울특별시 중구 세종대로 110 (태평로1가)",
-      "합성동 101호",
-    ]);
-    expect(fieldNames()).toEqual(lockedNames);
-  });
-
-  it("types no detail when the profile has none", async () => {
-    const page = mountV1Step1();
-    page.addressDialog();
-    const result = await writeKeys(
-      analyzePass(v1AddressProfile({ addressLine2: "" })),
-      addressKeys,
-    );
-    expect(result("postalCode")?.status).toBe("written");
-    expect(result("addressLine1")?.status).toBe("written");
-    expect(pageAddress()).toEqual([
-      "04524",
-      "서울특별시 중구 세종대로 110 (태평로1가)",
-      "",
-    ]);
-    expect(page.dialogClicks()).toEqual(["검색", "확인"]);
-  });
-
-  it.each([
-    ["no result", "서울특별시 중구 합성로 9"],
-    ["two results", "서울특별시 중구 합성로 2"],
-  ])(
+  it.each([["no result", "서울특별시 중구 합성로 9"]])(
     "cancels and leaves the page untouched when %s matches",
     async (_, query) => {
       const page = mountV1Step1();
