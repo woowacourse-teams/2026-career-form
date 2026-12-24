@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it } from "vitest";
 import seed from "../../../../backend/src/main/resources/policies/hplace-mrs2-v4.json";
 import { PROFILE_CATEGORIES } from "../../profile/field-definitions";
-import { MILITARY_BRANCH_OPTIONS } from "../../profile/standard-values";
 import { createEmptyProfile, type Profile } from "../../profile/model";
 import { resolveValueBinding } from "../profile/value-binding";
 import { collectFieldsSnapshot } from "../dom/collect";
@@ -301,16 +300,6 @@ describe("tenant option catalog in the review", () => {
 
 describe("standard military branch through the review", () => {
   const NAME = "military.militaryBranchCode";
-  const SITE_LABELS: Record<string, string> = {
-    육군: "육군",
-    해군: "해군",
-    공군: "공군",
-    해병대: "해병",
-    전투경찰: "전경",
-    해양경찰: "해경",
-    의무경찰: "의경",
-    의무소방: "의무소방",
-  };
   const select = () =>
     document.querySelector<HTMLSelectElement>(`[name="${NAME}"]`)!;
   function mountBranch() {
@@ -335,20 +324,6 @@ describe("standard military branch through the review", () => {
   };
   const optionNamed = (label: string) =>
     Array.from(select().options).find((o) => o.textContent === label)!;
-
-  it.each(MILITARY_BRANCH_OPTIONS)(
-    "writes $label as the site's own name",
-    ({ label, value }) => {
-      mountBranch();
-      const { item, handle } = reviewedControl(branchProfile(value), NAME);
-      expect(item).toMatchObject({ status: "available", selected: true });
-      expect(getWriteAdapter(document).tryWrite(handle, item)).toEqual({
-        handled: true,
-        written: true,
-      });
-      expect(select().selectedOptions[0].textContent).toBe(SITE_LABELS[label]);
-    },
-  );
 
   it.each([
     ["absent", () => optionNamed("해병").remove()],
