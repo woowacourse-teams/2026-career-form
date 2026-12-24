@@ -45,6 +45,7 @@ import {
 } from "./v1-basic.test-fixtures";
 
 afterEach(() => {
+  vi.useRealTimers();
   setAutofillDebugEnabled(false);
   vi.restoreAllMocks();
   resetHplacePage();
@@ -155,6 +156,19 @@ async function writeAll(
   const resultOf = (key: string) =>
     results.find((r) => r.candidateId === pass.item(key)?.candidateId);
   return { results, resultOf };
+}
+
+/** Runs a write on a fake clock; it must give up at `limit`, not before or never. */
+async function givesUpAfter<T>(limit: number, write: () => Promise<T>) {
+  vi.useFakeTimers();
+  const started = Date.now();
+  let waited = Infinity;
+  const result = write().finally(() => (waited = Date.now() - started));
+  // The page's own short delays come on top of the limit.
+  await vi.advanceTimersByTimeAsync(limit + 1000);
+  expect(waited).toBeGreaterThanOrEqual(limit);
+  expect(waited).toBeLessThanOrEqual(limit + 1000);
+  return result;
 }
 
 describe("recognition", () => {
@@ -621,9 +635,11 @@ describe("writing", () => {
     const pass = analyzePass(v1Profile());
     const item = pass.item("militaryRank");
     item.selected = true;
-    expect(await writeV1(pass.handleOf(item)!, item, () => true)).toBe(
-      "failed",
-    );
+    expect(
+      await givesUpAfter(1500, () =>
+        writeV1(pass.handleOf(item)!, item, () => true),
+      ),
+    ).toBe("failed");
     expect(
       log.mock.calls.some(([line]) =>
         String(line).includes(
@@ -908,10 +924,9 @@ describe("current address", () => {
       const log = vi.spyOn(console, "info").mockImplementation(() => {});
       const page = mountV1Step1();
       page.addressDialog();
-      await writeKeys(
-        analyzePass(v1AddressProfile({ addressLine1: query })),
-        addressKeys,
-      );
+      const pass = analyzePass(v1AddressProfile({ addressLine1: query }));
+      const write = () => writeKeys(pass, addressKeys);
+      await (rows === 0 ? givesUpAfter(6000, write) : write());
       const lines = log.mock.calls.map(([line]) => String(line));
       const details = lines.flatMap(
         (line) =>
@@ -943,7 +958,6 @@ describe("current address", () => {
       expect(lines.some((line) => line.includes("합성"))).toBe(false);
       expect(page.dialogClicks()).toEqual(["검색", "취소"]);
     },
-    15000,
   );
 
   it.each([
@@ -1152,41 +1166,35 @@ describe("current address", () => {
   it("reports a dialog that never opens and presses nothing", async () => {
     const page = mountV1Step1();
     page.addressDialog({ neverOpens: true });
-    const result = await writeKeys(
-      analyzePass(v1AddressProfile()),
-      addressKeys,
-    );
+    const pass = analyzePass(v1AddressProfile());
+    const result = await givesUpAfter(3000, () => writeKeys(pass, addressKeys));
     for (const key of addressKeys) expect(result(key)?.status).toBe("skipped");
     expect(page.addressClicks()).toBe(1);
     expect(page.dialogClicks()).toEqual([]);
-  }, 30000);
+  });
 
   it("reports a dialog that does not close after 확인 and cancels it", async () => {
     const page = mountV1Step1();
     page.addressDialog({ stuck: true });
-    const result = await writeKeys(
-      analyzePass(v1AddressProfile()),
-      addressKeys,
-    );
+    const pass = analyzePass(v1AddressProfile());
+    const result = await givesUpAfter(3000, () => writeKeys(pass, addressKeys));
     for (const key of addressKeys) expect(result(key)?.status).toBe("skipped");
     expect(pageAddress()).toEqual(["", "", ""]);
     expect(page.dialogClicks()).toEqual(["검색", "확인", "취소"]);
     expect(openDialogs()).toBe(0);
     expect(page.forbiddenClicks()).toEqual([]);
-  }, 30000);
+  });
 
   it("does not open over another open dialog", async () => {
     const page = mountV1Step1();
     page.addressDialog();
     page.openDialog("사진 등록", "저장");
-    const result = await writeKeys(
-      analyzePass(v1AddressProfile()),
-      addressKeys,
-    );
+    const pass = analyzePass(v1AddressProfile());
+    const result = await givesUpAfter(3000, () => writeKeys(pass, addressKeys));
     for (const key of addressKeys) expect(result(key)?.status).toBe("skipped");
     expect(page.addressClicks()).toBe(0);
     expect(page.dialogClicks()).toEqual([]);
-  }, 10000);
+  });
 
   it("writes nothing when the road address item is not approved", async () => {
     const page = mountV1Step1();
