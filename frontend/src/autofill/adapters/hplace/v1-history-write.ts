@@ -39,6 +39,8 @@ export const V1_HISTORY_GPA_REASON =
   "평점과 만점기준을 함께 입력할 수 있을 때만 입력합니다.";
 export const V1_HISTORY_GPA_ROLLBACK_REASON =
   "만점기준을 선택하지 못했고 입력한 평점을 지우지 못했습니다. 평점과 만점기준을 직접 확인해 주세요.";
+export const V1_HISTORY_SCHOOL_REASON =
+  "학교를 고르지 못해 소재지를 입력하지 않았습니다. 학교를 고른 뒤 소재지를 확인해 주세요.";
 export const V1_HISTORY_LEAVING_REASON =
   "프로필의 재직 여부가 퇴직일 때만 퇴사일을 입력합니다.";
 
@@ -321,6 +323,11 @@ export function v1HistoryTarget(
  * (browser-local): 퇴사일 is written only under a profile 퇴사.
  */
 const appliedStatus = new WeakMap<Element, string>();
+
+/** Cards whose school this session searched (browser-local). */
+const searchedSchools = new WeakSet<Element>();
+export const v1HistorySchoolSearched = (card: Element) =>
+  searchedSchools.has(card);
 
 export function isV1HistoryStateDriver(
   item: ReviewPlanItem,
@@ -702,6 +709,7 @@ export async function writeV1HistorySearch(
     skipV1History(key, "owner-mismatch", "not-owned");
     return { written: false };
   }
+  if (control.field === "academyName") searchedSchools.add(control.card);
   if (!approved(control.spec, item)) {
     skipV1History(key, "blocked", notApproved(control.spec, item));
     return { written: false };

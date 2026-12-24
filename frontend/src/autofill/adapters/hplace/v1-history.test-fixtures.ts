@@ -637,15 +637,17 @@ function installShims(): V1HistoryPage {
       const rowElement = pick.closest(".x-row")!;
       later(() => {
         widget.innerHTML = chipHtml(name);
-        // A school pick fills the row's 소재지 (the site's own choice), when
-        // the row has one (the second tenant's 대학교 row has none).
+        // A school pick fills the 고등학교 row's 소재지 (the site's own choice)
+        // and only opens the 대학교 and 대학원 ones, when the row has one (the
+        // second tenant's 대학교 row has none).
         const region =
           rowElement.firstElementChild!.textContent === "학교정보"
             ? rowElement.querySelector<HTMLButtonElement>(
                 '.x-dd > button[data-list="region"]',
               )
             : null;
-        if (region) region.textContent = "서울";
+        if (region?.disabled) region.disabled = false;
+        else if (region) region.textContent = "서울";
       });
       return;
     }
@@ -866,6 +868,7 @@ export function v1HistoryProfile(): Profile {
       values: {
         degreeLevel: "학사",
         schoolName: "합성대학교",
+        schoolRegion: "region:seoul",
         startDate: "2009-03-02",
         endDate: "2013-02-20",
         completionStatus: "졸업",

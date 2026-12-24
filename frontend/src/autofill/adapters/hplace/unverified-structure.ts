@@ -17,11 +17,17 @@ import {
   isV1HistoryPage,
   v1HistoryLevels,
   v1HistoryChip,
+  v1HistoryControl,
+  v1HistoryControlValue,
   v1HistoryMalformed,
   v1HistoryName,
   v1HistoryUnknownRows,
   type HistoryGroup,
 } from "./v1-history-controls";
+import {
+  V1_HISTORY_SCHOOL_REASON,
+  v1HistorySchoolSearched,
+} from "./v1-history-write";
 import {
   extraBlockTitle,
   extraProfileSection,
@@ -293,6 +299,30 @@ function v1HistoryRows(
             ),
           );
       }
+      // 소재지 stays locked until a school is picked: reported once the run
+      // searched the school, or when the profile has no school to search.
+      const location = v1HistoryControl(
+        document,
+        level.group,
+        index,
+        "locationCode",
+      );
+      if (
+        location?.disabled &&
+        v1HistoryControlValue(location) === "" &&
+        values.schoolRegion?.trim() &&
+        (!values.schoolName?.trim() || v1HistorySchoolSearched(location.card))
+      )
+        rows.push({
+          ...row(
+            `v1-${level.group}-${index}-locationCode`,
+            location.spec.label,
+            location.spec.profile,
+          ),
+          itemIndex: index,
+          reason: V1_HISTORY_SCHOOL_REASON,
+          failureCode: "ROW_SEARCH_UNCONFIRMED",
+        });
     });
   }
   for (const { group, index, field } of malformed) {

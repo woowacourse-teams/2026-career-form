@@ -10,10 +10,11 @@ import {
   executeApprovedPreparationPlans,
   type PreparationSnapshot,
 } from "../../preparation/executor";
-import type { ReviewPlanItem } from "../../review/review-plan";
+import { buildReviewPlan, type ReviewPlanItem } from "../../review/review-plan";
 import { resetHplacePage } from "../../workflow/test-utils/hplace.fixture";
 import { CATALOG, CATALOG_VERSION } from "../../../profile/catalog";
 import { approveCatalogMatch } from "../../profile/catalog-identity";
+import { buildResultModel } from "../../workflow/result-model";
 import { matchesResultValue } from "../../workflow/result-value-match";
 import { isUnsupportedHplace } from "../company";
 import { getWorkflowAdapter } from "../workflow";
@@ -1007,6 +1008,73 @@ describe("v1 step 2 school and major search", () => {
       selected: false,
     });
     expect(page.searchQueries()).toEqual([]);
+  });
+});
+
+/** One entry per level: a card is matched to an entry only when they pair up. */
+function oneEntryEach() {
+  const profile = v1HistoryProfile();
+  profile.education = profile.education.filter(({ id }) => id !== "univ-2");
+  profile.careers = profile.careers.slice(0, 1);
+  return profile;
+}
+
+/** The page reviewed and reported by the real review and result functions. */
+function review(profile = oneEntryEach()) {
+  const { request, registry } = collectFieldsSnapshot(document);
+  const plan = buildReviewPlan({
+    analysis: v1HistoryAnalysis(request),
+    profile,
+    registry,
+  });
+  const items = [
+    ...plan.items,
+    ...hplaceUnverifiedRows(document, request, profile),
+  ];
+  const fields = request.sections.flatMap((s) => s.fields);
+  return {
+    itemOf: (name: string) => {
+      const id = fields.find((f) => f.domName === name)?.candidateId;
+      return items.find((item) => item.candidateId === id);
+    },
+    pending: buildResultModel({
+      reviewItems: items,
+      results: [],
+      profile,
+    }).pending.map(({ item, reason }) => [item?.fieldLabel, reason]),
+  };
+}
+
+describe("v1 step 2 대학교 소재지 (CF-602)", () => {
+  const name = "hplace.v1.college.0.locationCode";
+  const openCard = (shown?: string) => {
+    mountV1Step2();
+    const region = cardDropdown(appendCard("대학교"), "region");
+    region.disabled = false;
+    if (shown) region.textContent = shown;
+    return region;
+  };
+
+  it("keeps a 소재지 already chosen and reports the difference", async () => {
+    const region = openCard("부산");
+    const { itemOf, pending } = review();
+    expect(itemOf(name)).toMatchObject({
+      status: "conflict",
+      currentValue: "부산",
+      profileValue: "서울",
+    });
+    expect(pending).toContainEqual(["학교 소재지", "기존 값과 다름"]);
+    expect(await write(name, "서울")).toBe("failed");
+    expect(region.textContent).toBe("부산");
+  });
+
+  it("reports a region the page does not list", () => {
+    openCard();
+    const profile = oneEntryEach();
+    profile.education[1].values.schoolRegion = "region:overseas";
+    const { itemOf, pending } = review(profile);
+    expect(itemOf(name)?.status).toBe("unavailable");
+    expect(pending.map(([label]) => label)).toContain("학교 소재지");
   });
 });
 

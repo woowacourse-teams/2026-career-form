@@ -162,7 +162,7 @@ export type HistoryField =
   | "position"
   | "assignedTask";
 
-/** HS 소재지 options after 선택안함, as measured (step2-probe-fail.json hsRegion). */
+/** 소재지 options after 선택안함, as measured (step2-probe-fail.json hsRegion). */
 const regionLabels = [
   "서울",
   "부산",
@@ -347,27 +347,23 @@ export function historySpecs(
     placeholder: "학교명을 검색해주세요.",
     profile: `${p}.schoolName`,
   };
+  // 대학교 and 대학원 open it once a school is picked.
+  const location = (count: number): HistorySpec => ({
+    kind: "dropdown",
+    label: "학교 소재지",
+    row: "학교정보",
+    index: 0,
+    count,
+    // Measured without a period (step2-probe-close.json triggerText).
+    placeholders: ["학교 소재지를 선택해주세요", "학교 소재지를 선택해주세요."],
+    options: regionLabels,
+    profile: `${p}.schoolRegion`,
+  });
   if (group === "highschool")
     return [
       ["academyName", school],
       ["graduationTypeCode", graduation],
-      [
-        "locationCode",
-        {
-          kind: "dropdown",
-          label: "학교 소재지",
-          row: "학교정보",
-          index: 0,
-          count: 2,
-          // Measured without a period (step2-probe-close.json triggerText).
-          placeholders: [
-            "학교 소재지를 선택해주세요",
-            "학교 소재지를 선택해주세요.",
-          ],
-          options: regionLabels,
-          profile: `${p}.schoolRegion`,
-        },
-      ],
+      ["locationCode", location(2)],
       [
         "dayOrNight",
         {
@@ -396,6 +392,7 @@ export function historySpecs(
         campus: true,
       },
     ],
+    ["locationCode", location(1)],
     [
       "degreeTypeCode",
       {
