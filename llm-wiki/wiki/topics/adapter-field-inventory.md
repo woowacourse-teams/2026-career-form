@@ -522,9 +522,9 @@ v1 2단계(`step=2`, 학력 및 연구/경력)는 카드가 0장이어도 지원
 | 카드 (`<group>`) | 구현 키 (`<field>`) | 조건 |
 | --- | --- | --- |
 | 고등학교 (`highschool`) | `graduationTypeCode`, `academyName`, `locationCode`, `dayOrNight`, `entranceDate`, `graduationDate` | 카드 1장. 대입 검정고시 항목은 추가하지 않음. 소재지는 국내 시도만 |
-| 대학교 (`college`) | `degreeTypeCode`, `academyName`, `entranceDate`, `graduationDate`, `graduationTypeCode`, `entranceTypeCode`, `score`, `perfectScore`, `major0.majorName` | 학위는 학사·전문학사. 평점과 만점기준은 둘 다 써질 때만. 전공 줄은 전공명이 있을 때 1줄 |
-| 대학원 (`graduateSchool`) | 대학교와 같은 9칸 | 학위는 석사·박사. 입학구분은 같은 이름으로 대응 |
-| 직장경력 (`career`) | `employmentType`, `workingStatus`, `entranceDate`, `leavingDate`, `company`, `department`, `position`, `assignedTask` | 퇴사일은 퇴사를 고른 뒤 다음 분석에서. 회사명은 안내 문구와 관계없이 `회사명` 줄의 입력 하나에 씀. 입력이 없거나 둘 이상이면 입력 못함(CF-594). 회사명 추천은 고르지 않음 |
+| 대학교 (`college`) | `degreeTypeCode`, `academyName`, `locationCode`, `entranceDate`, `graduationDate`, `graduationTypeCode`, `entranceTypeCode`, `score`, `perfectScore`, `major0.majorName` | 학위는 학사·전문학사. 평점과 만점기준은 둘 다 써질 때만. 전공 줄은 전공명이 있을 때 1줄. 소재지는 학교를 고른 뒤, 국내 시도만(CF-602) |
+| 대학원 (`graduateSchool`) | 대학교와 같은 10칸 | 학위는 석사·박사. 입학구분은 같은 이름으로 대응 |
+| 직장경력 (`career`) | `employmentType`, `workingStatus`, `entranceDate`, `leavingDate`, `company`, `department`, `position`, `assignedTask`, `retirementReason` | 퇴사일은 퇴사를 고른 뒤 다음 분석에서. 퇴직사유는 퇴사일 때만, 최대 100자(CF-602). 회사명은 안내 문구와 관계없이 `회사명` 줄의 입력 하나에 씀. 입력이 없거나 둘 이상이면 입력 못함(CF-594). 회사명 추천은 고르지 않음 |
 
 - 학교명·전공명은 검색 칸이다. 정확히 일치하는 줄이 하나일 때만 고르고, 없거나 여럿이면 확인 필요로 남긴다.
 - 날짜는 첫 번째 테넌트에서 연.월.일 전체만 넣는다. 미래 졸업일은 졸업구분과 관계없이 6년 이내면 넣는다(CF-510에서 바뀜, 아래 두 번째 테넌트 절). 월 단위만 남기는 테넌트는 아래 두 번째 테넌트 절을 따른다(CF-510).
@@ -539,7 +539,7 @@ v1 2단계(`step=2`, 학력 및 연구/경력)는 카드가 0장이어도 지원
 | 경력기술서 | `hplace.v1.careerDescription.add` | 프로필에 `resume` 종류 파일이나 링크가 있고 행에 항목이 없을 때 `추가하기` 1번. 파일과 URL은 공용 첨부 구역이 처리 |
 | 포트폴리오 | `hplace.v1.portfolio.add` | 프로필에 `portfolio` 종류 파일이나 링크가 있고 행에 항목이 없을 때 `추가하기` 1번. 파일과 URL은 공용 첨부 구역이 처리 |
 
-졸업증명서 첨부, 계열·학과계열, 기간 버튼, 이수학점, 전공 평점·석차·전체인원, 두 번째 이후 전공, 대학교·대학원 소재지 쓰기, 카드 이동·삭제는 다루지 않는다.
+졸업증명서 첨부, 계열·학과계열, 기간 버튼, 이수학점, 전공 평점·석차·전체인원, 두 번째 이후 전공, 카드 이동·삭제는 다루지 않는다.
 
 ## Hplace v1 지원자 앱 3단계 현황 (CF-510, 2026-11-22)
 
@@ -563,7 +563,7 @@ v1 3단계(`step=3`, 어학/자격/기타)는 처음에 입력 칸이 없고 블
 | 2단계 입학일·졸업일 | 페이지가 `YYYY.MM`만 남김. 같은 연월이면 유지. 월까지만 있는 프로필 날짜는 `YYYY.MM`으로 씀 |
 | 2단계 학교명·전공명 | review-key가 없어 검색 목록이 행 밖에 붙음. 선택 값은 유일한 글자 잎으로 읽음 |
 | 2단계 카드 종류 | 구역의 추가 컨트롤 이름으로 정함(`고등학교 *` 허용). 대학교·대학원 행이 같을 수 있음 |
-| 2단계 직장경력 `퇴직사유` | 측정하지 않은 행. 입력 불가(화면 구조 확인 불가) |
+| 2단계 직장경력 `퇴직사유` | 저장본에서 구조를 확인하고 기입(CF-602). 프로필에 항목이 없는 `연봉`, `업무요약 및 성과`는 결과 화면에 알림 |
 | 2단계 이미 있는 빈 카드 | 프로필 항목 수에 세고 채움 |
 | 2단계 첨부 항목 | 경력기술서는 파일+URL, 포트폴리오는 파일만. 결과 화면 자동 업로드 뒤 포트폴리오 항목이 사라질 수 있음 |
 | 3단계 자격증 | 4칸 실화면 기입. 취득일은 `YYYY.MM`으로 남음. 자격증명 결과 판독 확인 필요 1건 |

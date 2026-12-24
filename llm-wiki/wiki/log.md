@@ -1543,3 +1543,11 @@
 - 사용자가 Wiki 기록을 에이전트에 맡겨, 에이전트가 정한 후보 4개를 [CF-613 bundle](../raw/issues/CF-613/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
 - [Hplace 공통 어댑터](topics/adapter-hplace.md)의 Current를 CF-613으로 바꾸고 [롯데 어댑터](topics/adapter-lotte.md)와 [어댑터 필드 현황](topics/adapter-field-inventory.md)에 군별을 적었다.
 - 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
+
+## [2026-12-24] ingest | CF-602 에이치닷 새 방식 2단계의 소재지, 퇴직사유, 평점 비교
+
+- Approval-Digest: f09360688bcbbdfab8f4bd70bc9baa0a426505f62da156740d4801f15468f102
+- Source-Revision: 5b88ec6f
+- 사용자가 지식 후보의 판단을 에이전트에 맡겨, 에이전트가 정한 후보 7개를 [CF-602 bundle](../raw/issues/CF-602/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
+- [Hplace 공통 어댑터](topics/adapter-hplace.md)의 Current를 CF-602로 바꾸고 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 v1 2단계 표에 소재지와 퇴직사유를 더했다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
