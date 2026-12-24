@@ -74,8 +74,18 @@ const levelRows: Record<HistoryGroup, readonly string[]> = {
     "학업성적",
     "전공",
   ],
-  career: ["고용형태", "근무기간", "회사명", "부서", "직급", "담당업무"],
+  career: [
+    "고용형태",
+    "근무기간",
+    "회사명",
+    "부서",
+    "직급",
+    "담당업무",
+    "퇴직사유",
+  ],
 };
+/** Rows no profile field answers: left to the applicant without a report. */
+const unansweredRows = ["연봉", "업무요약 및 성과"];
 const degreeLabels: Partial<Record<HistoryGroup, string[]>> = {
   college: ["학사", "전문학사"],
   graduateSchool: ["석사", "박사"],
@@ -129,6 +139,8 @@ export type HistorySpec =
       numeric?: true;
       /** Typing opens an optional suggestion list that is never picked. */
       suggestions?: true;
+      /** Read and written only while the card shows 퇴사. */
+      retired?: true;
     }
   | {
       /** A search input the page replaces with a chip once a row is picked. */
@@ -160,7 +172,8 @@ export type HistoryField =
   | "company"
   | "department"
   | "position"
-  | "assignedTask";
+  | "assignedTask"
+  | "retirementReason";
 
 /** 소재지 options after 선택안함, as measured (step2-probe-fail.json hsRegion). */
 const regionLabels = [
@@ -322,6 +335,16 @@ export function historySpecs(
           row: "담당업무",
           name: "assignedTask",
           profile: `${p}.responsibilities`,
+        },
+      ],
+      [
+        "retirementReason",
+        {
+          kind: "text",
+          label: "퇴직사유",
+          row: "퇴직사유",
+          profile: `${p}.terminationReason`,
+          retired: true,
         },
       ],
     ];
@@ -762,8 +785,8 @@ export function v1HistoryLevels(document: Document): HistoryLevel[] {
 }
 
 /**
- * Rows of sound cards that no spec of their level reads (a second tenant's
- * 퇴직사유): skipped, never written or clicked, reported as 입력 불가.
+ * Rows of sound cards that no spec of their level reads: skipped, never
+ * written or clicked, reported as 입력 불가.
  */
 export function v1HistoryUnknownRows(
   document: Document,
@@ -774,7 +797,11 @@ export function v1HistoryUnknownRows(
       ? []
       : level.cards.flatMap((card, index) =>
           [...(card.rows?.keys() ?? [])]
-            .filter((t) => !levelRows[level.group].includes(t))
+            .filter(
+              (t) =>
+                !levelRows[level.group].includes(t) &&
+                !unansweredRows.includes(t),
+            )
             .map((title) => ({ group: level.group, index, title })),
         ),
   );
@@ -835,6 +862,14 @@ function locate(
   const card = level.cards[index];
   const row = card?.rows?.get(spec.row);
   if (level.status !== "ok" || !card || !row) return { status: "absent" };
+  if (spec.kind === "text" && spec.retired) {
+    const status = locate(level, index, "workingStatus");
+    if (
+      status.status !== "ok" ||
+      v1HistoryControlValue(status.control) !== "퇴사"
+    )
+      return { status: "absent" };
+  }
   const malformed = (nodes: HTMLElement[] = []): Located => ({
     status: "malformed",
     nodes,
@@ -923,10 +958,11 @@ function locate(
       ? Array.from(row.querySelectorAll("input")).filter(
           (i) => !i.hasAttribute("name") && i.placeholder === spec.placeholder,
         )
-      : // 회사명: the row's only input, whatever its placeholder (CF-594).
+      : // 회사명, 퇴직사유: the row's only input, whatever its placeholder (CF-594).
         Array.from(row.querySelectorAll("input"));
   if (!candidates.length)
-    // A 회사명 row without its input is reported, never left out silently.
+    // A 회사명 or 퇴직사유 row without its input is reported, never left out
+    // silently.
     return spec.kind === "text" && !name ? malformed() : { status: "absent" };
   const input = candidates[0];
   const type = spec.kind === "text" && spec.numeric ? "number" : "text";

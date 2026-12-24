@@ -150,7 +150,7 @@ function cardBody(level: HistoryLevel, k: number): string {
   const p = prefixes[level];
   if (tenant === "k" && level === "직장경력")
     // Second tenant (k-step2-cards.json): 고용형태|근무기간|회사명|퇴직사유|담당업무.
-    // The 퇴직사유 control is not measured: an assumed named text input.
+    // 퇴직사유 as in the saved page of 2026-12-24.
     return [
       row("고용형태", dropdown("고용형태를 선택해주세요", "employment"), true),
       row(
@@ -164,7 +164,7 @@ function cardBody(level: HistoryLevel, k: number): string {
       row(
         "퇴직사유",
         input(
-          `type="text" name="${p}.${k}.retireReason" placeholder="퇴직사유를 입력해주세요." maxlength="100"`,
+          `type="text" name="${p}.${k}.retirementReason" placeholder="퇴직사유를 입력해주세요." maxlength="100"`,
         ),
       ),
       row(
@@ -919,6 +919,7 @@ export function v1HistoryProfile(): Profile {
         department: "합성부서",
         position: "사원",
         responsibilities: "합성 업무",
+        terminationReason: "합성 사유",
       },
     },
     {

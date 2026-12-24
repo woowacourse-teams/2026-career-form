@@ -1864,16 +1864,25 @@ describe("v1 step 2 on a second tenant (k-step2-skeleton.json)", () => {
     expect(v1HistoryUnknownRows(document)).toEqual([
       { group: "college", index: 0, title: "합성항목" },
     ]);
-    const rows = hplaceUnverifiedRows(
-      document,
-      collectFieldsSnapshot(document).request,
-      v1HistoryProfile(),
-    );
+    // Shown in the result although no profile field answers the row.
+    const profile = v1HistoryProfile();
+    const { pending } = buildResultModel({
+      reviewItems: hplaceUnverifiedRows(
+        document,
+        collectFieldsSnapshot(document).request,
+        profile,
+      ),
+      results: [],
+      profile,
+    });
     expect(
-      rows
-        .filter((r) => r.fieldLabel === "합성항목")
-        .map((r) => [r.status, r.failureCode]),
-    ).toEqual([["unavailable", "STRUCTURE_UNVERIFIED"]]);
+      pending.filter(({ item }) => item?.fieldLabel === "합성항목"),
+    ).toMatchObject([
+      {
+        reason: "입력 못함",
+        failureCode: "STRUCTURE_UNVERIFIED",
+      },
+    ]);
   });
 
   it("takes a card's level from its container, whatever the 학위구분 labels read", () => {
@@ -1918,33 +1927,66 @@ describe("v1 step 2 on a second tenant (k-step2-skeleton.json)", () => {
     expect(snapshot.countRepeatableGroups(hs.candidateId)).toBe(1);
   });
 
-  it("skips the 퇴직사유 row of a 직장경력 card and reports it as 입력 불가", () => {
-    mountV1Step2("2", "k");
-    appendCard("직장경력");
-    expect(
-      v1HistoryLevels(document).find((l) => l.group === "career")?.status,
-    ).toBe("ok");
-    expect(names()).toEqual(
-      expect.arrayContaining([
-        "hplace.v1.career.0.employmentType",
-        "hplace.v1.career.0.company",
-        "hplace.v1.career.0.assignedTask",
-      ]),
-    );
-    expect(names().some((n) => /retire/i.test(n ?? ""))).toBe(false);
-    expect(v1HistoryUnknownRows(document)).toEqual([
-      { group: "career", index: 0, title: "퇴직사유" },
-    ]);
-    const rows = hplaceUnverifiedRows(
-      document,
-      collectFieldsSnapshot(document).request,
-      v1HistoryProfile(),
-    );
-    expect(
-      rows
-        .filter((r) => r.fieldLabel === "퇴직사유")
-        .map((r) => [r.status, r.failureCode]),
-    ).toEqual([["unavailable", "STRUCTURE_UNVERIFIED"]]);
+  describe("퇴직사유 (CF-602)", () => {
+    const name = "hplace.v1.career.0.retirementReason";
+    const retiredCard = async () => {
+      mountV1Step2("2", "k");
+      const c = appendCard("직장경력");
+      await drive("hplace.v1.career.0.workingStatus", "퇴사");
+      return cardNamed(c, "retirementReason");
+    };
+
+    it("is read only while the card shows 퇴사", async () => {
+      mountV1Step2("2", "k");
+      appendCard("직장경력");
+      expect(names()).toContain("hplace.v1.career.0.assignedTask");
+      expect(names()).not.toContain(name);
+      await retiredCard();
+      expect(names()).toContain(name);
+      expect(v1HistoryUnknownRows(document)).toEqual([]);
+    });
+
+    it("is not written under an applicant's own 퇴사", async () => {
+      mountV1Step2("2", "k");
+      const c = appendCard("직장경력");
+      cardToggle(c, "근무기간", "퇴사").click();
+      expect(await write(name, "합성 사유")).toBe("failed");
+      expect(cardNamed(c, "retirementReason").value).toBe("");
+    });
+
+    it("keeps a reason already on the page", async () => {
+      const input = await retiredCard();
+      input.value = "기존 사유";
+      expect(review().pending).toContainEqual(["퇴직사유", "기존 값과 다름"]);
+      expect(await write(name, "합성 사유")).toBe("failed");
+      expect(input.value).toBe("기존 사유");
+    });
+
+    it("reports a reason longer than the page accepts and writes nothing", async () => {
+      const input = await retiredCard();
+      const profile = oneEntryEach();
+      profile.careers[0].values.terminationReason = "가".repeat(101);
+      const { registry } = collectFieldsSnapshot(document);
+      const item = { ...review(profile).itemOf(name)!, selected: true };
+      expect(item.status).toBe("available");
+      const results = await executeApprovedWritesAfterPageSettles({
+        items: [item],
+        approvedCandidateIds: new Set([item.candidateId]),
+        registry,
+        document,
+      });
+      expect(input.value).toBe("");
+      expect(
+        buildResultModel({ reviewItems: [item], results, profile }).pending,
+      ).toMatchObject([{ id: item.candidateId, reason: "입력 못함" }]);
+    });
+
+    it("reports the row when its input is not found", async () => {
+      const input = await retiredCard();
+      input.remove();
+      expect(names()).not.toContain(name);
+      expect(review().pending).toContainEqual(["퇴직사유", "입력 못함"]);
+    });
   });
 });
 

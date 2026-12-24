@@ -336,7 +336,6 @@ export const glovisHistory = {
       대학교: universityRow,
       직장경력: { ...testTrading, 퇴직사유: "이직" },
     },
-    known: { "직장경력.퇴직사유": "#602" },
     blank: { ...careerBlank, "직장경력.연봉": BLANK.notInProfile },
   },
 };

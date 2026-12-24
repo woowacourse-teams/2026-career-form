@@ -42,7 +42,7 @@ export const V1_HISTORY_GPA_ROLLBACK_REASON =
 export const V1_HISTORY_SCHOOL_REASON =
   "학교를 고르지 못해 소재지를 입력하지 않았습니다. 학교를 고른 뒤 소재지를 확인해 주세요.";
 export const V1_HISTORY_LEAVING_REASON =
-  "프로필의 재직 여부가 퇴직일 때만 퇴사일을 입력합니다.";
+  "프로필의 재직 여부가 퇴직일 때만 퇴사일과 퇴직사유를 입력합니다.";
 
 /** What the approval reads of a spec (the step-2 and step-3 specs alike). */
 export type ApprovalSpec =
@@ -320,9 +320,12 @@ export function v1HistoryTarget(
 
 /**
  * The profile status each card's 재직중/퇴사 driver applied this session
- * (browser-local): 퇴사일 is written only under a profile 퇴사.
+ * (browser-local): 퇴사일 and 퇴직사유 are written only under a profile 퇴사.
  */
 const appliedStatus = new WeakMap<Element, string>();
+const lacksProfileRetire = ({ field, card }: HistoryControl) =>
+  (field === "leavingDate" || field === "retirementReason") &&
+  appliedStatus.get(card) !== "퇴사";
 
 /** Cards whose school this session searched (browser-local). */
 const searchedSchools = new WeakSet<Element>();
@@ -480,11 +483,7 @@ export function v1HistoryFailureReason(
   fallback: string,
 ): string {
   const control = ownedV1HistoryControl(handle);
-  if (
-    control?.field === "leavingDate" &&
-    appliedStatus.get(control.row) !== "퇴사"
-  )
-    return V1_HISTORY_LEAVING_REASON;
+  if (control && lacksProfileRetire(control)) return V1_HISTORY_LEAVING_REASON;
   const target =
     control?.spec.kind === "date"
       ? v1HistoryTarget(control, item.profileValue ?? "")
@@ -561,7 +560,7 @@ export async function writeV1History(
   if (!approved(spec, item)) return fail("blocked", notApproved(spec, item));
   const target = v1HistoryTarget(control, value ?? "");
   if (control.field === "workingStatus" && target)
-    appliedStatus.set(control.row, target);
+    appliedStatus.set(control.card, target);
   if (!target) {
     const issue = targetIssue(control, value ?? "");
     if (issue === "option-unmatched") {
@@ -596,12 +595,9 @@ export async function writeV1History(
   // A control that already holds a value is never overwritten.
   if (original !== "" && !replacesDefault)
     return fail("existing-value", "existing-value");
-  // 퇴사일: only after this run applied a profile 퇴사 to the card (an
-  // applicant's own 퇴사 under a profile 재직중 does not unlock it for us).
-  if (
-    control.field === "leavingDate" &&
-    appliedStatus.get(control.row) !== "퇴사"
-  )
+  // 퇴사일, 퇴직사유: only after this run applied a profile 퇴사 to the card (an
+  // applicant's own 퇴사 under a profile 재직중 does not unlock them for us).
+  if (lacksProfileRetire(control))
     return fail("dependency-inactive", "leaving-without-profile-retire");
   const input = control.elements[0];
   if (

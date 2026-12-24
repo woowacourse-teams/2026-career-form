@@ -334,8 +334,8 @@ function v1HistoryRows(
     )
       rows.push(row(`v1-${group}-${index}-${field}`, spec.label, spec.profile));
   }
-  // Rows of a card no spec reads (CF-510: a second tenant's 퇴직사유): never
-  // written; reported when the paired profile entry exists.
+  // Rows of a card no spec reads: never written; reported when the paired
+  // profile entry exists.
   for (const { group, index, title } of v1HistoryUnknownRows(document))
     if (entries(group)[index])
       rows.push(row(`v1-${group}-${index}-row-${title}`, title));

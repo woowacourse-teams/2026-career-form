@@ -1,5 +1,5 @@
 {
-  "source": "POST /api/v1/fields/analyze on the local backend (da8c2ac), synthetic request: fe509/real-response-sample.json; campusType entries re-captured on the rebuilt local backend (CF-510); 대학교 and 대학원 locationCode follow the highschool entry (CF-602)",
+  "source": "POST /api/v1/fields/analyze on the local backend (da8c2ac), synthetic request: fe509/real-response-sample.json; campusType entries re-captured on the rebuilt local backend (CF-510); 대학교 and 대학원 locationCode follow the highschool entry (CF-602); retirementReason follows assignedTask (CF-602)",
   "mode": "ADAPTER",
   "analysisStatus": "COMPLETE",
   "fields": {
@@ -678,6 +678,19 @@
       "interactionStatus": "READY",
       "writePlan": {
         "command": "SELECT_OPTION"
+      }
+    },
+    "career.retirementReason": {
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DIRECT",
+        "profileFieldKey": "careers.career.terminationReason"
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
       }
     }
   }
