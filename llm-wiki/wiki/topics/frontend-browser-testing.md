@@ -2,11 +2,13 @@
 
 > Topic: frontend-browser-testing
 > Status: Current
-> Current: [CF-599 커리어링크 통합 테스트의 저장본 검사 교체](../../raw/issues/CF-599/documents/careerlink-test-replacement.md)
-> History: [CF-304 shard 실행과 병합 검증 경계](../../raw/issues/CF-304/documents/frontend-test-sharding.md); [CF-178 실행 경계](../../raw/issues/CF-178/documents/browser-testing.md); [CF-415 프론트엔드 CI의 frontend 경로 필터와 실행 시간 측정](../../raw/issues/CF-415/documents/frontend-ci-path-filter.md); [CF-417 20초 넘는 fixture 통합 테스트 38개 삭제 결정과 측정](../../raw/issues/CF-417/documents/slow-fixture-test-removal.md); [CF-458 프론트 단위 파일 실행 명령과 확장 옵션 페이지 수동 확인](../../raw/issues/CF-458/documents/frontend-unit-run-and-extension-manual-check.md); [CF-480 develop에서도 실패하는 native-form 정책 테스트 두 파일](../../raw/issues/CF-480/documents/native-form-policy-test-failures-on-develop.md); [CF-585 저장한 지원서 화면으로 하는 자동 기입 검사](../../raw/issues/CF-585/documents/saved-site-replay.md); [CF-591 에이치닷 새 방식 이력 통합 테스트의 저장본 검사 교체](../../raw/issues/CF-591/documents/hplace-v1-history-test-replacement.md); [CF-599 커리어링크 통합 테스트의 저장본 검사 교체](../../raw/issues/CF-599/documents/careerlink-test-replacement.md)
+> Current: [CF-600 에이치닷 새 방식 기본정보 테스트의 저장본 검사 교체](../../raw/issues/CF-600/documents/hplace-v1-basic-test-replacement.md)
+> History: [CF-304 shard 실행과 병합 검증 경계](../../raw/issues/CF-304/documents/frontend-test-sharding.md); [CF-178 실행 경계](../../raw/issues/CF-178/documents/browser-testing.md); [CF-415 프론트엔드 CI의 frontend 경로 필터와 실행 시간 측정](../../raw/issues/CF-415/documents/frontend-ci-path-filter.md); [CF-417 20초 넘는 fixture 통합 테스트 38개 삭제 결정과 측정](../../raw/issues/CF-417/documents/slow-fixture-test-removal.md); [CF-458 프론트 단위 파일 실행 명령과 확장 옵션 페이지 수동 확인](../../raw/issues/CF-458/documents/frontend-unit-run-and-extension-manual-check.md); [CF-480 develop에서도 실패하는 native-form 정책 테스트 두 파일](../../raw/issues/CF-480/documents/native-form-policy-test-failures-on-develop.md); [CF-585 저장한 지원서 화면으로 하는 자동 기입 검사](../../raw/issues/CF-585/documents/saved-site-replay.md); [CF-591 에이치닷 새 방식 이력 통합 테스트의 저장본 검사 교체](../../raw/issues/CF-591/documents/hplace-v1-history-test-replacement.md); [CF-599 커리어링크 통합 테스트의 저장본 검사 교체](../../raw/issues/CF-599/documents/careerlink-test-replacement.md); [CF-600 에이치닷 새 방식 기본정보 테스트의 저장본 검사 교체](../../raw/issues/CF-600/documents/hplace-v1-basic-test-replacement.md)
 > Updated: 2026-12-24
 
 ## 현재 상태
+
+에이치닷 새 방식 1단계 기본정보는 저장본 검사가 두 회사 화면의 시나리오 5개로 확인한다. 고장 25개로 비교한 뒤 겹치는 테스트 5개를 지웠고, 주소를 포함한 전체 기입 테스트 1개는 키가 없는 PR에서도 돌도록 남겼다. 고장 세 개(같은 도로명 둘 중 첫째 고르기, 상세주소가 없으면 주소를 쓰지 않기, 취미 칸에 쓰기)는 저장본 검사만 잡는다. 제한 시간을 끝까지 기다리는 테스트는 가짜 시계로 돌리고, 제한보다 일찍 끝나는 것과 끝나지 않는 것을 모두 실패로 본다. 새 주소를 시나리오에 쓰려면 검색 응답을 먼저 `site-snapshots`에 저장한다. 근거는 [CF-600 에이치닷 새 방식 기본정보 테스트의 저장본 검사 교체](../../raw/issues/CF-600/documents/hplace-v1-basic-test-replacement.md)를 따른다.
 
 커리어링크 개인정보와 반복 항목의 전체 흐름은 저장본 검사가 세 회사 화면의 시나리오 6개로 확인한다. 통합 테스트는 43개 중 3개만 지웠다. 고장 시험이 도중에 멈춰, 다른 검사도 같은 고장을 잡는다고 확인한 테스트만 지웠기 때문이다. 외국 번호의 국가번호, 이름이 같은 단추, 줄 수 승인 같은 고장 7개는 통합 테스트만 잡는다. 더 지우려면 그 상황을 시나리오나 작은 테스트에 먼저 더하고 고장을 다시 넣어 본다. 근거는 [CF-599 커리어링크 통합 테스트의 저장본 검사 교체](../../raw/issues/CF-599/documents/careerlink-test-replacement.md)를 따른다.
 
@@ -23,6 +25,8 @@
 단위 테스트 파일만 돌릴 때는 `npm run test:unit -- <파일>`을 쓴다. `npx vitest run <단위 파일>`은 브라우저 테스트가 하나도 수집되지 않으면 `frontend/tests/vitest/run-policy.ts`가 `Browser tests were not collected`로 실패시킨다. 확장 옵션 페이지 수동 확인은 production 빌드(`.output/chrome-mv3`)를 Playwright가 설치한 Chrome for Testing에 임시 프로필로 `--load-extension` 해서 `channel: "chromium"`으로 띄운다. 채널을 지정하지 않은 기본 headless shell에서는 확장 서비스 워커가 뜨지 않는다. 외부 요청은 `--host-resolver-rules`로 localhost만 남겨 막는다. 저장은 500ms 디바운스라 저장됨 표시(`[data-status="saved"]`)를 본 뒤 `chrome.storage.local`의 `careerForm.profile`을 읽고, 확인한 빌드는 `build-info.json`의 revision과 source_state로 남긴다. 이 수동 확인도 설치 확장 E2E 자동화가 아니다([CF-458 근거](../../raw/issues/CF-458/documents/frontend-unit-run-and-extension-manual-check.md)).
 
 ## 변경 이유
+
+CF-600은 CI에서 가장 느린 파일이던 `hplace/v1-basic.test.ts`를 줄이고, 진짜 화면으로 확인하지 않던 에이치닷 새 방식 1단계를 저장본 검사에 더했다. 같은 PC에서 잰 파일 시간의 가운데 값은 109.38초에서 38.66초가 됐다.
 
 CF-599는 커리어링크를 저장본 검사에 더했다. 저장본 검사는 같은 PC에서 78초에서 약 172초로 늘었다. 시간을 재기 전에는 PC를 쓰는 다른 프로그램이 없는지 본다.
 

@@ -13,6 +13,10 @@ import { snapshotReader } from "./snapshot.mjs";
 
 const SUITES = {
   "lotte-history": { site: lotte, scenarios: lotteHistory },
+  "hplace-v1-basic": {
+    site: hplaceV1("wonik", 1),
+    scenarios: hplaceScenarios.basic,
+  },
   "hplace-v1-history": {
     site: hplaceV1("wonik", 2),
     scenarios: hplaceScenarios.history,
@@ -20,6 +24,10 @@ const SUITES = {
   "hplace-v1-extra": {
     site: hplaceV1("wonik", 3),
     scenarios: hplaceScenarios.extra,
+  },
+  "hplace-v1-glovis-basic": {
+    site: hplaceV1("glovis", 1),
+    scenarios: hplaceScenarios.glovisBasic,
   },
   "hplace-v1-glovis-history": {
     site: hplaceV1("glovis", 2),

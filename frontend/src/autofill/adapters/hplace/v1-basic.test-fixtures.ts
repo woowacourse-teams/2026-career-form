@@ -144,19 +144,6 @@ export const addressCatalog: Record<string, AddressResult[]> = {
       zip: "04525",
     },
   ],
-  // Two results with the same road address (different buildings).
-  "서울특별시 중구 합성로 2": [
-    {
-      road: "서울특별시 중구 합성로 2 (합성동)",
-      jibun: "서울특별시 중구 합성동 1 합성빌딩",
-      zip: "04500",
-    },
-    {
-      road: "서울특별시 중구 합성로 2 (합성동)",
-      jibun: "서울특별시 중구 합성동 2 합성타워",
-      zip: "04500",
-    },
-  ],
   // Only a different building number.
   "서울특별시 중구 합성로 9": [
     {

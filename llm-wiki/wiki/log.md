@@ -1519,3 +1519,11 @@
 - 에이전트가 사람의 상시 지시(2026-11-19)에 따라 자동 승인한 후보 4개를 [CF-606 bundle](../raw/issues/CF-606/manifest.md)에 기록했다.
 - [Hplace 공통 어댑터](topics/adapter-hplace.md)의 Current를 CF-606로 바꾸고 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 기본주소 조건을 고쳤다.
 - 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
+
+## [2026-12-24] ingest | CF-600 에이치닷 새 방식 기본정보 테스트의 저장본 검사 교체
+
+- Approval-Digest: e2de0ed348af6d947eb3db62a426652a114c781386a6140eaca9e5821a011828
+- Source-Revision: e034f76
+- 에이전트가 이번 작업 지시(지식 후보는 사람 승인 없이 에이전트가 정해 기록)에 따라 정한 후보 8개를 [CF-600 bundle](../raw/issues/CF-600/manifest.md)에 기록했다. 사람이 승인하거나 검토하지는 않았다.
+- [프론트 브라우저 테스트](topics/frontend-browser-testing.md)와 [Hplace 공통 어댑터](topics/adapter-hplace.md)의 Current를 CF-600으로 바꿨다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.

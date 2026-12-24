@@ -13,6 +13,7 @@ const COMPANIES = {
     folder: "hyundai-glovis",
   },
 };
+const ADDRESS_SEARCH = "/addrlink/addrLinkApi.do";
 const json = (body) => ({ body, contentType: JSON_TYPE });
 
 export const hplaceV1 = (company, step) => (snapshots) => {
@@ -66,12 +67,20 @@ export const hplaceV1 = (company, step) => (snapshots) => {
           search[1],
           body || url.search,
         );
+      // 주소 검색 요청에는 사이트의 키가 들어 있다. 경로와 검색어만 본다.
+      if (path === ADDRESS_SEARCH)
+        return snapshots.search(
+          ["hplace-v1", "shared", "searches"],
+          "address",
+          url.searchParams.get("keyword"),
+        );
       return assets(path);
     },
-    // 글꼴, 방문 통계, 오류 수집은 양식과 무관하다.
+    // 글꼴, 방문 통계, 오류 수집은 양식과 무관하다. 저장하지 않은 주소 검색은 빠진 요청으로 센다.
     ignores: (url) =>
-      !url.hostname.endsWith(".recruiter.co.kr") ||
-      url.pathname === "/v1/events:bulk",
+      url.pathname !== ADDRESS_SEARCH &&
+      (!url.hostname.endsWith(".recruiter.co.kr") ||
+        url.pathname === "/v1/events:bulk"),
     async open(page) {
       // 양식과 함께 그려지는 목차가 붙으면 칸이 준비된 것이다.
       await page
@@ -85,17 +94,24 @@ export const hplaceV1 = (company, step) => (snapshots) => {
 
 /**
  * 페이지 안에서 실행한다: `묶음 제목 > 칸 이름 > 화면 값`을 돌려준다. 제목이 없는 묶음의 칸은
- * 바로 아래에 둔다. 한 칸에 값이 여럿이면 화면 순서대로 쉼표로 잇는다.
+ * 바로 아래에 둔다. 한 칸에 값이 여럿이면 화면 순서대로 쉼표로 잇는다. 병역, 장애, 보훈은 딸린 칸을
+ * 하나씩 비교하도록 고른 상태, 입력, 펼침 목록을 화면 순서의 배열로 둔다.
  */
 function readForm() {
   const text = (element) => element.textContent.replace(/\s+/g, " ").trim();
   const shown = (element) => {
+    // 라디오는 고른 것의 글자가 값이다.
+    const label = element.closest("label");
+    const radio = label?.querySelector('[type="radio"]');
+    if (radio) return element === radio && radio.checked ? text(label) : "";
     if (element.matches("input, textarea")) return element.value;
     if (element.matches("p"))
       return element.closest("button") ? "" : text(element);
     // 나란히 놓인 단추는 굵은 것이 고른 값이고, 펼치는 단추는 글자가 고른 값이다.
     if (element.matches(".ats-justify-between"))
-      return /선택해주세요\.?$/.test(text(element)) ? "" : text(element);
+      return /선택해주세요\.?$|^(관계|장애 정도|장애 유형)$/.test(text(element))
+        ? ""
+        : text(element);
     return element.matches(".ats-b1-bold") ? text(element) : "";
   };
   const form = {};
@@ -109,12 +125,25 @@ function readForm() {
     }
     const label = text(element);
     if (!label) continue;
-    card[label] = [
+    const parts = [
       ...element.parentElement.querySelectorAll("p, input, textarea, button"),
-    ]
+    ];
+    if (["병역", "장애여부", "보훈여부"].includes(label)) {
+      const values = (selector) =>
+        parts.filter((part) => part.matches(selector)).map(shown);
+      card[label] = [
+        values("li > button").join(""),
+        ...values("input, .ats-justify-between"),
+      ];
+      continue;
+    }
+    card[label] = parts
       .map(shown)
       .filter((value) => value && value !== label && value !== "/")
       .join(", ");
   }
+  form.openDialogs = document.querySelectorAll(
+    '#overlay-root [role="dialog"]',
+  ).length;
   return form;
 }
