@@ -95,10 +95,14 @@ export const hplaceV1 = (company, step) => (snapshots) => {
 /**
  * 페이지 안에서 실행한다: `묶음 제목 > 칸 이름 > 화면 값`을 돌려준다. 제목이 없는 묶음의 칸은
  * 바로 아래에 둔다. 한 칸에 값이 여럿이면 화면 순서대로 쉼표로 잇는다. 병역, 장애, 보훈은 딸린 칸을
- * 하나씩 비교하도록 고른 상태, 입력, 펼침 목록을 화면 순서의 배열로 둔다.
+ * 하나씩 비교하도록 고른 상태, 입력, 펼침 목록을 화면 순서의 배열로 둔다. 숨었거나 잠긴 칸은
+ * `{ off: 까닭, value }`로 둔다.
  */
 function readForm() {
   const text = (element) => element.textContent.replace(/\s+/g, " ").trim();
+  // 고른 값은 진한 글자이고 안내 문구와 단위는 흐리다. 문구는 회사마다 달라 글자로 구분하지 않는다.
+  const isValue = (element) =>
+    getComputedStyle(element).color === "rgb(52, 58, 64)";
   const shown = (element) => {
     // 라디오는 고른 것의 글자가 값이다.
     const label = element.closest("label");
@@ -106,13 +110,23 @@ function readForm() {
     if (radio) return element === radio && radio.checked ? text(label) : "";
     if (element.matches("input, textarea")) return element.value;
     if (element.matches("p"))
-      return element.closest("button") ? "" : text(element);
+      return !element.closest("button") && isValue(element)
+        ? text(element)
+        : "";
     // 나란히 놓인 단추는 굵은 것이 고른 값이고, 펼치는 단추는 글자가 고른 값이다.
     if (element.matches(".ats-justify-between"))
-      return /선택해주세요\.?$|^(관계|장애 정도|장애 유형)$/.test(text(element))
-        ? ""
-        : text(element);
+      return isValue(element.querySelector("p")) ? text(element) : "";
     return element.matches(".ats-b1-bold") ? text(element) : "";
+  };
+  const cell = (value, controls) => {
+    if (!controls.length) return value;
+    const off = !controls.some(
+      (control) =>
+        (control.closest("label") ?? control).getClientRects().length,
+    )
+      ? "숨김"
+      : controls.every((control) => control.disabled) && "잠김";
+    return off ? { off, value } : value;
   };
   const form = {};
   let card = form;
@@ -129,18 +143,22 @@ function readForm() {
       ...element.parentElement.querySelectorAll("p, input, textarea, button"),
     ];
     if (["병역", "장애여부", "보훈여부"].includes(label)) {
-      const values = (selector) =>
-        parts.filter((part) => part.matches(selector)).map(shown);
+      const choices = parts.filter((part) => part.matches("li > button"));
       card[label] = [
-        values("li > button").join(""),
-        ...values("input, .ats-justify-between"),
+        cell(choices.map(shown).join(""), choices),
+        ...parts
+          .filter((part) => part.matches("input, .ats-justify-between"))
+          .map((part) => cell(shown(part), [part])),
       ];
       continue;
     }
-    card[label] = parts
-      .map(shown)
-      .filter((value) => value && value !== label && value !== "/")
-      .join(", ");
+    card[label] = cell(
+      parts
+        .map(shown)
+        .filter((value) => value && value !== label && value !== "/")
+        .join(", "),
+      parts.filter((part) => !part.matches("p")),
+    );
   }
   form.openDialogs = document.querySelectorAll(
     '#overlay-root [role="dialog"]',
