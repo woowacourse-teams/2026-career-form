@@ -1,5 +1,6 @@
 // 에이치닷 새 방식(v1) 시나리오. 공용 가짜 프로필을 바탕으로 하고, 정답은 사람이 적은 값이다.
 import { readFileSync } from "node:fs";
+import { BLANK } from "../grade.mjs";
 import { fullProfile, withValues } from "./profile.mjs";
 
 const profile = fullProfile();
@@ -42,25 +43,41 @@ const livingAt = (base, addressLine1) => ({
   contact: { ...base.contact, addressLine1 },
 });
 
+// 이름, 휴대폰 번호, 이메일은 사이트가 지원자 계정으로 채운다.
+const person = {
+  이름: "김가상",
+  생년월일: "1996.03.15",
+  성별: "남",
+  핸드폰번호: "01000000000",
+  이메일주소: "fake@example.com",
+  영문이름: "Kim Gasang",
+  긴급연락처: "01011112222",
+  국적: "대한민국",
+};
+// 사이트가 복무기간을 월까지만 남긴다.
+const servedRow = ["군필", "2018.03", "2019.10", "병장", "만기제대"];
+const basicBlank = {
+  지원분야: BLANK.applicant,
+  지원경로: BLANK.notInProfile,
+  주민등록지: BLANK.notInProfile,
+  URL: BLANK.notInProfile,
+  취미: BLANK.notInProfile,
+  특기: BLANK.notInProfile,
+};
+
 export const basic = {
   "모든 칸과 현주소": {
     profile: served,
     expected: {
-      생년월일: "1996.03.15",
-      성별: "남",
-      영문이름: "Kim Gasang",
-      긴급연락처: "01011112222",
-      // 사이트가 복무기간을 월까지만 남긴다.
-      병역: ["군필", "2018.03", "2019.10", "병장", "만기제대"],
+      ...person,
+      병역: servedRow,
       장애여부: ["비대상"],
       보훈여부: ["비대상"],
       현주소: "63309, 제주특별자치도 제주시 첨단로 242 (영평동), 101호",
-      주민등록지: "",
-      국적: "대한민국",
-      취미: "",
       pending: { length: 0 },
       openDialogs: 0,
     },
+    blank: basicBlank,
   },
   "면제, 장애와 보훈 대상, 빈 상세주소": {
     profile: {
@@ -68,15 +85,27 @@ export const basic = {
       contact: { ...eligible.contact, addressLine2: "" },
     },
     expected: {
+      ...person,
       병역: ["면제", "질병"],
       장애여부: ["대상", "FAKE-DIS-01", "심한 장애인", "지체장애"],
-      // 사이트의 보훈 관계에는 본인이 없다. 고르지 않고 알린다.
-      보훈여부: ["대상", "1234567890", ""],
+      // 사이트의 보훈 관계에는 본인이 없다. 고르지 않고 알린다. 프로필에 보훈비율이 없다.
+      보훈여부: ["대상", "1234567890", "", ""],
       현주소: "63309, 제주특별자치도 제주시 첨단로 242 (영평동)",
       pending: { length: 1, 0: "보훈 대상자와의 관계" },
+      openDialogs: 0,
     },
+    blank: basicBlank,
   },
 };
+
+// 이 회사에만 있는 칸. 확장이 몰라서 프로필에 값이 있어도 비고 알리지도 않는다.
+const wanted = { 희망연봉: "4000", 직전연봉: "3500", 희망직급: "가상 직위" };
+const wantedKnown = {
+  희망연봉: "#620",
+  직전연봉: "#620",
+  희망직급: "#620",
+};
+const glovisBlank = { ...basicBlank, 입사가능일자: BLANK.notInProfile };
 
 export const glovisBasic = {
   "모든 칸과 현주소": {
@@ -89,19 +118,18 @@ export const glovisBasic = {
       },
     },
     expected: {
-      생년월일: "1996.03.15",
-      성별: "남",
-      영문이름: "Kim Gasang",
-      긴급연락처: "01011112222",
-      병역: ["군필", "2018.03", "2019.10", "병장", "만기제대"],
+      ...person,
+      ...wanted,
+      병역: servedRow,
       장애여부: ["대상", "FAKE-DIS-01", "심한 장애인", "지체장애"],
       // 프로필에 보훈비율이 없다.
       보훈여부: ["대상", "1234567890", "배우자", ""],
       현주소: "63309, 제주특별자치도 제주시 첨단로 242 (영평동), 101호",
-      국적: "대한민국",
       pending: { length: 0 },
       openDialogs: 0,
     },
+    known: wantedKnown,
+    blank: glovisBlank,
   },
   "면제와 검색 결과가 없는 주소": {
     profile: livingAt(
@@ -109,63 +137,115 @@ export const glovisBasic = {
       "서울특별시 중구 없는도로명로 9",
     ),
     expected: {
+      ...person,
+      ...wanted,
       병역: ["면제", "질병"],
+      장애여부: ["비대상"],
+      보훈여부: ["비대상"],
       현주소: "",
       pending: { length: 3, 0: "우편번호", 1: "기본주소", 2: "상세주소" },
       openDialogs: 0,
     },
+    known: wantedKnown,
+    blank: glovisBlank,
   },
   "같은 도로명이 둘인 주소": {
     profile: livingAt(served, "서울특별시 종로구 사직로 161"),
     expected: {
+      ...person,
+      ...wanted,
+      병역: servedRow,
+      장애여부: ["비대상"],
+      보훈여부: ["비대상"],
       // 건물 이름만 다른 두 줄 가운데 어느 것인지 정할 수 없다.
       현주소: "",
       pending: { length: 3, 0: "우편번호", 1: "기본주소", 2: "상세주소" },
       openDialogs: 0,
     },
+    known: wantedKnown,
+    blank: glovisBlank,
   },
+};
+
+const highSchoolRow = {
+  졸업구분: "졸업",
+  학교정보: "서울고등학교, 서울, 주간",
+  재학기간: "2012.03.02, 2015.02.10",
+};
+// 사이트가 평점 끝의 0을 지운다.
+const juniorCollegeRow = {
+  학위구분: "전문학사",
+  학교정보: "동양미래대학교, 서울, 본교",
+  재학기간: "2015.03.02, 2017.02.20",
+  졸업구분: "졸업",
+  입학구분: "입학",
+  학업성적: "3.9, 4.5",
+  전공: "컴퓨터소프트웨어공학과, 주전공, 주간",
+};
+const universityRow = {
+  학위구분: "학사",
+  학교정보: "한양대학교, 서울, 본교",
+  재학기간: "2017.03.02, 2021.02.26",
+  졸업구분: "졸업",
+  입학구분: "편입",
+  학업성적: "3.7, 4.5",
+  전공: "경영학부, 주전공, 주간",
+};
+const graduateSchoolRow = {
+  학위구분: "석사",
+  학교정보: "건국대학교 건축전문대학원, 서울, 본교",
+  재학기간: "2021.03.02, 2023.02.24",
+  졸업구분: "졸업",
+  입학구분: "입학",
+  학업성적: "4.2, 4.5",
+  전공: "건축설계학과, 주전공, 주간",
+};
+// 이 회사의 대학원 전공 칸은 안내 문구가 대학교와 달라 확장이 찾지 못한다.
+// 대학교와 대학원의 소재지는 확장이 모르는 칸이라 비고 알리지도 않는다.
+const graduateSchoolKnown = {
+  "대학원.학교정보": "#602",
+  "대학원.전공": "#621",
+};
+const schoolsKnown = {
+  ...graduateSchoolKnown,
+  "대학교 1.학교정보": "#602",
+  "대학교 2.학교정보": "#602",
+};
+const testTrading = {
+  고용형태: "정규직",
+  근무기간: "퇴사, 2023.03.02, 2024.02.29",
+  회사명: "테스트상사",
+  부서: "개발팀",
+  직급: "사원",
+  담당업무: "가상 업무 1",
+};
+const sampleTech = {
+  고용형태: "계약직",
+  근무기간: "퇴사, 2024.04.01, 2025.10.31",
+  회사명: "샘플테크",
+  부서: "운영팀",
+  직급: "대리",
+  담당업무: "가상 업무 2",
+};
+const careerBlank = {
+  "직장경력.업무요약 및 성과": BLANK.notInProfile,
+  "직장경력.경력기술서": BLANK.file,
+  "직장경력.포트폴리오": BLANK.file,
 };
 
 export const history = {
   "학력과 경력": {
     profile,
     expected: {
-      고등학교: {
-        졸업구분: "졸업",
-        학교정보: "서울고등학교, 서울, 주간",
-        재학기간: "2012.03.02, 2015.02.10",
-      },
-      "대학교 1": {
-        학위구분: "전문학사",
-        학교정보: "동양미래대학교, 본교",
-        재학기간: "2015.03.02, 2017.02.20",
-        졸업구분: "졸업",
-        입학구분: "입학",
-        전공: "컴퓨터소프트웨어공학과, 주전공, 주간, 만점기준",
-      },
-      "대학교 2": {
-        학위구분: "학사",
-        학교정보: "한양대학교, 본교",
-        재학기간: "2017.03.02, 2021.02.26",
-        졸업구분: "졸업",
-        입학구분: "편입",
-        전공: "경영학부, 주전공, 주간, 만점기준",
-      },
-      대학원: {
-        학위구분: "석사",
-        재학기간: "2021.03.02, 2023.02.24",
-        졸업구분: "졸업",
-      },
-      "직장경력 1": {
-        고용형태: "정규직",
-        근무기간: "퇴사, 2023.03.02, 2024.02.29",
-        회사명: "테스트상사",
-      },
-      "직장경력 2": {
-        근무기간: "퇴사, 2024.04.01, 2025.10.31",
-        회사명: "샘플테크",
-      },
+      고등학교: highSchoolRow,
+      "대학교 1": juniorCollegeRow,
+      "대학교 2": universityRow,
+      대학원: graduateSchoolRow,
+      "직장경력 1": testTrading,
+      "직장경력 2": sampleTech,
     },
+    known: schoolsKnown,
+    blank: careerBlank,
   },
   "사용자가 먼저 적은 입학일": {
     async before(page) {
@@ -177,11 +257,15 @@ export const history = {
     },
     profile,
     expected: {
-      고등학교: {
-        학교정보: "서울고등학교, 서울, 주간",
-        재학기간: "2010.03.02, 2015.02.10",
-      },
+      고등학교: { ...highSchoolRow, 재학기간: "2010.03.02, 2015.02.10" },
+      "대학교 1": juniorCollegeRow,
+      "대학교 2": universityRow,
+      대학원: graduateSchoolRow,
+      "직장경력 1": testTrading,
+      "직장경력 2": sampleTech,
     },
+    known: schoolsKnown,
+    blank: careerBlank,
   },
   "재직중과 졸업예정": {
     profile: only(
@@ -195,13 +279,15 @@ export const history = {
     ),
     expected: {
       대학교: {
-        학교정보: "한양대학교, 본교",
+        ...universityRow,
         재학기간: `2017.03.02, ${nextYear}.02.20`,
         졸업구분: "졸업예정",
       },
       // 재직중이면 퇴사일은 비운다.
-      직장경력: { 근무기간: "재직중, 2023.03.02", 회사명: "테스트상사" },
+      직장경력: { ...testTrading, 근무기간: "재직중, 2023.03.02" },
     },
+    known: { "대학교.학교정보": "#602" },
+    blank: careerBlank,
   },
   "고를 수 없는 학교": {
     profile: only(
@@ -215,13 +301,15 @@ export const history = {
     ),
     expected: {
       // 이름이 일부만 같은 학교는 고르지 않는다. 세 번 실패해도 뒤의 칸은 계속 채운다.
-      고등학교: { 학교정보: "서울, 주간", 재학기간: "2012.03.02, 2015.02.10" },
-      "대학교 1": { 학교정보: "본교", 재학기간: "2017.03.02, 2021.02.26" },
-      "대학교 2": { 학교정보: "본교", 재학기간: "2017.03.02, 2021.02.26" },
+      고등학교: { ...highSchoolRow, 학교정보: "서울, 주간" },
+      "대학교 1": { ...universityRow, 학교정보: "본교" },
+      "대학교 2": { ...universityRow, 학교정보: "본교" },
       // 목록에 없는 이름은 사이트의 등록하기로 넣는다.
-      대학원: { 학교정보: "없는대학원, 본교" },
-      직장경력: { 근무기간: "퇴사, 2023.03.02, 2024.02.29" },
+      대학원: { ...graduateSchoolRow, 학교정보: "없는대학원, 서울, 본교" },
+      직장경력: testTrading,
     },
+    known: graduateSchoolKnown,
+    blank: careerBlank,
   },
   "프로필보다 많은 경력 카드": {
     async before(page) {
@@ -234,40 +322,32 @@ export const history = {
     },
     profile: only([highSchool], [career]),
     expected: {
-      고등학교: { 재학기간: "2012.03.02, 2015.02.10" },
+      고등학교: highSchoolRow,
       // 어느 카드가 어느 경력인지 정할 수 없어 처음 상태로 둔다.
-      "직장경력 1": { 고용형태: "", 근무기간: "재직중", 회사명: "" },
-      "직장경력 2": { 고용형태: "", 근무기간: "재직중", 회사명: "" },
+      "직장경력 1": { 근무기간: "재직중" },
+      "직장경력 2": { 근무기간: "재직중" },
+    },
+    blank: {
+      ...careerBlank,
+      "직장경력.고용형태": BLANK.ambiguous,
+      "직장경력.회사명": BLANK.ambiguous,
+      "직장경력.부서": BLANK.ambiguous,
+      "직장경력.직급": BLANK.ambiguous,
+      "직장경력.담당업무": BLANK.ambiguous,
     },
   },
 };
-
-// 이 회사는 기간 칸에 최종학력 기준일을 함께 적는다.
-const CRITERIA = "2026.12.01 이전 졸업(예정)만 최종학력으로 인정";
 
 export const glovisHistory = {
   "학력과 경력": {
     profile: only([highSchool, university], [career]),
     expected: {
-      고등학교: {
-        졸업구분: "졸업",
-        학교정보: "서울고등학교, 서울, 주간",
-        재학기간: `2012.03.02, 2015.02.10, ${CRITERIA}`,
-      },
-      대학교: {
-        학위구분: "학사",
-        학교정보: "한양대학교, 본교",
-        재학기간: `2017.03.02, 2021.02.26, ${CRITERIA}`,
-        졸업구분: "졸업",
-        입학구분: "편입",
-      },
-      직장경력: {
-        고용형태: "정규직",
-        근무기간: "퇴사, 2023.03.02, 2024.02.29",
-        회사명: "테스트상사",
-        부서: "개발팀",
-      },
+      고등학교: highSchoolRow,
+      대학교: universityRow,
+      직장경력: { ...testTrading, 퇴직사유: "이직" },
     },
+    known: { "대학교.학교정보": "#602", "직장경력.퇴직사유": "#602" },
+    blank: { ...careerBlank, "직장경력.연봉": BLANK.notInProfile },
   },
 };
 
@@ -282,6 +362,11 @@ export const extra = {
         "빅데이터분석기사, 한국데이터산업진흥원, 2022.07, FAKE-0003",
         "네트워크관리사2급, 한국정보통신자격협회, 2019.11, FAKE-0004",
       ].join(", "),
+    },
+    blank: {
+      // 시험을 고르면 외부 성적 확인 창이 열린다.
+      공인외국어시험: BLANK.applicant,
+      컴퓨터활용능력: BLANK.notInProfile,
     },
   },
 };

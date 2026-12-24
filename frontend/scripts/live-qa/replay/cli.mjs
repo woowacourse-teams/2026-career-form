@@ -125,6 +125,14 @@ function report({ suite, name }, result) {
     console.log(
       `  고쳐짐 ${cell.issue} ${cell.path}: 정답표의 known에서 지워 주세요.`,
     );
+  for (const cell of result.unanswered)
+    console.log(
+      `  정답 없음 ${cell.path}: 화면 ${show(cell.value)}. 정답이나 비워 두는 이유를 적어 주세요.`,
+    );
+  for (const name of result.unused)
+    console.log(
+      `  맞지 않는 이유 ${name}: 화면에 없거나 정답이 이미 있습니다.`,
+    );
   for (const request of result.missed)
     console.log(`  저장본에 없는 요청 ${request}`);
 }
@@ -153,6 +161,8 @@ await Promise.all(
         result.error ||
         result.wrong.length ||
         result.fixed.length ||
+        result.unanswered.length ||
+        result.unused.length ||
         result.missed.length
       )
         failed++;
