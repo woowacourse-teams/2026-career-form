@@ -5,6 +5,7 @@ Issue #599 커리어링크 저장본 검사와 통합 테스트 삭제의 기록
 | 위치 | 내용 |
 |---|---|
 | `time/before-run-{1,2,3}.log`, `time/before-summary.log` | 테스트를 지우기 전 시간 3회(커밋 441ac8d, 테스트 43개) |
+| `time/after2-run-{1,2,3}.log`, `time/before2-run-{1,2,3}.log`, `time/remeasure-summary.md` | 지운 뒤(07eb13d, 40개)와 지우기 전(48495cd, 43개)을 17:00부터 연달아 3회씩 다시 잰 시간. PR의 비교에 쓴 값이다 |
 | `time/disturbed/after-run-{1,2,3}.log` | 테스트를 지운 뒤 첫 측정 3회. 다른 프로그램이 PC를 쓰는 동안이라 **결과로 쓰지 않는다** |
 | `faults/table.md` | 고장 13개의 결과와 돌리지 않은 고장 26개 |
 | `faults/<번호>/patch.diff`, `unit.log`, `replay.log` | 고장마다 바꾼 코드, 통합·작은 테스트 로그, 저장본 검사 로그. `00`은 고장이 없는 확장이다 |

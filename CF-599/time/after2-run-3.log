@@ -1,0 +1,47 @@
+
+ RUN  v4.1.10 <작업 폴더>/CF-599-time-after/frontend
+
+ ✓  unit  src/autofill/adapters/careerlink/personal.workflow.test.tsx (29 tests) 102796ms
+   ✓ writes the names, birth date, detail address, gender and military status  5505ms
+   ✓ counts an English name the page turned into capitals as written  559ms
+   ✓ fills the military fields that appear after 군필  6766ms
+   ✓ fills the military fields when the stored status is military-status:served  6703ms
+   ✓ fills the military fields when the stored status is 군필  6917ms
+   ✓ fills the military fields when the stored status is 만기전역  8219ms
+   ✓ fills the military fields although another basic field failed  8116ms
+   ✓ fills only the reason after 면제  1635ms
+   ✓ leaves a select empty and in 확인 필요 when no option means the same  7176ms
+   ✓ fills nationality, emergency contact and salaries  4059ms
+   ✓ with the emergency number '010-0000-1111' the country code becomes '+82'  1354ms
+   ✓ with the emergency number '02 000 1111' the country code becomes '+82'  1383ms
+   ✓ with the emergency number '+82 10-0000-1111' the country code becomes '+82'  1111ms
+   ✓ with the emergency number '+1 213-000-1111' the country code becomes ''  570ms
+   ✓ with the emergency number '001-1-213-000-1111' the country code becomes ''  857ms
+   ✓ with the emergency number '12130001111' the country code becomes ''  883ms
+   ✓ with the emergency number '' the country code becomes ''  488ms
+   ✓ does not guess a salary from a range or a country code from nothing  1092ms
+   ✓ opens the cards of an eligible applicant and leaves the veteran rate empty  4571ms
+   ✓ fills the postcode and address through one search and keeps the detail  3536ms
+   ✓ closes an undecided search, reports both fields and writes the rest  3648ms
+   ✓ does not search when the same address is there  1815ms
+   ✓ does not search when another address is there  1843ms
+   ✓ drops a required field once the applicant fills it  3018ms
+   ✓ lists every empty required field, also the ones it never tried  16534ms
+   ✓ matches a toggle label that differs only in spacing  771ms
+   ✓ presses nothing when two buttons match  1445ms
+   ✓ does not map 복무중 to a button  1334ms
+   ✓ stops before writing when the server answers with the generic mode  886ms
+ ✓  unit  src/autofill/adapters/careerlink/entries.workflow.test.tsx (11 tests) 28291ms
+   ✓ asks for the rows of each section before opening a dialog after writing the basic fields  3176ms
+   ✓ asks for the rows of each section before opening a dialog when no basic field can be written  2145ms
+   ✓ shows what is left and the empty required field, then opens the next entry after the user saves  3117ms
+   ✓ opens nothing more when the panel closes while the user fills a blocked entry  2384ms
+   ✓ keeps the written basic fields under 입력 완료 while a dialog stays open  14621ms
+   ✓ stops before the next entry when the panel closes  331ms
+   ✓ keeps the panel and opens the next entry after a language-use row was saved  1703ms
+
+ Test Files  2 passed (2)
+      Tests  40 passed (40)
+   Start at  17:04:33
+   Duration  137.97s (transform 3.35s, setup 332ms, import 4.82s, tests 131.09s, environment 1.45s)
+
