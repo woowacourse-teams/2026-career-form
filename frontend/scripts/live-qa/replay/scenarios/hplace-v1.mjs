@@ -45,7 +45,6 @@ const livingAt = (base, addressLine1) => ({
 // 기본정보에서 찾은 버그의 Issue 번호
 const NO_AI_FILL = "#611";
 const EXEMPTION_REASON = "#612";
-const DISCHARGE_WORD = "#605";
 const DISABILITY_LISTS = "#610";
 
 export const basic = {
@@ -121,7 +120,6 @@ export const glovisBasic = {
       openDialogs: 0,
     },
     known: {
-      "병역.4": DISCHARGE_WORD,
       "장애여부.0": DISABILITY_LISTS,
       "장애여부.1": DISABILITY_LISTS,
       "장애여부.2": DISABILITY_LISTS,
