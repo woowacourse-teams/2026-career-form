@@ -84,8 +84,6 @@ const levelRows: Record<HistoryGroup, readonly string[]> = {
     "퇴직사유",
   ],
 };
-/** Rows no profile field answers: left to the applicant without a report. */
-const unansweredRows = ["연봉", "업무요약 및 성과"];
 const degreeLabels: Partial<Record<HistoryGroup, string[]>> = {
   college: ["학사", "전문학사"],
   graduateSchool: ["석사", "박사"],
@@ -797,11 +795,7 @@ export function v1HistoryUnknownRows(
       ? []
       : level.cards.flatMap((card, index) =>
           [...(card.rows?.keys() ?? [])]
-            .filter(
-              (t) =>
-                !levelRows[level.group].includes(t) &&
-                !unansweredRows.includes(t),
-            )
+            .filter((t) => !levelRows[level.group].includes(t))
             .map((title) => ({ group: level.group, index, title })),
         ),
   );

@@ -343,8 +343,8 @@ export const glovisHistory = {
       고등학교: highSchoolRow,
       대학교: universityRow,
       직장경력: { ...testTrading, 퇴직사유: "이직" },
-      // 사이트가 3.70을 3.7로 보여도 기입된 평점은 알리지 않는다.
-      pending: { length: 0 },
+      // 프로필에 항목이 없는 줄은 비우고 알린다. 3.7로 보이는 평점 3.70은 알리지 않는다.
+      pending: { length: 2, 0: "연봉", 1: "업무요약 및 성과" },
     },
     blank: { ...careerBlank, "직장경력.연봉": BLANK.notInProfile },
   },
