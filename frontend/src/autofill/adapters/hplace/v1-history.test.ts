@@ -1187,6 +1187,85 @@ describe("v1 step 2 with the real backend analyses", () => {
   });
 });
 
+describe("v1 step 2 회사명 row (CF-594)", () => {
+  const companyInput = (c: Element) =>
+    cardRow(c, "회사명").querySelector<HTMLInputElement>("input")!;
+
+  const companyReport = () =>
+    hplaceUnverifiedRows(
+      document,
+      collectFieldsSnapshot(document).request,
+      v1HistoryProfile(),
+    )
+      .filter((r) => r.fieldLabel === "회사명")
+      .map((r) => [r.status, r.failureCode]);
+
+  it.each(["회사명을 검색해주세요.", "회사명을 입력해주세요."])(
+    "writes 회사명 whatever placeholder the tenant shows (%s)",
+    async (placeholder) => {
+      // Fake timers: the writer's quiet wait for suggestions (1.5 s) runs in
+      // order, never by a wall-clock margin.
+      vi.useFakeTimers();
+      try {
+        const page = mountV1Step2();
+        const c = appendCard("직장경력");
+        companyInput(c).placeholder = placeholder;
+        expect(names()).toContain("hplace.v1.career.0.company");
+        const written = write("hplace.v1.career.0.company", "합성회사");
+        await vi.runAllTimersAsync();
+        expect(await written).toBe("written");
+        expect(companyInput(c).value).toBe("합성회사");
+        expect(c.querySelector("#dropdown-body")).toBeNull();
+        expect(page.forbiddenClicks()).toEqual([]);
+        expect(v1HistoryMalformed(document)).toEqual([]);
+        expect(companyReport()).toEqual([]);
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
+  it.each([
+    ["no input", (row: Element) => row.querySelector("input")!.remove()],
+    [
+      "two inputs",
+      (row: Element) =>
+        row
+          .querySelector("input")!
+          .insertAdjacentHTML("afterend", '<input type="text">'),
+    ],
+  ])(
+    "writes nothing and reports 회사명 as 입력 불가 when its row holds %s",
+    (_shape, reshape) => {
+      mountV1Step2();
+      const c = appendCard("직장경력");
+      reshape(cardRow(c, "회사명"));
+      expect(names()).not.toContain("hplace.v1.career.0.company");
+      // The other fields of the card are still collected.
+      expect(names()).toContain("hplace.v1.career.0.department");
+      expect(v1HistoryMalformed(document)).toEqual([
+        { group: "career", index: 0, field: "company" },
+      ]);
+      expect(companyReport()).toEqual([
+        ["unavailable", "STRUCTURE_UNVERIFIED"],
+      ]);
+      for (const input of cardRow(c, "회사명").querySelectorAll("input"))
+        expect(input.value).toBe("");
+    },
+  );
+
+  it("keeps a 회사명 already on the page whatever its placeholder", async () => {
+    mountV1Step2();
+    const c = appendCard("직장경력");
+    companyInput(c).placeholder = "회사명을 검색해주세요.";
+    companyInput(c).value = "기존회사";
+    expect(await write("hplace.v1.career.0.company", "합성회사")).toBe(
+      "failed",
+    );
+    expect(companyInput(c).value).toBe("기존회사");
+  });
+});
+
 describe("v1 step 2 university and major search widgets", () => {
   it("waits past a transient register row (held 600 ms) for the long, scroll-wrapped results", async () => {
     const page = mountV1Step2();

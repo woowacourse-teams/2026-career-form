@@ -163,7 +163,6 @@ export const glovisHistory = {
         부서: "개발팀",
       },
     },
-    known: { "직장경력.회사명": "#594" },
   },
 };
 
