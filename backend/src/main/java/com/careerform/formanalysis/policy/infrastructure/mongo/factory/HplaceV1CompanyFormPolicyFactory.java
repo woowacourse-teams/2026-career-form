@@ -154,6 +154,7 @@ public final class HplaceV1CompanyFormPolicyFactory {
         bindings.put("career.department", new DirectBinding("careers.career.department"));
         bindings.put("career.position", new DirectBinding("careers.career.position"));
         bindings.put("career.assignedTask", new DirectBinding("careers.career.responsibilities"));
+        bindings.put("career.retirementReason", new DirectBinding("careers.career.terminationReason"));
         return bindings;
     }
 
