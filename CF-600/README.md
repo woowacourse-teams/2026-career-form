@@ -13,7 +13,8 @@ Issue #600 에이치닷 새 방식 기본정보 테스트와 저장본 검사의
 | `faults/limit-faults.txt` | 제한 시간 테스트 5개에 넣은 고장 10건(끝나지 않음, 제한 단축) |
 | `deleted-tests.txt` | 지우기 전후의 테스트 이름 비교 |
 | `step1-with-develop-controls.txt` | 1단계 시나리오를 develop의 칸 찾기 코드로 돌린 결과와 이 브랜치의 비교 |
-| `final/recheck-cf0c1ef.txt` | develop의 #608(#605 수정)을 병합하고 #605 표시를 지운 마지막 커밋 cf0c1ef의 린트, 타입 검사, 단위 테스트, 저장본 검사 전체(시나리오 27개) |
+| `final/recheck-08ad7eb.txt` | develop의 #609까지 병합한 마지막 커밋 08ad7eb의 같은 검사 전체 |
+| `final/recheck-cf0c1ef.txt` | develop의 #608(#605 수정)을 병합하고 #605 표시를 지운 커밋 cf0c1ef의 린트, 타입 검사, 단위 테스트, 저장본 검사 전체(시나리오 27개) |
 | `final/`의 나머지 | 그 앞 커밋 5a6c1eb의 단위 테스트, 린트, 타입 검사, 빌드, 저장본 검사 전체(시나리오 27개) |
 | `screenshots/*.png` | cf0c1ef의 빌드로 1단계에 자동 기입한 전체 화면 5장 |
 | `screenshots/*.json` | 사진마다 정답표와 비교한 결과와 확인 필요 목록 |
