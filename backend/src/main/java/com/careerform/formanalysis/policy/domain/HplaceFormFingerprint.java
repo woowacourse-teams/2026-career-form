@@ -56,8 +56,8 @@ public final class HplaceFormFingerprint {
     private static final Set<String> V1_SELECTS = v1Names("militaryRank", "dischargeType", "militaryBranch",
         "disabilityGrade", "disabilityType", "veteranRelation", "nationality");
     private static final Set<String> V1_TEXTS = v1Names("englishName.familyFirst", "birthday", "emergencyPhone",
-        "serviceStartDate", "serviceEndDate", "militarySpecialty", "disabilityRegistrationNumber", "veteranNumber",
-        "postalCode", "addressLine1", "addressLine2");
+        "serviceStartDate", "serviceEndDate", "exemptionReason", "militarySpecialty", "disabilityRegistrationNumber",
+        "veteranNumber", "postalCode", "addressLine1", "addressLine2");
     public static final Set<String> V1_FIELDS = Stream.of(V1_TEXTS, V1_RADIOS, V1_SELECTS)
         .flatMap(Set::stream).collect(Collectors.toUnmodifiableSet());
     // v1 resume-form step 2 (education and career cards). Repeated cards are sent as flat names

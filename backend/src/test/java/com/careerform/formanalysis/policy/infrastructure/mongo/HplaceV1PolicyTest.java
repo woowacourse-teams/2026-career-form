@@ -55,8 +55,8 @@ class HplaceV1PolicyTest {
     private static final String HOST = "synthetic.recruiter.co.kr";
     private static final String PATH = "/v1/applicant/resume-form/*";
     private static final List<String> TEXTS = List.of("englishName.familyFirst", "birthday", "emergencyPhone",
-        "serviceStartDate", "serviceEndDate", "militarySpecialty", "disabilityRegistrationNumber", "veteranNumber",
-        "postalCode", "addressLine1", "addressLine2");
+        "serviceStartDate", "serviceEndDate", "exemptionReason", "militarySpecialty", "disabilityRegistrationNumber",
+        "veteranNumber", "postalCode", "addressLine1", "addressLine2");
     private static final List<String> RADIOS = List.of("gender", "militaryStatus", "disabilityStatus", "veteranStatus");
     private static final List<String> SELECTS = List.of("militaryRank", "dischargeType", "militaryBranch",
         "disabilityGrade", "disabilityType", "veteranRelation", "nationality");
@@ -100,6 +100,7 @@ class HplaceV1PolicyTest {
             identity("비대상", "군필", "미필", "면제", "복무중")));
         expected.put("serviceStartDate", new DirectBinding("military.military.serviceStartDate"));
         expected.put("serviceEndDate", new DirectBinding("military.military.serviceEndDate"));
+        expected.put("exemptionReason", new DirectBinding("military.military.exemptionReason"));
         expected.put("militarySpecialty", new DirectBinding("military.military.militarySpecialty"));
         expected.put("militaryRank", mrs2("militaryRank"));
         expected.put("dischargeType", mrs2("dischargeType"));
@@ -120,7 +121,7 @@ class HplaceV1PolicyTest {
         expected.put("postalCode", new DirectBinding("contact.contact.postalCode"));
         expected.put("addressLine1", new DirectBinding("contact.contact.addressLine1"));
         expected.put("addressLine2", new DirectBinding("contact.contact.addressLine2"));
-        assertThat(expected).hasSize(22);
+        assertThat(expected).hasSize(23);
         expected.forEach((key, binding) -> assertThat(mapped.get(key).valueBinding()).as(key).isEqualTo(binding));
         // The MRS2 lists stay the reference for the shared choices.
         assertThat(((LookupBinding) mapped.get("militaryRank").valueBinding()).optionMap()).hasSize(21).containsEntry("병장", "병장");

@@ -44,7 +44,8 @@ public final class HplaceV1CompanyFormPolicyFactory {
         List<FieldRule> mrs2 = HplaceCompanyFormPolicyFactory.create().fieldRules();
         ArrayList<FieldRule> rules = new ArrayList<FieldRule>();
         rules.add(rule("englishName.familyFirst", FormControl.TEXT, new DerivedBinding(DerivedRecipe.ENGLISH_FULL_NAME_FAMILY_FIRST)));
-        for (String key : List.of("birthday", "emergencyPhone", "serviceStartDate", "serviceEndDate", "veteranNumber")) {
+        for (String key : List.of("birthday", "emergencyPhone", "serviceStartDate", "serviceEndDate", "exemptionReason",
+            "veteranNumber")) {
             rules.add(rule(key, FormControl.TEXT, mrs2Binding(mrs2, key)));
         }
         rules.add(rule("militarySpecialty", FormControl.TEXT, new DirectBinding("military.military.militarySpecialty")));
