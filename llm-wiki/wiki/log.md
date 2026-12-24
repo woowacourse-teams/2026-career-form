@@ -1535,3 +1535,11 @@
 - 사용자가 지식 후보의 판단을 에이전트에 맡겨, 에이전트가 정한 후보 5개를 [CF-610 bundle](../raw/issues/CF-610/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
 - [Hplace 공통 어댑터](topics/adapter-hplace.md)의 Current를 CF-610으로 바꾸고 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 v1 1단계 표에 면제사유를 더했다.
 - 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
+
+## [2026-12-24] ingest | CF-613 정적 회사 목록 칸에서 규칙이 바꾼 이름 찾기
+
+- Approval-Digest: c7abb45d2ef9378a67b679642b4f735441336fe96cf4bbb1ae41f62ec7a7faa5
+- Source-Revision: 4865f39b
+- 사용자가 Wiki 기록을 에이전트에 맡겨, 에이전트가 정한 후보 4개를 [CF-613 bundle](../raw/issues/CF-613/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
+- [Hplace 공통 어댑터](topics/adapter-hplace.md)의 Current를 CF-613으로 바꾸고 [롯데 어댑터](topics/adapter-lotte.md)와 [어댑터 필드 현황](topics/adapter-field-inventory.md)에 군별을 적었다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.

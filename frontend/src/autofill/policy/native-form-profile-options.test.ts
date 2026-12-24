@@ -102,28 +102,6 @@ it.each(
     write("careerCriteriaCodeSn", profile);
   },
 );
-it.each(MILITARY_BRANCH_OPTIONS)(
-  "maps standard military $label to its verified site code",
-  ({ value }) => {
-    mount();
-    const options = (
-      seed.executionPolicy.browserPolicy.nativeForm.sections[0]
-        .fields as unknown as NativeField[]
-    ).find((f) => f.name.endsWith("militaryBranchCode"))!.options!;
-    document.querySelector("#wrapResume")!.insertAdjacentHTML(
-      "beforeend",
-      `<section class="writeResume" data-code="13"><select name="military.militaryBranchCode"><option value=""></option>${Object.entries(
-        options,
-      )
-        .map(([label, code]) => `<option value="${code}">${label}</option>`)
-        .join("")}</select></section>`,
-    );
-    const profile = createEmptyProfile();
-    profile.military.militaryBranch = value;
-    write("militaryBranchCode", profile);
-  },
-);
-
 /* CF-177 C9 (F8): the review checks the tenant's option catalog before a
  * native select/radio is planned. Synthetic labels, virtual Sn codes. */
 function reviewAll(profile: Profile) {
@@ -318,5 +296,80 @@ describe("tenant option catalog in the review", () => {
       profileValue: "아르바이트",
     });
     expect(unoffered[0].candidateId).not.toMatch(/아르바이트|합성회사/);
+  });
+});
+
+describe("standard military branch through the review", () => {
+  const NAME = "military.militaryBranchCode";
+  const SITE_LABELS: Record<string, string> = {
+    육군: "육군",
+    해군: "해군",
+    공군: "공군",
+    해병대: "해병",
+    전투경찰: "전경",
+    해양경찰: "해경",
+    의무경찰: "의경",
+    의무소방: "의무소방",
+  };
+  const select = () =>
+    document.querySelector<HTMLSelectElement>(`[name="${NAME}"]`)!;
+  function mountBranch() {
+    mount();
+    const options = (
+      seed.executionPolicy.browserPolicy.nativeForm.sections[0]
+        .fields as unknown as NativeField[]
+    ).find((f) => f.name.endsWith("militaryBranchCode"))!.options!;
+    document.querySelector("#wrapResume")!.insertAdjacentHTML(
+      "beforeend",
+      `<section class="writeResume" data-code="13"><select name="${NAME}"><option value=""></option>${Object.entries(
+        options,
+      )
+        .map(([label, code]) => `<option value="${code}">${label}</option>`)
+        .join("")}</select></section>`,
+    );
+  }
+  const branchProfile = (value: string) => {
+    const profile = createEmptyProfile();
+    profile.military.militaryBranch = value;
+    return profile;
+  };
+  const optionNamed = (label: string) =>
+    Array.from(select().options).find((o) => o.textContent === label)!;
+
+  it.each(MILITARY_BRANCH_OPTIONS)(
+    "writes $label as the site's own name",
+    ({ label, value }) => {
+      mountBranch();
+      const { item, handle } = reviewedControl(branchProfile(value), NAME);
+      expect(item).toMatchObject({ status: "available", selected: true });
+      expect(getWriteAdapter(document).tryWrite(handle, item)).toEqual({
+        handled: true,
+        written: true,
+      });
+      expect(select().selectedOptions[0].textContent).toBe(SITE_LABELS[label]);
+    },
+  );
+
+  it.each([
+    ["absent", () => optionNamed("해병").remove()],
+    ["offered twice", () => select().append(new Option("해병", "44"))],
+  ])("leaves the branch to the user when the site name is %s", (_, change) => {
+    mountBranch();
+    change();
+    const { item } = reviewedControl(
+      branchProfile("military-branch:marine-corps"),
+      NAME,
+    );
+    expect(item).toMatchObject({ status: "unavailable", selected: false });
+  });
+
+  it("keeps a branch the applicant already chose", () => {
+    mountBranch();
+    select().value = optionNamed("공군").value;
+    const { item } = reviewedControl(
+      branchProfile("military-branch:marine-corps"),
+      NAME,
+    );
+    expect(item).toMatchObject({ status: "conflict", selected: false });
   });
 });
