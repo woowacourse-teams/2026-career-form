@@ -1,0 +1,14 @@
+# 16 쓰지 못한 주소를 썼다고 알리기
+diff --git a/frontend/src/autofill/adapters/hplace/v1-address.ts b/frontend/src/autofill/adapters/hplace/v1-address.ts
+index 36309be..dde286c 100644
+--- a/frontend/src/autofill/adapters/hplace/v1-address.ts
++++ b/frontend/src/autofill/adapters/hplace/v1-address.ts
+@@ -126,7 +126,7 @@ async function writeAddress(
+   ): Map<string, V1AddressOutcome> => {
+     debugRuntimeSkip(v1Name("addressLine1"), skip, step);
+     for (const m of members)
+-      results.set(m.item.candidateId, { result: "failed", reason });
++      results.set(m.item.candidateId, { result: reason ? "written" : "failed" });
+     return results;
+   };
+   const by = (key: AddressKey) => members.find((m) => m.key === key);

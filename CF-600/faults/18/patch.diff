@@ -1,0 +1,13 @@
+# 18 상세주소가 없으면 주소를 쓰지 않기
+diff --git a/frontend/src/autofill/adapters/hplace/v1-address.ts b/frontend/src/autofill/adapters/hplace/v1-address.ts
+index 36309be..c209c37 100644
+--- a/frontend/src/autofill/adapters/hplace/v1-address.ts
++++ b/frontend/src/autofill/adapters/hplace/v1-address.ts
+@@ -159,6 +159,7 @@ async function writeAddress(
+   const zipValue = zip?.item.profileValue ?? "";
+   const roadValue = road?.item.profileValue ?? "";
+   if (
++    !detail?.item.profileValue?.trim() ||
+     !zip?.approved ||
+     !road?.approved ||
+     !zipValue.trim() ||

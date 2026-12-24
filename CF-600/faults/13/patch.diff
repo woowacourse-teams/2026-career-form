@@ -1,0 +1,14 @@
+# 13 같은 도로명 둘 가운데 첫째 고르기
+diff --git a/frontend/src/autofill/adapters/hplace/v1-address.ts b/frontend/src/autofill/adapters/hplace/v1-address.ts
+index 36309be..30441c5 100644
+--- a/frontend/src/autofill/adapters/hplace/v1-address.ts
++++ b/frontend/src/autofill/adapters/hplace/v1-address.ts
+@@ -321,7 +321,7 @@ async function writeAddress(
+       `v1-search-results:${searchShape()}`,
+     );
+   const matches = shown.filter((li) => sameV1Road(roadOf(li)!, roadValue));
+-  if (matches.length !== 1)
++  if (matches.length < 1)
+     return cancel(
+       V1_ADDRESS_MANUAL_REASON,
+       `v1-result-unique:${searchShape()}`,

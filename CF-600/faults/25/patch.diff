@@ -1,0 +1,13 @@
+# 25 칸을 쓰지 않고도 썼다고 읽기
+diff --git a/frontend/src/autofill/adapters/hplace/v1-basic-write.ts b/frontend/src/autofill/adapters/hplace/v1-basic-write.ts
+index 418c8bc..0fb22e4 100644
+--- a/frontend/src/autofill/adapters/hplace/v1-basic-write.ts
++++ b/frontend/src/autofill/adapters/hplace/v1-basic-write.ts
+@@ -139,6 +139,7 @@ export function v1Target(key: V1Key, value: string): string | undefined {
+ /** Whether the page shows `target`; service dates at the page's month precision. */
+ export function v1Shows(key: V1Key, shown: string, target: string): boolean {
+   return (
++    key !== "addressLine1" ||
+     shown === target ||
+     (key === "addressLine1" && sameV1Road(shown, target)) ||
+     ((key === "serviceStartDate" || key === "serviceEndDate") &&

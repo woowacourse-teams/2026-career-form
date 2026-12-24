@@ -1,0 +1,23 @@
+# 01 입대일과 제대일을 바꿔 쓰기
+diff --git a/frontend/src/autofill/adapters/hplace/v1-basic-controls.ts b/frontend/src/autofill/adapters/hplace/v1-basic-controls.ts
+index 4344710..ef9575e 100644
+--- a/frontend/src/autofill/adapters/hplace/v1-basic-controls.ts
++++ b/frontend/src/autofill/adapters/hplace/v1-basic-controls.ts
+@@ -113,7 +113,7 @@ export const v1Specs = {
+     kind: "date",
+     label: "입대일",
+     row: "병역",
+-    placeholder: "입대일",
++    placeholder: "제대일",
+     profile: "military.military.serviceStartDate",
+     parent: "militaryStatus",
+   },
+@@ -121,7 +121,7 @@ export const v1Specs = {
+     kind: "date",
+     label: "제대일",
+     row: "병역",
+-    placeholder: "제대일",
++    placeholder: "입대일",
+     profile: "military.military.serviceEndDate",
+     parent: "militaryStatus",
+   },

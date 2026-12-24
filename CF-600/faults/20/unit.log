@@ -1,0 +1,167 @@
+
+ RUN  v4.1.10 <작업 폴더>/CF-600-mut/frontend
+
+ ✓  unit  src/autofill/adapters/hplace/v1-basic.workflow.test.tsx (2 tests) 18690ms
+   ✓ runs the status drivers, then their dependents, within the Hplace budget (without an address)  10163ms
+   ✓ runs the status drivers, then their dependents, within the Hplace budget (with the current address)  8525ms
+ ✓  unit  src/autofill/adapters/hplace/v1-history.workflow.test.tsx (1 test) 37654ms
+   ✓ runs on a second tenant that keeps empty cards and adds a 포트폴리오 entry without a URL input  37652ms
+ ❯  unit  src/autofill/adapters/hplace/v1-basic.test.ts (61 tests | 1 failed) 76518ms
+     ✓ supports step 1 of the v1 resume form as Hplace 289ms
+     ✓ keeps step 2 at undefined unsupported 58ms
+     ✓ keeps step 3 at undefined unsupported 52ms
+     ✓ keeps step 4 at undefined unsupported 39ms
+     ✓ keeps step 1 at /v1/applicant/resume-form/4242/preview unsupported 41ms
+     ✓ keeps step 1 at /v1/applicant/resume-form/abc unsupported 27ms
+     ✓ keeps step 1 at /v1/applicant/my-page unsupported 50ms
+     ✓ keeps the v1 login page unsupported 11ms
+     ✓ keeps step 1 unsupported when no control verifies 40ms
+     ✓ leaves MRS2 detail collection unchanged  399ms
+     ✓ sends one section with the exact wire shape and skips locked dependents 143ms
+     ✓ collects unlocked dependents with the known option catalogs 132ms
+     ✓ drops only a malformed emergencyPhone and reports it as unverified 106ms
+     ✓ drops only a malformed veteranStatus and reports it as unverified 97ms
+     ✓ drops only a malformed nationality and reports it as unverified 115ms
+     ✓ drops only a malformed gender and reports it as unverified 85ms
+     ✓ drops only a malformed birthday and reports it as unverified 102ms
+     ✓ treats a duplicated row title as malformed and reports the field as unverified 166ms
+     ✓ does not report a malformed militaryRank as unverified while its row is locked  308ms
+     ✓ does not report a malformed serviceStartDate as unverified while its row is locked  369ms
+     ✓ does not guess a control whose row title is missing 53ms
+     ✓ checks englishName.familyFirst without looking up another control  1634ms
+     ✓ checks nationality without looking up another control  1576ms
+     × writes every approved control and verifies each by readback 3322ms
+     ✓ does not write a dropdown label the page does not offer and closes it  3870ms
+     ✓ gives an option-unmatched dropdown its own reason  4024ms
+     ✓ reports an approved label outside the v1 catalog as option-unmatched without opening it  1390ms
+     ✓ fails a dropdown the page keeps open and reports it  1187ms
+     ✓ keeps the 비대상 default when an out-of-scope dropdown of its row holds a value  1997ms
+     ✓ keeps the 비대상 default when an unverified input of its row holds a value  2185ms
+     ✓ does not overwrite existing page values  4469ms
+     ✓ keeps a non-default status toggle and overrides only the page default  1601ms
+     ✓ writes the status drivers first and their dependents on the next pass  3028ms
+     ✓ fills the three inputs through the dialog for the one exact result  1756ms
+     ✓ types no detail when the profile has none  1228ms
+     ✓ cancels and leaves the page untouched when no result matches  1624ms
+     ✓ cancels and leaves the page untouched when two results matches  1595ms
+     ✓ reports the search shape without address text when no row is listed  2240ms
+     ✓ reports the search shape without address text when no exact row is listed  1081ms
+     ✓ reads back the chosen road that the page writes with legal dong and building  1448ms
+     ✓ reads back a different road that the page writes with legal dong and building  1441ms
+     ✓ cancels a detail line longer than the dialog accepts  1589ms
+     ✓ reports a zip the page fills differently and keeps the other two  1499ms
+     ✓ does not open the dialog when the page already holds another address  1067ms
+     ✓ keeps an address the page already shows  999ms
+     ✓ reports a confirmed row holding the profile's address instead of dropping it  1099ms
+     ✓ reports a confirmed row holding another address instead of dropping it  1156ms
+     ✓ retains the page form of the profile road on a re-run (legal dong and building)  1285ms
+     ✓ retains the page form of the profile road on a re-run (legal dong)  1109ms
+     ✓ retains the page form of the profile road on a re-run (another road)  1374ms
+     ✓ retains the page form of the profile road on a re-run (a detail with a reference)  2010ms
+     ✓ drops the three fields for a second 주소입력 button and reports them 48ms
+     ✓ drops the three fields for an extra input and reports them 47ms
+     ✓ drops the three fields for an enabled address input and reports them 56ms
+     ✓ drops the three fields for a disabled zip beside a read-only address and reports them 46ms
+     ✓ drops the three fields for an editable address input without read-only and reports them 45ms
+     ✓ reports a dialog that never opens and presses nothing  2834ms
+     ✓ reports a dialog that does not close after 확인 and cancels it  4712ms
+     ✓ does not open over another open dialog  4571ms
+     ✓ writes nothing when the road address item is not approved  1466ms
+     ✓ writes the address together with every other control  4115ms
+ ✓  unit  src/autofill/adapters/hplace/v1-history.test.ts (105 tests) 23373ms
+     ✓ supports step 2 with zero cards and keeps steps 1 and 3 unchanged  327ms
+     ✓ presses a row's 추가하기 once for the needed entry, never twice  629ms
+     ✓ adds profile entries minus existing cards, one verified card per click  578ms
+     ✓ adds cards as direct children of each level container (fresh, first, second)  1964ms
+     ✓ adds one major sub-row only to the card that has none  543ms
+     ✓ selects exact toggle and dropdown labels  658ms
+     ✓ writes only full past days, and a future 졸업일 for any card status  571ms
+     ✓ keeps a typed 회사명 and closes its suggestions without picking  856ms
+     ✓ clears a typed score when its scale cannot be chosen  511ms
+     ✓ writes the score and the scale together  480ms
+     ✓ replaces only the measured fresh-card defaults  327ms
+     ✓ logs every step-2 write that is not written, value-free  364ms
+     ✓ writes the CONDITIONAL field hplace.v1.career.0.company  893ms
+     ✓ writes the CONDITIONAL field hplace.v1.highschool.0.locationCode  372ms
+     ✓ writes the CONDITIONAL field hplace.v1.college.0.graduationTypeCode  304ms
+     ✓ confirms a written search field by the chip that replaced its input  951ms
+     ✓ reports a register press whose chip shows another name as unverified  709ms
+     ✓ verifies the chip in the 전공 row located again and counts the item written  1273ms
+     ✓ keeps an 입학일 the page cuts to its year and month as one written outcome  491ms
+     ✓ writes a month-only profile date as YYYY.MM where the page keeps months  602ms
+     ✓ never accepts a different year or month  330ms
+ ✓  unit  src/autofill/adapters/hplace/v1-extra.workflow.test.tsx (5 tests) 22398ms
+   ✓ adds one row per profile entry, picks or registers each certificate and fills the revealed inputs  6767ms
+   ✓ adds only missing rows, keeps an existing chip and leaves a group with extra rows alone  5187ms
+   ✓ keeps going past a certificate search that cannot pick  4471ms
+   ✓ runs on a second tenant without a 어학 section: only 자격증 rows  4190ms
+   ✓ runs on a second tenant with one certificate: every field confirmed once, none listed as 입력 못함  1779ms
+ ✓  unit  src/autofill/adapters/hplace/v1-photo-dialog.test.tsx (14 tests) 14991ms
+   ✓ confirms the photo dialog the attach opened, exactly once  572ms
+   ✓ does not press a dialog with another title  3046ms
+   ✓ reports a dialog that never appears and presses nothing  3637ms
+   ✓ reports a dialog that stays open after 저장  3095ms
+   ✓ runs through AttachmentSection: a confirmed photo stays silent  809ms
+   ✓ runs through AttachmentSection: an unconfirmed photo is reported in its row  3273ms
+ ✓  unit  src/autofill/adapters/hplace/detail.test.ts (37 tests) 8131ms
+   ✓ collects only verified detail fields and recognizes their platform  741ms
+   ✓ writes approved controls and formats the birth date  678ms
+   ✓ protects existing controls before or during writes  364ms
+   ✓ requires user selection for conditional emergency phone  395ms
+   ✓ rechecks prior writes after another field changes the page  431ms
+ ✓  unit  src/autofill/adapters/hplace/write.test.ts (22 tests) 5982ms
+   ✓ does not write an unexpected SENSITIVE_CONFIRMATION policy  753ms
+   ✓ does not accept an old validation marker before the source polling runs  376ms
+   ✓ preserves a user change between phone segments  306ms
+ ✓  unit  src/autofill/adapters/hplace/v1-extra.test.ts (35 tests) 4585ms
+     ✓ offers only the 자격증 and 외국어활용능력 adds, with their row counts  304ms
+     ✓ adds entries minus existing rows, one verified row per click, and touches nothing else  458ms
+     ✓ writes the picked row's 발급기관, 취득일 and 등록번호, and an exact language  544ms
+     ✓ never overwrites a value, checks maxLength and writes only full past days  453ms
+     ✓ writes a month-only profile date as YYYY.MM where the page keeps months  430ms
+ ✓  unit  src/autofill/adapters/hplace/unverified-structure.test.ts (7 tests) 3707ms
+   ✓ returns nothing for a detached document without a location  1006ms
+   ✓ returns nothing off the writeResume path  653ms
+   ✓ returns nothing for a field the page does not render  456ms
+   ✓ skips unverified fields without a profile value  388ms
+   ✓ skips controls the page hides or disables  318ms
+   ✓ lists the detail address and carries the family-first English name to copy  473ms
+   ✓ skips fields the snapshot already collected under an order suffix  410ms
+ ✓  unit  src/autofill/adapters/hplace/fingerprint.test.ts (124 tests) 1260ms
+     ✓ reports no kind exactly when the boolean check is false  422ms
+ ✓  unit  src/autofill/adapters/hplace/registration.test.ts (43 tests) 2209ms
+   ✓ protects partial phone and email confirmation groups as conflicts  591ms
+ ✓  unit  src/autofill/adapters/hplace/legacy-diagnostics.test.ts (7 tests) 849ms
+   ✓ reports a malformed detail field by its own key and keeps the section  340ms
+ ✓  unit  src/autofill/adapters/hplace/college-names.test.ts (7 tests) 32ms
+ ✓  unit  src/autofill/adapters/hplace/major-names.test.ts (5 tests) 6ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL   unit  src/autofill/adapters/hplace/v1-basic.test.ts > writing > writes every approved control and verifies each by readback
+AssertionError: expected '1990.01.31' to be '' // Object.is equality
+
+- Expected
++ Received
+
++ 1990.01.31
+
+ ❯ src/autofill/adapters/hplace/v1-basic.test.ts:572:60
+    570|     expect(page.forbiddenClicks()).toEqual([]);
+    571|     // Out-of-scope controls stay untouched.
+    572|     expect(named("etcGroupResumeItemAnswers.hobby").value).toBe("");
+       |                                                            ^
+    573|     expect(dropdownTrigger("convenience").textContent).toBe(
+    574|       "편의 제공 여부 선택",
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 14 passed (15)
+      Tests  1 failed | 474 passed (475)
+   Start at  14:54:15
+   Duration  136.55s (transform 9.69s, setup 4.50s, import 22.25s, tests 220.38s, environment 20.71s)
+
+JSON report written to <기록>/evidence/CF-600/faults/20/unit.json
+
+EXIT=1

@@ -1,0 +1,13 @@
+# 22 장애 여부를 먼저 쓰는 칸에서 빼기
+diff --git a/frontend/src/autofill/adapters/hplace/v1-basic-controls.ts b/frontend/src/autofill/adapters/hplace/v1-basic-controls.ts
+index 4344710..8a4ad35 100644
+--- a/frontend/src/autofill/adapters/hplace/v1-basic-controls.ts
++++ b/frontend/src/autofill/adapters/hplace/v1-basic-controls.ts
+@@ -330,7 +330,6 @@ export type V1Key = keyof typeof v1Specs;
+ export type V1Driver = "militaryStatus" | "disabilityStatus" | "veteranStatus";
+ export const v1Drivers: readonly V1Driver[] = [
+   "militaryStatus",
+-  "disabilityStatus",
+   "veteranStatus",
+ ];
+ export const v1Spec = (key: V1Key): Spec => v1Specs[key];

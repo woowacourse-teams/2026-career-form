@@ -1,0 +1,68 @@
+{
+  "counts": {
+    "needsReview": 2,
+    "completed": 15
+  },
+  "pending": [
+    {
+      "category": "병역",
+      "label": "전역구분",
+      "guidance": null,
+      "written": false
+    },
+    {
+      "category": "장애",
+      "label": "장애 여부",
+      "guidance": null,
+      "written": false
+    }
+  ],
+  "total": 21,
+  "wrong": [],
+  "known": [
+    {
+      "path": "병역.4",
+      "expected": "만기제대",
+      "actual": "",
+      "ok": false,
+      "issue": "#605"
+    },
+    {
+      "path": "장애여부.0",
+      "expected": "대상",
+      "actual": "비대상",
+      "ok": false,
+      "issue": "#610"
+    },
+    {
+      "path": "장애여부.1",
+      "expected": "FAKE-DIS-01",
+      "actual": "",
+      "ok": false,
+      "issue": "#610"
+    },
+    {
+      "path": "장애여부.2",
+      "expected": "심한 장애인",
+      "actual": "",
+      "ok": false,
+      "issue": "#610"
+    },
+    {
+      "path": "장애여부.3",
+      "expected": "지체장애",
+      "actual": "",
+      "ok": false,
+      "issue": "#610"
+    },
+    {
+      "path": "pending.length",
+      "expected": 0,
+      "actual": 2,
+      "ok": false,
+      "issue": "#610"
+    }
+  ],
+  "fixed": [],
+  "missed": []
+}

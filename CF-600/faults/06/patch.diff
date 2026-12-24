@@ -1,0 +1,13 @@
+# 06 처음 상태인 비대상을 바꾸지 않기
+diff --git a/frontend/src/autofill/adapters/hplace/v1-basic-write.ts b/frontend/src/autofill/adapters/hplace/v1-basic-write.ts
+index 418c8bc..b4164c2 100644
+--- a/frontend/src/autofill/adapters/hplace/v1-basic-write.ts
++++ b/frontend/src/autofill/adapters/hplace/v1-basic-write.ts
+@@ -212,6 +212,7 @@ function rowHoldsValue(row: Element): boolean {
+ /** The status toggles start on 비대상: a page default the profile may replace,
+  * but only while every input and dropdown of the row is still empty. */
+ function defaultToggle(control: V1Control): boolean {
++  if (control) return false;
+   const spec = v1Spec(control.key);
+   if (
+     spec.kind !== "toggle" ||

@@ -1,0 +1,23 @@
+# 14 도로명이 다른 결과 쓰기
+diff --git a/frontend/src/autofill/adapters/hplace/v1-address.ts b/frontend/src/autofill/adapters/hplace/v1-address.ts
+index 36309be..d98b57c 100644
+--- a/frontend/src/autofill/adapters/hplace/v1-address.ts
++++ b/frontend/src/autofill/adapters/hplace/v1-address.ts
+@@ -320,7 +320,7 @@ async function writeAddress(
+       V1_ADDRESS_MANUAL_REASON,
+       `v1-search-results:${searchShape()}`,
+     );
+-  const matches = shown.filter((li) => sameV1Road(roadOf(li)!, roadValue));
++  const matches = shown.slice(0, shown.length === 1 ? 1 : 0);
+   if (matches.length !== 1)
+     return cancel(
+       V1_ADDRESS_MANUAL_REASON,
+@@ -389,7 +389,7 @@ async function writeAddress(
+   );
+   results.set(
+     road.item.candidateId,
+-    sameV1Road(page[1].value, roadValue)
++    page[1].value !== ""
+       ? { result: "written" }
+       : { result: "failed", reason: V1_ADDRESS_CHANGED_REASON },
+   );

@@ -1,0 +1,239 @@
+
+> career-form-extension@0.1.0 build
+> wxt build && node scripts/assert-build.mjs
+
+
+WXT 0.21.4
+ℹ Building chrome-mv3 for production with Vite 8.2.1
+[?25l⠋ Preparing...[K⠋ [1/5] autofill[K⠙ [1/5] autofill[K⠹ [1/5] autofill[K⠸ [1/5] autofill[K⠼ [1/5] autofill[K⠴ [1/5] autofill[K⠦ [1/5] autofill[K⠧ [1/5] autofill[K⠇ [1/5] autofill[K⠏ [1/5] autofill[K⠏ [2/5] background[K⠋ [2/5] background[K⠋ [3/5] kakao-postcode[K⠙ [3/5] kakao-postcode[K⠙ [4/5] onboarding-guide, onboarding, options, popup, sidepanel[K⠹ [4/5] onboarding-guide, onboarding, options, popup, sidepanel[K⠸ [4/5] onboarding-guide, onboarding, options, popup, sidepanel[K⠼ [4/5] onboarding-guide, onboarding, options, popup, sidepanel[K⠴ [4/5] onboarding-guide, onboarding, options, popup, sidepanel[K⠦ [4/5] onboarding-guide, onboarding, options, popup, sidepanel[K⠧ [4/5] onboarding-guide, onboarding, options, popup, sidepanel[K⠇ [4/5] onboarding-guide, onboarding, options, popup, sidepanel[K[plugin builtin:vite-reporter] 
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rolldownOptions.output.codeSplitting to improve chunking: https://rolldown.rs/reference/OutputOptions.codeSplitting
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+⠇ [5/5] verified-js-result-main[K⠏ [5/5] verified-js-result-main[K⠋ [5/5] verified-js-result-main[K⠙ [5/5] verified-js-result-main[K[K[?25h[K[?25h✔ Built extension in 4.796 s
+  ├─ .output/chrome-mv3/manifest.json                                 1.48 kB  
+  ├─ .output/chrome-mv3/onboarding-guide.html                         1.26 kB  
+  ├─ .output/chrome-mv3/onboarding.html                               1.33 kB  
+  ├─ .output/chrome-mv3/options.html                                  1.07 kB  
+  ├─ .output/chrome-mv3/popup.html                                    643 B    
+  ├─ .output/chrome-mv3/sidepanel.html                                828 B    
+  ├─ .output/chrome-mv3/background.js                                 78.08 kB 
+  ├─ .output/chrome-mv3/chunks/App-NyMQMjyF.js                        38.92 kB 
+  ├─ .output/chrome-mv3/chunks/attachment-storage-B-vSj_b8.js         4.41 kB  
+  ├─ .output/chrome-mv3/chunks/capybara-writing-6MbxuqC6.js           722.41 kB
+  ├─ .output/chrome-mv3/chunks/extension-theme-lKvaDbPf.js            220.64 kB
+  ├─ .output/chrome-mv3/chunks/model-DN6qYInR.js                      1.40 MB  
+  ├─ .output/chrome-mv3/chunks/navigation-CVNVsbgk.js                 778 B    
+  ├─ .output/chrome-mv3/chunks/onboarding-guide-BSkC6RDX.js           293.53 kB
+  ├─ .output/chrome-mv3/chunks/onboarding-LmxD9EUQ.js                 148.15 kB
+  ├─ .output/chrome-mv3/chunks/options-B09BbnfX.js                    56.68 kB 
+  ├─ .output/chrome-mv3/chunks/popup-CCUKQgvi.js                      2.45 kB  
+  ├─ .output/chrome-mv3/chunks/sidepanel-C79rqIOy.js                  281 B    
+  ├─ .output/chrome-mv3/chunks/subscription-status-C5KWrP2c.js        15.24 kB 
+  ├─ .output/chrome-mv3/chunks/use-job-categories-BewFisDI.js         86.06 kB 
+  ├─ .output/chrome-mv3/content-scripts/autofill.js                   2.69 MB  
+  ├─ .output/chrome-mv3/content-scripts/kakao-postcode.js             11.64 kB 
+  ├─ .output/chrome-mv3/content-scripts/verified-js-result-main.js    52.37 kB 
+  ├─ .output/chrome-mv3/assets/App-1z2-ff8r.css                       17.36 kB 
+  ├─ .output/chrome-mv3/assets/capybara-writing-6Bk2JR08.css          30.90 kB 
+  ├─ .output/chrome-mv3/assets/extension-theme-9q08ELUG.css           3.66 kB  
+  ├─ .output/chrome-mv3/assets/onboarding-BkG2ufRB.css                111.06 kB
+  ├─ .output/chrome-mv3/assets/onboarding-guide-e25Wiqwj.css          4.64 kB  
+  ├─ .output/chrome-mv3/assets/options-D8aceW1D.css                   26.76 kB 
+  ├─ .output/chrome-mv3/assets/popup-DQY5QaKa.css                     2.33 kB  
+  ├─ .output/chrome-mv3/assets/use-job-categories-OsJTfL-L.css        36.44 kB 
+  ├─ .output/chrome-mv3/content-scripts/autofill.css                  2.79 MB  
+  ├─ .output/chrome-mv3/assets/C1-DIbNV5va.webp                       28.40 kB 
+  ├─ .output/chrome-mv3/assets/C2-CU3Qmazd.webp                       29.12 kB 
+  ├─ .output/chrome-mv3/assets/C3-Dw96yBkp.webp                       27.30 kB 
+  ├─ .output/chrome-mv3/assets/C4-rzz_pVOV.webp                       27.43 kB 
+  ├─ .output/chrome-mv3/assets/C5-B8-Pi9vk.webp                       28.08 kB 
+  ├─ .output/chrome-mv3/assets/capybara-writing-BBxKoAjv.png          1.16 MB  
+  ├─ .output/chrome-mv3/assets/O1-C0oO6BXC.webp                       28.92 kB 
+  ├─ .output/chrome-mv3/assets/O2-B1sAINwh.webp                       29.99 kB 
+  ├─ .output/chrome-mv3/assets/O3-DvI9CPbi.webp                       24.84 kB 
+  ├─ .output/chrome-mv3/assets/O4-DbMP3N8g.webp                       28.59 kB 
+  ├─ .output/chrome-mv3/assets/O5-eM3CnLkk.webp                       21.60 kB 
+  ├─ .output/chrome-mv3/assets/O6-DMLsOUxy.webp                       35.79 kB 
+  ├─ .output/chrome-mv3/assets/PretendardVariable.woff2               2.06 MB  
+  ├─ .output/chrome-mv3/assets/side-panel-launcher-logo-5Gk-waql.png  1.92 MB  
+  ├─ .output/chrome-mv3/autofill-sparkle.webp                         29.99 kB 
+  ├─ .output/chrome-mv3/build-info.json                               102 B    
+  ├─ .output/chrome-mv3/capybara-writing.png                          1.16 MB  
+  ├─ .output/chrome-mv3/notification-icon.png                         20.53 kB 
+  ├─ .output/chrome-mv3/pdfjs/cmaps/78-EUC-H.bcmap                    2.40 kB  
+  ├─ .output/chrome-mv3/pdfjs/cmaps/78-EUC-V.bcmap                    173 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/78-H.bcmap                        2.38 kB  
+  ├─ .output/chrome-mv3/pdfjs/cmaps/78-RKSJ-H.bcmap                   2.40 kB  
+  ├─ .output/chrome-mv3/pdfjs/cmaps/78-RKSJ-V.bcmap                   173 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/78-V.bcmap                        169 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/78ms-RKSJ-H.bcmap                 2.65 kB  
+  ├─ .output/chrome-mv3/pdfjs/cmaps/78ms-RKSJ-V.bcmap                 290 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/83pv-RKSJ-H.bcmap                 905 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/90ms-RKSJ-H.bcmap                 721 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/90ms-RKSJ-V.bcmap                 290 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/90msp-RKSJ-H.bcmap                715 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/90msp-RKSJ-V.bcmap                291 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/90pv-RKSJ-H.bcmap                 982 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/90pv-RKSJ-V.bcmap                 260 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Add-H.bcmap                       2.42 kB  
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Add-RKSJ-H.bcmap                  2.41 kB  
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Add-RKSJ-V.bcmap                  287 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Add-V.bcmap                       282 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Adobe-CNS1-0.bcmap                317 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Adobe-CNS1-1.bcmap                371 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Adobe-CNS1-2.bcmap                376 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Adobe-CNS1-3.bcmap                401 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Adobe-CNS1-4.bcmap                405 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Adobe-CNS1-5.bcmap                406 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Adobe-CNS1-6.bcmap                406 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Adobe-CNS1-UCS2.bcmap             41.19 kB 
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Adobe-GB1-0.bcmap                 217 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Adobe-GB1-1.bcmap                 250 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Adobe-GB1-2.bcmap                 465 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Adobe-GB1-3.bcmap                 470 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Adobe-GB1-4.bcmap                 601 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Adobe-GB1-5.bcmap                 625 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Adobe-GB1-UCS2.bcmap              33.97 kB 
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Adobe-Japan1-0.bcmap              225 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Adobe-Japan1-1.bcmap              226 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Adobe-Japan1-2.bcmap              233 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Adobe-Japan1-3.bcmap              242 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Adobe-Japan1-4.bcmap              337 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Adobe-Japan1-5.bcmap              430 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Adobe-Japan1-6.bcmap              485 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Adobe-Japan1-UCS2.bcmap           40.95 kB 
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Adobe-Korea1-0.bcmap              241 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Adobe-Korea1-1.bcmap              386 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Adobe-Korea1-2.bcmap              391 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Adobe-Korea1-UCS2.bcmap           23.29 kB 
+  ├─ .output/chrome-mv3/pdfjs/cmaps/B5-H.bcmap                        1.09 kB  
+  ├─ .output/chrome-mv3/pdfjs/cmaps/B5-V.bcmap                        142 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/B5pc-H.bcmap                      1.10 kB  
+  ├─ .output/chrome-mv3/pdfjs/cmaps/B5pc-V.bcmap                      144 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/CNS-EUC-H.bcmap                   1.78 kB  
+  ├─ .output/chrome-mv3/pdfjs/cmaps/CNS-EUC-V.bcmap                   1.92 kB  
+  ├─ .output/chrome-mv3/pdfjs/cmaps/CNS1-H.bcmap                      706 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/CNS1-V.bcmap                      143 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/CNS2-H.bcmap                      504 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/CNS2-V.bcmap                      93 B     
+  ├─ .output/chrome-mv3/pdfjs/cmaps/ETen-B5-H.bcmap                   1.13 kB  
+  ├─ .output/chrome-mv3/pdfjs/cmaps/ETen-B5-V.bcmap                   158 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/ETenms-B5-H.bcmap                 101 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/ETenms-B5-V.bcmap                 172 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/ETHK-B5-H.bcmap                   4.43 kB  
+  ├─ .output/chrome-mv3/pdfjs/cmaps/ETHK-B5-V.bcmap                   158 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/EUC-H.bcmap                       578 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/EUC-V.bcmap                       170 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Ext-H.bcmap                       2.54 kB  
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Ext-RKSJ-H.bcmap                  2.54 kB  
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Ext-RKSJ-V.bcmap                  218 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Ext-V.bcmap                       215 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/GB-EUC-H.bcmap                    549 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/GB-EUC-V.bcmap                    179 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/GB-H.bcmap                        528 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/GB-V.bcmap                        175 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/GBK-EUC-H.bcmap                   14.69 kB 
+  ├─ .output/chrome-mv3/pdfjs/cmaps/GBK-EUC-V.bcmap                   180 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/GBK2K-H.bcmap                     19.66 kB 
+  ├─ .output/chrome-mv3/pdfjs/cmaps/GBK2K-V.bcmap                     219 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/GBKp-EUC-H.bcmap                  14.69 kB 
+  ├─ .output/chrome-mv3/pdfjs/cmaps/GBKp-EUC-V.bcmap                  181 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/GBpc-EUC-H.bcmap                  557 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/GBpc-EUC-V.bcmap                  181 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/GBT-EUC-H.bcmap                   7.29 kB  
+  ├─ .output/chrome-mv3/pdfjs/cmaps/GBT-EUC-V.bcmap                   180 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/GBT-H.bcmap                       7.27 kB  
+  ├─ .output/chrome-mv3/pdfjs/cmaps/GBT-V.bcmap                       176 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/GBTpc-EUC-H.bcmap                 7.30 kB  
+  ├─ .output/chrome-mv3/pdfjs/cmaps/GBTpc-EUC-V.bcmap                 182 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/H.bcmap                           553 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Hankaku.bcmap                     132 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Hiragana.bcmap                    124 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/HKdla-B5-H.bcmap                  2.65 kB  
+  ├─ .output/chrome-mv3/pdfjs/cmaps/HKdla-B5-V.bcmap                  148 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/HKdlb-B5-H.bcmap                  2.41 kB  
+  ├─ .output/chrome-mv3/pdfjs/cmaps/HKdlb-B5-V.bcmap                  148 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/HKgccs-B5-H.bcmap                 2.29 kB  
+  ├─ .output/chrome-mv3/pdfjs/cmaps/HKgccs-B5-V.bcmap                 149 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/HKm314-B5-H.bcmap                 1.77 kB  
+  ├─ .output/chrome-mv3/pdfjs/cmaps/HKm314-B5-V.bcmap                 149 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/HKm471-B5-H.bcmap                 2.17 kB  
+  ├─ .output/chrome-mv3/pdfjs/cmaps/HKm471-B5-V.bcmap                 149 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/HKscs-B5-H.bcmap                  4.44 kB  
+  ├─ .output/chrome-mv3/pdfjs/cmaps/HKscs-B5-V.bcmap                  159 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Katakana.bcmap                    100 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/KSC-EUC-H.bcmap                   1.85 kB  
+  ├─ .output/chrome-mv3/pdfjs/cmaps/KSC-EUC-V.bcmap                   164 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/KSC-H.bcmap                       1.83 kB  
+  ├─ .output/chrome-mv3/pdfjs/cmaps/KSC-Johab-H.bcmap                 16.79 kB 
+  ├─ .output/chrome-mv3/pdfjs/cmaps/KSC-Johab-V.bcmap                 166 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/KSC-V.bcmap                       160 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/KSCms-UHC-H.bcmap                 2.79 kB  
+  ├─ .output/chrome-mv3/pdfjs/cmaps/KSCms-UHC-HW-H.bcmap              2.79 kB  
+  ├─ .output/chrome-mv3/pdfjs/cmaps/KSCms-UHC-HW-V.bcmap              169 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/KSCms-UHC-V.bcmap                 166 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/KSCpc-EUC-H.bcmap                 2.02 kB  
+  ├─ .output/chrome-mv3/pdfjs/cmaps/KSCpc-EUC-V.bcmap                 166 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/LICENSE                           2.08 kB  
+  ├─ .output/chrome-mv3/pdfjs/cmaps/NWP-H.bcmap                       2.77 kB  
+  ├─ .output/chrome-mv3/pdfjs/cmaps/NWP-V.bcmap                       252 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/RKSJ-H.bcmap                      534 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/RKSJ-V.bcmap                      170 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/Roman.bcmap                       96 B     
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniCNS-UCS2-H.bcmap               48.28 kB 
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniCNS-UCS2-V.bcmap               156 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniCNS-UTF16-H.bcmap              50.42 kB 
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniCNS-UTF16-V.bcmap              156 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniCNS-UTF32-H.bcmap              52.68 kB 
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniCNS-UTF32-V.bcmap              160 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniCNS-UTF8-H.bcmap               53.63 kB 
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniCNS-UTF8-V.bcmap               157 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniGB-UCS2-H.bcmap                43.37 kB 
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniGB-UCS2-V.bcmap                193 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniGB-UTF16-H.bcmap               44.09 kB 
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniGB-UTF16-V.bcmap               178 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniGB-UTF32-H.bcmap               45.74 kB 
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniGB-UTF32-V.bcmap               182 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniGB-UTF8-H.bcmap                46.84 kB 
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniGB-UTF8-V.bcmap                181 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniJIS-UCS2-H.bcmap               25.44 kB 
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniJIS-UCS2-HW-H.bcmap            119 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniJIS-UCS2-HW-V.bcmap            680 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniJIS-UCS2-V.bcmap               664 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniJIS-UTF16-H.bcmap              39.44 kB 
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniJIS-UTF16-V.bcmap              643 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniJIS-UTF32-H.bcmap              40.54 kB 
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniJIS-UTF32-V.bcmap              677 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniJIS-UTF8-H.bcmap               41.70 kB 
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniJIS-UTF8-V.bcmap               678 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniJIS2004-UTF16-H.bcmap          39.53 kB 
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniJIS2004-UTF16-V.bcmap          647 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniJIS2004-UTF32-H.bcmap          40.63 kB 
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniJIS2004-UTF32-V.bcmap          681 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniJIS2004-UTF8-H.bcmap           41.78 kB 
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniJIS2004-UTF8-V.bcmap           682 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniJISPro-UCS2-HW-V.bcmap         705 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniJISPro-UCS2-V.bcmap            689 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniJISPro-UTF8-V.bcmap            726 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniJISX0213-UTF32-H.bcmap         40.52 kB 
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniJISX0213-UTF32-V.bcmap         684 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniJISX02132004-UTF32-H.bcmap     40.61 kB 
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniJISX02132004-UTF32-V.bcmap     688 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniKS-UCS2-H.bcmap                25.78 kB 
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniKS-UCS2-V.bcmap                178 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniKS-UTF16-H.bcmap               26.33 kB 
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniKS-UTF16-V.bcmap               164 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniKS-UTF32-H.bcmap               26.45 kB 
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniKS-UTF32-V.bcmap               168 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniKS-UTF8-H.bcmap                27.79 kB 
+  ├─ .output/chrome-mv3/pdfjs/cmaps/UniKS-UTF8-V.bcmap                169 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/V.bcmap                           166 B    
+  ├─ .output/chrome-mv3/pdfjs/cmaps/WP-Symbol.bcmap                   179 B    
+  ├─ .output/chrome-mv3/pdfjs/pdf.min.mjs                             537.77 kB
+  ├─ .output/chrome-mv3/pdfjs/pdf.worker.min.mjs                      1.33 MB  
+  ├─ .output/chrome-mv3/side-panel-launcher-logo.png                  1.92 MB  
+  └─ .output/chrome-mv3/unsupported-capybara.jpg                      149.90 kB
+Σ Total size: 20.61 MB                                              
+✔ Finished in 5.075 s
+종료 코드: 0

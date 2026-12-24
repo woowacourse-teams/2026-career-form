@@ -1,0 +1,20 @@
+# 02 펼침 목록에서 첫 선택지 고르기
+diff --git a/frontend/src/autofill/adapters/hplace/v1-basic-write.ts b/frontend/src/autofill/adapters/hplace/v1-basic-write.ts
+index 418c8bc..c57781f 100644
+--- a/frontend/src/autofill/adapters/hplace/v1-basic-write.ts
++++ b/frontend/src/autofill/adapters/hplace/v1-basic-write.ts
+@@ -450,12 +450,12 @@ export async function writeV1Dropdown(
+   const body = dropdownBody(trigger)!;
+   const matches = Array.from(
+     body.querySelectorAll<HTMLButtonElement>("ul > li > button"),
+-  ).filter((b) => b.textContent?.trim() === target);
++  ).slice(0, 1);
+   if (matches.length === 0)
+     return (await close()) ? "option-unmatched" : "failed";
+   if (
+     matches.length !== 1 ||
+-    (code !== undefined && matches[0].value !== code)
++    false
+   ) {
+     await close();
+     return "failed";

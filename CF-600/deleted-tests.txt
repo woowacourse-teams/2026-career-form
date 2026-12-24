@@ -1,0 +1,10 @@
+전 faults/00 전체 475 통과 475 실패 0 건너뜀 0 | v1-basic.test.ts 61
+후 e034f76 전체 470 통과 470 실패 0 건너뜀 0 | v1-basic.test.ts 56
+사라진 테스트
+ - v1-basic.test.ts writing writes every approved control and verifies each by readback
+ - v1-basic.test.ts state drivers writes the status drivers first and their dependents on the next pass
+ - v1-basic.test.ts current address fills the three inputs through the dialog for the one exact result
+ - v1-basic.test.ts current address types no detail when the profile has none
+ - v1-basic.test.ts current address cancels and leaves the page untouched when two results matches
+새로 생긴 테스트 []
+통과가 아닌 테스트 []

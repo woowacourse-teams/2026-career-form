@@ -1,0 +1,31 @@
+{
+  "counts": {
+    "needsReview": 3,
+    "completed": 10
+  },
+  "pending": [
+    {
+      "category": "연락처와 주소",
+      "label": "우편번호",
+      "guidance": null,
+      "written": false
+    },
+    {
+      "category": "연락처와 주소",
+      "label": "기본주소",
+      "guidance": null,
+      "written": false
+    },
+    {
+      "category": "연락처와 주소",
+      "label": "상세주소",
+      "guidance": null,
+      "written": false
+    }
+  ],
+  "total": 6,
+  "wrong": [],
+  "known": [],
+  "fixed": [],
+  "missed": []
+}

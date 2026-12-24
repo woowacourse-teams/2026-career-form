@@ -1,0 +1,14 @@
+# 11 보훈번호 칸의 이름이 틀림
+diff --git a/frontend/src/autofill/adapters/hplace/v1-basic-controls.ts b/frontend/src/autofill/adapters/hplace/v1-basic-controls.ts
+index 4344710..9bae858 100644
+--- a/frontend/src/autofill/adapters/hplace/v1-basic-controls.ts
++++ b/frontend/src/autofill/adapters/hplace/v1-basic-controls.ts
+@@ -271,7 +271,7 @@ export const v1Specs = {
+   veteranNumber: {
+     kind: "text",
+     label: "보훈번호",
+-    name: "preferentialEmploymentGroupResumeItemAnswers.patriotAnswer.patriotNumber",
++    name: "preferentialEmploymentGroupResumeItemAnswers.patriotAnswer.number",
+     profile: "veteran.veteran.veteranNumber",
+     parent: "veteranStatus",
+   },

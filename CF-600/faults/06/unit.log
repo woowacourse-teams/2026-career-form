@@ -1,0 +1,171 @@
+
+ RUN  v4.1.10 <작업 폴더>/CF-600-mut/frontend
+
+ ✓  unit  src/autofill/adapters/hplace/v1-history.workflow.test.tsx (1 test) 27681ms
+   ✓ runs on a second tenant that keeps empty cards and adds a 포트폴리오 entry without a URL input  27680ms
+ ❯  unit  src/autofill/adapters/hplace/v1-basic.test.ts (61 tests | 2 failed) 44178ms
+     ✓ supports step 1 of the v1 resume form as Hplace 123ms
+     ✓ keeps step 2 at undefined unsupported 39ms
+     ✓ keeps step 3 at undefined unsupported 25ms
+     ✓ keeps step 4 at undefined unsupported 18ms
+     ✓ keeps step 1 at /v1/applicant/resume-form/4242/preview unsupported 19ms
+     ✓ keeps step 1 at /v1/applicant/resume-form/abc unsupported 21ms
+     ✓ keeps step 1 at /v1/applicant/my-page unsupported 19ms
+     ✓ keeps the v1 login page unsupported 4ms
+     ✓ keeps step 1 unsupported when no control verifies 23ms
+     ✓ leaves MRS2 detail collection unchanged 204ms
+     ✓ sends one section with the exact wire shape and skips locked dependents 71ms
+     ✓ collects unlocked dependents with the known option catalogs 58ms
+     ✓ drops only a malformed emergencyPhone and reports it as unverified 53ms
+     ✓ drops only a malformed veteranStatus and reports it as unverified 43ms
+     ✓ drops only a malformed nationality and reports it as unverified 60ms
+     ✓ drops only a malformed gender and reports it as unverified 54ms
+     ✓ drops only a malformed birthday and reports it as unverified 62ms
+     ✓ treats a duplicated row title as malformed and reports the field as unverified 51ms
+     ✓ does not report a malformed militaryRank as unverified while its row is locked 80ms
+     ✓ does not report a malformed serviceStartDate as unverified while its row is locked 75ms
+     ✓ does not guess a control whose row title is missing 25ms
+     ✓ checks englishName.familyFirst without looking up another control  598ms
+     ✓ checks nationality without looking up another control  543ms
+     ✓ writes every approved control and verifies each by readback  1711ms
+     ✓ does not write a dropdown label the page does not offer and closes it  1908ms
+     ✓ gives an option-unmatched dropdown its own reason  1762ms
+     ✓ reports an approved label outside the v1 catalog as option-unmatched without opening it  675ms
+     ✓ fails a dropdown the page keeps open and reports it  655ms
+     ✓ keeps the 비대상 default when an out-of-scope dropdown of its row holds a value  876ms
+     ✓ keeps the 비대상 default when an unverified input of its row holds a value  931ms
+     ✓ does not overwrite existing page values  2832ms
+     × keeps a non-default status toggle and overrides only the page default 491ms
+     × writes the status drivers first and their dependents on the next pass 507ms
+     ✓ fills the three inputs through the dialog for the one exact result  1363ms
+     ✓ types no detail when the profile has none  1111ms
+     ✓ cancels and leaves the page untouched when no result matches  1520ms
+     ✓ cancels and leaves the page untouched when two results matches  1469ms
+     ✓ reports the search shape without address text when no row is listed  1988ms
+     ✓ reports the search shape without address text when no exact row is listed  960ms
+     ✓ reads back the chosen road that the page writes with legal dong and building  1274ms
+     ✓ reads back a different road that the page writes with legal dong and building  1455ms
+     ✓ cancels a detail line longer than the dialog accepts  1244ms
+     ✓ reports a zip the page fills differently and keeps the other two  1384ms
+     ✓ does not open the dialog when the page already holds another address  980ms
+     ✓ keeps an address the page already shows  1016ms
+     ✓ reports a confirmed row holding the profile's address instead of dropping it  947ms
+     ✓ reports a confirmed row holding another address instead of dropping it  856ms
+     ✓ retains the page form of the profile road on a re-run (legal dong and building)  918ms
+     ✓ retains the page form of the profile road on a re-run (legal dong)  986ms
+     ✓ retains the page form of the profile road on a re-run (another road)  964ms
+     ✓ retains the page form of the profile road on a re-run (a detail with a reference)  893ms
+     ✓ drops the three fields for a second 주소입력 button and reports them 21ms
+     ✓ drops the three fields for an extra input and reports them 19ms
+     ✓ drops the three fields for an enabled address input and reports them 24ms
+     ✓ drops the three fields for a disabled zip beside a read-only address and reports them 26ms
+     ✓ drops the three fields for an editable address input without read-only and reports them 25ms
+     ✓ reports a dialog that never opens and presses nothing  1361ms
+     ✓ reports a dialog that does not close after 확인 and cancels it  2058ms
+     ✓ does not open over another open dialog  1810ms
+     ✓ writes nothing when the road address item is not approved  824ms
+     ✓ writes the address together with every other control  2058ms
+ ✓  unit  src/autofill/adapters/hplace/v1-extra.workflow.test.tsx (5 tests) 15820ms
+   ✓ adds one row per profile entry, picks or registers each certificate and fills the revealed inputs  4237ms
+   ✓ adds only missing rows, keeps an existing chip and leaves a group with extra rows alone  2786ms
+   ✓ keeps going past a certificate search that cannot pick  3645ms
+   ✓ runs on a second tenant without a 어학 section: only 자격증 rows  3548ms
+   ✓ runs on a second tenant with one certificate: every field confirmed once, none listed as 입력 못함  1604ms
+ ✓  unit  src/autofill/adapters/hplace/v1-history.test.ts (105 tests) 11727ms
+     ✓ presses a row's 추가하기 once for the needed entry, never twice  341ms
+     ✓ adds profile entries minus existing cards, one verified card per click  336ms
+     ✓ adds cards as direct children of each level container (fresh, first, second)  810ms
+     ✓ selects exact toggle and dropdown labels  333ms
+     ✓ keeps a typed 회사명 and closes its suggestions without picking  350ms
+     ✓ writes the CONDITIONAL field hplace.v1.career.0.company  731ms
+     ✓ confirms a written search field by the chip that replaced its input  840ms
+     ✓ reports a register press whose chip shows another name as unverified  415ms
+     ✓ verifies the chip in the 전공 row located again and counts the item written  1204ms
+     ✓ writes a month-only profile date as YYYY.MM where the page keeps months  406ms
+ ✓  unit  src/autofill/adapters/hplace/v1-photo-dialog.test.tsx (14 tests) 13731ms
+   ✓ confirms the photo dialog the attach opened, exactly once  446ms
+   ✓ does not press a dialog with another title  3030ms
+   ✓ reports a dialog that never appears and presses nothing  3069ms
+   ✓ reports a dialog that stays open after 저장  3077ms
+   ✓ runs through AttachmentSection: a confirmed photo stays silent  616ms
+   ✓ runs through AttachmentSection: an unconfirmed photo is reported in its row  3208ms
+ ❯  unit  src/autofill/adapters/hplace/v1-basic.workflow.test.tsx (2 tests | 2 failed) 4895ms
+   × runs the status drivers, then their dependents, within the Hplace budget (without an address) 2329ms
+   × runs the status drivers, then their dependents, within the Hplace budget (with the current address) 2564ms
+ ✓  unit  src/autofill/adapters/hplace/write.test.ts (22 tests) 3604ms
+   ✓ does not write an unexpected SENSITIVE_CONFIRMATION policy  427ms
+ ✓  unit  src/autofill/adapters/hplace/detail.test.ts (37 tests) 4682ms
+   ✓ collects only verified detail fields and recognizes their platform  413ms
+   ✓ writes approved controls and formats the birth date  411ms
+ ✓  unit  src/autofill/adapters/hplace/unverified-structure.test.ts (7 tests) 1940ms
+   ✓ returns nothing for a detached document without a location  515ms
+ ✓  unit  src/autofill/adapters/hplace/registration.test.ts (43 tests) 1375ms
+   ✓ protects partial phone and email confirmation groups as conflicts  412ms
+ ✓  unit  src/autofill/adapters/hplace/v1-extra.test.ts (35 tests) 2892ms
+     ✓ writes the picked row's 발급기관, 취득일 and 등록번호, and an exact language  309ms
+     ✓ writes a month-only profile date as YYYY.MM where the page keeps months  364ms
+ ✓  unit  src/autofill/adapters/hplace/fingerprint.test.ts (124 tests) 985ms
+     ✓ reports no kind exactly when the boolean check is false  340ms
+ ✓  unit  src/autofill/adapters/hplace/legacy-diagnostics.test.ts (7 tests) 520ms
+ ✓  unit  src/autofill/adapters/hplace/college-names.test.ts (7 tests) 29ms
+ ✓  unit  src/autofill/adapters/hplace/major-names.test.ts (5 tests) 5ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL   unit  src/autofill/adapters/hplace/v1-basic.test.ts > writing > keeps a non-default status toggle and overrides only the page default
+AssertionError: expected 'conflict' to be 'available' // Object.is equality
+
+Expected: "available"
+Received: "conflict"
+
+ ❯ src/autofill/adapters/hplace/v1-basic.test.ts:738:47
+    736|     expect(pass.item("militaryStatus").status).toBe("conflict");
+    737|     expect(pass.item("militaryStatus").currentValue).toBe("미필");
+    738|     expect(pass.item("veteranStatus").status).toBe("available");
+       |                                               ^
+    739|     expect(pass.item("veteranStatus").selected).toBe(true);
+    740|     const { resultOf } = await writeAll(pass);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL   unit  src/autofill/adapters/hplace/v1-basic.test.ts > state drivers > writes the status drivers first and their dependents on the next pass
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ src/autofill/adapters/hplace/v1-basic.test.ts:767:9
+    765|       expect(
+    766|         await first.adapter.executeStateDriver!(document, handle, item…
+    767|       ).toBe(true);
+       |         ^
+    768|       expect(
+    769|         await first.adapter.settleStateDriver!(document, handle, undef…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL   unit  src/autofill/adapters/hplace/v1-basic.workflow.test.tsx > runs the status drivers, then their dependents, within the Hplace budget (without an address)
+ FAIL   unit  src/autofill/adapters/hplace/v1-basic.workflow.test.tsx > runs the status drivers, then their dependents, within the Hplace budget (with the current address)
+AssertionError: expected [ …(11) ] to include 'hplace.v1.serviceStartDate'
+ ❯ src/autofill/adapters/hplace/v1-basic.workflow.test.tsx:56:71
+     54|       "hplace.v1.serviceStartDate",
+     55|     );
+     56|     expect(requests.at(-1)!.sections[0].fields.map((f) => f.domName)).…
+       |                                                                       ^
+     57|       "hplace.v1.serviceStartDate",
+     58|     );
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+
+ Test Files  2 failed | 13 passed (15)
+      Tests  4 failed | 471 passed (475)
+   Start at  14:07:59
+   Duration  84.13s (transform 6.51s, setup 2.75s, import 14.93s, tests 134.06s, environment 13.00s)
+
+JSON report written to <기록>/evidence/CF-600/faults/06/unit.json
+
+EXIT=1

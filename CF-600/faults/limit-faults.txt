@@ -1,0 +1,13 @@
+제한 시간을 하나씩 깨고 그 테스트만 돌린 결과(실패해야 맞다). 제품 파일은 매번 되돌렸다.
+잡음 | 펼침 목록이 닫히지 않음(1500ms) | 끝나지 않음(Infinity) | rc=1 | Tests  1 failed | 60 skipped (61) | AssertionError: expected Infinity to be less than or equal to 2500
+잡음 | 펼침 목록이 닫히지 않음(1500ms) | 일찍 끝남(100) | rc=1 | Tests  1 failed | 60 skipped (61) | AssertionError: expected 125 to be greater than or equal to 1500
+잡음 | 검색 결과가 비어 있음(6000ms) | 끝나지 않음(Infinity) | rc=1 | Tests  1 failed | 60 skipped (61) | AssertionError: expected Infinity to be less than or equal to 7000
+잡음 | 검색 결과가 비어 있음(6000ms) | 일찍 끝남(100) | rc=1 | Tests  1 failed | 60 skipped (61) | AssertionError: expected 150 to be greater than or equal to 6000
+잡음 | 주소 창이 열리지 않음(3000ms) | 끝나지 않음(Infinity) | rc=1 | Tests  1 failed | 60 skipped (61) | AssertionError: expected Infinity to be less than or equal to 4000
+잡음 | 주소 창이 열리지 않음(3000ms) | 일찍 끝남(100) | rc=1 | Tests  1 failed | 60 skipped (61) | AssertionError: expected 100 to be greater than or equal to 3000
+잡음 | 확인 뒤 창이 닫히지 않음(3000ms) | 끝나지 않음(Infinity) | rc=1 | Tests  1 failed | 60 skipped (61) | AssertionError: expected Infinity to be less than or equal to 4000
+잡음 | 확인 뒤 창이 닫히지 않음(3000ms) | 일찍 끝남(100) | rc=1 | Tests  1 failed | 60 skipped (61) | AssertionError: expected 375 to be greater than or equal to 3000
+잡음 | 다른 창이 열려 있음(3000ms) | 끝나지 않음(Infinity) | rc=1 | Tests  1 failed | 60 skipped (61) | AssertionError: expected Infinity to be less than or equal to 4000
+잡음 | 다른 창이 열려 있음(3000ms) | 일찍 끝남(100) | rc=1 | Tests  1 failed | 60 skipped (61) | AssertionError: expected 100 to be greater than or equal to 3000
+되돌린 뒤 git status: M frontend/src/autofill/adapters/hplace/v1-basic.test.ts
+놓침 0건

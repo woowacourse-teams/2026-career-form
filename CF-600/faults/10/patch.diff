@@ -1,0 +1,14 @@
+# 10 장애등록번호 칸의 이름이 틀림
+diff --git a/frontend/src/autofill/adapters/hplace/v1-basic-controls.ts b/frontend/src/autofill/adapters/hplace/v1-basic-controls.ts
+index 4344710..61ca4b7 100644
+--- a/frontend/src/autofill/adapters/hplace/v1-basic-controls.ts
++++ b/frontend/src/autofill/adapters/hplace/v1-basic-controls.ts
+@@ -219,7 +219,7 @@ export const v1Specs = {
+   disabilityRegistrationNumber: {
+     kind: "text",
+     label: "장애등록번호",
+-    name: "preferentialEmploymentGroupResumeItemAnswers.handicapAnswer.handicapRegistrationNumber",
++    name: "preferentialEmploymentGroupResumeItemAnswers.handicapAnswer.registrationNumber",
+     profile: "disability.disability.disabilityRegistrationNumber",
+     parent: "disabilityStatus",
+   },

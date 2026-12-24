@@ -1,0 +1,60 @@
+{
+  "counts": {
+    "needsReview": 3,
+    "completed": 10
+  },
+  "pending": [
+    {
+      "category": "기타 항목",
+      "label": "영문이름",
+      "guidance": null,
+      "written": false
+    },
+    {
+      "category": "기본 인적사항",
+      "label": "성별",
+      "guidance": null,
+      "written": false
+    },
+    {
+      "category": "연락처와 주소",
+      "label": "비상연락처",
+      "guidance": null,
+      "written": false
+    }
+  ],
+  "total": 17,
+  "wrong": [],
+  "known": [
+    {
+      "path": "성별",
+      "expected": "남",
+      "actual": "",
+      "ok": false,
+      "issue": "#611"
+    },
+    {
+      "path": "영문이름",
+      "expected": "Kim Gasang",
+      "actual": "",
+      "ok": false,
+      "issue": "#611"
+    },
+    {
+      "path": "긴급연락처",
+      "expected": "01011112222",
+      "actual": "",
+      "ok": false,
+      "issue": "#611"
+    },
+    {
+      "path": "pending.length",
+      "expected": 0,
+      "actual": 3,
+      "ok": false,
+      "issue": "#611"
+    }
+  ],
+  "fixed": [],
+  "missed": []
+}

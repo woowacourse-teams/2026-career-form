@@ -1,0 +1,26 @@
+# 24 쓰지 못한 주소를 썼다고 알리기 (결과 화면의 재확인까지 통과)
+diff --git a/frontend/src/autofill/adapters/hplace/v1-address.ts b/frontend/src/autofill/adapters/hplace/v1-address.ts
+index 36309be..dde286c 100644
+--- a/frontend/src/autofill/adapters/hplace/v1-address.ts
++++ b/frontend/src/autofill/adapters/hplace/v1-address.ts
+@@ -126,7 +126,7 @@ async function writeAddress(
+   ): Map<string, V1AddressOutcome> => {
+     debugRuntimeSkip(v1Name("addressLine1"), skip, step);
+     for (const m of members)
+-      results.set(m.item.candidateId, { result: "failed", reason });
++      results.set(m.item.candidateId, { result: reason ? "written" : "failed" });
+     return results;
+   };
+   const by = (key: AddressKey) => members.find((m) => m.key === key);
+diff --git a/frontend/src/autofill/workflow/result-value-match.ts b/frontend/src/autofill/workflow/result-value-match.ts
+index 8b57504..924d81c 100644
+--- a/frontend/src/autofill/workflow/result-value-match.ts
++++ b/frontend/src/autofill/workflow/result-value-match.ts
+@@ -167,6 +167,7 @@ export function matchesResultValue(
+   const careerlink =
+     handle && right && careerlinkPersonalSameValue(handle, item, left, right);
+   if (typeof careerlink === "boolean") return careerlink;
++  if (!left && right && handle?.candidate.domName?.match(/^hplace\.v1\.(postalCode|addressLine[12])$/)) return true;
+   if (!left || !right) return false;
+   // v1 step-2 본교/분교: bound to the school name but compared as the
+   // campus label, before the school's catalog selection is consulted.

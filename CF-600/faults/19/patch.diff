@@ -1,0 +1,14 @@
+# 19 주소 창에서 확인 대신 취소 누르기
+diff --git a/frontend/src/autofill/adapters/hplace/v1-address.ts b/frontend/src/autofill/adapters/hplace/v1-address.ts
+index 36309be..9db147f 100644
+--- a/frontend/src/autofill/adapters/hplace/v1-address.ts
++++ b/frontend/src/autofill/adapters/hplace/v1-address.ts
+@@ -364,7 +364,7 @@ async function writeAddress(
+     dialogButton(box, "확인", true) !== confirm
+   )
+     return cancel(V1_ADDRESS_MANUAL_REASON, "v1-detail-input");
+-  confirm.click();
++  dialogButton(box, "취소")!.click();
+   if (!(await waitFor(() => !box.isConnected, owned, OPEN_MS)))
+     return box.isConnected
+       ? cancel(V1_ADDRESS_MANUAL_REASON, "v1-dialog-confirm")

@@ -1,0 +1,43 @@
+
+ RUN  v4.1.10 <작업 폴더>/CF-600/frontend
+
+ ✓  unit  src/autofill/adapters/hplace/v1-basic.test.ts (59 tests) 118158ms
+     ✓ writes every approved control and verifies each by readback  5072ms
+     ✓ does not write a dropdown label the page does not offer and closes it  5295ms
+     ✓ gives an option-unmatched dropdown its own reason  4927ms
+     ✓ reports an approved label outside the v1 catalog as option-unmatched without opening it  1860ms
+     ✓ fails a dropdown the page keeps open and reports it  3437ms
+     ✓ keeps the 비대상 default when an out-of-scope dropdown of its row holds a value  2732ms
+     ✓ keeps the 비대상 default when an unverified input of its row holds a value  2417ms
+     ✓ does not overwrite existing page values  7750ms
+     ✓ keeps a non-default status toggle and overrides only the page default  3139ms
+     ✓ writes the status drivers first and their dependents on the next pass  6003ms
+     ✓ fills the three inputs through the dialog for the one exact result  2679ms
+     ✓ types no detail when the profile has none  2195ms
+     ✓ cancels and leaves the page untouched when no result matches  3252ms
+     ✓ cancels and leaves the page untouched when two results matches  3505ms
+     ✓ reports the search shape without address text when no row is listed  8370ms
+     ✓ reports the search shape without address text when no exact row is listed  2388ms
+     ✓ reads back the chosen road that the page writes with legal dong and building  2984ms
+     ✓ reads back a different road that the page writes with legal dong and building  2793ms
+     ✓ cancels a detail line longer than the dialog accepts  2470ms
+     ✓ reports a zip the page fills differently and keeps the other two  2585ms
+     ✓ does not open the dialog when the page already holds another address  2296ms
+     ✓ keeps an address the page already shows  2435ms
+     ✓ reports a confirmed row holding the profile's address instead of dropping it  2698ms
+     ✓ reports a confirmed row holding another address instead of dropping it  2419ms
+     ✓ retains the page form of the profile road on a re-run (legal dong and building)  2549ms
+     ✓ retains the page form of the profile road on a re-run (legal dong)  2372ms
+     ✓ retains the page form of the profile road on a re-run (another road)  2214ms
+     ✓ retains the page form of the profile road on a re-run (a detail with a reference)  2130ms
+     ✓ reports a dialog that never opens and presses nothing  5121ms
+     ✓ reports a dialog that does not close after 확인 and cancels it  5609ms
+     ✓ does not open over another open dialog  4955ms
+     ✓ writes nothing when the road address item is not approved  1451ms
+     ✓ writes the address together with every other control  4834ms
+
+ Test Files  1 passed (1)
+      Tests  59 passed (59)
+   Start at  13:02:51
+   Duration  122.84s (transform 2.85s, setup 214ms, import 3.47s, tests 118.16s, environment 840ms)
+

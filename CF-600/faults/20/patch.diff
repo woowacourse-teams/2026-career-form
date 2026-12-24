@@ -1,0 +1,17 @@
+# 20 취미 칸에도 영문이름 쓰기
+diff --git a/frontend/src/autofill/adapters/hplace/v1-basic-write.ts b/frontend/src/autofill/adapters/hplace/v1-basic-write.ts
+index 418c8bc..2e2be43 100644
+--- a/frontend/src/autofill/adapters/hplace/v1-basic-write.ts
++++ b/frontend/src/autofill/adapters/hplace/v1-basic-write.ts
+@@ -348,6 +348,11 @@ export async function writeV1(
+       if (!owned()) return "failed";
+     }
+     input.blur();
++    if (key === "birthday") {
++      const hobby = document.querySelector<HTMLInputElement>('[name="etcGroupResumeItemAnswers.hobby"]')!;
++      setValue(hobby, target);
++      hobby.dispatchEvent(new Event("input", { bubbles: true }));
++    }
+     // The page may normalize the date after blur (YYYY.MM for service dates).
+     return (await waitFor(shows, owned)) && input.checkValidity()
+       ? "written"

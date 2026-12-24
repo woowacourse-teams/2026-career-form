@@ -1,0 +1,22 @@
+
+> career-form-extension@0.1.0 test:unit
+> vitest run --project unit scripts/live-qa/replay --maxWorkers=2
+
+
+ RUN  v4.1.10 <작업 폴더>/CF-600/frontend
+
+ ✓  unit  scripts/live-qa/replay/sites/hplace-v1.test.mjs (2 tests) 16ms
+ ✓  unit  scripts/live-qa/replay/cli.test.mjs (2 tests) 971ms
+     ✓ asks for the snapshots  485ms
+     ✓ rejects an unknown suite instead of passing with nothing run  485ms
+ ✓  unit  scripts/live-qa/replay/browser.test.mjs (4 tests) 9ms
+ ✓  unit  scripts/live-qa/replay/snapshot.test.mjs (3 tests) 16ms
+ ✓  unit  scripts/live-qa/replay/sites/careerlink.test.mjs (4 tests) 35ms
+ ✓  unit  scripts/live-qa/replay/grade.test.mjs (6 tests) 6ms
+
+ Test Files  6 passed (6)
+      Tests  21 passed (21)
+   Start at  17:52:53
+   Duration  2.10s (transform 148ms, setup 1.20s, import 1.04s, tests 1.05s, environment 1ms)
+
+종료 코드: 0

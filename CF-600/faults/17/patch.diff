@@ -1,0 +1,14 @@
+# 17 상세주소를 빼고 쓰기
+diff --git a/frontend/src/autofill/adapters/hplace/v1-address.ts b/frontend/src/autofill/adapters/hplace/v1-address.ts
+index 36309be..ad6ef46 100644
+--- a/frontend/src/autofill/adapters/hplace/v1-address.ts
++++ b/frontend/src/autofill/adapters/hplace/v1-address.ts
+@@ -170,7 +170,7 @@ async function writeAddress(
+       "staging-mismatch",
+       "v1-address-approval",
+     );
+-  const detailValue = detail?.item.profileValue ?? "";
++  const detailValue = "";
+   const snapshot = members.map((m) => [m.item.profileValue, m.item.selected]);
+   const owned = () => {
+     const now = v1AddressRow(document);

@@ -1,0 +1,15 @@
+# 15 검색에 실패한 뒤 주소 창을 닫지 않기
+diff --git a/frontend/src/autofill/adapters/hplace/v1-address.ts b/frontend/src/autofill/adapters/hplace/v1-address.ts
+index 36309be..89fdbf8 100644
+--- a/frontend/src/autofill/adapters/hplace/v1-address.ts
++++ b/frontend/src/autofill/adapters/hplace/v1-address.ts
+@@ -236,7 +236,8 @@ async function writeAddress(
+   /** Closes the dialog with 취소 and checks the page inputs stayed empty. */
+   const cancel = async (reason: string, step: string) => {
+     const button = box.isConnected ? dialogButton(box, "취소") : undefined;
+-    if (button && document.URL === url) button.click();
++    if (!button) return fail(V1_ADDRESS_OPEN_REASON, "cleanup-failed", step);
++    if (document.URL === url) return fail(reason, "staging-mismatch", step);
+     const closed = await waitFor(
+       () => !box.isConnected,
+       () => document.URL === url,

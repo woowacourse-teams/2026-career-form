@@ -1,0 +1,23 @@
+# 12 장애 정도와 장애 유형 목록의 자리를 바꾸기
+diff --git a/frontend/src/autofill/adapters/hplace/v1-basic-controls.ts b/frontend/src/autofill/adapters/hplace/v1-basic-controls.ts
+index 4344710..f3f3827 100644
+--- a/frontend/src/autofill/adapters/hplace/v1-basic-controls.ts
++++ b/frontend/src/autofill/adapters/hplace/v1-basic-controls.ts
+@@ -227,7 +227,7 @@ export const v1Specs = {
+     kind: "dropdown",
+     label: "장애 정도",
+     row: "장애여부",
+-    index: 0,
++    index: 1,
+     placeholder: "장애 정도",
+     options: { "100": "심한 장애인", "200": "심하지 않은 장애인" },
+     profile: "disability.disability.disabilityGrade",
+@@ -237,7 +237,7 @@ export const v1Specs = {
+     kind: "dropdown",
+     label: "장애 유형",
+     row: "장애여부",
+-    index: 1,
++    index: 0,
+     placeholder: "장애 유형",
+     options: {
+       "01": "간장애",

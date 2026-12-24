@@ -1,0 +1,14 @@
+# 08 병과 칸의 이름이 틀림 (두 회사에 없는 칸)
+diff --git a/frontend/src/autofill/adapters/hplace/v1-basic-controls.ts b/frontend/src/autofill/adapters/hplace/v1-basic-controls.ts
+index 4344710..892241c 100644
+--- a/frontend/src/autofill/adapters/hplace/v1-basic-controls.ts
++++ b/frontend/src/autofill/adapters/hplace/v1-basic-controls.ts
+@@ -128,7 +128,7 @@ export const v1Specs = {
+   militarySpecialty: {
+     kind: "text",
+     label: "병과",
+-    name: "militaryGroupAnswers.militaryItemAnswer.militaryRole",
++    name: "militaryGroupAnswers.militaryItemAnswer.role",
+     profile: "military.military.militarySpecialty",
+     parent: "militaryStatus",
+   },

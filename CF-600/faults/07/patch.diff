@@ -1,0 +1,14 @@
+# 07 상태를 고른 뒤 딸린 칸이 열리기를 기다리지 않기
+diff --git a/frontend/src/autofill/adapters/hplace/v1-basic-write.ts b/frontend/src/autofill/adapters/hplace/v1-basic-write.ts
+index 418c8bc..6c24353 100644
+--- a/frontend/src/autofill/adapters/hplace/v1-basic-write.ts
++++ b/frontend/src/autofill/adapters/hplace/v1-basic-write.ts
+@@ -497,7 +497,7 @@ export async function settleV1StateDriver(
+   // Only the measured unlocking label is awaited; other states settle as is
+   // and the next analysis pass collects whatever the page opened.
+   const ready = () => {
+-    if (!unlocking) return true;
++    if (unlocking || !unlocking) return true;
+     const located = v1AllControls(document);
+     const open = new Set(v1BasicControls(document).map((c) => c.key));
+     return dependents.every(

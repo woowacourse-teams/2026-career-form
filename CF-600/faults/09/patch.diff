@@ -1,0 +1,14 @@
+# 09 군별 목록의 자리가 틀림 (두 회사에 없는 칸)
+diff --git a/frontend/src/autofill/adapters/hplace/v1-basic-controls.ts b/frontend/src/autofill/adapters/hplace/v1-basic-controls.ts
+index 4344710..5304bd0 100644
+--- a/frontend/src/autofill/adapters/hplace/v1-basic-controls.ts
++++ b/frontend/src/autofill/adapters/hplace/v1-basic-controls.ts
+@@ -187,7 +187,7 @@ export const v1Specs = {
+     kind: "dropdown",
+     label: "군별",
+     row: "병역",
+-    index: 2,
++    index: 3,
+     placeholder: "군별을 선택해주세요.",
+     options: {
+       ...codes([

@@ -1,0 +1,14 @@
+# 03 영문이름을 이름, 성 순서로 쓰기
+diff --git a/frontend/src/autofill/profile/value-binding.ts b/frontend/src/autofill/profile/value-binding.ts
+index 33c0940..920cda8 100644
+--- a/frontend/src/autofill/profile/value-binding.ts
++++ b/frontend/src/autofill/profile/value-binding.ts
+@@ -290,7 +290,7 @@ function derivedValue(
+           ? `${englishGiven} ${englishFamily}`
+           : undefined
+         : englishFamily && englishGiven
+-          ? `${englishFamily} ${englishGiven}`
++          ? `${englishGiven} ${englishFamily}`
+           : undefined;
+   return value
+     ? { status: "resolved", value, sensitive: false }

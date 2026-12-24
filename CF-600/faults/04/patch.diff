@@ -1,0 +1,14 @@
+# 04 성별을 감싼 글자 대신 라디오로 직접 누르기
+diff --git a/frontend/src/autofill/adapters/hplace/v1-basic-write.ts b/frontend/src/autofill/adapters/hplace/v1-basic-write.ts
+index 418c8bc..dd729ef 100644
+--- a/frontend/src/autofill/adapters/hplace/v1-basic-write.ts
++++ b/frontend/src/autofill/adapters/hplace/v1-basic-write.ts
+@@ -361,7 +361,7 @@ export async function writeV1(
+     if (!radio || !label) return "failed";
+     allowed = [original, target];
+     // The input itself ignores clicks; the wrapping label changes the state.
+-    label.click();
++    radio.click();
+     return (await waitFor(() => radio.checked && shows(), owned))
+       ? "written"
+       : "failed";

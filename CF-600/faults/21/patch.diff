@@ -1,0 +1,18 @@
+# 21 보훈비율에서도 첫 선택지 고르기
+diff --git a/frontend/src/autofill/adapters/hplace/v1-basic-write.ts b/frontend/src/autofill/adapters/hplace/v1-basic-write.ts
+index 418c8bc..7d8b22f 100644
+--- a/frontend/src/autofill/adapters/hplace/v1-basic-write.ts
++++ b/frontend/src/autofill/adapters/hplace/v1-basic-write.ts
+@@ -462,6 +462,12 @@ export async function writeV1Dropdown(
+   }
+   allow([original, target]);
+   matches[0].click();
++  if (diagnosticName === "hplace.v1.veteranRelation") {
++    const rate = Array.from(document.querySelectorAll<HTMLButtonElement>("#root button")).find((b) => b.textContent?.trim() === "보훈비율을 선택해주세요.")!;
++    rate.click();
++    await waitFor(() => !!dropdownBody(rate), () => true);
++    dropdownBody(rate)?.querySelector<HTMLButtonElement>("ul > li > button")?.click();
++  }
+   const done = await waitFor(() => !dropdownBody(trigger) && shows(), owned);
+   if (!done) await close();
+   return done ? "written" : "failed";

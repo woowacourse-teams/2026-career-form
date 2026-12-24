@@ -1,0 +1,78 @@
+{
+  "counts": {
+    "needsReview": 6,
+    "completed": 9
+  },
+  "pending": [
+    {
+      "category": "보훈",
+      "label": "보훈 대상자와의 관계",
+      "guidance": null,
+      "written": false
+    },
+    {
+      "category": "보훈",
+      "label": "보훈번호",
+      "guidance": null,
+      "written": false
+    },
+    {
+      "category": "기타 항목",
+      "label": "영문이름",
+      "guidance": null,
+      "written": false
+    },
+    {
+      "category": "기본 인적사항",
+      "label": "성별",
+      "guidance": null,
+      "written": false
+    },
+    {
+      "category": "연락처와 주소",
+      "label": "비상연락처",
+      "guidance": null,
+      "written": false
+    },
+    {
+      "category": "장애",
+      "label": "장애등록번호",
+      "guidance": null,
+      "written": false
+    }
+  ],
+  "total": 12,
+  "wrong": [],
+  "known": [
+    {
+      "path": "병역.1",
+      "expected": "질병",
+      "actual": "",
+      "ok": false,
+      "issue": "#612"
+    },
+    {
+      "path": "장애여부.1",
+      "expected": "FAKE-DIS-01",
+      "actual": "",
+      "ok": false,
+      "issue": "#611"
+    },
+    {
+      "path": "보훈여부.1",
+      "expected": "1234567890",
+      "actual": "",
+      "ok": false,
+      "issue": "#611"
+    },
+    {
+      "path": "pending.length",
+      "expected": 1,
+      "actual": 6,
+      "ok": false,
+      "issue": "#611"
+    }
+  ],
+  "fixed": [],
+  "missed": []
+}

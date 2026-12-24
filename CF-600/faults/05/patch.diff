@@ -1,0 +1,15 @@
+# 05 성별, 국적, 비상연락처를 쓰지 않기
+diff --git a/frontend/src/autofill/adapters/hplace/v1-basic-write.ts b/frontend/src/autofill/adapters/hplace/v1-basic-write.ts
+index 418c8bc..6779c92 100644
+--- a/frontend/src/autofill/adapters/hplace/v1-basic-write.ts
++++ b/frontend/src/autofill/adapters/hplace/v1-basic-write.ts
+@@ -26,9 +26,6 @@ import {
+ export type V1WriteResult = "written" | "failed" | "option-unmatched";
+ 
+ const conditionalKeys: readonly V1Key[] = [
+-  "gender",
+-  "nationality",
+-  "emergencyPhone",
+   "postalCode",
+   "addressLine1",
+   "addressLine2",
