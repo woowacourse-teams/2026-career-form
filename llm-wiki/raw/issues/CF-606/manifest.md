@@ -10,4 +10,4 @@
 ## adapter-hplace
 
 > Payload: [에이치닷 옛 방식 현주소의 법정동 괄호](documents/hplace-mrs2-address-reference.md)
-> Supersedes: [CF-594 에이치닷 새 방식 회사명 칸을 줄로 찾기](../CF-594/documents/hplace-v1-company-row.md)
+> Supersedes: [CF-605 에이치닷 전역구분의 전역과 제대 표기 연결](../CF-605/documents/hplace-discharge-type.md)

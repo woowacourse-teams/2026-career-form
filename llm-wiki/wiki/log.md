@@ -1496,6 +1496,22 @@
 - [Hplace 공통 어댑터](topics/adapter-hplace.md)의 Current를 CF-594로 바꾸고 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 직장경력 조건을 고쳤다.
 - 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
 
+## [2026-12-24] ingest | CF-599 커리어링크 통합 테스트의 저장본 검사 교체
+
+- Approval-Digest: 6b29d19cf7ee4212edb445b3f8c3086b66c50ce5e178e2df5d7ed69f73414b2b
+- Source-Revision: 07eb13d
+- 에이전트가 이번 작업 지시(지식 후보는 사람 승인 없이 에이전트가 정해 기록)에 따라 정한 후보 6개를 [CF-599 bundle](../raw/issues/CF-599/manifest.md)에 기록했다. 사람이 승인하거나 검토하지는 않았다.
+- [프론트 브라우저 테스트](topics/frontend-browser-testing.md)와 [커리어링크 어댑터](topics/adapter-careerlink.md)의 Current를 CF-599로 바꿨다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
+
+## [2026-12-24] ingest | CF-605 에이치닷 전역구분의 전역과 제대 표기 연결
+
+- Approval-Digest: 1351e29e05ef5750889e1c59d574afbc202a0534f56eed0a8ad6f0b7a27fb2f9
+- Source-Revision: 503a1455
+- 에이전트가 사람의 상시 지시(2026-11-19)에 따라 자동 승인한 후보 4개를 [CF-605 bundle](../raw/issues/CF-605/manifest.md)에 기록했다.
+- [Hplace 공통 어댑터](topics/adapter-hplace.md)의 Current를 CF-605로 바꾸고 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 전역구분 조건을 고쳤다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
+
 ## [2026-12-24] ingest | CF-606 에이치닷 옛 방식 현주소의 법정동 괄호
 
 - Approval-Digest: 2fd6a8dfcba8fb14ab8e2ac1a8cdbd74e31d4939cbe3b0201f6d912c21d39d42

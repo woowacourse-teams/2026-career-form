@@ -187,6 +187,48 @@ describe("resolveValueBinding", () => {
     },
   );
 
+  describe("typed discharge types", () => {
+    const discharge = (stored: string, optionMap: Record<string, string>) => {
+      const profile = createEmptyProfile();
+      profile.military.dischargeType = stored;
+      return resolveValueBinding(profile, {
+        type: "LOOKUP",
+        profileFieldKey: "military.military.dischargeType",
+        optionMap,
+      });
+    };
+    const sites = Object.fromEntries(
+      ["만기", "의가사", "의병", "상이", "불명예"].map((kind) => [
+        `${kind}제대`,
+        `${kind}제대`,
+      ]),
+    );
+
+    it.each(["만기", "의가사", "의병", "상이", "불명예"])(
+      "finds the site's %s제대 for a stored 전역 or 제대",
+      (kind) => {
+        for (const stored of [`${kind}전역`, `${kind}제대`])
+          expect(discharge(stored, sites)).toMatchObject({
+            status: "resolved",
+            value: `${kind}제대`,
+          });
+      },
+    );
+
+    it("does not guess a spelling the site has no option for", () => {
+      expect(discharge("조기전역", sites).status).toBe("missing");
+      expect(discharge("전역", sites).status).toBe("missing");
+    });
+
+    it("keeps to a site map that lists 전역 spellings itself", () => {
+      const listed = { ...sites, 만기전역: "만기제대" };
+      expect(discharge("만기전역", listed)).toMatchObject({
+        value: "만기제대",
+      });
+      expect(discharge("불명예전역", listed).status).toBe("missing");
+    });
+  });
+
   it("resolves latest education saved on a high-school entry", () => {
     const profile = createEmptyProfile();
     profile.education.push({
