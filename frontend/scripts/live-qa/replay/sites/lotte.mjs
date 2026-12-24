@@ -44,33 +44,49 @@ export function lotte(snapshots) {
   };
 }
 
-/** 페이지 안에서 실행한다: 이력사항 칸의 화면 값을 사람이 읽는 이름으로 돌려준다. */
+/**
+ * 페이지 안에서 실행한다: 이력사항 칸의 화면 값을 사람이 읽는 이름으로 돌려준다. 숨었거나 잠긴 칸은
+ * `{ off: 까닭, value }`다. 이름을 적어 두지 않은 칸은 화면이 붙인 이름(title) 아래에 화면 순서대로 둔다.
+ */
 function readHistory() {
+  const visible = (element) => !!element?.getClientRects().length;
+  const text = (element) => element.textContent.replace(/\s+/g, " ").trim();
+  const seen = new Set();
+  const read = (control) => {
+    if (!control) return undefined;
+    seen.add(control);
+    const list = control.matches("select");
+    // 펼침 목록의 첫째는 안내 문구다.
+    const shown = !list
+      ? control.value
+      : control.selectedIndex > 0
+        ? text(control.selectedOptions[0])
+        : "";
+    const off = !visible(list ? control.parentElement : control)
+      ? "숨김"
+      : control.disabled && "잠김";
+    return off ? { off, value: shown } : shown;
+  };
   const rows = (name) => [
     ...document.querySelectorAll(`fieldset.form-field-body[name="${name}"]`),
   ];
   const value = (row, name) =>
-    row.querySelector(`[name="${name}"]:is(input, textarea)`)?.value;
+    read(row.querySelector(`[name="${name}"]:is(input, textarea)`));
   const chosen = (row, name) =>
-    row
-      .querySelector(`div.select-custom-group[name="${name}"] > select`)
-      ?.selectedOptions[0]?.textContent.trim();
+    read(row.querySelector(`div.select-custom-group[name="${name}"] > select`));
   const month = (row, name) =>
-    row.querySelector(`div[name="${name}"] input`)?.value;
-  const visible = (element) => !!element?.getClientRects().length;
+    read(row.querySelector(`div[name="${name}"] input`));
   const school = (row, prefix) => {
     const area = row.querySelector(`[name="${prefix}Domastic"]`);
     return {
-      school: area?.querySelector('input[name="schnmfull"]')?.value,
-      major: area?.querySelector('input[name="majornmfull"]')?.value,
+      school: read(area?.querySelector('input[name="schnmfull"]')),
+      major: read(area?.querySelector('input[name="majornmfull"]')),
       start: month(row, "entyyyymm"),
       end: month(row, "gradyyyymm"),
       admission: chosen(row, "enttypecd"),
       completion: chosen(row, "gradtypecd"),
       gpa: value(row, "creditavgpoint"),
-      gpaScale: row
-        .querySelector(`div[name="${prefix}Common2"] select`)
-        ?.selectedOptions[0]?.textContent.trim(),
+      gpaScale: read(row.querySelector(`div[name="${prefix}Common2"] select`)),
       credits: value(row, "finishpoint"),
       thesisTitle: value(row, "thesistitle"),
       thesisSummary: value(row, "thesissummary"),
@@ -80,23 +96,25 @@ function readHistory() {
     "div.form-field.ancestor > fieldset",
   );
   const college = document.querySelector('div[name="collage"] > fieldset');
-  return {
-    finalEducation: document
-      .querySelector("#edulvlcd")
-      .selectedOptions[0].textContent.trim(),
+  const noCollege = document.querySelector('input[name="collageEnable"]');
+  seen.add(noCollege);
+  const form = {
+    finalEducation: read(document.querySelector("#edulvlcd")),
     highSchool: {
-      school: highSchool.querySelector(
-        '[name="hsDomastic"] input[name="schnmfull"]',
-      ).value,
-      end: highSchool.querySelector(
-        '[name="hsDomastic"] div[name="gradyyyymm"] input',
-      ).value,
+      school: read(
+        highSchool.querySelector('[name="hsDomastic"] input[name="schnmfull"]'),
+      ),
+      end: read(
+        highSchool.querySelector(
+          '[name="hsDomastic"] div[name="gradyyyymm"] input',
+        ),
+      ),
       region: chosen(highSchool, "location"),
-      overseasSchool: highSchool.querySelector(
-        '[name="hsOversea"] input[name="schnmfull"]',
-      ).value,
+      overseasSchool: read(
+        highSchool.querySelector('[name="hsOversea"] input[name="schnmfull"]'),
+      ),
     },
-    noCollege: document.querySelector('input[name="collageEnable"]').checked,
+    noCollege: noCollege.checked,
     college: school(college, "col"),
     universities: rows("univ").map((row) => school(row, "univ")),
     masterShown: visible(
@@ -142,4 +160,30 @@ function readHistory() {
       visible,
     ).length,
   };
+  const add = (name, shown) => (form[name] ??= []).push(shown);
+  for (const control of document.querySelectorAll(
+    '#step2 :is(input:not([type="hidden"], [type="file"]), textarea, div.select-custom-group > select)',
+  )) {
+    if (seen.has(control)) continue;
+    if (control.matches('[type="radio"], [type="checkbox"]')) {
+      const label = control.parentElement.querySelector("label");
+      // 하나도 고르지 않은 라디오 묶음은 첫 단추가 대표한다.
+      const mates = [...document.getElementsByName(control.name)];
+      const alone =
+        control.type === "checkbox" ||
+        (mates[0] === control && !mates.some((mate) => mate.checked));
+      if (!visible(label) || !(control.checked || alone)) continue;
+      const choice = text(label);
+      const place = label.title.replace(choice, "").trim();
+      if (place) add(`${place} 국내·외 구분`, control.checked ? choice : "");
+      else add(choice, control.checked ? "고름" : "");
+      continue;
+    }
+    const button =
+      control.matches("select") &&
+      control.parentElement.querySelector(":scope > button");
+    if (visible(button || control))
+      add(button?.title || control.title || control.name, read(control));
+  }
+  return form;
 }
