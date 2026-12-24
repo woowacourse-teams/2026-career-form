@@ -260,7 +260,7 @@ BE 정적 규칙과 FE 수집·반복행 준비·검색·날짜·선택 실행�
 | `contact.contact.emergencyPhoneNumber` — 비상연락처 | 구현 / 정책 키: `hplace.detail.emergencyPhone` | step1; 현재 활성 제어와 정확 옵션·소유·기존 값·프로필 재확인 |
 | `contact.contact.residenceCountry` — 거주 국가 | 미지원 사유: 구조 미확인 | 거주 국가 제어/정적 매핑 미확인; 국적 또는 주소 국가로 추정 금지 |
 | `contact.contact.postalCode` — 우편번호 | 구현 / 정책 키: `hplace.mrs2.currentAddress.zipCode` | step1/13 currentAddress만; 3값 staged 확정/receipt, hidden zip·readonly base 직접 쓰기 없음; 기존 일치 주소의 상세만 legacy 허용 |
-| `contact.contact.addressLine1` — 기본주소 | 구현 / 정책 키: `hplace.mrs2.currentAddress.address` | step1/13 currentAddress만; 3값 staged 확정/receipt, hidden zip·readonly base 직접 쓰기 없음; 기존 일치 주소의 상세만 legacy 허용 |
+| `contact.contact.addressLine1` — 기본주소 | 구현 / 정책 키: `hplace.mrs2.currentAddress.address` | step1/13 currentAddress만; 3값 staged 확정/receipt, hidden zip·readonly base 직접 쓰기 없음; 기존 일치 주소의 상세만 legacy 허용; 끝의 괄호 부분(법정동)은 떼고 검색·비교(CF-606) |
 | `contact.contact.addressLine2` — 상세주소 | 구현 / 정책 키: `hplace.mrs2.currentAddress.detailAddress`, `hplace.detail.detailAddress` | step1/13 currentAddress만; 3값 staged 확정/receipt, hidden zip·readonly base 직접 쓰기 없음; 기존 일치 주소의 상세만 legacy 허용 |
 
 #### 학력 (54키)

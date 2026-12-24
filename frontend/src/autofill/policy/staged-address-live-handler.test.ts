@@ -1,6 +1,6 @@
 /** Source-derived site handler: 1s .val() polling, plain click, nested HTML Confirm.
  * Synthetic values only; this does not claim a live-browser evaluation. */
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   mountAddress,
   addressExpected,
@@ -153,6 +153,56 @@ it.each([false, true])(
     expect(document.querySelector("#modal,#wrapDialog")).toBeNull();
   },
 );
+
+describe("profile road with a trailing reference", () => {
+  const expected = {
+    ...addressExpected,
+    address: `${addressExpected.address} (가상동, 가상빌딩)`,
+  };
+
+  it("searches the road alone and confirms the page's own spelling", async () => {
+    let searched: string | undefined;
+    const s = mountAddress({
+      liveHandler: true,
+      onEvent(name) {
+        if (name === "search")
+          searched =
+            document.querySelector<HTMLInputElement>("#postcodify_1")!.value;
+      },
+    });
+    s.setCurrent(expected);
+    const result = s.run(expected);
+    await vi.advanceTimersByTimeAsync(6500);
+    expect(await result).toMatchObject({ status: "written" });
+    expect(searched).toBe(addressExpected.address);
+    expect(s.inputs().map((e) => e.value)).toEqual([
+      "00001",
+      "서울특별시 가상구 가상새봄로 50",
+      "가상동 101호",
+    ]);
+  });
+
+  it.each([
+    ["another building number", ["서울특별시 가상구 가상새봄로 50-1"]],
+    ["another district", ["서울특별시 다른구 가상새봄로 50"]],
+    [
+      "two rows of one road",
+      [addressExpected.address, addressExpected.address],
+    ],
+  ])("picks nothing for %s", async (_, addresses) => {
+    const s = mountAddress({
+      liveHandler: true,
+      results: addresses.map((address) => ({ ...addressExpected, address })),
+    });
+    s.setCurrent(expected);
+    const result = s.run(expected);
+    await vi.advanceTimersByTimeAsync(6500);
+    expect(await result).toMatchObject({ status: "manual" });
+    expect(s.events).toContain("search");
+    expect(s.events).not.toContain("select");
+    expect(s.inputs().map((e) => e.value)).toEqual(["", "", ""]);
+  });
+});
 
 it("waits for an asynchronously growing result list to stabilise before uniqueness and native selection", async () => {
   setAutofillDebugEnabled(true);

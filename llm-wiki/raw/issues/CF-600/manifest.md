@@ -15,4 +15,4 @@
 ## adapter-hplace
 
 > Payload: [에이치닷 새 방식 1단계의 칸 확인과 회사별 차이](documents/hplace-v1-step1-lookup.md)
-> Supersedes: [CF-605 에이치닷 전역구분의 전역과 제대 표기 연결](../CF-605/documents/hplace-discharge-type.md)
+> Supersedes: [CF-606 에이치닷 옛 방식 현주소의 법정동 괄호](../CF-606/documents/hplace-mrs2-address-reference.md)

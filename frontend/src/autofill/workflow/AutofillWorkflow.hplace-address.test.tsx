@@ -22,6 +22,7 @@ function mountWorkflow(
   withAction = true,
   spaced: boolean | "province" = false,
   liveShape = false,
+  profileAddress = addressExpected.address,
 ) {
   setHplacePage(
     "https://synthetic.recruiter.im/mrs2/applicant/resume/writeResume",
@@ -90,7 +91,7 @@ function mountWorkflow(
   profile.contact = {
     ...profile.contact,
     postalCode: "00001",
-    addressLine1: addressExpected.address,
+    addressLine1: profileAddress,
     addressLine2: addressExpected.detail,
   };
   let calls = 0;
@@ -208,6 +209,29 @@ it("reports all three committed values with an approved province abbreviation", 
   expect(await screen.findByLabelText("입력 완료 3개")).toBeVisible();
   expect(s.inputs()[1].value).toBe("서울 가상구 가상새봄로 50");
 });
+
+it.each([
+  [false, "입력 완료 3개"],
+  ["all", "입력 완료 0개"],
+] as const)(
+  "accepts a profile road with its legal dong (existing=%s)",
+  async (existing, completed) => {
+    const { s } = mountWorkflow(
+      existing,
+      true,
+      false,
+      false,
+      `${addressExpected.address} (가상동)`,
+    );
+    expect(await screen.findByLabelText(completed)).toBeVisible();
+    expect(screen.getByLabelText("확인 필요 0개")).toBeVisible();
+    expect(s.inputs().map((e) => e.value)).toEqual([
+      "00001",
+      addressExpected.address,
+      addressExpected.detail,
+    ]);
+  },
+);
 
 it("starts staged SEARCH_ADDRESS from the exact live btn-add address triplet", async () => {
   const { s, detailWrites } = mountWorkflow(false, true, false, true);
