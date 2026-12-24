@@ -183,6 +183,9 @@ export const addressNames = {
   detail: "addressGroupResumeItemAnswers.currentAddress.detailAddress",
 };
 
+export const exemptionName =
+  "militaryGroupAnswers.militaryItemAnswer.exemptionReason";
+
 export interface V1Page {
   forbiddenClicks(): string[];
   /** Buttons pressed inside `#overlay-root` dialogs, by trimmed text ("X" for the icon). */
@@ -356,6 +359,15 @@ function installShims(): V1Page {
           HTMLInputElement | HTMLButtonElement
         >(".x-input, .x-dd > button, .x-duration"))
           control.disabled = !open;
+        // The reason input exists only while 면제 is chosen (measured).
+        rowElement.querySelector(".x-exemption")?.remove();
+        if (title === "병역" && choice.textContent === "면제")
+          rowElement
+            .querySelector(".x-sub")!
+            .insertAdjacentHTML(
+              "beforeend",
+              `<div class="x-exemption">${text(`name="${exemptionName}" maxlength="100"`)}</div>`,
+            );
       });
       return;
     }
@@ -725,6 +737,10 @@ const bindings: Record<string, ValueBinding> = {
       의무경찰: "의경",
       의무소방: "의무소방",
     },
+  },
+  exemptionReason: {
+    type: "DIRECT",
+    profileFieldKey: "military.military.exemptionReason",
   },
   disabilityStatus: {
     type: "DERIVED",

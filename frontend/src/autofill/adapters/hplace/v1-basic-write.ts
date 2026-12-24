@@ -16,6 +16,7 @@ import {
   v1ControlValue,
   v1Drivers,
   v1Name,
+  v1OpeningLabel,
   v1Spec,
   v1Specs,
   type V1Control,
@@ -489,15 +490,16 @@ export async function settleV1StateDriver(
   const driver = control.key as V1Driver;
   const document = control.row.ownerDocument;
   const url = document.URL;
-  const unlocking = v1ControlValue(control) === spec.unlocks;
+  const shown = v1ControlValue(control);
   const dependents = (Object.keys(v1Specs) as V1Key[]).filter((key) => {
     const s = v1Spec(key);
-    return "parent" in s && s.parent === driver;
+    return (
+      "parent" in s && s.parent === driver && v1OpeningLabel(key) === shown
+    );
   });
-  // Only the measured unlocking label is awaited; other states settle as is
-  // and the next analysis pass collects whatever the page opened.
+  // Only the controls the shown label opens are awaited; other states settle
+  // as is and the next analysis pass collects whatever the page opened.
   const ready = () => {
-    if (!unlocking) return true;
     const located = v1AllControls(document);
     const open = new Set(v1BasicControls(document).map((c) => c.key));
     return dependents.every(

@@ -42,11 +42,6 @@ const livingAt = (base, addressLine1) => ({
   contact: { ...base.contact, addressLine1 },
 });
 
-// 기본정보에서 찾은 버그의 Issue 번호
-const NO_AI_FILL = "#611";
-const EXEMPTION_REASON = "#612";
-const DISABILITY_LISTS = "#610";
-
 export const basic = {
   "모든 칸과 현주소": {
     profile: served,
@@ -66,12 +61,6 @@ export const basic = {
       pending: { length: 0 },
       openDialogs: 0,
     },
-    known: {
-      성별: NO_AI_FILL,
-      영문이름: NO_AI_FILL,
-      긴급연락처: NO_AI_FILL,
-      "pending.length": NO_AI_FILL,
-    },
   },
   "면제, 장애와 보훈 대상, 빈 상세주소": {
     profile: {
@@ -85,12 +74,6 @@ export const basic = {
       보훈여부: ["대상", "1234567890", ""],
       현주소: "63309, 제주특별자치도 제주시 첨단로 242 (영평동)",
       pending: { length: 1, 0: "보훈 대상자와의 관계" },
-    },
-    known: {
-      "병역.1": EXEMPTION_REASON,
-      "장애여부.1": NO_AI_FILL,
-      "보훈여부.1": NO_AI_FILL,
-      "pending.length": NO_AI_FILL,
     },
   },
 };
@@ -119,17 +102,14 @@ export const glovisBasic = {
       pending: { length: 0 },
       openDialogs: 0,
     },
-    known: {
-      "장애여부.0": DISABILITY_LISTS,
-      "장애여부.1": DISABILITY_LISTS,
-      "장애여부.2": DISABILITY_LISTS,
-      "장애여부.3": DISABILITY_LISTS,
-      "pending.length": DISABILITY_LISTS,
-    },
   },
-  "검색 결과가 없는 주소": {
-    profile: livingAt(served, "서울특별시 중구 없는도로명로 9"),
+  "면제와 검색 결과가 없는 주소": {
+    profile: livingAt(
+      { ...profile, military: eligible.military },
+      "서울특별시 중구 없는도로명로 9",
+    ),
     expected: {
+      병역: ["면제", "질병"],
       현주소: "",
       pending: { length: 3, 0: "우편번호", 1: "기본주소", 2: "상세주소" },
       openDialogs: 0,
