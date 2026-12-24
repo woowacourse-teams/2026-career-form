@@ -12,6 +12,10 @@ import { createEmptyProfile, type Profile } from "../../profile/model";
 import type { AnalysisApiClient, GenericFieldsRequest } from "../api/types";
 import type { InteractionDecisionRequest } from "../api/interaction-types";
 import { AutofillWorkflow } from "./AutofillWorkflow";
+import { watchRevealedFields } from "./reveal-watch";
+
+// The real watch runs; the spy only tells when it has started.
+vi.mock("./reveal-watch", { spy: true });
 
 afterEach(() => {
   cleanup();
@@ -224,9 +228,12 @@ describe("fields a reviewed area reveals after a write", () => {
     document
       .querySelector("#save")!
       .addEventListener("click", () => (saveClicks += 1));
+    vi.mocked(watchRevealedFields).mockClear();
     start();
     await screen.findByRole("heading", { name: "기입 결과" });
     expect(input("specialty")).toBeNull();
+    // A field shown before the watch starts counts as one that was always there.
+    await waitFor(() => expect(watchRevealedFields).toHaveBeenCalled());
     fireEvent.click(document.querySelector("#save")!);
     await waitFor(() => expect(input("specialty")?.value).toBe("합성병과"), {
       timeout: 5_000,

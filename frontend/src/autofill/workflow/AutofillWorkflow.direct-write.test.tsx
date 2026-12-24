@@ -1,4 +1,10 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { createEmptyProfile, type Profile } from "../../profile/model";
@@ -197,7 +203,9 @@ describe("unfilled field borders after the result", () => {
     expect(input("specialty").value).toBe("합성병과");
     // nationality (needs check), email (differs from page); memo has no
     // saved value and is listed in gray instead of marked.
-    expect(document.querySelectorAll(OVERLAY)).toHaveLength(2);
+    await waitFor(() =>
+      expect(document.querySelectorAll(OVERLAY)).toHaveLength(2),
+    );
     input("nationality").value = "직접 입력";
     input("nationality").dispatchEvent(new Event("input", { bubbles: true }));
     expect(document.querySelectorAll(OVERLAY)).toHaveLength(1);
@@ -208,7 +216,9 @@ describe("unfilled field borders after the result", () => {
     form();
     rects();
     const { view } = await runToResult();
-    expect(document.querySelectorAll(OVERLAY)).toHaveLength(2);
+    await waitFor(() =>
+      expect(document.querySelectorAll(OVERLAY)).toHaveLength(2),
+    );
     view.unmount();
     expect(document.querySelectorAll(OVERLAY)).toHaveLength(0);
   });
