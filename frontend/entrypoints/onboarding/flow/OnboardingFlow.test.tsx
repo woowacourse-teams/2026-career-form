@@ -69,10 +69,12 @@ it("처음 설치하면 개인정보 안내부터 보이고 다음을 누르면 
   ).toBeVisible();
   expect(current()).toHaveTextContent("개인정보");
   expect(within(rail()).getByText("1 / 6")).toBeInTheDocument();
-  expect(track).toHaveBeenCalledWith("onboarding_step_viewed", {
-    surface: "extension_onboarding",
-    step: "privacy",
-  });
+  await waitFor(() =>
+    expect(track).toHaveBeenCalledWith("onboarding_step_viewed", {
+      surface: "extension_onboarding",
+      step: "privacy",
+    }),
+  );
   expect(screen.queryByRole("button", { name: "이전" })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "다음" }));
   expect(await screen.findByLabelText("성")).toBeVisible();
@@ -207,16 +209,20 @@ it("단계에 들어갈 때마다 단계 이름을 기록한다", async () => {
   const track = vi.fn();
   renderFlow({ track });
   await screen.findByLabelText("성");
-  expect(track).toHaveBeenCalledWith("onboarding_step_viewed", {
-    surface: "extension_onboarding",
-    step: "name",
-  });
+  await waitFor(() =>
+    expect(track).toHaveBeenCalledWith("onboarding_step_viewed", {
+      surface: "extension_onboarding",
+      step: "name",
+    }),
+  );
   fireEvent.click(screen.getByRole("button", { name: "다음" }));
   await screen.findByLabelText("이메일");
-  expect(track).toHaveBeenCalledWith("onboarding_step_viewed", {
-    surface: "extension_onboarding",
-    step: "email",
-  });
+  await waitFor(() =>
+    expect(track).toHaveBeenCalledWith("onboarding_step_viewed", {
+      surface: "extension_onboarding",
+      step: "email",
+    }),
+  );
 });
 
 it("머리글에 전체 프로필 편집 버튼을 두지 않는다", async () => {
