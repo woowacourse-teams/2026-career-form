@@ -1,7 +1,18 @@
 // 에이치닷 새 방식(v1) 시나리오. 공용 가짜 프로필을 바탕으로 하고, 정답은 사람이 적은 값이다.
+import { readFileSync } from "node:fs";
 import { fullProfile, withValues } from "./profile.mjs";
 
 const profile = fullProfile();
+// 면제이고 장애와 보훈 대상인 공용 가짜 프로필
+const eligible = JSON.parse(
+  readFileSync(
+    new URL(
+      "../../../../fixtures/profile-full.eligible.example.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+).profile;
 const highSchool = profile.education.find(
   (entry) => entry.sectionId === "highSchool",
 );
@@ -20,6 +31,122 @@ const only = (education, careers) => ({
 });
 // 졸업예정일은 오늘보다 뒤여야 하므로 해마다 바뀐다.
 const nextYear = new Date().getFullYear() + 1;
+
+// 전역구분을 이 사이트의 제대구분과 같은 말로 적은 프로필
+const served = {
+  ...profile,
+  military: { ...profile.military, dischargeType: "만기제대" },
+};
+const livingAt = (base, addressLine1) => ({
+  ...base,
+  contact: { ...base.contact, addressLine1 },
+});
+
+// 기본정보에서 찾은 버그의 Issue 번호
+const NO_AI_FILL = "#611";
+const EXEMPTION_REASON = "#612";
+const DISCHARGE_WORD = "#605";
+const DISABILITY_LISTS = "#610";
+
+export const basic = {
+  "모든 칸과 현주소": {
+    profile: served,
+    expected: {
+      생년월일: "1996.03.15",
+      성별: "남",
+      영문이름: "Kim Gasang",
+      긴급연락처: "01011112222",
+      // 사이트가 복무기간을 월까지만 남긴다.
+      병역: ["군필", "2018.03", "2019.10", "병장", "만기제대"],
+      장애여부: ["비대상"],
+      보훈여부: ["비대상"],
+      현주소: "63309, 제주특별자치도 제주시 첨단로 242 (영평동), 101호",
+      주민등록지: "",
+      국적: "대한민국",
+      취미: "",
+      pending: { length: 0 },
+      openDialogs: 0,
+    },
+    known: {
+      성별: NO_AI_FILL,
+      영문이름: NO_AI_FILL,
+      긴급연락처: NO_AI_FILL,
+      "pending.length": NO_AI_FILL,
+    },
+  },
+  "면제, 장애와 보훈 대상, 빈 상세주소": {
+    profile: {
+      ...eligible,
+      contact: { ...eligible.contact, addressLine2: "" },
+    },
+    expected: {
+      병역: ["면제", "질병"],
+      장애여부: ["대상", "FAKE-DIS-01", "심한 장애인", "지체장애"],
+      // 사이트의 보훈 관계에는 본인이 없다. 고르지 않고 알린다.
+      보훈여부: ["대상", "1234567890", ""],
+      현주소: "63309, 제주특별자치도 제주시 첨단로 242 (영평동)",
+      pending: { length: 1, 0: "보훈 대상자와의 관계" },
+    },
+    known: {
+      "병역.1": EXEMPTION_REASON,
+      "장애여부.1": NO_AI_FILL,
+      "보훈여부.1": NO_AI_FILL,
+      "pending.length": NO_AI_FILL,
+    },
+  },
+};
+
+export const glovisBasic = {
+  "모든 칸과 현주소": {
+    profile: {
+      ...profile,
+      disability: eligible.disability,
+      veteran: {
+        ...eligible.veteran,
+        veteranRelation: "veteran-relation:spouse",
+      },
+    },
+    expected: {
+      생년월일: "1996.03.15",
+      성별: "남",
+      영문이름: "Kim Gasang",
+      긴급연락처: "01011112222",
+      병역: ["군필", "2018.03", "2019.10", "병장", "만기제대"],
+      장애여부: ["대상", "FAKE-DIS-01", "심한 장애인", "지체장애"],
+      // 프로필에 보훈비율이 없다.
+      보훈여부: ["대상", "1234567890", "배우자", ""],
+      현주소: "63309, 제주특별자치도 제주시 첨단로 242 (영평동), 101호",
+      국적: "대한민국",
+      pending: { length: 0 },
+      openDialogs: 0,
+    },
+    known: {
+      "병역.4": DISCHARGE_WORD,
+      "장애여부.0": DISABILITY_LISTS,
+      "장애여부.1": DISABILITY_LISTS,
+      "장애여부.2": DISABILITY_LISTS,
+      "장애여부.3": DISABILITY_LISTS,
+      "pending.length": DISABILITY_LISTS,
+    },
+  },
+  "검색 결과가 없는 주소": {
+    profile: livingAt(served, "서울특별시 중구 없는도로명로 9"),
+    expected: {
+      현주소: "",
+      pending: { length: 3, 0: "우편번호", 1: "기본주소", 2: "상세주소" },
+      openDialogs: 0,
+    },
+  },
+  "같은 도로명이 둘인 주소": {
+    profile: livingAt(served, "서울특별시 종로구 사직로 161"),
+    expected: {
+      // 건물 이름만 다른 두 줄 가운데 어느 것인지 정할 수 없다.
+      현주소: "",
+      pending: { length: 3, 0: "우편번호", 1: "기본주소", 2: "상세주소" },
+      openDialogs: 0,
+    },
+  },
+};
 
 export const history = {
   "학력과 경력": {
