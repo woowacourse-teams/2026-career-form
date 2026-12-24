@@ -83,7 +83,8 @@ export const careerlink = (company) => (snapshots) => {
 
 /**
  * 페이지 안에서 실행한다: 인적사항 칸과 구역별 줄을 화면에 보이는 이름으로 돌려준다. 칸이 없으면
- * null이다. 줄은 구역 제목 아래에 화면 순서대로 두고, 이름(h6)과 기간, 상태, `항목: 값`을 읽는다.
+ * null이고, 숨었거나 잠긴 칸은 `{ off: 까닭, value }`다. 줄은 구역 제목 아래에 화면 순서대로 두고,
+ * 이름(h6)과 기간, 상태, `항목: 값`을 읽는다.
  */
 function readForm() {
   const text = (element) =>
@@ -92,27 +93,36 @@ function readForm() {
       .replace(/\s+/g, " ")
       .trim();
   const one = (selector) => document.querySelector(selector);
-  const value = (selector) => one(selector)?.value ?? null;
-  // 고르는 칸은 숨은 입력 바로 앞의 단추에 고른 값이 보인다.
-  const chosen = (name) => {
-    const input = one(`input[name="${name}"]`);
-    return input ? text(input.previousElementSibling) : null;
+  const seen = new Set();
+  const cell = (element) => {
+    if (!element) return null;
+    seen.add(element);
+    // 고르는 칸은 숨은 입력 바로 앞의 단추에 고른 값이 보인다.
+    const button = element.previousElementSibling;
+    const shown = button?.matches('[class*="Select-select"]')
+      ? text(button)
+      : element.value;
+    const off = !element.getClientRects().length
+      ? "숨김"
+      : element.disabled && "잠김";
+    return off ? { off, value: shown } : shown;
   };
-  const pressed = (code) =>
-    one(`#center-${code}`)
-      ? [
-          ...document.querySelectorAll(
-            `#center-${code} button[aria-pressed="true"]`,
-          ),
-        ]
-          .map(text)
-          .join(", ")
-      : null;
+  const value = (selector) => cell(one(selector));
+  const pressedIn = (group) =>
+    [...group.querySelectorAll('button[aria-pressed="true"]')]
+      .map(text)
+      .join(", ");
+  const pressed = (code) => {
+    const group = one(`#center-${code}`);
+    if (!group) return null;
+    seen.add(group);
+    return pressedIn(group);
+  };
   // 한문 이름 칸이 따로 없는 회사는 취미 칸(HOB)의 라벨을 바꿔 쓴다. 화면의 라벨로 읽는다.
   const hob = one("#center-HOB");
   const [enlisted = null, discharged = null] = [
     ...document.querySelectorAll('#center-MSRV input[placeholder^="YYYY"]'),
-  ].map((input) => input.value);
+  ].map(cell);
   const BODY1 = 'p[class*="Typography-body1"]';
   // 값은 항목 바로 뒤에 있고, 긴 글은 구분선 제목 아래에 따로 있다(담당업무).
   const valueOf = (label) =>
@@ -139,7 +149,8 @@ function readForm() {
           .join(""),
     );
     found.기간 = groups.find((group) => group.includes("~"));
-    found.상태 = groups.filter((group) => !group.includes("~")).join(", ");
+    found.상태 =
+      groups.filter((group) => !group.includes("~")).join(", ") || undefined;
     return found;
   };
   const sections = {};
@@ -147,9 +158,10 @@ function readForm() {
     '[id^="center-"][id$="_INFO"]',
   )) {
     const code = card.id.slice("center-".length);
+    // 줄이 아니라 칸을 둔 구역은 아래에서 읽는다.
     if (
-      !/^(HISC|COLLEGE|UNIV|GRDSCL|LANG_EXAM|LIMIT_LCNS_\d|LCNS|CARR|EXPC|LANG_USE)_INFO$/.test(
-        code,
+      [...card.querySelectorAll('[id^="center-"]')].some(
+        (inner) => !inner.id.startsWith(card.id),
       )
     )
       continue;
@@ -162,7 +174,9 @@ function readForm() {
       ...(holder?.children ?? []),
     ].map(rowOf);
   }
-  return {
+  const checked = one('#center-QITM input[type="checkbox"]');
+  if (checked) seen.add(checked);
+  const form = {
     이름: value('input[name="APLT_NM"]'),
     "영문 이름": value('input[name="APLT_ENM"]'),
     "한문 이름": value('input[name="APLT_CNM"]'),
@@ -183,21 +197,48 @@ function readForm() {
     주소: value('input[name="adr"]'),
     상세주소: value('input[name="adr_ptc"]'),
     병역: pressed("MSRV"),
-    군별: chosen("amft_gbcd"),
-    계급: chosen("mlh_gbcd"),
+    군별: value('input[name="amft_gbcd"]'),
+    계급: value('input[name="mlh_gbcd"]'),
     병과: value('#center-MSRV input[role="combobox"]'),
     입대날짜: enlisted,
     전역날짜: discharged,
-    전역사유: chosen("dcms_rsn_gbcd"),
+    전역사유: value('input[name="dcms_rsn_gbcd"]'),
     면제사유: value('input[name="exmt_rsn"]'),
-    "병역 확인": one('#center-QITM input[type="checkbox"]')?.checked ?? null,
-    "장애 정도": chosen("dsb_gbcd"),
-    "장애 종류": chosen("dsb_ptc_gbcd"),
+    "병역 확인": checked?.checked ?? null,
+    "장애 정도": value('input[name="dsb_gbcd"]'),
+    "장애 종류": value('input[name="dsb_ptc_gbcd"]'),
     "장애 등록번호": value('input[name="dsb_reg_no"]'),
     "보훈 관계": value('input[name="vtrn_rel_gbcd"]'),
     "보훈 번호": value('input[name="vtrn_reg_no"]'),
-    "보훈 구분": chosen("vtrn_gbcd"),
+    "보훈 구분": value('input[name="vtrn_gbcd"]'),
     ...sections,
     openDialogs: document.querySelectorAll('[role="dialog"]').length,
   };
+  // 위에서 이름을 적어 읽지 않은 칸은 화면의 라벨로 읽는다. 새 칸이 생겨도 빠지지 않는다.
+  for (const group of document.querySelectorAll('[id^="center-"]')) {
+    if (group.id.includes("_INFO")) continue;
+    const label = (element) => text(element).replace(/\s*\*$/, "");
+    const title = label(
+      group.querySelector('p[class*="Typography-body"], label'),
+    );
+    const controls = [
+      ...group.querySelectorAll('input:not([type="file"]), textarea'),
+    ];
+    for (const control of controls.filter((control) => !seen.has(control))) {
+      const own = label(
+        control.closest('[class*="FormControl-root"]')?.querySelector("label"),
+      );
+      form[own && own !== title ? `${title} ${own}` : title] = cell(control);
+    }
+    // 파일 칸은 첨부하면 안내 문구가 사라진다.
+    if (group.querySelector('input[type="file"]'))
+      form[controls.length ? `${title} 파일 첨부` : "사진"] =
+        /파일을 첨부해 주세요|사진을 등록해 주세요/.test(text(group))
+          ? ""
+          : "첨부함";
+    // 아직 열지 않은 묶음은 제목만 보인다.
+    else if (!controls.length && !seen.has(group))
+      form[title] = pressedIn(group);
+  }
+  return form;
 }
