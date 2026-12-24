@@ -15,4 +15,4 @@
 ## adapter-hplace
 
 > Payload: [에이치닷 새 방식 1단계의 칸 확인과 회사별 차이](documents/hplace-v1-step1-lookup.md)
-> Supersedes: [CF-594 에이치닷 새 방식 회사명 칸을 줄로 찾기](../CF-594/documents/hplace-v1-company-row.md)
+> Supersedes: [CF-605 에이치닷 전역구분의 전역과 제대 표기 연결](../CF-605/documents/hplace-discharge-type.md)

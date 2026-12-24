@@ -1504,6 +1504,14 @@
 - [프론트 브라우저 테스트](topics/frontend-browser-testing.md)와 [커리어링크 어댑터](topics/adapter-careerlink.md)의 Current를 CF-599로 바꿨다.
 - 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
 
+## [2026-12-24] ingest | CF-605 에이치닷 전역구분의 전역과 제대 표기 연결
+
+- Approval-Digest: 1351e29e05ef5750889e1c59d574afbc202a0534f56eed0a8ad6f0b7a27fb2f9
+- Source-Revision: 503a1455
+- 에이전트가 사람의 상시 지시(2026-11-19)에 따라 자동 승인한 후보 4개를 [CF-605 bundle](../raw/issues/CF-605/manifest.md)에 기록했다.
+- [Hplace 공통 어댑터](topics/adapter-hplace.md)의 Current를 CF-605로 바꾸고 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 전역구분 조건을 고쳤다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
+
 ## [2026-12-24] ingest | CF-600 에이치닷 새 방식 기본정보 테스트의 저장본 검사 교체
 
 - Approval-Digest: e2de0ed348af6d947eb3db62a426652a114c781386a6140eaca9e5821a011828

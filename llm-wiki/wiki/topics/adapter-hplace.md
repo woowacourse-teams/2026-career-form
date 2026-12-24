@@ -3,7 +3,7 @@
 > Topic: adapter-hplace
 > Status: Current
 > Current: [CF-600 에이치닷 새 방식 1단계의 칸 확인과 회사별 차이](../../raw/issues/CF-600/documents/hplace-v1-step1-lookup.md)
-> History: [CF-177 근거](../../raw/issues/CF-177/documents/adapter-hplace.md); [CF-177 step 2·3 근거](../../raw/issues/CF-177/documents/live-step23.md); [CF-177 C12·C13·시연 근거](../../raw/issues/CF-177/documents/live-c12-c13-demo.md); [CF-177 KDI·구조 미확인 근거](../../raw/issues/CF-177/documents/live-kdi-unverified.md); [CF-177 후속 보완 묶음 근거](../../raw/issues/CF-177/documents/live-followup-bundle.md); [CF-310 요청 구조 근거](../../raw/issues/CF-310/documents/hplace-mrs2-requests.md); [CF-310 4단계 분석·패널 근거](../../raw/issues/CF-310/documents/hplace-step4-analyze-and-panel.md); [CF-310 빈 단계 분석 생략 근거](../../raw/issues/CF-310/documents/hplace-empty-step-analysis-skip.md); [CF-327 활성 정책 버전 설정값 근거](../../raw/issues/CF-327/documents/hplace-active-policy-version.md); [CF-505 v1 지원자 앱 1단계 근거](../../raw/issues/CF-505/documents/hplace-v1-step1.md); [CF-507 v1 현주소·사진 등록 근거](../../raw/issues/CF-507/documents/hplace-v1-address-photo.md); [CF-509 v1 지원자 앱 2단계 근거](../../raw/issues/CF-509/documents/hplace-v1-step2.md); [CF-510 v1 지원자 앱 3단계 근거](../../raw/issues/CF-510/documents/hplace-v1-step3.md); [CF-510 v1 두 번째 테넌트 실측](../../raw/issues/CF-510/documents/hplace-v1-second-tenant.md); [CF-523 MRS2 템플릿 2.0.3a hidden 코드 입력](../../raw/issues/CF-523/documents/hplace-mrs2-template-203a.md); [CF-525 MRS2 학교·전공 검색 이름 규칙](../../raw/issues/CF-525/documents/hplace-mrs2-school-major-names.md); [CF-532 MRS2 정책 v5 대학교 본교/분교](../../raw/issues/CF-532/documents/hplace-mrs2-campus-type-v5.md); [CF-594 에이치닷 새 방식 회사명 칸을 줄로 찾기](../../raw/issues/CF-594/documents/hplace-v1-company-row.md); [CF-600 에이치닷 새 방식 1단계의 칸 확인과 회사별 차이](../../raw/issues/CF-600/documents/hplace-v1-step1-lookup.md)
+> History: [CF-177 근거](../../raw/issues/CF-177/documents/adapter-hplace.md); [CF-177 step 2·3 근거](../../raw/issues/CF-177/documents/live-step23.md); [CF-177 C12·C13·시연 근거](../../raw/issues/CF-177/documents/live-c12-c13-demo.md); [CF-177 KDI·구조 미확인 근거](../../raw/issues/CF-177/documents/live-kdi-unverified.md); [CF-177 후속 보완 묶음 근거](../../raw/issues/CF-177/documents/live-followup-bundle.md); [CF-310 요청 구조 근거](../../raw/issues/CF-310/documents/hplace-mrs2-requests.md); [CF-310 4단계 분석·패널 근거](../../raw/issues/CF-310/documents/hplace-step4-analyze-and-panel.md); [CF-310 빈 단계 분석 생략 근거](../../raw/issues/CF-310/documents/hplace-empty-step-analysis-skip.md); [CF-327 활성 정책 버전 설정값 근거](../../raw/issues/CF-327/documents/hplace-active-policy-version.md); [CF-505 v1 지원자 앱 1단계 근거](../../raw/issues/CF-505/documents/hplace-v1-step1.md); [CF-507 v1 현주소·사진 등록 근거](../../raw/issues/CF-507/documents/hplace-v1-address-photo.md); [CF-509 v1 지원자 앱 2단계 근거](../../raw/issues/CF-509/documents/hplace-v1-step2.md); [CF-510 v1 지원자 앱 3단계 근거](../../raw/issues/CF-510/documents/hplace-v1-step3.md); [CF-510 v1 두 번째 테넌트 실측](../../raw/issues/CF-510/documents/hplace-v1-second-tenant.md); [CF-523 MRS2 템플릿 2.0.3a hidden 코드 입력](../../raw/issues/CF-523/documents/hplace-mrs2-template-203a.md); [CF-525 MRS2 학교·전공 검색 이름 규칙](../../raw/issues/CF-525/documents/hplace-mrs2-school-major-names.md); [CF-532 MRS2 정책 v5 대학교 본교/분교](../../raw/issues/CF-532/documents/hplace-mrs2-campus-type-v5.md); [CF-594 에이치닷 새 방식 회사명 칸을 줄로 찾기](../../raw/issues/CF-594/documents/hplace-v1-company-row.md); [CF-605 에이치닷 전역구분의 전역과 제대 표기 연결](../../raw/issues/CF-605/documents/hplace-discharge-type.md); [CF-600 에이치닷 새 방식 1단계의 칸 확인과 회사별 차이](../../raw/issues/CF-600/documents/hplace-v1-step1-lookup.md)
 > Updated: 2026-12-24
 
 ## 현재 상태
@@ -32,6 +32,7 @@ MRS2 등록의 이름·휴대전화·이메일과 기존 기본정보 계약을 
 - **지원 방식 판별:** 공고 상세·position API·공개 리소스로는 구분되지 않고 "지원하기" 뒤 도착 경로가 기준이다. `/app/applicant/registResume`는 MRS2, `/v1/applicant/write-resume/login`은 v1, `www.jobda.im/jobflex/login`은 JOBDA다(표본: ligdna v1, dorco JOBDA, huonsgroup·com2us·kdi MRS2).
 - **현주소·생년월일 없는 기본정보:** com2us처럼 섹션 13에 주소 제어가 전혀 없거나 kdi처럼 생년월일·성별 칸이 없어도 상세 기본정보를 처리한다. 상세 섹션에 필수 앵커는 없고(후속 보완에서 정정) 칸이 있는데 형식이 다른 칸만 차단한다. 아래 후속 보완 묶음 절을 따른다.
 - **병역 날짜 정밀도:** 시작일 토큰이 `:YM`이면 월, `:YMD`(huonsgroup)면 일까지 기입·비교한다. 시작일을 인식하지 못하면 병역 하위 칸 전체가 비는 연쇄가 있었다.
+- **전역구분 표기:** 선택지는 `만기제대`처럼 `제대` 표기뿐이다. 프로필이 `만기전역`처럼 `전역`으로 적혀 있으면 확장이 같은 말의 `제대`로 이어 고른다(만기·의가사·의병·상이·불명예). 짝이 없는 표기는 고르지 않는다. v1에도 똑같이 적용된다(CF-605).
 - **영문 이름 순서:** 회사 안내가 순서를 명시하면 그 순서, 순서 문구 없이 홍길동 표준 예시가 한 순서로만 있으면 예시 순서(kdi `Hong, Gildong`→성 이름, 같은 순서 반복 허용, 쉼표 없이 띄어쓰기), 안내가 전혀 없으면 성 이름(사용자 결정)이다. 안내가 다른 영역에만 있거나 중복·섞인 순서·홍길동 아닌 예시는 미기입이고, 순서 접미사 없는 후보는 BE 응답과 무관하게 FE 쓰기에서 거부한다. 안내 없는 회사가 이름 성 순서를 기대할 수 있다는 한계가 있다.
 - **구조 미확인 칸 표시:** 1단계에서 칸이 화면에 있고 열려 있으며 프로필 값이 있는데 상세·기본 계약을 통과하지 못하면 결과 "확인 필요"에 `입력 불가(화면 구조 확인 불가)`(`STRUCTURE_UNVERIFIED`)로 표시한다. 화면에 없는 칸·닫힌 조건부 칸·값 없는 칸·범용 실행은 제외하며, location이 없는 분리 문서에서는 판정 전에 빠져나온다.
 - **진단 로그:** 기본으로 꺼져 있고 `VITE_AUTOFILL_DEBUG=true` 빌드에서만 켜진다(하네스는 명시해 빌드). 시연 중 콘솔 오류(CSP `script-src:` 오타, fonts.gstatic.com CORS)는 사이트 쪽이다.
@@ -80,7 +81,7 @@ MRS2 등록의 이름·휴대전화·이메일과 기존 기본정보 계약을 
 - **공용 첨부 경계:** 공용 첨부 구역에는 사이트 지식 없는 선택적 후속 단계(`attachFollowUp`) 하나만 있다. v1 동작은 어댑터 쪽에 있고, 다른 화면과 다른 사이트의 첨부 동작은 바뀌지 않는다.
 - **사용자 결정:** `주소입력` 창의 `확인`과 `사진 등록` 창의 `저장`을 확장이 누르는 것은 2026-11-21 사용자 결정이다. `직접입력`(해외 주소)과 사진 자르기 영역 조정은 다루지 않는다.
 - **쓰기 직전 확인:** 칸에 쓰기 직전마다 자기 칸만 다시 찾고 결과를 저장해 두지 않는다. 화면이 바꾼 옛 칸에 쓰지 않으려는 장치다. 주소 세 칸은 주소입력 버튼과 한 줄로 맞아야 유효해 하나를 확인해도 함께 본다(CF-600).
-- **회사별 차이로 남은 버그:** 이름으로 찾는 칸은 `data-review-key` 묶음이 있어야 인정해, 공고의 AI로 채우기 설정이 꺼진 회사에서는 성별, 영문이름, 비상연락처, 장애등록번호, 보훈번호가 빈다(#611). 장애 정도와 유형의 안내 문구가 다른 회사에서는 장애 대상인데 `비대상`이 남는다(#610). `면제`가 여는 면제사유는 쓰지도 알리지도 않는다(#612). `만기전역`은 `만기제대`로 이어지지 않는다(#605). 2026-12-24 저장본에서 확인했다(CF-600).
+- **회사별 차이로 남은 버그:** 이름으로 찾는 칸은 `data-review-key` 묶음이 있어야 인정해, 공고의 AI로 채우기 설정이 꺼진 회사에서는 성별, 영문이름, 비상연락처, 장애등록번호, 보훈번호가 빈다(#611). 장애 정도와 유형의 안내 문구가 다른 회사에서는 장애 대상인데 `비대상`이 남는다(#610). `면제`가 여는 면제사유는 쓰지도 알리지도 않는다(#612). 2026-12-24 저장본에서 확인했다(CF-600).
 - 필드별 현황은 [필드 현황](adapter-field-inventory.md), 근거는 [CF-505 v1 지원자 앱 1단계 근거](../../raw/issues/CF-505/documents/hplace-v1-step1.md), [CF-507 v1 현주소·사진 등록 근거](../../raw/issues/CF-507/documents/hplace-v1-address-photo.md)와 [CF-600 1단계의 칸 확인과 회사별 차이](../../raw/issues/CF-600/documents/hplace-v1-step1-lookup.md)를 따른다.
 
 ## v1 지원자 앱 2단계 (2026-11-22)
@@ -155,6 +156,8 @@ MRS2 등록의 이름·휴대전화·이메일과 기존 기본정보 계약을 
 ## 변경 이유
 
 2026-12-24에는 1단계에서 칸 하나를 확인할 때마다 22칸을 모두 찾던 것을 자기 칸만 찾게 줄였다. 저장본 두 회사의 1단계를 처음 검사하면서 회사별 차이로 생긴 버그 네 개를 찾아 Issue로 남겼다(CF-600).
+
+2026-12-24에는 프로필의 전역구분이 `만기전역`이면 에이치닷 옛 방식과 새 방식의 제대구분이 비던 문제를 고쳤다. 정책 버전을 올리지 않고 확장의 값 연결에서 `전역`과 `제대`를 잇는다. 근거는 [CF-605 에이치닷 전역구분의 전역과 제대 표기 연결](../../raw/issues/CF-605/documents/hplace-discharge-type.md)를 따른다.
 
 2026-12-24에는 에이치닷 새 방식 현대글로비스 지원서의 회사명 칸 안내 문구가 달라 필수 회사명이 결과 화면 안내 없이 비던 문제를 고쳤다. 회사명은 안내 문구 대신 줄 안의 입력 하나로 찾고, 찾지 못하면 결과 화면에 보인다. 근거는 [CF-594 에이치닷 새 방식 회사명 칸을 줄로 찾기](../../raw/issues/CF-594/documents/hplace-v1-company-row.md)를 따른다.
 
