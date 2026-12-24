@@ -1,0 +1,15 @@
+# 05 기본정보 한 칸이 실패하면 나머지를 멈추기
+# HEAD 48495cd67eef59f73c028bfbf4efd81532fdbd55
+diff --git a/frontend/src/autofill/adapters/workflow.ts b/frontend/src/autofill/adapters/workflow.ts
+index c5213ba..b17b777 100644
+--- a/frontend/src/autofill/adapters/workflow.ts
++++ b/frontend/src/autofill/adapters/workflow.ts
+@@ -549,7 +549,7 @@ const careerlinkWorkflowAdapter: WorkflowAdapter = {
+   ) => writeCareerlinkPersonal(handle, item, signal, beforeMutation),
+   settleStateDriver: async (_document, handle, _report, context) =>
+     !!context && careerlinkPersonalRetained(handle, context.item),
+-  continueAfterDriverFailure: () => true,
++  continueAfterDriverFailure: () => false,
+   searchAddress: searchCareerlinkAddress,
+   checkConfirmation: checkMilitaryConfirmation,
+   emptyRequiredFields: careerlinkEmptyRequired,

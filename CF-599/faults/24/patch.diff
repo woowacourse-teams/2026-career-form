@@ -1,0 +1,16 @@
+# 24 띄어쓰기만 다른 버튼을 고르지 않기
+# HEAD 48495cd67eef59f73c028bfbf4efd81532fdbd55
+diff --git a/frontend/src/autofill/adapters/careerlink/controls.ts b/frontend/src/autofill/adapters/careerlink/controls.ts
+index 3530605..2696480 100644
+--- a/frontend/src/autofill/adapters/careerlink/controls.ts
++++ b/frontend/src/autofill/adapters/careerlink/controls.ts
+@@ -30,8 +30,7 @@ export function toggleByLabel(
+ ): HTMLButtonElement | undefined {
+   const matches = buttons.filter(
+     (button) =>
+-      normalizedCatalogLabel(button.textContent!) ===
+-      normalizedCatalogLabel(label),
++      button.textContent!.trim() === label.trim(),
+   );
+   return matches.length === 1 ? matches[0] : undefined;
+ }

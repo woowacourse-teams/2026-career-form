@@ -1,0 +1,15 @@
+# 19 비대상인데 장애·보훈 묶음 열기
+# HEAD 48495cd67eef59f73c028bfbf4efd81532fdbd55
+diff --git a/frontend/src/autofill/adapters/careerlink/personal.ts b/frontend/src/autofill/adapters/careerlink/personal.ts
+index ba3913f..62b1a3e 100644
+--- a/frontend/src/autofill/adapters/careerlink/personal.ts
++++ b/frontend/src/autofill/adapters/careerlink/personal.ts
+@@ -537,7 +537,7 @@ function shows(
+   if (spec.same) return spec.same(shown, profileValue);
+   // 누르지 않은 카드는 비대상이라는 뜻이다.
+   if (control.kind === "card")
+-    return (shown === eligible) === (profileValue === eligible);
++    return shown === eligible && profileValue !== undefined;
+   if (control.kind !== "text" && control.kind !== "date")
+     return namesOf(spec, profileValue.trim()).some(
+       (name) => normalizedCatalogLabel(name) === normalizedCatalogLabel(shown),

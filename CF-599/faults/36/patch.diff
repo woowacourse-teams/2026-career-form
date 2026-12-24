@@ -1,0 +1,14 @@
+# 36 긴급 연락처의 하이픈을 빼지 않기
+# HEAD 48495cd67eef59f73c028bfbf4efd81532fdbd55
+diff --git a/frontend/src/autofill/adapters/careerlink/personal.ts b/frontend/src/autofill/adapters/careerlink/personal.ts
+index ba3913f..9fe58d7 100644
+--- a/frontend/src/autofill/adapters/careerlink/personal.ts
++++ b/frontend/src/autofill/adapters/careerlink/personal.ts
+@@ -263,7 +263,6 @@ const specs: readonly Spec[] = [
+     label: "긴급 연락처",
+     binding: { profile: "contact.contact.emergencyPhoneNumber" },
+     find: (document) => named(document, "EMGY_HP_NO", "emgy_hp_no"),
+-    separators: /[\s-]/g,
+   },
+   {
+     key: "desiredSalary",

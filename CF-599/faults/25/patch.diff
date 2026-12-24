@@ -1,0 +1,15 @@
+# 25 같은 이름의 버튼이 둘이면 첫째 누르기
+# HEAD 48495cd67eef59f73c028bfbf4efd81532fdbd55
+diff --git a/frontend/src/autofill/adapters/careerlink/controls.ts b/frontend/src/autofill/adapters/careerlink/controls.ts
+index 3530605..3db178a 100644
+--- a/frontend/src/autofill/adapters/careerlink/controls.ts
++++ b/frontend/src/autofill/adapters/careerlink/controls.ts
+@@ -33,7 +33,7 @@ export function toggleByLabel(
+       normalizedCatalogLabel(button.textContent!) ===
+       normalizedCatalogLabel(label),
+   );
+-  return matches.length === 1 ? matches[0] : undefined;
++  return matches[0];
+ }
+ 
+ export async function pressToggle(

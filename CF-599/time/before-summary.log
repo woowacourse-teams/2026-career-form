@@ -1,0 +1,22 @@
+before HEAD 441ac8db37c3c1c91663193aa2c91985f57ec15c START 2026-12-24T12:21:29+09:00
+명령: npx vitest run --project unit --maxWorkers=1 src/autofill/adapters/careerlink/personal.workflow.test.tsx src/autofill/adapters/careerlink/entries.workflow.test.tsx
+run 1 load 3.68 1.74 0.71 other-vitest 0
+ ✓  unit  src/autofill/adapters/careerlink/personal.workflow.test.tsx (32 tests) 118166ms
+ ✓  unit  src/autofill/adapters/careerlink/entries.workflow.test.tsx (11 tests) 34089ms
+ Test Files  2 passed (2)
+      Tests  43 passed (43)
+   Duration  159.76s (transform 3.60s, setup 362ms, import 5.32s, tests 152.26s, environment 1.54s)
+run 2 load 1.44 1.54 0.81 other-vitest 0
+ ✓  unit  src/autofill/adapters/careerlink/personal.workflow.test.tsx (32 tests) 120400ms
+ ✓  unit  src/autofill/adapters/careerlink/entries.workflow.test.tsx (11 tests) 29594ms
+ Test Files  2 passed (2)
+      Tests  43 passed (43)
+   Duration  157.79s (transform 3.80s, setup 446ms, import 5.45s, tests 149.99s, environment 1.57s)
+run 3 load 1.13 1.34 0.85 other-vitest 0
+ ✓  unit  src/autofill/adapters/careerlink/personal.workflow.test.tsx (32 tests) 111994ms
+ ✓  unit  src/autofill/adapters/careerlink/entries.workflow.test.tsx (11 tests) 27422ms
+ Test Files  2 passed (2)
+      Tests  43 passed (43)
+   Duration  147.27s (transform 4.30s, setup 355ms, import 5.82s, tests 139.42s, environment 1.39s)
+END 2026-12-24T12:29:17+09:00
+EXIT=0

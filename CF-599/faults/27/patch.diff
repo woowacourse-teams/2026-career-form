@@ -1,0 +1,17 @@
+# 27 줄 수를 승인받지 않고 입력 창 열기
+# HEAD 48495cd67eef59f73c028bfbf4efd81532fdbd55
+diff --git a/frontend/src/autofill/workflow/use-entry-rows.ts b/frontend/src/autofill/workflow/use-entry-rows.ts
+index 7d9dd29..f1343dd 100644
+--- a/frontend/src/autofill/workflow/use-entry-rows.ts
++++ b/frontend/src/autofill/workflow/use-entry-rows.ts
+@@ -57,6 +57,10 @@ export function useEntryRows({
+     }
+   };
+ 
++  useEffect(() => {
++    if (asking) void fill();
++  }, [asking]);
++
+   const shownStage: Stage =
+     stage !== "result"
+       ? stage

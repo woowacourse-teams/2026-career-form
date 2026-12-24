@@ -1,0 +1,15 @@
+# 14 저장한 병역 상태 '만기전역'을 군필로 보지 않기
+# HEAD 48495cd67eef59f73c028bfbf4efd81532fdbd55
+diff --git a/frontend/src/profile/standard-values.ts b/frontend/src/profile/standard-values.ts
+index e706e01..6b505bc 100644
+--- a/frontend/src/profile/standard-values.ts
++++ b/frontend/src/profile/standard-values.ts
+@@ -70,7 +70,7 @@ export const ATTENDANCE_TYPE_OPTIONS: readonly StandardValueOption[] = [
+ ];
+ 
+ export const MILITARY_STATUS_OPTIONS: readonly StandardValueOption[] = [
+-  { value: "military-status:served", label: "군필", aliases: ["만기전역"] },
++  { value: "military-status:served", label: "군필" },
+   { value: "military-status:serving", label: "복무중" },
+   { value: "military-status:not-served", label: "미필" },
+   { value: "military-status:exempt", label: "면제" },

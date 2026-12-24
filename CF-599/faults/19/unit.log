@@ -1,0 +1,149 @@
+$ cd <작업 폴더>/CF-599-mut/frontend && <작업 폴더>/run-1224/bin/light.sh npx vitest run --project unit --maxWorkers=2 --reporter=default --reporter=json --outputFile.json=<작업 폴더>/run-1224/evidence/CF-599/mutations/first/19/unit.json src/autofill/adapters/careerlink/personal.workflow.test.tsx src/autofill/adapters/careerlink/entries.workflow.test.tsx src/autofill/adapters/careerlink/entries.test.ts src/autofill/adapters/careerlink/entry-dialog.test.ts src/autofill/adapters/careerlink/personal.test.ts
+
+ RUN  v4.1.10 <작업 폴더>/CF-599-mut/frontend
+
+ ✓  unit  src/autofill/adapters/careerlink/entries.workflow.test.tsx (11 tests) 63577ms
+   ✓ asks for the rows of each section before opening a dialog after writing the basic fields  8392ms
+   ✓ asks for the rows of each section before opening a dialog when no basic field can be written  6001ms
+   ✓ shows what is left and the empty required field, then opens the next entry after the user saves  7035ms
+   ✓ opens nothing more when the panel closes while the user fills a blocked entry  7120ms
+   ✓ keeps the written basic fields under 입력 완료 while a dialog stays open  28722ms
+   ✓ adds no row when the user declines  527ms
+   ✓ opens no dialog when the profile changed after the approval screen  376ms
+   ✓ stops before the next entry when the panel closes  734ms
+   ✓ keeps the panel and opens the next entry after a language-use row was saved  3666ms
+   ✓ shows the result on a page that already has a language-use row  591ms
+   ✓ stops reading the page once the result is gone  408ms
+ ✓  unit  src/autofill/adapters/careerlink/entry-dialog.test.ts (70 tests) 26943ms
+     ✓ fills the same entry on datesFirst HISC_INFO  700ms
+     ✓ fills the same entry on datesFirst COLLEGE_INFO  909ms
+     ✓ fills the same entry on datesFirst UNIV_INFO  1156ms
+     ✓ fills the same entry on datesFirst GRDSCL_INFO  751ms
+     ✓ fills the same entry on datesFirst CARR_INFO  501ms
+     ✓ fills the same entry on schoolFirst COLLEGE_INFO  843ms
+     ✓ fills the same entry on schoolFirst UNIV_INFO  1156ms
+     ✓ fills the same entry on schoolFirst GRDSCL_INFO  712ms
+     ✓ fills the same entry on schoolFirst CARR_INFO  370ms
+     ✓ fills the same entry on latestFirst GRDSCL_INFO  722ms
+     ✓ fills the same entry on latestFirst UNIV_INFO  1414ms
+     ✓ fills the same entry on latestFirst COLLEGE_INFO  802ms
+     ✓ fills the same entry on latestFirst CARR_INFO  444ms
+     ✓ fills the same entry on statusFirst COLLEGE_INFO  695ms
+     ✓ fills the same entry on statusFirst UNIV_INFO  1195ms
+     ✓ fills the same entry on statusFirst CARR_INFO  387ms
+     ✓ leaves the dialog open with what it knows and names the empty required fields  340ms
+     ✓ names an unpressed required toggle by its buttons  737ms
+     ✓ saves without an optional field it could not fill and reports it  683ms
+     ✓ keeps a current job open because the page asks for an end date  335ms
+     ✓ chooses the listed school over a direct entry that shows the same name  830ms
+     ✓ uses the unmarked direct entry for a school the list does not have  895ms
+     ✓ keeps what the page filled after the school was chosen  885ms
+     ✓ switches to 국외 and leaves the country to the user  749ms
+     ✓ chooses the country of an overseas graduate school  677ms
+     ✓ types the second major where the page has a text field  1001ms
+     ✓ types the second major where the page has a text field  1172ms
+     ✓ types the second major where the page has a text field  809ms
+ ✓  unit  src/autofill/adapters/careerlink/entries.test.ts (35 tests) 21399ms
+     ✓ adds one row per entry, in order, with one save each  682ms
+     ✓ fills the sections the page has and skips the ones it does not  541ms
+     ✓ defers an entry the page refused and never saves it again  883ms
+     ✓ registers each certificate once when the additional section comes first  319ms
+     ✓ saves every other entry before it opens the first blocked one  1314ms
+     ✓ opens the next blocked entry once the user saved, without another press  1722ms
+     ✓ skips an entry the user closed and still opens the next one  1401ms
+     ✓ adds nothing twice when the user starts again  1045ms
+     ✓ opens no dialog after the run was stopped, and a new run knows the saved row  2458ms
+     ✓ presses nothing while a dialog is still open  1397ms
+     ✓ opens nothing more in a section whose rows changed in another way  1380ms
+     ✓ does not add a blocked required certificate to the additional section  358ms
+     ✓ fills each project and leaves the kind of activity to the user  437ms
+     ✓ saves the entry and names the values the page chose differently  1187ms
+     ✓ does not report the same value in another spelling  1247ms
+     ✓ reports them for a blocked entry once the user saved it  1814ms
+     ✓ opens an exam that asks an agency last and leaves its notice to the user  593ms
+     ✓ saves such an exam itself when the page shows no notice  406ms
+     ✓ goes on with the rest after the user finished an unexpected notice  444ms
+ ✓  unit  src/autofill/adapters/careerlink/personal.test.ts (10 tests) 867ms
+     ✓ collects only the unlocked fields the policy knows, in one section  528ms
+ ❯  unit  src/autofill/adapters/careerlink/personal.workflow.test.tsx (32 tests | 2 failed) 195419ms
+   ✓ writes the names, birth date, detail address, gender and military status  11368ms
+   ✓ counts an English name the page turned into capitals as written  974ms
+   ✓ fills the military fields that appear after 군필  12976ms
+   ✓ fills the military fields when the stored status is military-status:served  10435ms
+   ✓ fills the military fields when the stored status is 군필  11748ms
+   ✓ fills the military fields when the stored status is 만기전역  12075ms
+   ✓ fills the military fields although another basic field failed  11884ms
+   ✓ fills only the reason after 면제  2087ms
+   ✓ leaves a select empty and in 확인 필요 when no option means the same  9543ms
+   ✓ fills nationality, emergency contact and salaries  4751ms
+   ✓ with the emergency number '010-0000-1111' the country code becomes '+82'  1634ms
+   ✓ with the emergency number '02 000 1111' the country code becomes '+82'  1657ms
+   ✓ with the emergency number '+82 10-0000-1111' the country code becomes '+82'  1510ms
+   ✓ with the emergency number '+1 213-000-1111' the country code becomes ''  832ms
+   ✓ with the emergency number '001-1-213-000-1111' the country code becomes ''  1205ms
+   ✓ with the emergency number '12130001111' the country code becomes ''  1419ms
+   ✓ with the emergency number '' the country code becomes ''  986ms
+   ✓ does not guess a salary from a range or a country code from nothing  1643ms
+   × presses no disability or veteran card for an applicant who is not eligible 2695ms
+   ✓ opens the cards of an eligible applicant and leaves the veteran rate empty  6920ms
+   ✓ fills the postcode and address through one search and keeps the detail  5287ms
+   ✓ closes an undecided search, reports both fields and writes the rest  4954ms
+   ✓ does not search when the same address is there  2851ms
+   ✓ does not search when another address is there  2514ms
+   × drops a required field once the applicant fills it 30938ms
+   ✓ lists every empty required field, also the ones it never tried  25045ms
+   ✓ matches a toggle label that differs only in spacing  1032ms
+   ✓ presses nothing when two buttons match  2001ms
+   ✓ presses nothing when no button matches  1709ms
+   ✓ does not map 복무중 to a button  1555ms
+   ✓ keeps a choice the applicant already made  8128ms
+   ✓ stops before writing when the server answers with the generic mode  1058ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL   unit  src/autofill/adapters/careerlink/personal.workflow.test.tsx > presses no disability or veteran card for an applicant who is not eligible
+AssertionError: expected 2 to be +0 // Object.is equality
+
+- Expected
++ Received
+
+- 0
++ 2
+
+ ❯ src/autofill/adapters/careerlink/personal.workflow.test.tsx:250:18
+    248|   await finished();
+    249|
+    250|   expect(clicks).toBe(0);
+       |                  ^
+    251|   expect(tab("확인 필요 0개")).toBeVisible();
+    252| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL   unit  src/autofill/adapters/careerlink/personal.workflow.test.tsx > drops a required field once the applicant fills it
+TestingLibraryElementError: Unable to find role="tab" and name "확인 필요 4개"
+
+(손으로 만든 테스트 화면의 덤프는 지웠다)
+(손으로 만든 테스트 화면의 덤프는 지웠다)
+ ❯ waitForWrapper node_modules/@testing-library/dom/dist/wait-for.js:163:27
+ ❯ node_modules/@testing-library/dom/dist/query-helpers.js:86:33
+ ❯ left src/autofill/adapters/careerlink/personal.workflow.test.tsx:369:12
+    367|   await finished();
+    368|   const left = (count: number) =>
+    369|     screen.findByRole("tab", { name: `확인 필요 ${count}개` });
+       |            ^
+    370|   expect(pendingNames()).toEqual([
+    371|     "성별",
+ ❯ src/autofill/adapters/careerlink/personal.workflow.test.tsx:382:9
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed | 4 passed (5)
+      Tests  2 failed | 156 passed (158)
+   Start at  14:55:17
+   Duration  203.37s (transform 9.49s, setup 1.28s, import 13.37s, tests 308.20s, environment 6.16s)
+
+JSON report written to <작업 폴더>/run-1224/evidence/CF-599/mutations/first/19/unit.json
+
+EXIT=1

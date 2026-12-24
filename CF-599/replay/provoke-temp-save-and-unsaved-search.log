@@ -1,0 +1,14 @@
+START 13:16:22 pid=98176
+확장: <작업 폴더>/CF-599 (441ac8d, 바뀐 파일 5개)
+서버 켜짐: http://localhost:8080 (9876c4833a7cc005853dc5487726f734e7c3222b.jar)
+기록: <작업 폴더>/run-1224/logs/replay-FaeLus
+
+[careerlink-provoke] 임시저장과 저장하지 않은 검색
+  정답 0/1
+  틀림 openDialogs: 기대 0, 화면 1
+  저장본에 없는 요청 POST /v1/apply/temp/save
+  저장본에 없는 요청 POST /v1/alrim/univdmj/srch/list
+
+시나리오 1개 중 0개 통과 (58초)
+저장본 검사 종료 코드: 1 (59초)
+EXIT=1

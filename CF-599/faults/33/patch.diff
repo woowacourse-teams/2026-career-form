@@ -1,0 +1,14 @@
+# 33 저장된 외국어 활용 줄의 별 그림을 입력 칸으로 보기
+# HEAD 48495cd67eef59f73c028bfbf4efd81532fdbd55
+diff --git a/frontend/src/autofill/adapters/careerlink/entry-dialog.ts b/frontend/src/autofill/adapters/careerlink/entry-dialog.ts
+index dcd9d99..ca5076c 100644
+--- a/frontend/src/autofill/adapters/careerlink/entry-dialog.ts
++++ b/frontend/src/autofill/adapters/careerlink/entry-dialog.ts
+@@ -146,7 +146,6 @@ const ratings = (dialog: HTMLElement): Located[] =>
+       ...root.querySelectorAll<HTMLInputElement>('input[type="radio"]'),
+     ])
+     // 저장된 줄은 수준을 입력 없는 별 그림으로만 보여 준다.
+-    .filter((stars) => stars.length > 0)
+     .map((stars) => ({
+       kind: "rating",
+       stars,

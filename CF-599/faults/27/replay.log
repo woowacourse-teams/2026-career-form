@@ -1,0 +1,27 @@
+$ <작업 폴더>/run-1224/bin/replay.sh <작업 폴더>/CF-599-mut <작업 폴더>/run-1224/shots/599/mutations/first-27 --suite careerlink-hanjucorp --suite careerlink-semes --suite careerlink-kbam
+확장: <작업 폴더>/CF-599-mut (48495cd, 바뀐 파일 1개)
+서버 켜짐: http://localhost:8080 (9876c4833a7cc005853dc5487726f734e7c3222b.jar)
+기록: <작업 폴더>/run-1224/logs/replay-HO5Ap7
+
+[careerlink-hanjucorp] 모든 항목
+  정답 107/107
+
+[careerlink-hanjucorp] 면제와 장애·보훈 대상
+  정답 20/20
+
+[careerlink-hanjucorp] 고를 수 없는 값
+  정답 40/40
+
+[careerlink-hanjucorp] 사용자가 먼저 적은 값과 이미 있는 줄
+  정답 24/24
+
+[careerlink-kbam] 연봉과 한문 이름
+  정답 16/16
+
+[careerlink-semes] 인적사항, 어학, 자격, 활동
+  정답 36/36
+
+시나리오 6개 중 6개 통과 (120초)
+저장본 검사 종료 코드: 0 (120초)
+
+EXIT=0

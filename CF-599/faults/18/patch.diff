@@ -1,0 +1,15 @@
+# 18 외국 번호에도 긴급 연락처 국가번호 +82 쓰기
+# HEAD 48495cd67eef59f73c028bfbf4efd81532fdbd55
+diff --git a/frontend/src/autofill/adapters/careerlink/personal.ts b/frontend/src/autofill/adapters/careerlink/personal.ts
+index ba3913f..da13aac 100644
+--- a/frontend/src/autofill/adapters/careerlink/personal.ts
++++ b/frontend/src/autofill/adapters/careerlink/personal.ts
+@@ -630,7 +630,7 @@ export function prepareCareerlinkPersonal(
+   { contact }: Profile,
+ ): void {
+   const number = (contact.emergencyPhoneNumber ?? "").replace(/[^\d+]/g, "");
+-  domesticEmergency.set(document, /^(?:0(?!0)|\+82)/.test(number));
++  domesticEmergency.set(document, number.length >= 0);
+ }
+ 
+ /** 빈 칸에만 쓰고 화면 값을 다시 읽어 확인한다. */

@@ -1,0 +1,427 @@
+$ cd <작업 폴더>/CF-599-mut/frontend && <작업 폴더>/run-1224/bin/light.sh npx vitest run --project unit --maxWorkers=2 --reporter=default --reporter=json --outputFile.json=<작업 폴더>/run-1224/evidence/CF-599/mutations/first/26/unit.json src/autofill/adapters/careerlink/personal.workflow.test.tsx src/autofill/adapters/careerlink/entries.workflow.test.tsx src/autofill/adapters/careerlink/entries.test.ts src/autofill/adapters/careerlink/entry-dialog.test.ts src/autofill/adapters/careerlink/personal.test.ts
+
+ RUN  v4.1.10 <작업 폴더>/CF-599-mut/frontend
+
+ ✓  unit  src/autofill/adapters/careerlink/entries.workflow.test.tsx (11 tests) 57226ms
+   ✓ asks for the rows of each section before opening a dialog after writing the basic fields  6468ms
+   ✓ asks for the rows of each section before opening a dialog when no basic field can be written  4058ms
+   ✓ shows what is left and the empty required field, then opens the next entry after the user saves  5025ms
+   ✓ opens nothing more when the panel closes while the user fills a blocked entry  5721ms
+   ✓ keeps the written basic fields under 입력 완료 while a dialog stays open  28878ms
+   ✓ adds no row when the user declines  579ms
+   ✓ opens no dialog when the profile changed after the approval screen  406ms
+   ✓ stops before the next entry when the panel closes  679ms
+   ✓ keeps the panel and opens the next entry after a language-use row was saved  4450ms
+   ✓ shows the result on a page that already has a language-use row  566ms
+   ✓ stops reading the page once the result is gone  393ms
+ ❯  unit  src/autofill/adapters/careerlink/entry-dialog.test.ts (70 tests | 12 failed) 40565ms
+     ✓ fills the same entry on datesFirst HISC_INFO  892ms
+     × fills the same entry on datesFirst COLLEGE_INFO 1159ms
+     × fills the same entry on datesFirst UNIV_INFO 2740ms
+     ✓ fills the same entry on datesFirst GRDSCL_INFO  1011ms
+     ✓ fills the same entry on datesFirst LANG_EXAM_INFO  789ms
+     ✓ fills the same entry on datesFirst LCNS_INFO  515ms
+     ✓ fills the same entry on datesFirst CARR_INFO  979ms
+     ✓ fills the same entry on schoolFirst HISC_INFO  389ms
+     × fills the same entry on schoolFirst COLLEGE_INFO 1492ms
+     × fills the same entry on schoolFirst UNIV_INFO 2346ms
+     ✓ fills the same entry on schoolFirst GRDSCL_INFO  1288ms
+     ✓ fills the same entry on schoolFirst CARR_INFO  583ms
+     ✓ fills the same entry on schoolFirst LCNS_INFO 195ms
+     ✓ fills the same entry on schoolFirst LANG_EXAM_INFO  516ms
+     ✓ fills the same entry on latestFirst GRDSCL_INFO  979ms
+     × fills the same entry on latestFirst UNIV_INFO 1509ms
+     × fills the same entry on latestFirst COLLEGE_INFO 1020ms
+     ✓ fills the same entry on latestFirst HISC_INFO  384ms
+     ✓ fills the same entry on latestFirst CARR_INFO  574ms
+     ✓ fills the same entry on latestFirst LCNS_INFO 204ms
+     ✓ fills the same entry on latestFirst LANG_EXAM_INFO  312ms
+     ✓ fills the same entry on statusFirst HISC_INFO 204ms
+     × fills the same entry on statusFirst COLLEGE_INFO 495ms
+     × fills the same entry on statusFirst UNIV_INFO 1272ms
+     ✓ fills the same entry on statusFirst CARR_INFO  513ms
+     ✓ fills the same entry on statusFirst LANG_EXAM_INFO  411ms
+     ✓ fills the same entry on statusFirst LCNS_INFO 176ms
+     ✓ leaves the dialog open with what it knows and names the empty required fields  561ms
+     × names an unpressed required toggle by its buttons 934ms
+     ✓ saves without an optional field it could not fill and reports it  912ms
+     ✓ keeps a current job open because the page asks for an end date  530ms
+     ✓ leaves a score exam open when the profile holds only its level 236ms
+     ✓ presses 저장하기 once when the page refuses the entry 185ms
+     ✓ counts a second row in a section that wraps its rows 260ms
+     ✓ does not open a dialog over one that is already open 216ms
+     ✓ stops at an unexpected notice without pressing anything in it 200ms
+     ✓ stops filling when the run is aborted 15ms
+     ✓ does not take typed text that chose nothing for a filled field  358ms
+     ✓ uses direct entry only when no listed name is the same  436ms
+     × chooses the listed school over a direct entry that shows the same name 1538ms
+     × uses the unmarked direct entry for a school the list does not have 1669ms
+     ✓ leaves the field empty when several schools remain 230ms
+     ✓ does not guess between issuers 119ms
+     ✓ finds a certificate the page spells without the space and with a bracket 184ms
+     ✓ does not take the bracketed name for the issuer '다른협회'  366ms
+     ✓ does not take the bracketed name for the issuer ''  392ms
+     × keeps what the page filled after the school was chosen 1523ms
+     ✓ switches to 국외 and leaves the country to the user  968ms
+     ✓ chooses the country of an overseas graduate school  916ms
+     ✓ types the second major where the page has a text field  1659ms
+     ✓ types the second major where the page has a text field  1575ms
+     ✓ types the second major where the page has a text field  813ms
+     ✓ checks 검정고시 for a qualification exam  303ms
+     ✓ adds only the certificate the page offers 136ms
+     ✓ closes the dialog without saving when no certificate is offered 49ms
+     ✓ reports the maximum instead of opening one more 146ms
+     ✓ takes SQLD(SQL개발자) for the listed name of the same issuer 2ms
+     ✓ takes SQL개발자(SQLD) for the listed name of the same issuer 1ms
+     ✓ takes SQL 개발자 for the listed name of the same issuer 1ms
+     ✓ takes SQLD chosen from the catalog, which stores the catalog's name 2ms
+     ✓ does not take SQLP(SQL전문가) for SQL개발자(SQLD자격) | 한국데이터산업진흥원 2ms
+     ✓ does not take 합성능력(1급) for 합성능력(2급) | 한국데이터산업진흥원 1ms
+     ✓ does not take 합성면허(보통) for 합성면허(대형) | 한국데이터산업진흥원 2ms
+     ✓ does not take 정보처리(기사) for 정보처리(산업기사) | 한국데이터산업진흥원 2ms
+     ✓ does not take 정보처리(산업기사) for 정보처리(기사) | 한국데이터산업진흥원 1ms
+     ✓ does not take 전산세무 for 전산세무(1급) | 한국데이터산업진흥원 1ms
+     ✓ does not take 합성면허 for 합성면허(대형) | 한국데이터산업진흥원 1ms
+     ✓ takes a listed grade only when the profile states that grade 1ms
+     ✓ searches and saves the swapped spelling 162ms
+     ✓ gives each education section its own entries 3ms
+ ❯  unit  src/autofill/adapters/careerlink/personal.workflow.test.tsx (32 tests | 2 failed) 194222ms
+   ✓ writes the names, birth date, detail address, gender and military status  9404ms
+   ✓ counts an English name the page turned into capitals as written  726ms
+   ✓ fills the military fields that appear after 군필  10487ms
+   ✓ fills the military fields when the stored status is military-status:served  10810ms
+   ✓ fills the military fields when the stored status is 군필  10426ms
+   ✓ fills the military fields when the stored status is 만기전역  14098ms
+   ✓ fills the military fields although another basic field failed  16360ms
+   ✓ fills only the reason after 면제  2956ms
+   ✓ leaves a select empty and in 확인 필요 when no option means the same  12923ms
+   ✓ fills nationality, emergency contact and salaries  6328ms
+   ✓ with the emergency number '010-0000-1111' the country code becomes '+82'  1985ms
+   ✓ with the emergency number '02 000 1111' the country code becomes '+82'  2106ms
+   ✓ with the emergency number '+82 10-0000-1111' the country code becomes '+82'  1703ms
+   ✓ with the emergency number '+1 213-000-1111' the country code becomes ''  912ms
+   ✓ with the emergency number '001-1-213-000-1111' the country code becomes ''  1252ms
+   ✓ with the emergency number '12130001111' the country code becomes ''  1336ms
+   ✓ with the emergency number '' the country code becomes ''  888ms
+   ✓ does not guess a salary from a range or a country code from nothing  1631ms
+   ✓ presses no disability or veteran card for an applicant who is not eligible  725ms
+   ✓ opens the cards of an eligible applicant and leaves the veteran rate empty  6749ms
+   ✓ fills the postcode and address through one search and keeps the detail  5352ms
+   ✓ closes an undecided search, reports both fields and writes the rest  5252ms
+   ✓ does not search when the same address is there  3086ms
+   ✓ does not search when another address is there  2992ms
+   ✓ drops a required field once the applicant fills it  5196ms
+   ✓ lists every empty required field, also the ones it never tried  36502ms
+   ✓ matches a toggle label that differs only in spacing  2244ms
+   × presses nothing when two buttons match 3784ms
+   × presses nothing when no button matches 3536ms
+   ✓ does not map 복무중 to a button  1955ms
+   ✓ keeps a choice the applicant already made  9278ms
+   ✓ stops before writing when the server answers with the generic mode  1237ms
+ ✓  unit  src/autofill/adapters/careerlink/personal.test.ts (10 tests) 925ms
+     ✓ collects only the unlocked fields the policy knows, in one section  556ms
+ ❯  unit  src/autofill/adapters/careerlink/entries.test.ts (35 tests | 3 failed) 142885ms
+     ✓ adds one row per entry, in order, with one save each  782ms
+     ✓ fills the sections the page has and skips the ones it does not  528ms
+     ✓ adds nothing to a section that already has rows 17ms
+     ✓ defers an entry the page refused and never saves it again  723ms
+     ✓ reports entries beyond the maximum 185ms
+     ✓ does not open the next dialog once the run is stopped 163ms
+     ✓ reports a university entry whose kind is unknown 8ms
+     ✓ registers each certificate once when the required section comes first  320ms
+     ✓ registers each certificate once when the additional section comes first  321ms
+     ✓ does not add 가상 개발자 again after the required section saved it 114ms
+     ✓ does not add 가상자격(가상개발자) again after the required section saved it 122ms
+     ✓ does not add 가상개발자(가상자격) again after the required section saved it 131ms
+     ✓ recognizes 가상 개발자 on a page opened again 14ms
+     ✓ recognizes 가상자격(가상개발자) on a page opened again 11ms
+     ✓ recognizes 가상개발자(가상자격) on a page opened again 11ms
+     ✓ leaves the required section empty when nothing matches 199ms
+     ✓ saves every other entry before it opens the first blocked one  1358ms
+     ✓ opens the next blocked entry once the user saved, without another press  1901ms
+     ✓ skips an entry the user closed and still opens the next one  1428ms
+     ✓ adds nothing twice when the user starts again  1282ms
+     ✓ opens no dialog after the run was stopped, and a new run knows the saved row  2049ms
+     ✓ presses nothing while a dialog is still open  1083ms
+     ✓ opens nothing more in a section whose rows changed in another way  1307ms
+     ✓ does not add a blocked required certificate to the additional section  431ms
+     ✓ fills each project and leaves the kind of activity to the user  617ms
+     ✓ reads the speaking level 4 only as one to five stars 192ms
+     ✓ reads the speaking level 상 only as one to five stars 152ms
+     ✓ reads the speaking level 6 only as one to five stars 131ms
+     × saves the entry and names the values the page chose differently 3025ms
+     × does not report the same value in another spelling 2898ms
+     × reports them for a blocked entry once the user saved it 120006ms
+     ✓ opens an exam that asks an agency last and leaves its notice to the user  680ms
+     ✓ saves such an exam itself when the page shows no notice  394ms
+     ✓ goes on with the rest after the user finished an unexpected notice 287ms
+     ✓ counts the rows per section in page order 11ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 17 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL   unit  src/autofill/adapters/careerlink/entries.test.ts > 화면이 정한 값 > saves the entry and names the values the page chose differently
+AssertionError: expected undefined to match object { region: '서울', scale: '4.3' }
+
+- Expected:
+{
+  "region": "서울",
+  "scale": "4.3",
+}
+
++ Received:
+undefined
+
+ ❯ src/autofill/adapters/careerlink/entries.test.ts:487:39
+    485|     );
+    486|
+    487|     expect(page.rows("UNIV_INFO")[0]).toMatchObject({
+       |                                       ^
+    488|       region: "서울",
+    489|       scale: "4.3",
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/17]⎯
+
+ FAIL   unit  src/autofill/adapters/careerlink/entries.test.ts > 화면이 정한 값 > does not report the same value in another spelling
+AssertionError: expected [ { section: '대학교', …(3) } ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   {
++     "entry": "잠금대학교",
++     "missing": [
++       "부전공/복수전공/이중전공/해당없음",
++       "신규입학/편입",
++     ],
++     "reason": "열린 창에서 빈 필수 칸을 채워 저장해 주세요.",
++     "section": "대학교",
++   },
++ ]
+
+ ❯ src/autofill/adapters/careerlink/entries.test.ts:503:27
+    501|     );
+    502|
+    503|     expect(report.issues).toEqual([]);
+       |                           ^
+    504|   });
+    505|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/17]⎯
+
+ FAIL   unit  src/autofill/adapters/careerlink/entries.test.ts > 화면이 정한 값 > reports them for a blocked entry once the user saved it
+Error: Test timed out in 120000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/autofill/adapters/careerlink/entries.test.ts:506:3
+    504|   });
+    505|
+    506|   it("reports them for a blocked entry once the user saved it", async …
+       |   ^
+    507|     const page = mountApplication({ UNIV_INFO });
+    508|     await run(
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/17]⎯
+
+ FAIL   unit  src/autofill/adapters/careerlink/entry-dialog.test.ts > 회사마다 다른 입력 창 > fills the same entry on datesFirst COLLEGE_INFO
+ FAIL   unit  src/autofill/adapters/careerlink/entry-dialog.test.ts > 회사마다 다른 입력 창 > fills the same entry on datesFirst UNIV_INFO
+ FAIL   unit  src/autofill/adapters/careerlink/entry-dialog.test.ts > 회사마다 다른 입력 창 > fills the same entry on schoolFirst COLLEGE_INFO
+ FAIL   unit  src/autofill/adapters/careerlink/entry-dialog.test.ts > 회사마다 다른 입력 창 > fills the same entry on schoolFirst UNIV_INFO
+ FAIL   unit  src/autofill/adapters/careerlink/entry-dialog.test.ts > 회사마다 다른 입력 창 > fills the same entry on latestFirst UNIV_INFO
+ FAIL   unit  src/autofill/adapters/careerlink/entry-dialog.test.ts > 회사마다 다른 입력 창 > fills the same entry on latestFirst COLLEGE_INFO
+AssertionError: expected { status: 'left-open', …(4) } to match object { status: 'saved', unfilled: [] }
+(6 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "status": "saved",
++   "status": "left-open",
+    "unfilled": [],
+  }
+
+ ❯ src/autofill/adapters/careerlink/entry-dialog.test.ts:169:28
+    167|       page.userFills("salary", "3000");
+    168|       page.userSaves();
+    169|     } else expect(outcome).toMatchObject({ status: "saved", unfilled: …
+       |                            ^
+    170|
+    171|     const shown = sections[code].fields.map(([key]) => key);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/17]⎯
+
+ FAIL   unit  src/autofill/adapters/careerlink/entry-dialog.test.ts > 회사마다 다른 입력 창 > fills the same entry on statusFirst COLLEGE_INFO
+AssertionError: expected { origin: '국내', region: '부산', …(8) } to match object { Object (origin, school, ...) }
+(1 matching property omitted from actual)
+
+- Expected
++ Received
+
+@@ -6,7 +6,6 @@
+    "origin": "국내",
+    "region": "부산",
+    "scale": "4.3",
+    "school": "가상전문대학",
+    "start": "2015/03/02",
+-   "transfer": "신규입학",
+  }
+
+ ❯ src/autofill/adapters/careerlink/entry-dialog.test.ts:173:32
+    171|     const shown = sections[code].fields.map(([key]) => key);
+    172|     expect(page.rows(code)).toHaveLength(1);
+    173|     expect(page.rows(code)[0]).toMatchObject(
+       |                                ^
+    174|       Object.fromEntries(
+    175|         Object.entries(values).filter(([key]) =>
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/17]⎯
+
+ FAIL   unit  src/autofill/adapters/careerlink/entry-dialog.test.ts > 회사마다 다른 입력 창 > fills the same entry on statusFirst UNIV_INFO
+AssertionError: expected { origin: '국내', region: '경기', …(8) } to match object { origin: '국내', school: '합성대학교', …(8) }
+(1 matching property omitted from actual)
+
+- Expected
++ Received
+
+@@ -6,7 +6,6 @@
+    "origin": "국내",
+    "region": "경기",
+    "scale": "4.5",
+    "school": "합성대학교",
+    "start": "2017/03/02",
+-   "transfer": "신규입학",
+  }
+
+ ❯ src/autofill/adapters/careerlink/entry-dialog.test.ts:173:32
+    171|     const shown = sections[code].fields.map(([key]) => key);
+    172|     expect(page.rows(code)).toHaveLength(1);
+    173|     expect(page.rows(code)[0]).toMatchObject(
+       |                                ^
+    174|       Object.fromEntries(
+    175|         Object.entries(values).filter(([key]) =>
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/17]⎯
+
+ FAIL   unit  src/autofill/adapters/careerlink/entry-dialog.test.ts > 저장 전 필수 검사 > names an unpressed required toggle by its buttons
+AssertionError: expected { status: 'left-open', …(4) } to match object { status: 'left-open', …(1) }
+(6 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+    "missing": [
++     "부전공/복수전공/이중전공/해당없음",
+      "신규입학/편입",
+    ],
+    "status": "left-open",
+  }
+
+ ❯ src/autofill/adapters/careerlink/entry-dialog.test.ts:208:7
+    206|     expect(
+    207|       await add("COLLEGE_INFO", [entries.college({ transferStatus: "" …
+    208|     ).toMatchObject({ status: "left-open", missing: ["신규입학/편입"] });
+       |       ^
+    209|   });
+    210|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/17]⎯
+
+ FAIL   unit  src/autofill/adapters/careerlink/entry-dialog.test.ts > 검색 목록 > chooses the listed school over a direct entry that shows the same name
+AssertionError: expected undefined to match object { school: '합성대학교', region: '경기' }
+
+- Expected:
+{
+  "region": "경기",
+  "school": "합성대학교",
+}
+
++ Received:
+undefined
+
+ ❯ src/autofill/adapters/careerlink/entry-dialog.test.ts:329:39
+    327|
+    328|     // 소재지는 목록의 학교를 고를 때만 화면이 채운다.
+    329|     expect(page.rows("UNIV_INFO")[0]).toMatchObject({
+       |                                       ^
+    330|       school: "합성대학교",
+    331|       region: "경기",
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/17]⎯
+
+ FAIL   unit  src/autofill/adapters/careerlink/entry-dialog.test.ts > 검색 목록 > uses the unmarked direct entry for a school the list does not have
+TypeError: Cannot read properties of undefined (reading 'school')
+ ❯ src/autofill/adapters/careerlink/entry-dialog.test.ts:339:37
+    337|     await add("UNIV_INFO", [entries.university({ schoolName: "없는대학교" }…
+    338|
+    339|     expect(page.rows("UNIV_INFO")[0].school).toBe("없는대학교");
+       |                                     ^
+    340|   });
+    341|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/17]⎯
+
+ FAIL   unit  src/autofill/adapters/careerlink/entry-dialog.test.ts > 검색 목록 > keeps what the page filled after the school was chosen
+TypeError: Cannot read properties of undefined (reading 'region')
+ ❯ src/autofill/adapters/careerlink/entry-dialog.test.ts:388:37
+    386|
+    387|     expect(lists.university.at(-3)!.fills!.region).toBe("경기");
+    388|     expect(page.rows("UNIV_INFO")[0].region).toBe("경기");
+       |                                     ^
+    389|   });
+    390| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/17]⎯
+
+ FAIL   unit  src/autofill/adapters/careerlink/personal.workflow.test.tsx > presses nothing when two buttons match
+AssertionError: expected [ '해당없음' ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "해당없음",
++ ]
+
+ ❯ src/autofill/adapters/careerlink/personal.workflow.test.tsx:449:27
+    447|   await finished();
+    448|
+    449|   expect(pressed("MSRV")).toEqual([]);
+       |                           ^
+    450|   expect(value('[name="APLT_ENM"]')).toBe("Tester Synth");
+    451| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[11/17]⎯
+
+ FAIL   unit  src/autofill/adapters/careerlink/personal.workflow.test.tsx > presses nothing when no button matches
+AssertionError: expected [ '선택 안 함' ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   "선택 안 함",
++ ]
+
+ ❯ src/autofill/adapters/careerlink/personal.workflow.test.tsx:449:27
+    447|   await finished();
+    448|
+    449|   expect(pressed("MSRV")).toEqual([]);
+       |                           ^
+    450|   expect(value('[name="APLT_ENM"]')).toBe("Tester Synth");
+    451| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[12/17]⎯
+
+
+ Test Files  3 failed | 2 passed (5)
+      Tests  17 failed | 141 passed (158)
+   Start at  14:29:34
+   Duration  252.41s (transform 9.30s, setup 1.19s, import 13.33s, tests 435.82s, environment 5.49s)
+
+JSON report written to <작업 폴더>/run-1224/evidence/CF-599/mutations/first/26/unit.json
+
+EXIT=1

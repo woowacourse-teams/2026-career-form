@@ -1,0 +1,15 @@
+# 16 화면이 숨긴 병역 칸에도 쓰기
+# HEAD 48495cd67eef59f73c028bfbf4efd81532fdbd55
+diff --git a/frontend/src/autofill/adapters/careerlink/personal.ts b/frontend/src/autofill/adapters/careerlink/personal.ts
+index ba3913f..edabbe9 100644
+--- a/frontend/src/autofill/adapters/careerlink/personal.ts
++++ b/frontend/src/autofill/adapters/careerlink/personal.ts
+@@ -344,7 +344,7 @@ function locate(
+   document: Document,
+   spec: Spec,
+ ): CareerlinkPersonalControl | undefined {
+-  const found = spec.find(document).filter(isDisplayed);
++  const found = spec.find(document);
+   const base = { name: `careerlink.personal.${spec.key}`, spec };
+   if (spec.kind === "toggle")
+     return found.length &&

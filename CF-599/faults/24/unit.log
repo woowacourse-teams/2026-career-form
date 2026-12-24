@@ -1,0 +1,143 @@
+$ cd <작업 폴더>/CF-599-mut/frontend && <작업 폴더>/run-1224/bin/light.sh npx vitest run --project unit --maxWorkers=2 --reporter=default --reporter=json --outputFile.json=<작업 폴더>/run-1224/evidence/CF-599/mutations/first/24/unit.json src/autofill/adapters/careerlink/personal.workflow.test.tsx src/autofill/adapters/careerlink/entries.workflow.test.tsx src/autofill/adapters/careerlink/entries.test.ts src/autofill/adapters/careerlink/entry-dialog.test.ts src/autofill/adapters/careerlink/personal.test.ts
+
+ RUN  v4.1.10 <작업 폴더>/CF-599-mut/frontend
+
+ ✓  unit  src/autofill/adapters/careerlink/entries.workflow.test.tsx (11 tests) 61347ms
+   ✓ asks for the rows of each section before opening a dialog after writing the basic fields  7063ms
+   ✓ asks for the rows of each section before opening a dialog when no basic field can be written  4671ms
+   ✓ shows what is left and the empty required field, then opens the next entry after the user saves  5136ms
+   ✓ opens nothing more when the panel closes while the user fills a blocked entry  5517ms
+   ✓ keeps the written basic fields under 입력 완료 while a dialog stays open  30801ms
+   ✓ adds no row when the user declines  463ms
+   ✓ opens no dialog when the profile changed after the approval screen  458ms
+   ✓ stops before the next entry when the panel closes  753ms
+   ✓ keeps the panel and opens the next entry after a language-use row was saved  5567ms
+   ✓ shows the result on a page that already has a language-use row  491ms
+   ✓ stops reading the page once the result is gone  425ms
+ ✓  unit  src/autofill/adapters/careerlink/entry-dialog.test.ts (70 tests) 40879ms
+     ✓ fills the same entry on datesFirst HISC_INFO  916ms
+     ✓ fills the same entry on datesFirst COLLEGE_INFO  1575ms
+     ✓ fills the same entry on datesFirst UNIV_INFO  2105ms
+     ✓ fills the same entry on datesFirst GRDSCL_INFO  1428ms
+     ✓ fills the same entry on datesFirst LANG_EXAM_INFO  321ms
+     ✓ fills the same entry on datesFirst CARR_INFO  923ms
+     ✓ fills the same entry on schoolFirst HISC_INFO  814ms
+     ✓ fills the same entry on schoolFirst COLLEGE_INFO  1843ms
+     ✓ fills the same entry on schoolFirst UNIV_INFO  1973ms
+     ✓ fills the same entry on schoolFirst GRDSCL_INFO  1345ms
+     ✓ fills the same entry on schoolFirst CARR_INFO  743ms
+     ✓ fills the same entry on schoolFirst LANG_EXAM_INFO  511ms
+     ✓ fills the same entry on latestFirst GRDSCL_INFO  1215ms
+     ✓ fills the same entry on latestFirst UNIV_INFO  1558ms
+     ✓ fills the same entry on latestFirst COLLEGE_INFO  823ms
+     ✓ fills the same entry on latestFirst CARR_INFO  687ms
+     ✓ fills the same entry on latestFirst LANG_EXAM_INFO  439ms
+     ✓ fills the same entry on statusFirst HISC_INFO  407ms
+     ✓ fills the same entry on statusFirst COLLEGE_INFO  831ms
+     ✓ fills the same entry on statusFirst UNIV_INFO  1349ms
+     ✓ fills the same entry on statusFirst CARR_INFO  559ms
+     ✓ fills the same entry on statusFirst LANG_EXAM_INFO  413ms
+     ✓ leaves the dialog open with what it knows and names the empty required fields  464ms
+     ✓ names an unpressed required toggle by its buttons  1020ms
+     ✓ saves without an optional field it could not fill and reports it  1062ms
+     ✓ keeps a current job open because the page asks for an end date  512ms
+     ✓ counts a second row in a section that wraps its rows  321ms
+     ✓ uses direct entry only when no listed name is the same  525ms
+     ✓ chooses the listed school over a direct entry that shows the same name  1210ms
+     ✓ uses the unmarked direct entry for a school the list does not have  1352ms
+     ✓ does not take the bracketed name for the issuer '다른협회'  431ms
+     ✓ does not take the bracketed name for the issuer ''  435ms
+     ✓ keeps what the page filled after the school was chosen  1455ms
+     ✓ switches to 국외 and leaves the country to the user  758ms
+     ✓ chooses the country of an overseas graduate school  1169ms
+     ✓ types the second major where the page has a text field  1578ms
+     ✓ types the second major where the page has a text field  1425ms
+     ✓ types the second major where the page has a text field  929ms
+ ✓  unit  src/autofill/adapters/careerlink/entries.test.ts (35 tests) 22172ms
+     ✓ adds one row per entry, in order, with one save each  765ms
+     ✓ fills the sections the page has and skips the ones it does not  515ms
+     ✓ defers an entry the page refused and never saves it again  570ms
+     ✓ registers each certificate once when the additional section comes first  309ms
+     ✓ saves every other entry before it opens the first blocked one  1459ms
+     ✓ opens the next blocked entry once the user saved, without another press  1707ms
+     ✓ skips an entry the user closed and still opens the next one  1750ms
+     ✓ adds nothing twice when the user starts again  1338ms
+     ✓ opens no dialog after the run was stopped, and a new run knows the saved row  2068ms
+     ✓ presses nothing while a dialog is still open  1294ms
+     ✓ opens nothing more in a section whose rows changed in another way  1594ms
+     ✓ does not add a blocked required certificate to the additional section  370ms
+     ✓ fills each project and leaves the kind of activity to the user  550ms
+     ✓ saves the entry and names the values the page chose differently  1133ms
+     ✓ does not report the same value in another spelling  1092ms
+     ✓ reports them for a blocked entry once the user saved it  1837ms
+     ✓ opens an exam that asks an agency last and leaves its notice to the user  717ms
+     ✓ saves such an exam itself when the page shows no notice  657ms
+     ✓ goes on with the rest after the user finished an unexpected notice  505ms
+ ✓  unit  src/autofill/adapters/careerlink/personal.test.ts (10 tests) 838ms
+     ✓ collects only the unlocked fields the policy knows, in one section  550ms
+ ❯  unit  src/autofill/adapters/careerlink/personal.workflow.test.tsx (32 tests | 1 failed) 187440ms
+   ✓ writes the names, birth date, detail address, gender and military status  10312ms
+   ✓ counts an English name the page turned into capitals as written  695ms
+   ✓ fills the military fields that appear after 군필  10298ms
+   ✓ fills the military fields when the stored status is military-status:served  10860ms
+   ✓ fills the military fields when the stored status is 군필  10884ms
+   ✓ fills the military fields when the stored status is 만기전역  15194ms
+   ✓ fills the military fields although another basic field failed  16753ms
+   ✓ fills only the reason after 면제  3262ms
+   ✓ leaves a select empty and in 확인 필요 when no option means the same  12443ms
+   ✓ fills nationality, emergency contact and salaries  6528ms
+   ✓ with the emergency number '010-0000-1111' the country code becomes '+82'  1984ms
+   ✓ with the emergency number '02 000 1111' the country code becomes '+82'  2118ms
+   ✓ with the emergency number '+82 10-0000-1111' the country code becomes '+82'  1737ms
+   ✓ with the emergency number '+1 213-000-1111' the country code becomes ''  973ms
+   ✓ with the emergency number '001-1-213-000-1111' the country code becomes ''  1307ms
+   ✓ with the emergency number '12130001111' the country code becomes ''  1466ms
+   ✓ with the emergency number '' the country code becomes ''  973ms
+   ✓ does not guess a salary from a range or a country code from nothing  1637ms
+   ✓ presses no disability or veteran card for an applicant who is not eligible  698ms
+   ✓ opens the cards of an eligible applicant and leaves the veteran rate empty  7078ms
+   ✓ fills the postcode and address through one search and keeps the detail  5714ms
+   ✓ closes an undecided search, reports both fields and writes the rest  5121ms
+   ✓ does not search when the same address is there  3350ms
+   ✓ does not search when another address is there  2865ms
+   ✓ drops a required field once the applicant fills it  4588ms
+   ✓ lists every empty required field, also the ones it never tried  30567ms
+   × matches a toggle label that differs only in spacing 1619ms
+   ✓ presses nothing when two buttons match  2913ms
+   ✓ presses nothing when no button matches  2746ms
+   ✓ does not map 복무중 to a button  1770ms
+   ✓ keeps a choice the applicant already made  7817ms
+   ✓ stops before writing when the server answers with the generic mode  1166ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL   unit  src/autofill/adapters/careerlink/personal.workflow.test.tsx > matches a toggle label that differs only in spacing
+AssertionError: expected [] to deeply equal [ '해당 없음' ]
+
+- Expected
++ Received
+
+- [
+-   "해당 없음",
+- ]
++ []
+
+ ❯ src/autofill/adapters/careerlink/personal.workflow.test.tsx:435:27
+    433|   await finished();
+    434|
+    435|   expect(pressed("MSRV")).toEqual(["해당 없음"]);
+       |                           ^
+    436| });
+    437|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 4 passed (5)
+      Tests  1 failed | 157 passed (158)
+   Start at  14:23:01
+   Duration  194.15s (transform 8.33s, setup 1.40s, import 12.06s, tests 312.68s, environment 5.68s)
+
+JSON report written to <작업 폴더>/run-1224/evidence/CF-599/mutations/first/24/unit.json
+
+EXIT=1

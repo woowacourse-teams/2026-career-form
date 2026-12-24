@@ -1,0 +1,15 @@
+# 26 맞는 버튼이 없으면 첫 버튼 누르기
+# HEAD 48495cd67eef59f73c028bfbf4efd81532fdbd55
+diff --git a/frontend/src/autofill/adapters/careerlink/controls.ts b/frontend/src/autofill/adapters/careerlink/controls.ts
+index 3530605..bc4e223 100644
+--- a/frontend/src/autofill/adapters/careerlink/controls.ts
++++ b/frontend/src/autofill/adapters/careerlink/controls.ts
+@@ -33,7 +33,7 @@ export function toggleByLabel(
+       normalizedCatalogLabel(button.textContent!) ===
+       normalizedCatalogLabel(label),
+   );
+-  return matches.length === 1 ? matches[0] : undefined;
++  return matches[0] ?? buttons[0];
+ }
+ 
+ export async function pressToggle(

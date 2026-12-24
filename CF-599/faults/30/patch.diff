@@ -1,0 +1,14 @@
+# 30 열린 입력 창 뒤의 기본정보를 숨은 칸으로 보기
+# HEAD 48495cd67eef59f73c028bfbf4efd81532fdbd55
+diff --git a/frontend/src/autofill/workflow/result-field-state.ts b/frontend/src/autofill/workflow/result-field-state.ts
+index 179d8cc..7e690fd 100644
+--- a/frontend/src/autofill/workflow/result-field-state.ts
++++ b/frontend/src/autofill/workflow/result-field-state.ts
+@@ -43,7 +43,6 @@ export function resultFieldState(
+   const address = stagedAddressReceipt(handle);
+   const hidden =
+     !address?.visible &&
+-    !behindCareerlinkDialog(handle) &&
+     (visible
+       ? false
+       : handle.candidate.visibility === "hidden" ||

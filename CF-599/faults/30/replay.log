@@ -1,0 +1,35 @@
+$ <작업 폴더>/run-1224/bin/replay.sh <작업 폴더>/CF-599-mut <작업 폴더>/run-1224/shots/599/mutations/first-30 --suite careerlink-hanjucorp --suite careerlink-semes --suite careerlink-kbam
+확장: <작업 폴더>/CF-599-mut (48495cd, 바뀐 파일 1개)
+서버 켜짐: http://localhost:8080 (9876c4833a7cc005853dc5487726f734e7c3222b.jar)
+기록: <작업 폴더>/run-1224/logs/replay-XfbRJk
+
+[careerlink-hanjucorp] 모든 항목
+  정답 107/107
+
+[careerlink-hanjucorp] 면제와 장애·보훈 대상
+  정답 20/20
+
+[careerlink-hanjucorp] 고를 수 없는 값
+  정답 32/40
+  틀림 pending.3: 기대 "전역구분", 화면 "지원 직무"
+  틀림 pending.4: 기대 "지원 직무", 화면 "사진"
+  틀림 pending.5: 기대 "사진", 화면 "이름"
+  틀림 pending.6: 기대 "이름", 화면 "휴대폰 번호"
+  틀림 pending.7: 기대 "휴대폰 번호", 화면 "이메일"
+  틀림 pending.8: 기대 "이메일", 화면 "우편번호"
+  틀림 pending.9: 기대 "우편번호", 화면 "기본주소"
+  틀림 pending.10: 기대 "기본주소", 화면 "전역사유"
+
+[careerlink-hanjucorp] 사용자가 먼저 적은 값과 이미 있는 줄
+  정답 24/24
+
+[careerlink-kbam] 연봉과 한문 이름
+  정답 16/16
+
+[careerlink-semes] 인적사항, 어학, 자격, 활동
+  정답 36/36
+
+시나리오 6개 중 5개 통과 (121초)
+저장본 검사 종료 코드: 1 (121초)
+
+EXIT=1
