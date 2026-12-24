@@ -397,7 +397,7 @@ BE 정적 규칙과 FE 수집·반복행 준비·검색·날짜·선택 실행�
 | `military.military.militaryRank` — 계급 | 구현 / 정책 키: `hplace.detail.militaryRank` | step1; 현재 활성 제어와 정확 옵션·소유·기존 값·프로필 재확인 |
 | `military.military.serviceStartDate` — 복무 시작일 | 구현 / 정책 키: `hplace.detail.serviceStartDate` | step1; 현재 활성 제어와 정확 옵션·소유·기존 값·프로필 재확인 |
 | `military.military.serviceEndDate` — 복무 종료일 | 구현 / 정책 키: `hplace.detail.serviceEndDate` | step1; 현재 활성 제어와 정확 옵션·소유·기존 값·프로필 재확인 |
-| `military.military.dischargeType` — 전역구분 | 구현 / 정책 키: `hplace.detail.dischargeType` | step1; 현재 활성 제어와 정확 옵션·소유·기존 값·프로필 재확인 |
+| `military.military.dischargeType` — 전역구분 | 구현 / 정책 키: `hplace.detail.dischargeType` | step1; 현재 활성 제어와 정확 옵션·소유·기존 값·프로필 재확인. `전역` 표기는 같은 말의 `제대` 선택지로 이음(CF-605) |
 | `military.military.exemptionReason` — 면제·비대상 사유 | 구현 / 정책 키: `hplace.detail.exemptionReason` | step1; 현재 활성 제어와 정확 옵션·소유·기존 값·프로필 재확인 |
 
 #### 보훈 (4키)
@@ -506,7 +506,7 @@ BE 정적 규칙과 FE 수집·반복행 준비·검색·날짜·선택 실행�
 | --- | --- | --- |
 | 기본 인적사항 | `englishName.familyFirst`, `birthday`, `gender`, `nationality` | 영문이름은 성 이름 순서, 국적은 대한민국만 |
 | 연락처 | `emergencyPhone` | 실화면 기입 미확인 |
-| 병역 | `militaryStatus`, `serviceStartDate`, `serviceEndDate`, `militarySpecialty`, `militaryRank`, `dischargeType`, `militaryBranch` | 상태 선택 뒤 열린 칸만 |
+| 병역 | `militaryStatus`, `serviceStartDate`, `serviceEndDate`, `militarySpecialty`, `militaryRank`, `dischargeType`, `militaryBranch` | 상태 선택 뒤 열린 칸만. 전역구분의 `전역` 표기는 같은 말의 `제대` 선택지로 이음(CF-605) |
 | 장애 | `disabilityStatus`, `disabilityRegistrationNumber`, `disabilityGrade`, `disabilityType` | 대상일 때만 하위 칸 |
 | 보훈 | `veteranStatus`, `veteranNumber`, `veteranRelation` | 대상일 때만 하위 칸 |
 | 현주소 (CF-507) | `postalCode`, `addressLine1`, `addressLine2` | 잠긴 칸. `주소입력` 창에서 도로명이 일치하는 결과가 한 줄일 때만 기입. 도로명은 끝의 괄호 부분을 떼고, 우편번호·상세주소는 정확히 비교. 기존 값은 같으면 유지, 다르면 충돌 |
