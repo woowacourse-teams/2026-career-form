@@ -694,22 +694,31 @@ export function v1AllControls(document: Document): V1Control[] {
   });
 }
 
+/** The control of `key` when it is verified and enabled. */
+function enabledControl(document: Document, key: V1Key): V1Control | undefined {
+  const found = locate(document, key);
+  if (found.status === "malformed")
+    debugCollectionSkip(v1Name(key), found.reason, "v1-control-contract");
+  if (found.status !== "ok") return undefined;
+  if (found.control.disabled) {
+    debugCollectionSkip(v1Name(key), "disabled", "v1-control-locked");
+    return undefined;
+  }
+  return found.control;
+}
+
 /** Verified, enabled step-1 controls: the ones collected and written. */
 export function v1BasicControls(document: Document): V1Control[] {
   if (!isV1BasicPage(document)) return [];
-  return (Object.keys(v1Specs) as V1Key[]).flatMap((key) => {
-    const found = locate(document, key);
-    if (found.status === "malformed")
-      debugCollectionSkip(v1Name(key), found.reason, "v1-control-contract");
-    if (found.status !== "ok") return [];
-    if (found.control.disabled) {
-      debugCollectionSkip(v1Name(key), "disabled", "v1-control-locked");
-      return [];
-    }
-    return [found.control];
-  });
+  return (Object.keys(v1Specs) as V1Key[]).flatMap(
+    (key) => enabledControl(document, key) ?? [],
+  );
 }
 
+/**
+ * The handle's control as the page shows it now. It is located again on every
+ * call, never cached, so a control the page replaced is not written.
+ */
 export function ownedV1Control(
   handle: FieldCandidateHandle,
 ): V1Control | undefined {
@@ -725,8 +734,8 @@ export function ownedV1Control(
   );
   const document = (handle.elements[0] ?? handle.customElements?.[0])
     ?.ownerDocument;
-  if (!key || !document) return undefined;
-  const control = v1BasicControls(document).find((c) => c.key === key);
+  if (!key || !document || !isV1BasicPage(document)) return undefined;
+  const control = enabledControl(document, key);
   const custom = handle.customElements ?? [];
   return control &&
     control.elements.length === handle.elements.length &&

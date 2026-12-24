@@ -20,6 +20,7 @@ import {
 } from "../../workflow/test-utils/hplace.fixture";
 import { mountDetail } from "./detail.test-fixtures";
 import { hplaceUnverifiedRows } from "./unverified-structure";
+import { ownedV1Control } from "./v1-basic-controls";
 import { writeV1 } from "./v1-basic-write";
 import {
   V1_ADDRESS_MANUAL_REASON,
@@ -469,6 +470,31 @@ describe("collection", () => {
           ].includes(n),
       ),
     );
+  });
+
+  it.each([
+    [
+      "englishName.familyFirst",
+      ['[name="basicInfoGroupAnswers.englishName"]'],
+      0,
+    ],
+    ["nationality", [], 1],
+  ])("checks %s without looking up another control", (key, names, titles) => {
+    mountV1Step1();
+    const pass = analyzePass(v1Profile());
+    const handle = pass.handleOf(pass.item(key))!;
+    const byName = vi.spyOn(document, "querySelectorAll");
+    const byTitle = vi.spyOn(
+      document.getElementById("root")!,
+      "querySelectorAll",
+    );
+    expect(ownedV1Control(handle)).toBeDefined();
+    expect(
+      byName.mock.calls
+        .map(([selector]) => selector)
+        .filter((selector) => selector.startsWith("[name=")),
+    ).toEqual(names);
+    expect(byTitle).toHaveBeenCalledTimes(titles);
   });
 });
 
