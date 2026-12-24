@@ -1487,3 +1487,11 @@
 - 에이전트가 사람의 상시 지시(2026-11-19)에 따라 자동 승인한 후보 4개를 [CF-591 bundle](../raw/issues/CF-591/manifest.md)에 기록했다.
 - [프론트 브라우저 테스트](topics/frontend-browser-testing.md)의 Current를 CF-591로 바꿨다.
 - 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
+
+## [2026-12-24] ingest | CF-594 에이치닷 새 방식 회사명 칸을 줄로 찾기
+
+- Approval-Digest: 814a32300c2ac7fdefe3e9761cba75a3f02d0de85f593106eb722c7b7d6323a3
+- Source-Revision: 9c583af
+- 에이전트가 사람의 상시 지시(2026-11-19)와 이번 작업 지시에 따라 자동 승인한 후보 4개를 [CF-594 bundle](../raw/issues/CF-594/manifest.md)에 기록했다.
+- [Hplace 공통 어댑터](topics/adapter-hplace.md)의 Current를 CF-594로 바꾸고 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 직장경력 조건을 고쳤다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
