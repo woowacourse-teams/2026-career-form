@@ -25,6 +25,7 @@ type Spec =
   | {
       kind: "text";
       label: string;
+      row: string;
       name: string;
       profile?: string;
       parent?: V1Driver;
@@ -44,6 +45,7 @@ type Spec =
       label: string;
       name: string;
       options: Record<string, string>;
+      row: string;
       profile: string;
     }
   | {
@@ -81,6 +83,7 @@ export const v1Specs = {
     label: "영문이름",
     name: "basicInfoGroupAnswers.englishName",
   },
+    row: "영문이름",
   birthday: {
     kind: "date",
     label: "생년월일",
@@ -94,6 +97,7 @@ export const v1Specs = {
     label: "성별",
     name: "basicInfoGroupAnswers.gender",
     options: { M: "남", F: "여" },
+    row: "성별",
     profile: "personal.personal.gender",
   },
   emergencyPhone: {
@@ -101,6 +105,7 @@ export const v1Specs = {
     label: "비상연락처",
     name: "basicInfoGroupAnswers.emergencyContact.emergencyPhoneNumber",
     profile: "contact.contact.emergencyPhoneNumber",
+    row: "긴급연락처",
   },
   militaryStatus: {
     kind: "toggle",
@@ -131,6 +136,7 @@ export const v1Specs = {
     label: "병과",
     name: "militaryGroupAnswers.militaryItemAnswer.militaryRole",
     profile: "military.military.militarySpecialty",
+    row: "병역",
     parent: "militaryStatus",
   },
   militaryRank: {
@@ -231,6 +237,7 @@ export const v1Specs = {
     index: 0,
     placeholders: ["장애 정도", "장애 정도를 선택해주세요."],
     options: { "100": "심한 장애인", "200": "심하지 않은 장애인" },
+    row: "장애여부",
     profile: "disability.disability.disabilityGrade",
     parent: "disabilityStatus",
   },
@@ -283,6 +290,7 @@ export const v1Specs = {
     index: 0,
     placeholders: ["관계를 선택해주세요."],
     options: same([
+    row: "보훈여부",
       "부",
       "모",
       "조부",
@@ -404,6 +412,25 @@ export function toggleGroup(
   )) {
     const parent = button.parentElement!.parentElement!;
     groups.set(parent, [...(groups.get(parent) ?? []), button]);
+/**
+ * The row of a named control: the parent of its review-key wrapper. A page
+ * without any review key (the notice has "AI로 채우기" off) is read by row title
+ * instead: the one row with that title must hold every input of the name.
+ */
+function namedRow(
+  document: Document,
+  title: string,
+  inputs: HTMLInputElement[],
+): Element | undefined {
+  const keyed = inputs[0].closest("[data-review-key]")?.parentElement;
+  if (keyed) return keyed;
+  if (document.querySelector("#root [data-review-key]")) return undefined;
+  const rows = v1Rows(document, title);
+  return rows.length === 1 && inputs.every((i) => rows[0].contains(i))
+    ? rows[0]
+    : undefined;
+}
+
   }
   const matching = [...groups.values()].filter((buttons) => {
     const seen = buttons.map(text);
@@ -491,7 +518,7 @@ type Located =
 
 /** The nodes a row-identified control would use in `row`. */
 function rowNodes(
-  spec: Extract<Spec, { row: string }>,
+  spec: Extract<Spec, { kind: "date" | "toggle" | "dropdown" }>,
   row: Element,
 ): HTMLElement[] {
   if (spec.kind === "date") {
@@ -552,7 +579,7 @@ function locate(document: Document, key: V1Key): Located {
     if (!nodes.every((e) => root.contains(e) && e instanceof HTMLInputElement))
       return malformed("owner-mismatch");
     const inputs = nodes as HTMLInputElement[];
-    const row = inputs[0].closest("[data-review-key]")?.parentElement;
+    const row = namedRow(document, spec.row, inputs);
     if (!row) return malformed("owner-mismatch");
     if (spec.kind === "text") {
       if (inputs.length !== 1 || inputs[0].type !== "text") return malformed();

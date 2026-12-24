@@ -484,6 +484,25 @@ describe("collection", () => {
     );
   });
 
+  it("without review keys, takes a named control only from the one row with its title", () => {
+    mountV1Step1();
+    for (const keyed of document.querySelectorAll("[data-review-key]"))
+      keyed.removeAttribute("data-review-key");
+    expect(fieldNames()).toEqual(lockedNames);
+    named("basicInfoGroupAnswers.englishName").value = "Kept Name";
+    expect(
+      analyzePass(v1Profile()).item("englishName.familyFirst").status,
+    ).toBe("conflict");
+    rowOf("영문이름").insertAdjacentHTML(
+      "afterend",
+      '<div><span aria-hidden="true">영문이름</span></div>',
+    );
+    expect(fieldNames()).toEqual(
+      lockedNames.filter((n) => n !== name("englishName.familyFirst")),
+    );
+    expect(unverifiedIds()).toEqual(["hplace-unverified-v1-englishName"]);
+  });
+
   it.each([
     [
       "englishName.familyFirst",

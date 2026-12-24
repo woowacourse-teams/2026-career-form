@@ -228,7 +228,7 @@ ${row("생년월일", text('placeholder="YYYY.MM.DD"'), true)}
 ${row("성별", wrap('<fieldset><legend class="ats-sr-only">성별</legend><label class="x-radio"><input type="radio" class="ats-appearance-none" name="basicInfoGroupAnswers.gender" value="M"><span>남</span></label><label class="x-radio"><input type="radio" class="ats-appearance-none" name="basicInfoGroupAnswers.gender" value="F"><span>여</span></label></fieldset>'), true)}
 ${row("휴대전화", text('name="basicInfoGroupAnswers.mobilePhone" readonly value="010-0000-0000"'))}
 ${row("이메일", text('name="basicInfoGroupAnswers.email" readonly value="synthetic@example.test"'))}
-${row("비상연락처", text('name="basicInfoGroupAnswers.emergencyContact.emergencyPhoneNumber" maxlength="20"') + dropdown("관계", "emergencyRelation", true))}
+${row("긴급연락처", text('name="basicInfoGroupAnswers.emergencyContact.emergencyPhoneNumber" maxlength="20"') + dropdown("관계", "emergencyRelation", true))}
 ${row("사진", wrap('<input type="file" accept="image/*">'))}
 </div></div></div>
 <div class="x-section"><div><h5>병역/취업우대</h5></div>
