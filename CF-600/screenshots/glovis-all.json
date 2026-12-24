@@ -1,15 +1,9 @@
 {
   "counts": {
-    "needsReview": 2,
-    "completed": 15
+    "needsReview": 1,
+    "completed": 16
   },
   "pending": [
-    {
-      "category": "병역",
-      "label": "전역구분",
-      "guidance": null,
-      "written": false
-    },
     {
       "category": "장애",
       "label": "장애 여부",
@@ -20,13 +14,6 @@
   "total": 21,
   "wrong": [],
   "known": [
-    {
-      "path": "병역.4",
-      "expected": "만기제대",
-      "actual": "",
-      "ok": false,
-      "issue": "#605"
-    },
     {
       "path": "장애여부.0",
       "expected": "대상",
@@ -58,7 +45,7 @@
     {
       "path": "pending.length",
       "expected": 0,
-      "actual": 2,
+      "actual": 1,
       "ok": false,
       "issue": "#610"
     }

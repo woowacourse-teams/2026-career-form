@@ -1,0 +1,218 @@
+START 18:16:28 pid=342970
+--- <작업 폴더>/run-1224/bin/light.sh npm run lint
+
+> career-form-extension@0.1.0 lint
+> eslint .
+
+종료 코드: 0
+--- <작업 폴더>/run-1224/bin/light.sh npm run typecheck
+
+> career-form-extension@0.1.0 typecheck
+> wxt prepare && tsc --noEmit
+
+
+WXT 0.21.4
+ℹ Generating types...
+✔ Finished in 501 ms
+종료 코드: 0
+--- <작업 폴더>/run-1224/bin/light.sh npm run test:unit -- src/autofill/adapters/hplace src/autofill/profile/value-binding.test.ts scripts/live-qa/replay --maxWorkers=2
+
+> career-form-extension@0.1.0 test:unit
+> vitest run --project unit src/autofill/adapters/hplace src/autofill/profile/value-binding.test.ts scripts/live-qa/replay --maxWorkers=2
+
+
+ RUN  v4.1.10 <작업 폴더>/CF-600/frontend
+
+ ✓  unit  src/autofill/adapters/hplace/v1-history.workflow.test.tsx (1 test) 28917ms
+   ✓ runs on a second tenant that keeps empty cards and adds a 포트폴리오 entry without a URL input  28915ms
+ ✓  unit  src/autofill/adapters/hplace/v1-basic.test.ts (56 tests) 39726ms
+     ✓ checks englishName.familyFirst without looking up another control  627ms
+     ✓ checks nationality without looking up another control  562ms
+     ✓ does not write a dropdown label the page does not offer and closes it  2041ms
+     ✓ gives an option-unmatched dropdown its own reason  1897ms
+     ✓ reports an approved label outside the v1 catalog as option-unmatched without opening it  777ms
+     ✓ fails a dropdown the page keeps open and reports it  686ms
+     ✓ keeps the 비대상 default when an out-of-scope dropdown of its row holds a value  942ms
+     ✓ keeps the 비대상 default when an unverified input of its row holds a value  928ms
+     ✓ does not overwrite existing page values  2897ms
+     ✓ keeps a non-default status toggle and overrides only the page default  1185ms
+     ✓ cancels and leaves the page untouched when no result matches  1570ms
+     ✓ reports the search shape without address text when no row is listed  2217ms
+     ✓ reports the search shape without address text when no exact row is listed  1077ms
+     ✓ reads back the chosen road that the page writes with legal dong and building  1389ms
+     ✓ reads back a different road that the page writes with legal dong and building  1430ms
+     ✓ cancels a detail line longer than the dialog accepts  1315ms
+     ✓ reports a zip the page fills differently and keeps the other two  1431ms
+     ✓ does not open the dialog when the page already holds another address  970ms
+     ✓ keeps an address the page already shows  914ms
+     ✓ reports a confirmed row holding the profile's address instead of dropping it  1015ms
+     ✓ reports a confirmed row holding another address instead of dropping it  1030ms
+     ✓ retains the page form of the profile road on a re-run (legal dong and building)  1003ms
+     ✓ retains the page form of the profile road on a re-run (legal dong)  982ms
+     ✓ retains the page form of the profile road on a re-run (another road)  1069ms
+     ✓ retains the page form of the profile road on a re-run (a detail with a reference)  999ms
+     ✓ reports a dialog that never opens and presses nothing  1299ms
+     ✓ reports a dialog that does not close after 확인 and cancels it  1941ms
+     ✓ does not open over another open dialog  1467ms
+     ✓ writes nothing when the road address item is not approved  643ms
+     ✓ writes the address together with every other control  2188ms
+ ✓  unit  src/autofill/adapters/hplace/v1-photo-dialog.test.tsx (14 tests) 14999ms
+   ✓ confirms the photo dialog the attach opened, exactly once  450ms
+   ✓ does not press a dialog with another title  3026ms
+   ✓ reports a dialog that never appears and presses nothing  4317ms
+   ✓ reports a dialog that stays open after 저장  3092ms
+   ✓ runs through AttachmentSection: a confirmed photo stays silent  623ms
+   ✓ runs through AttachmentSection: an unconfirmed photo is reported in its row  3210ms
+ ✓  unit  src/autofill/adapters/hplace/v1-history.test.ts (110 tests) 12277ms
+     ✓ adds cards as direct children of each level container (fresh, first, second)  732ms
+     ✓ selects exact toggle and dropdown labels  314ms
+     ✓ keeps a typed 회사명 and closes its suggestions without picking  352ms
+     ✓ writes the CONDITIONAL field hplace.v1.career.0.company  699ms
+     ✓ confirms a written search field by the chip that replaced its input  839ms
+     ✓ reports a register press whose chip shows another name as unverified  349ms
+     ✓ verifies the chip in the 전공 row located again and counts the item written  1225ms
+     ✓ writes a month-only profile date as YYYY.MM where the page keeps months  422ms
+ ✓  unit  src/autofill/adapters/hplace/v1-basic.workflow.test.tsx (2 tests) 8419ms
+   ✓ runs the status drivers, then their dependents, within the Hplace budget (without an address)  4120ms
+   ✓ runs the status drivers, then their dependents, within the Hplace budget (with the current address)  4298ms
+ ✓  unit  src/autofill/adapters/hplace/detail.test.ts (37 tests) 4222ms
+   ✓ collects only verified detail fields and recognizes their platform  426ms
+   ✓ writes approved controls and formats the birth date  333ms
+ ✓  unit  src/autofill/profile/value-binding.test.ts (31 tests) 17ms
+ ✓  unit  src/autofill/adapters/hplace/v1-extra.test.ts (35 tests) 2525ms
+     ✓ writes a month-only profile date as YYYY.MM where the page keeps months  357ms
+ ✓  unit  src/autofill/adapters/hplace/write.test.ts (22 tests) 3063ms
+   ✓ does not write an unexpected SENSITIVE_CONFIRMATION policy  404ms
+ ✓  unit  src/autofill/adapters/hplace/unverified-structure.test.ts (7 tests) 1888ms
+   ✓ returns nothing for a detached document without a location  494ms
+ ✓  unit  src/autofill/adapters/hplace/registration.test.ts (43 tests) 1200ms
+   ✓ protects partial phone and email confirmation groups as conflicts  372ms
+ ✓  unit  scripts/live-qa/replay/cli.test.mjs (2 tests) 949ms
+     ✓ asks for the snapshots  475ms
+     ✓ rejects an unknown suite instead of passing with nothing run  472ms
+ ✓  unit  src/autofill/adapters/hplace/fingerprint.test.ts (124 tests) 807ms
+ ✓  unit  src/autofill/adapters/hplace/legacy-diagnostics.test.ts (7 tests) 408ms
+ ✓  unit  scripts/live-qa/replay/sites/careerlink.test.mjs (4 tests) 34ms
+ ✓  unit  src/autofill/adapters/hplace/college-names.test.ts (7 tests) 17ms
+ ✓  unit  src/autofill/adapters/hplace/v1-extra.workflow.test.tsx (5 tests) 17405ms
+   ✓ adds one row per profile entry, picks or registers each certificate and fills the revealed inputs  4491ms
+   ✓ adds only missing rows, keeps an existing chip and leaves a group with extra rows alone  4364ms
+   ✓ keeps going past a certificate search that cannot pick  3611ms
+   ✓ runs on a second tenant without a 어학 section: only 자격증 rows  3497ms
+   ✓ runs on a second tenant with one certificate: every field confirmed once, none listed as 입력 못함  1440ms
+ ✓  unit  scripts/live-qa/replay/sites/hplace-v1.test.mjs (2 tests) 17ms
+ ✓  unit  scripts/live-qa/replay/snapshot.test.mjs (3 tests) 17ms
+ ✓  unit  scripts/live-qa/replay/grade.test.mjs (6 tests) 7ms
+ ✓  unit  scripts/live-qa/replay/browser.test.mjs (4 tests) 9ms
+ ✓  unit  src/autofill/adapters/hplace/major-names.test.ts (5 tests) 5ms
+
+ Test Files  22 passed (22)
+      Tests  527 passed (527)
+   Start at  18:16:36
+   Duration  87.55s (transform 6.88s, setup 4.16s, import 16.05s, tests 136.93s, environment 13.97s)
+
+종료 코드: 0
+--- <작업 폴더>/run-1224/bin/replay.sh <작업 폴더>/CF-600 <작업 폴더>/run-1224/shots/600/pr2
+확장: <작업 폴더>/CF-600 (cf0c1ef, 바뀐 파일 0개)
+서버 켜짐: http://localhost:8080 (9876c4833a7cc005853dc5487726f734e7c3222b.jar)
+기록: <작업 폴더>/run-1224/logs/replay-sIsXV7
+
+[lotte-history] 전문대학과 대학교 두 곳
+  정답 22/22
+
+[lotte-history] 모든 묶음
+  정답 72/72
+
+[lotte-history] 없는 학교와 빈 이력
+  정답 14/14
+
+[lotte-history] 사용자가 먼저 적은 값
+  정답 7/7
+
+[lotte-history] 전문대학만 있는 프로필
+  정답 11/11
+
+[lotte-history] 화면과 맞지 않는 값
+  정답 21/21
+
+[lotte-history] 전문대학 칸에 남은 값
+  정답 8/8
+
+[lotte-history] 목록 등급과 넘치는 자격증
+  정답 20/20
+
+[hplace-v1-basic] 모든 칸과 현주소
+  정답 13/17
+  알려진 버그 #611 성별
+  알려진 버그 #611 영문이름
+  알려진 버그 #611 긴급연락처
+  알려진 버그 #611 pending.length
+
+[hplace-v1-basic] 면제, 장애와 보훈 대상, 빈 상세주소
+  정답 8/12
+  알려진 버그 #612 병역.1
+  알려진 버그 #611 장애여부.1
+  알려진 버그 #611 보훈여부.1
+  알려진 버그 #611 pending.length
+
+[hplace-v1-history] 학력과 경력
+  정답 23/23
+
+[hplace-v1-history] 사용자가 먼저 적은 입학일
+  정답 2/2
+
+[hplace-v1-history] 재직중과 졸업예정
+  정답 5/5
+
+[hplace-v1-history] 프로필보다 많은 경력 카드
+  정답 7/7
+
+[hplace-v1-history] 고를 수 없는 학교
+  정답 8/8
+
+[hplace-v1-extra] 어학과 자격증
+  정답 2/2
+
+[hplace-v1-glovis-basic] 모든 칸과 현주소
+  정답 16/21
+  알려진 버그 #610 장애여부.0
+  알려진 버그 #610 장애여부.1
+  알려진 버그 #610 장애여부.2
+  알려진 버그 #610 장애여부.3
+  알려진 버그 #610 pending.length
+
+[hplace-v1-glovis-basic] 같은 도로명이 둘인 주소
+  정답 6/6
+
+[hplace-v1-glovis-basic] 검색 결과가 없는 주소
+  정답 6/6
+
+[hplace-v1-glovis-history] 학력과 경력
+  정답 12/12
+
+[hplace-v1-glovis-extra] 어학과 자격증
+  정답 2/2
+
+[careerlink-hanjucorp] 모든 항목
+  정답 107/107
+
+[careerlink-hanjucorp] 면제와 장애·보훈 대상
+  정답 20/20
+
+[careerlink-hanjucorp] 사용자가 먼저 적은 값과 이미 있는 줄
+  정답 24/24
+
+[careerlink-hanjucorp] 고를 수 없는 값
+  정답 40/40
+
+[careerlink-kbam] 연봉과 한문 이름
+  정답 16/16
+
+[careerlink-semes] 인적사항, 어학, 자격, 활동
+  정답 36/36
+
+시나리오 27개 중 27개 통과 (183초)
+저장본 검사 종료 코드: 0 (184초)
+종료 코드: 0
+RECHECK PASSED
+EXIT=0
