@@ -93,6 +93,14 @@ it("writes the specialty the profile spells with a trailing 병", async () => {
   expect(shown("armybranchcd").native).toBe("통신");
 });
 
+it("writes the branch the site names differently", async () => {
+  const profile = lottePersonalProfile();
+  profile.military.militaryBranch = "military-branch:marine-corps";
+  await run(profile);
+
+  expect(shown("warloadcd").native).toBe("해병");
+});
+
 it("leaves an unmatched option on its placeholder and still writes the rest", async () => {
   const profile = lottePersonalProfile();
   profile.military.militarySpecialty = "없는병과";
