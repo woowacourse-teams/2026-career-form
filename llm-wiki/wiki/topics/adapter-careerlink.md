@@ -2,9 +2,9 @@
 
 > Topic: adapter-careerlink
 > Status: Current
-> Current: [CF-572 커리어링크 누락 칸과 막힌 항목 처리](../../raw/issues/CF-572/documents/careerlink-gaps.md)
-> History: [CF-570 근거](../../raw/issues/CF-570/documents/careerlink-adapter.md); [CF-572 근거](../../raw/issues/CF-572/documents/careerlink-gaps.md)
-> Updated: 2026-12-23
+> Current: [CF-599 커리어링크 저장본의 응답과 화면](../../raw/issues/CF-599/documents/careerlink-saved-site.md)
+> History: [CF-570 근거](../../raw/issues/CF-570/documents/careerlink-adapter.md); [CF-572 근거](../../raw/issues/CF-572/documents/careerlink-gaps.md); [CF-599 근거](../../raw/issues/CF-599/documents/careerlink-saved-site.md)
+> Updated: 2026-12-24
 
 ## 현재 상태
 
@@ -20,6 +20,12 @@
 
 프로필에 없는 칸(지원 직무, 경력별 연봉·소재지·업무구분, 활동 구분, 작문·독해 수준)과 첨부, 본인이 쓰거나 확인하는 칸은 채우지 않는다. 후보가 여럿인 전공은 고르지 않는다. 칸별 현황은 [어댑터 필드 현황](adapter-field-inventory.md)을 따른다.
 
+확인 필요 목록에서 넣으려다 못 넣은 칸은 프로필 항목 이름(예: 전역구분)으로, 손대지 않은 빈 필수 칸은 화면 이름(예: 전역사유)으로 나오고 앞의 것이 먼저다. 지원자가 먼저 적은 값은 지키고 프로필과 다르면 알린다. 직접입력이 있는 병과 칸은 목록에 없는 값을 직접입력으로 넣는다(CF-599).
+
+저장본 검사가 한주, 세메스, KB자산운용 화면으로 전체 흐름을 확인한다. 입력 창의 저장은 가짜 응답으로 받아 지원서 응답에 붙여 돌려주고, 임시저장과 최종 제출에는 답하지 않아 실패로 센다. 이름, 휴대폰 번호, 이메일은 사이트가 계정으로 채우는 잠긴 칸이라 저장본에서는 비어 있다(CF-599).
+
 ## 변경 이유
+
+CF-599는 저장한 화면으로 전체 흐름을 확인하면서 저장본이 답하는 방법과 결과 패널의 이름 규칙을 기록했다. 어댑터의 동작은 바꾸지 않았다. 근거는 [CF-599 커리어링크 저장본의 응답과 화면](../../raw/issues/CF-599/documents/careerlink-saved-site.md)을 따른다.
 
 이 플랫폼은 빈 줄을 주지 않고 창에서 저장해야 줄이 생긴다. 범용 경로에는 창을 열고 저장하는 반복이 없어 전용 모듈로 한정했다. 첫 버전은 막힌 항목에서 멈춰 뒤의 구역이 모두 비었고, 완료를 확장이 센 확인 필요 수로 판단해 비어 있는 필수 칸을 놓쳤다. 상세 근거는 [CF-572 근거](../../raw/issues/CF-572/documents/careerlink-gaps.md)를 따른다.

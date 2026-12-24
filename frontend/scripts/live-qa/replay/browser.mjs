@@ -76,8 +76,11 @@ export async function serveSnapshot(context, site) {
   return missed;
 }
 
-/** 패널을 열어 자동 기입을 누르고 결과 화면까지 기다린다. */
-export async function runAutofill({ worker, page }) {
+/**
+ * 패널을 열어 자동 기입을 누르고 결과 화면까지 기다린다. `limitMs`는 사이트가 정한다. 정하지 않으면
+ * 120초다.
+ */
+export async function runAutofill({ worker, page, limitMs = RUN_LIMIT_MS }) {
   await page.bringToFront();
   // 사람이 아이콘을 누르면 Chrome이 탭 주소를 함께 넘긴다. 확장은 tabs 권한이 없어 직접 읽지 못한다.
   await worker.evaluate(async (url) => {
@@ -89,7 +92,7 @@ export async function runAutofill({ worker, page }) {
   }, page.url());
   const panel = page.locator("career-form-profile-panel");
   await panel.getByRole("button", { name: "자동 기입", exact: true }).click();
-  const until = Date.now() + RUN_LIMIT_MS;
+  const until = Date.now() + limitMs;
   while (Date.now() < until) {
     const state = await page.evaluate(panelState);
     if (state.stage === "result") return state;
@@ -99,6 +102,11 @@ export async function runAutofill({ worker, page }) {
       await panel
         .getByRole("button", { name: /항목 기입하기$|^선택하지 않고 계속$/ })
         .click();
+    // 커리어링크는 입력 창으로 줄을 더하기 전에 구역별 줄 수를 묻는다. 저장은 가짜 응답만 받는다.
+    const rows = panel.getByRole("button", {
+      name: /^([1-9][0-9]*)?줄 기입하기$/,
+    });
+    if (await rows.isVisible()) await rows.click();
     await page.waitForTimeout(250);
   }
   throw new Error("replay-timeout");

@@ -61,7 +61,7 @@ Issue raw를 주제별 현재 상태와 이력으로 연결한다.
 | [프로젝트 컨벤션](topics/project-conventions.md) | 공통, Git과 스택별 규약 | 2026-08-22 |
 | [백엔드 코드 컨벤션](topics/backend-code-conventions.md) | 백엔드 Java 형식 규칙과 record 판정 메서드 이름의 직렬화 함정 | 2026-12-01 |
 | [백엔드 패키지 구조와 책임 경계](topics/backend-package-structure.md) | formanalysis 기능별 패키지와 기능 안 네 계층, 저장 타입 `_class` 별칭 이동, 그 밖의 모듈 계층형, AI 호출 코드는 앱의 ai 패키지(모듈 분리 철회)와 Groovy DSL | 2026-12-16 |
-| [프론트 브라우저 테스트](topics/frontend-browser-testing.md) | 저장한 지원서 화면의 자동 기입 검사, 고장 시험 뒤 통합 테스트를 저장본으로 바꾸는 방법과 에이치닷 새 방식 이력의 결과, jsdom/Chromium 계층, 합성 상호작용 검증과 CI shard 병합 검증 경계, frontend 변경에만 도는 CI 경로 필터와 2026-11 실행 시간 측정, 2026-11 느린 fixture 통합 테스트 38개 삭제와 잃은 회귀 범위, 단위 파일 실행 명령과 확장 옵션 페이지 수동 확인, develop에서도 실패하는 native-form 정책 테스트 두 파일 | 2026-12-24 |
+| [프론트 브라우저 테스트](topics/frontend-browser-testing.md) | 저장한 지원서 화면의 자동 기입 검사, 고장 시험 뒤 통합 테스트를 저장본으로 바꾸는 방법과 에이치닷 새 방식 이력·커리어링크의 결과, jsdom/Chromium 계층, 합성 상호작용 검증과 CI shard 병합 검증 경계, frontend 변경에만 도는 CI 경로 필터와 2026-11 실행 시간 측정, 2026-11 느린 fixture 통합 테스트 38개 삭제와 잃은 회귀 범위, 단위 파일 실행 명령과 확장 옵션 페이지 수동 확인, develop에서도 실패하는 native-form 정책 테스트 두 파일 | 2026-12-24 |
 | [프론트 정적 검사 범위](topics/frontend-static-checks.md) | lint의 TS 소스 제외, 기존 typecheck 실패와 CI·verify.py 미실행 관찰 | 2026-10-29 |
 | [Issue 개발 흐름](topics/issue-development-workflow.md) | Issue, schema 4 체크포인트 순서, 결과 확인과 사람 승인 경계, 자동 기입 화면 증거, 기존 작업 보호 | 2026-12-23 |
 | [ADR 작성 규약](topics/adr-authoring.md) | ADR 판단과 Issue raw 기록 | 2026-08-22 |
@@ -93,7 +93,7 @@ Issue raw를 주제별 현재 상태와 이력으로 연결한다.
 | [현대 어댑터](topics/adapter-hyundai.md) | 현대 주소,국적,학력 수집,입력과 검증 제한, 페이지의 Map·Set 재정의, 버튼형 선택지 코드의 읽기 전용 수집과 trigger 식별, 작성 화면 재진입 불가, 정책 v25 경력 날짜·종료사유·자격 등급, 검색 결과 창 바깥 클릭 핸들러와 학교명 소실 | 2026-10-25 |
 | [SK 어댑터](topics/adapter-sk.md) | SK 조건부 입력과 검증 제한, R262309형 고교 행의 추가 버튼 재식별 실패, v38 재학 상태 select 기준 재식별과 장애구분 별칭 | 2026-10-22 |
 | [롯데 어댑터](topics/adapter-lotte.md) | 롯데그룹 통합 채용 회사 전용 모듈, 단계별 코드 안 정책, 개인정보·대학교·어학·자격·경력·프로젝트 정적 기입, 검색 창 정확 일치, 롯데 전용 선택 훅으로 같은 행 값 읽기, 미구현 범위 | 2026-12-15 |
-| [커리어링크 어댑터](topics/adapter-careerlink.md) | 커리어링크 플랫폼 전용 모듈, 기본정보·병역·주소 기입, 입력 창 저장과 줄 승인, 막힌 항목을 미루고 이어서 여는 규칙, 구조가 다르면 범용으로 보내는 호환 규칙 | 2026-12-23 |
+| [커리어링크 어댑터](topics/adapter-careerlink.md) | 커리어링크 플랫폼 전용 모듈, 기본정보·병역·주소 기입, 입력 창 저장과 줄 승인, 막힌 항목을 미루고 이어서 여는 규칙, 구조가 다르면 범용으로 보내는 호환 규칙, 결과 패널의 이름 규칙과 저장본 검사의 응답 | 2026-12-24 |
 | [어댑터 필드 현황](topics/adapter-field-inventory.md) | 회사별 구현과 자동,수동 검증 상태, 현대 v25 경력·종료사유·자격 등급, Greeting v19 직접 입력 지원 범위, Greeting 동명 고교·폴리텍 학교명 확정, Hplace v1 1단계 19칸·현주소 3칸·사진 현황, v1 2단계 학력·경력 카드와 경력기술서·포트폴리오 현황, v1 3단계 자격증·외국어활용능력 현황, v1 두 번째 테넌트 현황, 롯데그룹 통합 채용 개인정보·경력·프로젝트·대학교 현황, 커리어링크 지원 범위 | 2026-12-24 |
 | [LLM Wiki 지식 모델](topics/llm-wiki-knowledge-model.md) | Issue raw, topic Wiki와 승인 digest | 2026-08-22 |
 | [지원서 분석 API](topics/application-form-analysis-api.md) | schema v2와 검색 역할, OpenAI/Jev 단일 공급자 계약, 정책 없는 화면의 정적 분석 AI 제거 | 2026-12-05 |
