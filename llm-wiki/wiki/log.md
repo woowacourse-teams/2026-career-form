@@ -1551,3 +1551,11 @@
 - 사용자가 지식 후보의 판단을 에이전트에 맡겨, 에이전트가 정한 후보 7개를 [CF-602 bundle](../raw/issues/CF-602/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
 - [Hplace 공통 어댑터](topics/adapter-hplace.md)의 Current를 CF-602로 바꾸고 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 v1 2단계 표에 소재지와 퇴직사유를 더했다.
 - 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
+
+## [2026-12-25] ingest | CF-607 에이치닷 옛 방식의 저장본 검사와 남긴 테스트
+
+- Approval-Digest: a0177f3bdbdac7e9a756f93f1bad7779b28366cf93a1499dee1fb24ff17c3da2
+- Source-Revision: fae81797
+- 사용자가 Wiki 기록을 에이전트에 맡겨, 에이전트가 정한 후보 4개를 [CF-607 bundle](../raw/issues/CF-607/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
+- [Hplace 공통 어댑터](topics/adapter-hplace.md)의 Current를 CF-607로 바꾸고 저장본 검사 범위와 알려진 문제를 적었다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.

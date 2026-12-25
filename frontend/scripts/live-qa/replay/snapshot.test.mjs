@@ -29,6 +29,18 @@ describe("snapshotReader", () => {
     expect(assets("/js/b.js")).toBeUndefined();
   });
 
+  it("reads the content type from the file name when the index has only names", () => {
+    writeFileSync(join(root, "assets", "a.css"), "p{}");
+    writeFileSync(
+      join(root, "assets", "index.json"),
+      JSON.stringify({ "/css/a.css": "a.css" }),
+    );
+    expect(snapshotReader(root).assets("assets")("/css/a.css")).toEqual({
+      body: Buffer.from("p{}"),
+      contentType: "text/css",
+    });
+  });
+
   it("answers a recorded response by its address, the company folder first", () => {
     const record = (directory, name, u, body) =>
       writeFileSync(
