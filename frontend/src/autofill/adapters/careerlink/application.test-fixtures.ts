@@ -72,7 +72,7 @@ const fields = {
   line: {
     kind: "select",
     name: "univ_line_gbcd",
-    options: ["공학계열", "인문계열"],
+    options: ["공학계열", "인문계열", "의학계열"],
   },
   degree: { kind: "select", name: "grdscl_gbcd", options: ["석사", "박사"] },
   ged: { kind: "check" },

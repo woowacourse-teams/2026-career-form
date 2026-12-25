@@ -220,12 +220,7 @@ export const careerlink = {
     },
   },
   // 아직 고치지 않은 제품 버그. 고쳐지면 검사가 그 줄을 지우라고 알린다.
-  known: {
-    "#637": [
-      "education.university.majorField 의약학계열",
-      "education.graduateSchool.majorField 의약학계열",
-    ],
-  },
+  known: {},
   others: {
     "본인이 고르는 칸": ["APPLY_INFO.AFE_PATH_GBCD", "ADD_1_INFO.QITM"],
     "소재지와 함께 고르는 국내·국외": [

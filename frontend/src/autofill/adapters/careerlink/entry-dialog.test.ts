@@ -181,6 +181,31 @@ describe("회사마다 다른 입력 창", () => {
   });
 });
 
+describe("전공계열", () => {
+  // 국어국문학과는 화면이 계열을 채우지 않는 전공이다.
+  const inField = (majorField: string) =>
+    entries.university({ majorName: "국어국문학과", majorField });
+  const mountWithField = () =>
+    mountApplication({ UNIV_INFO: pageShapes.schoolFirst.UNIV_INFO });
+
+  it("picks the page's 의학계열 for 의약학계열", async () => {
+    const page = mountWithField();
+    expect(await add("UNIV_INFO", [inField("의약학계열")])).toMatchObject({
+      status: "saved",
+      unfilled: [],
+    });
+    expect(page.rows("UNIV_INFO")[0].line).toBe("의학계열");
+  });
+
+  it("names the field when the page has no option of the same meaning", async () => {
+    const page = mountWithField();
+    expect(
+      await add("UNIV_INFO", [inField("농수해양/생명자원계열")]),
+    ).toMatchObject({ status: "left-open", missing: ["전공계열"] });
+    expect(page.counts.save).toBe(0);
+  });
+});
+
 describe("저장 전 필수 검사", () => {
   it("leaves the dialog open with what it knows and names the empty required fields", async () => {
     const page = mount("CARR_INFO");

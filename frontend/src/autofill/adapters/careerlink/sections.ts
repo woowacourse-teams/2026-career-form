@@ -223,6 +223,22 @@ function transfer(entry: ProfileEntry): Optional {
   return !!choice && { kind: "toggle", group: "편입", choice };
 }
 
+/** 프로필의 계열 이름과 뜻이 같은 화면의 다른 이름. */
+const majorFieldAliases: Readonly<Record<string, string>> = {
+  의약학계열: "의학계열",
+};
+
+function majorField(entry: ProfileEntry): Optional {
+  const name = valueOf(entry, "majorField");
+  return (
+    !!name && {
+      kind: "select",
+      name: "univ_line_gbcd",
+      accepts: sameName(unique([name, majorFieldAliases[name] ?? ""])),
+    }
+  );
+}
+
 /** 학교를 고르면 화면이 소재지·본분교·주야간을, 전공을 고르면 계열을 채운다. */
 const collegeFields = (entry: ProfileEntry): EntryField[] =>
   present([
@@ -232,7 +248,7 @@ const collegeFields = (entry: ProfileEntry): EntryField[] =>
     schoolRegion(entry),
     select("grdscl_gbcd", valueOf(entry, "degreeLevel")),
     search(/주전공/, nameSearch(unique([valueOf(entry, "majorName")]))),
-    select("univ_line_gbcd", valueOf(entry, "majorField")),
+    majorField(entry),
     ...secondMajor(entry),
     transfer(entry),
     select("grdt_gbcd", completionLabels[valueOf(entry, "completionStatus")]),

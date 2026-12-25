@@ -1583,3 +1583,11 @@
 - 사용자가 지식 후보의 판단을 에이전트에 맡겨, 에이전트가 정한 후보 3개를 [CF-620 bundle](../raw/issues/CF-620/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
 - [Hplace 공통 어댑터](topics/adapter-hplace.md)의 Current를 CF-620으로 바꾸고 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 v1 1단계 표에 연봉과 희망직급을 더했다.
 - 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
+
+## [2026-12-25] ingest | CF-637 커리어링크 전공계열의 의약학계열 대응
+
+- Approval-Digest: f0341fb6cad95e9c5e128a0162fe672a5ab2412ee2040b53dbcd33ca5226caef
+- Source-Revision: 8fdf38c9
+- 사용자가 지식 후보의 판단을 에이전트에 맡겨, 에이전트가 정한 후보 1개를 [CF-637 bundle](../raw/issues/CF-637/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
+- [커리어링크 어댑터](topics/adapter-careerlink.md)의 Current를 CF-637로 바꾸고 전공계열의 대응을 더하고 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 학력 줄을 고쳤다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
