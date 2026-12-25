@@ -15,6 +15,7 @@ import {
   historyProfileSection,
   historySpec,
   isV1HistoryPage,
+  majorNameField,
   v1HistoryLevels,
   v1HistoryChip,
   v1HistoryControl,
@@ -25,9 +26,12 @@ import {
   type HistoryGroup,
 } from "./v1-history-controls";
 import {
+  V1_HISTORY_MAJOR_REASON,
   V1_HISTORY_SCHOOL_REASON,
-  v1HistorySchoolSearched,
+  v1HistorySearched,
 } from "./v1-history-write";
+import { v1ProfileMajors } from "./v1-history-majors";
+import { standardValueLabel } from "../../../profile/standard-values";
 import {
   extraBlockTitle,
   extraProfileSection,
@@ -253,12 +257,21 @@ function v1HistoryRows(
     level.cards.forEach((_, index) => {
       const values = list[index]?.values;
       if (!values) return;
-      for (const field of ["academyName", "major0.majorName"] as const) {
+      const majors = v1ProfileMajors(profile, level.group, index);
+      const searches = [
+        {
+          field: "academyName" as const,
+          name: values.schoolName?.replace(/\s+/g, " ").trim(),
+          profileFieldKey: `${prefix(level.group)}.schoolName`,
+        },
+        ...majors.map(({ line, name, nameField }) => ({
+          field: majorNameField(line),
+          name,
+          profileFieldKey: `${prefix(level.group)}.${nameField}`,
+        })),
+      ];
+      for (const { field, name, profileFieldKey } of searches) {
         const spec = historySpec(level.group, field);
-        const fieldId = spec?.profile.split(".")[2];
-        const name = fieldId
-          ? values[fieldId]?.replace(/\s+/g, " ").trim()
-          : "";
         if (
           !spec ||
           !name ||
@@ -273,7 +286,7 @@ function v1HistoryRows(
               ...row(
                 `v1-${level.group}-${index}-${field}`,
                 spec.label,
-                spec.profile,
+                profileFieldKey,
               ),
               currentValue: chip,
               profileValue: name,
@@ -295,10 +308,42 @@ function v1HistoryRows(
             row(
               `v1-${level.group}-${index}-${field}`,
               spec.label,
-              spec.profile,
+              profileFieldKey,
             ),
           );
       }
+      // 전공계열 and 주간/야간 open once their line has a major.
+      for (const { line, name, category, categoryField } of majors)
+        for (const [part, value, fieldId] of [
+          ["majorCategoryCode", category, categoryField],
+          [
+            "dayOrNight",
+            standardValueLabel(values.attendanceType ?? "") ??
+              values.attendanceType?.trim(),
+            "attendanceType",
+          ],
+        ] as const) {
+          const field = `major${line}.${part}` as const;
+          const control = v1HistoryControl(document, level.group, index, field);
+          if (
+            value &&
+            (control
+              ? control.disabled &&
+                v1HistoryControlValue(control) !== value &&
+                (!name || v1HistorySearched(control.card, majorNameField(line)))
+              : line === 0 && !name)
+          )
+            rows.push({
+              ...row(
+                `v1-${level.group}-${index}-${field}`,
+                historySpec(level.group, field)!.label,
+                `${prefix(level.group)}.${fieldId}`,
+              ),
+              itemIndex: index,
+              reason: V1_HISTORY_MAJOR_REASON,
+              failureCode: "ROW_SEARCH_UNCONFIRMED",
+            });
+        }
       // 소재지 stays locked until a school is picked: reported once the run
       // searched the school, or when the profile has no school to search.
       const location = v1HistoryControl(
@@ -311,7 +356,8 @@ function v1HistoryRows(
         location?.disabled &&
         v1HistoryControlValue(location) === "" &&
         values.schoolRegion?.trim() &&
-        (!values.schoolName?.trim() || v1HistorySchoolSearched(location.card))
+        (!values.schoolName?.trim() ||
+          v1HistorySearched(location.card, "academyName"))
       )
         rows.push({
           ...row(

@@ -17,3 +17,23 @@ export function universityAdditionalMajors(
   }
   return majors;
 }
+
+const additionalMajorRecipe =
+  /^UNIVERSITY_ADDITIONAL_MAJOR_([12])_(NAME|CLASSIFICATION|FIELD)$/;
+
+/**
+ * The profile field an additional-major recipe reads in this entry: its slot
+ * holds 복수전공 or 부전공 depending on what the entry stores.
+ */
+export function additionalMajorFieldId(
+  recipe: string,
+  values: FieldValues,
+): string | undefined {
+  const [, slot, part] = additionalMajorRecipe.exec(recipe) ?? [];
+  const major = slot && universityAdditionalMajors(values)?.[Number(slot) - 1];
+  if (!major) return undefined;
+  const double = major.classification === "복수전공";
+  if (part === "NAME") return double ? "additionalMajorName" : "minorName";
+  if (part === "FIELD") return double ? "additionalMajorField" : "minorField";
+  return double ? "doubleMajorStatus" : "minorStatus";
+}

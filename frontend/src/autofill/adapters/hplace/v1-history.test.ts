@@ -25,6 +25,7 @@ import {
   v1HistoryLevels,
 } from "./v1-history-controls";
 import {
+  V1_HISTORY_MAJOR_REASON,
   isRegisterRow,
   isRegisterShape,
   v1HistoryGpaBlocked,
@@ -315,7 +316,7 @@ describe("v1 step 2 preparation", () => {
     expect(page.forbiddenClicks()).toEqual([]);
   });
 
-  it("adds one major sub-row only to the card that has none", async () => {
+  it("adds one major line only to the card it is asked for", async () => {
     const page = mountV1Step2();
     const u0 = appendCard("대학교");
     const u1 = appendCard("대학교");
@@ -329,6 +330,7 @@ describe("v1 step 2 preparation", () => {
       "hplace.v1.career.add",
       "hplace.v1.careerDescription.add",
       "hplace.v1.portfolio.add",
+      "hplace.v1.college.0.major.add",
       "hplace.v1.college.1.major.add",
     ]);
     const major = sent.at(-1)!;
@@ -338,7 +340,7 @@ describe("v1 step 2 preparation", () => {
       control: "button",
     });
     expect(snapshot.countRepeatableGroups(major.candidateId)).toBe(0);
-    expect(snapshot.repeatableGroupLimit(major.candidateId)).toBe(1);
+    expect(snapshot.repeatableGroupLimit(major.candidateId)).toBe(3);
     const before = u0.innerHTML;
     const result = await prepare({ "hplace.v1.college.1.major.add": 1 });
     expect(result.status).toBe("completed");
@@ -1693,6 +1695,35 @@ describe("v1 step 2 register row, live DOM", () => {
   });
 });
 
+it("reports the locked controls of a line whose major was not picked", async () => {
+  mountV1Step2();
+  const u0 = appendCard("대학교");
+  appendMajor(u0);
+  const profile = v1HistoryProfile();
+  const entry = profile.education.find((e) => e.sectionId === "university")!;
+  Object.assign(entry.values, {
+    majorName: "없는학교",
+    majorField: "공학계열",
+    attendanceType: "attendance:night",
+  });
+  const reported = () =>
+    hplaceUnverifiedRows(
+      document,
+      collectFieldsSnapshot(document).request,
+      profile,
+    )
+      .filter((r) => r.reason === V1_HISTORY_MAJOR_REASON)
+      .map((r) => r.fieldLabel);
+  expect(reported()).toEqual([]);
+  const r = await driveOnFakeTimers(
+    "hplace.v1.college.0.major0.majorName",
+    "없는학교",
+  );
+  expect(r.codes).toEqual(["SEARCH_NO_EXACT_MATCH"]);
+  expect(chipText(u0, "전공")).toEqual([]);
+  expect(reported()).toEqual(["전공계열", "주간/야간"]);
+});
+
 describe("v1 step 2 major register press re-renders its sub-row", () => {
   it("verifies the chip in the 전공 row located again and counts the item written", async () => {
     const page = mountV1Step2();
@@ -2108,7 +2139,7 @@ describe("v1 step 2 second tenant, run 4 (live-step2-k-run4.out)", () => {
     expect(names()).toContain("hplace.v1.college.0.major0.majorName");
   });
 
-  it("never counts an unnamed 전공 row once a major shows as picked", () => {
+  it("counts an unnamed 전공 line whose major is already picked", () => {
     mountV1Step2("2", "k");
     const u0 = appendCard("대학교");
     appendMajor(u0);
@@ -2117,7 +2148,7 @@ describe("v1 step 2 second tenant, run 4 (live-step2-k-run4.out)", () => {
       v1HistoryAddActions(document).find(
         (a) => a.name === "hplace.v1.college.0.major.add",
       )?.count,
-    ).toBeUndefined();
+    ).toBe(1);
   });
 
   it("counts the measured 경력기술서 and 포트폴리오 entries", () => {

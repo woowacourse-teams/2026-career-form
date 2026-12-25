@@ -189,7 +189,7 @@ const universityRow = {
   졸업구분: "졸업",
   입학구분: "편입",
   학업성적: "3.7, 4.5",
-  전공: "경영학부, 주전공, 주간",
+  전공: "경영학부, 주전공, 주간, 경제금융학부, 복수전공, 주간",
 };
 const graduateSchoolRow = {
   학위구분: "석사",
@@ -200,9 +200,6 @@ const graduateSchoolRow = {
   학업성적: "4.2, 4.5",
   전공: "건축설계학과, 주전공, 주간",
 };
-// 대학교 복수전공은 줄이 생기지 않는다(#628). 대학원 입학구분은 맞게 골랐는데 확인 필요에 나온다(#627).
-// 이 회사의 대학원 전공 칸은 안내 문구가 대학교와 달라 확장이 찾지 못한다.
-const graduateMajorKnown = { "대학원.전공": "#621" };
 const testTrading = {
   고용형태: "정규직",
   근무기간: "퇴사, 2023.03.02, 2024.02.29",
@@ -235,8 +232,17 @@ export const history = {
       대학원: graduateSchoolRow,
       "직장경력 1": testTrading,
       "직장경력 2": sampleTech,
+      // 프로필의 계열은 사이트의 세부 계열보다 넓어 고르지 않는다.
+      pending: {
+        length: 6,
+        0: "대학교 / 주전공 계열 (1/2)",
+        1: "대학교 / 주전공 계열 (2/2)",
+        2: "대학교 / 복수전공 계열 (2)",
+        3: "대학원 / 주전공 계열",
+        4: "업무요약 및 성과 (1/2)",
+        5: "업무요약 및 성과 (2/2)",
+      },
     },
-    known: graduateMajorKnown,
     blank: careerBlank,
   },
   "사용자가 먼저 적은 입학일": {
@@ -256,7 +262,6 @@ export const history = {
       "직장경력 1": testTrading,
       "직장경력 2": sampleTech,
     },
-    known: graduateMajorKnown,
     blank: careerBlank,
   },
   "재직중과 졸업예정": {
@@ -298,16 +303,84 @@ export const history = {
       // 목록에 없는 이름은 사이트의 등록하기로 넣는다.
       대학원: { ...graduateSchoolRow, 학교정보: "없는대학원, 서울, 본교" },
       직장경력: testTrading,
-      // 학교를 고르지 못하면 소재지가 잠겨 있다. 쓰지 않고 알린다. 사이의 전공명은 #621이다.
+      // 학교를 고르지 못하면 소재지가 잠겨 있다. 쓰지 않고 알린다. 사이는 전공 계열이다.
       pending: {
+        length: 11,
         0: "고등학교 / 학교명 (1)",
         1: "대학교 / 학교명 (1)",
-        2: "대학교 / 학교명 (2)",
-        4: "대학교 / 학교 소재지 (1)",
-        6: "대학교 / 학교 소재지 (2)",
+        4: "대학교 / 학교명 (2)",
+        7: "대학교 / 학교 소재지 (1)",
+        8: "대학교 / 학교 소재지 (2)",
       },
     },
-    known: graduateMajorKnown,
+    blank: careerBlank,
+  },
+  "야간과 부전공, 대학원의 복수전공": {
+    profile: only(
+      [
+        withValues(university, {
+          attendanceType: "attendance:night",
+          majorField: "기타",
+          minorStatus: "있음",
+          minorField: "기타",
+          minorName: "컴퓨터공학",
+        }),
+        withValues(graduateSchool, {
+          admissionType: "편입학",
+          doubleMajorStatus: "있음",
+          additionalMajorName: "경영학과",
+        }),
+      ],
+      [career],
+    ),
+    expected: {
+      대학교: {
+        ...universityRow,
+        전공: "경영학부, 주전공, 기타, 야간, 경제금융학부, 복수전공, 야간, 컴퓨터공학, 부전공, 기타, 야간",
+      },
+      대학원: {
+        ...graduateSchoolRow,
+        입학구분: "편입",
+        전공: "건축설계학과, 주전공, 주간, 경영학과, 복수전공, 주간",
+      },
+      직장경력: testTrading,
+    },
+    blank: careerBlank,
+  },
+  "사용자가 먼저 고른 전공": {
+    async before(page) {
+      await page.getByRole("button", { name: "대학교", exact: true }).click();
+      const row = page
+        .locator('#root span[aria-hidden="true"]')
+        .filter({ hasText: /^전공$/ })
+        .locator("..");
+      await row.getByRole("button", { name: "추가하기" }).click();
+      await row.getByPlaceholder(/검색/).pressSequentially("컴퓨터공학");
+      await row
+        .locator("li > button")
+        .filter({ hasText: /^컴퓨터공학$/ })
+        .click();
+    },
+    profile: only(
+      [withValues(university, { attendanceType: "attendance:night" })],
+      [career],
+    ),
+    expected: {
+      // 지원자가 고른 줄은 그대로 두고, 없는 복수전공 줄만 더한다.
+      대학교: {
+        ...universityRow,
+        전공: "컴퓨터공학, 주전공, 주간, 경제금융학부, 복수전공, 야간",
+      },
+      직장경력: testTrading,
+      pending: {
+        length: 5,
+        0: "대학교 / 주전공 계열",
+        1: "대학교 / 주/야간 (1)",
+        2: "대학교 / 복수전공 계열 (1)",
+        3: "대학교 / 주전공명",
+        4: "업무요약 및 성과",
+      },
+    },
     blank: careerBlank,
   },
   "프로필보다 많은 경력 카드": {
@@ -345,7 +418,13 @@ export const glovisHistory = {
       대학교: universityRow,
       직장경력: { ...testTrading, 퇴직사유: "이직" },
       // 프로필에 항목이 없는 줄은 비우고 알린다. 3.7로 보이는 평점 3.70은 알리지 않는다.
-      pending: { length: 2, 0: "연봉", 1: "업무요약 및 성과" },
+      pending: {
+        length: 4,
+        0: "대학교 / 주전공 계열",
+        1: "대학교 / 복수전공 계열 (1)",
+        2: "연봉",
+        3: "업무요약 및 성과",
+      },
     },
     blank: { ...careerBlank, "직장경력.연봉": BLANK.notInProfile },
   },

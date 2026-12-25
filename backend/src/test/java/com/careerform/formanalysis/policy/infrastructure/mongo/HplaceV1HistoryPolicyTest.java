@@ -71,7 +71,7 @@ class HplaceV1HistoryPolicyTest {
     private final FormAnalysisRouter router = TestRouters.router((host, path) -> new NotRegistered(),
         (host, path) -> Decision.NO_POSITIVE_EVIDENCE, Unavailable::new, provider);
 
-    /** group -> field -> control, in design order (37 templates). */
+    /** group -> field -> control, in design order (57 templates). */
     private static Map<String, Map<String, FormControl>> templates() {
         var education = new LinkedHashMap<String, FormControl>();
         education.put("degreeTypeCode", RADIO);
@@ -85,6 +85,14 @@ class HplaceV1HistoryPolicyTest {
         education.put("score", TEXT);
         education.put("perfectScore", SELECT);
         education.put("major0.majorName", TEXT);
+        education.put("major0.majorCategoryCode", SELECT);
+        education.put("major0.dayOrNight", RADIO);
+        for (String major : List.of("major1", "major2")) {
+            education.put(major + ".majorName", TEXT);
+            education.put(major + ".majorTypeCode", RADIO);
+            education.put(major + ".majorCategoryCode", SELECT);
+            education.put(major + ".dayOrNight", RADIO);
+        }
         var highschool = new LinkedHashMap<String, FormControl>();
         highschool.put("graduationTypeCode", RADIO);
         highschool.put("academyName", TEXT);
@@ -139,6 +147,16 @@ class HplaceV1HistoryPolicyTest {
             expected.put(group + ".score", new DirectBinding(profile + "gpaScore"));
             expected.put(group + ".perfectScore", mrs2(group + ".perfectScore"));
             expected.put(group + ".major0.majorName", new DirectBinding(profile + "majorName"));
+            expected.put(group + ".major0.majorCategoryCode",
+                new LookupBinding(profile + "majorField", Map.of("기타", "기타")));
+            for (String major : List.of("major0", "major1", "major2")) {
+                expected.put(group + "." + major + ".dayOrNight", new LookupBinding(profile + "attendanceType",
+                    Map.of("attendance:day", "주간", "attendance:night", "야간")));
+            }
+            for (String key : List.of("majorName", "majorTypeCode", "majorCategoryCode")) {
+                expected.put(group + ".major1." + key, mrs2(group + ".major1." + key));
+                expected.put(group + ".major2." + key, mrs2(group + ".major2." + key));
+            }
         }
         expected.put("college.degreeTypeCode", new LookupBinding("education.university.degreeLevel",
             Map.of("학사", "학사", "전문학사", "전문학사")));
@@ -146,7 +164,7 @@ class HplaceV1HistoryPolicyTest {
         expected.put("graduateSchool.degreeTypeCode", new LookupBinding("education.graduateSchool.degreeLevel",
             Map.of("석사", "석사", "박사", "박사")));
         expected.put("graduateSchool.entranceTypeCode", new LookupBinding("education.graduateSchool.admissionType",
-            Map.of("입학", "입학", "편입", "편입")));
+            Map.of("입학", "입학", "신입학", "입학", "편입", "편입", "편입학", "편입")));
         expected.put("career.employmentType", mrs2("career.careerCriteriaCodeSn"));
         expected.put("career.workingStatus", new LookupBinding("careers.career.employmentStatus",
             Map.of("재직중", "재직중", "퇴직", "퇴사")));
@@ -163,9 +181,9 @@ class HplaceV1HistoryPolicyTest {
     @Test
     void everyHistoryTemplateHasItsExactBindingAndWriteCommandAtFirstAndLaterOrdinals() {
         var templates = templates();
-        assertThat(templates.values().stream().mapToInt(Map::size).sum()).isEqualTo(37);
+        assertThat(templates.values().stream().mapToInt(Map::size).sum()).isEqualTo(57);
         var expected = expectedBindings();
-        assertThat(expected).hasSize(37);
+        assertThat(expected).hasSize(57);
         var fields = new ArrayList<FieldCandidate>();
         var bindingByName = new LinkedHashMap<String, ValueBinding>();
         var controlByName = new LinkedHashMap<String, FormControl>();
@@ -260,13 +278,13 @@ class HplaceV1HistoryPolicyTest {
             int max = group.equals("highschool") ? 0 : 9;
             for (int i = 0; i <= max; i++) for (String field : fieldControls.keySet()) expectedNames.add("hplace.v1." + group + "." + i + "." + field);
         });
-        assertThat(expectedNames).hasSize(316);
+        assertThat(expectedNames).hasSize(516);
         Set<String> historyRules = policy.fieldRules().stream().map(FieldRule::structuralName)
             .filter(name -> name.matches("hplace\\.v1\\.(highschool|college|graduateSchool|career)\\..*"))
             .collect(Collectors.toSet());
         assertThat(historyRules).isEqualTo(expectedNames);
-        // 23 step-1 rules, 316 step-2 rules and the 50 step-3 rules (HplaceV1ExtraPolicyTest).
-        assertThat(policy.fieldRules()).hasSize(23 + 316 + 50);
+        // 23 step-1 rules, 516 step-2 rules and the 50 step-3 rules (HplaceV1ExtraPolicyTest).
+        assertThat(policy.fieldRules()).hasSize(23 + 516 + 50);
         assertThat(policy.fieldRules()).allMatch(rule -> rule.structuralName().equals(rule.requiredDomName()));
         assertThat(policy.fieldsFingerprint().requiredSectionIds()).containsExactlyInAnyOrder("hplace-v1-basic", SECTION,
             "hplace-v1-extra");
@@ -288,7 +306,7 @@ class HplaceV1HistoryPolicyTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"highschool-1", "college-10", "graduate-10", "career-10", "leading-zero", "wildcard",
-        "negative", "credits", "second-major", "category", "highschool-major", "basic-name",
+        "negative", "credits", "fourth-major", "category", "highschool-major", "basic-name",
         "history-in-basic", "mrs2-name", "control", "element", "select-as-radio", "radio-as-select", "duplicate-name",
         "duplicate-candidate", "disabled", "readonly", "inert", "hidden", "dom-id", "parent", "items", "two-sections",
         "unknown-section", "empty"})
@@ -307,7 +325,7 @@ class HplaceV1HistoryPolicyTest {
             case "wildcard" -> fields.add(candidate("college.*.academyName", TEXT));
             case "negative" -> fields.add(candidate("college.-1.academyName", TEXT));
             case "credits" -> fields.add(candidate("college.0.majorCredits", TEXT));
-            case "second-major" -> fields.add(candidate("college.0.major1.majorName", TEXT));
+            case "fourth-major" -> fields.add(candidate("college.0.major3.majorName", TEXT));
             case "category" -> fields.add(candidate("college.0.collegeCategoryCode", SELECT));
             case "highschool-major" -> fields.add(candidate("highschool.0.major0.majorName", TEXT));
             case "basic-name" -> fields.add(candidate("birthday", TEXT));

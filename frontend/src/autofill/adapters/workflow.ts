@@ -29,6 +29,7 @@ import {
   settleV1HistoryAdd,
   v1HistoryProfileCount,
 } from "./hplace/v1-history-collection";
+import { rememberV1HistoryProfile } from "./hplace/v1-history-majors";
 import {
   isV1HistoryHandle,
   isV1HistorySearchHandle,
@@ -462,6 +463,10 @@ const hplaceWorkflowAdapter: WorkflowAdapter = {
     await settleV1ExtraAdd(document);
   },
   attachmentFieldHint: v1AttachmentFieldHint,
+  prepareStateDrivers: (_drivers, { document, profile }) => {
+    rememberV1HistoryProfile(document, profile);
+    return false;
+  },
   // A failed v1 step-2 search defers only its own field (CF-509).
   continueAfterDriverFailure: (_item, handle) =>
     isV1HistorySearchHandle(handle) || isV1ExtraSearchHandle(handle),
@@ -476,8 +481,8 @@ const hplaceWorkflowAdapter: WorkflowAdapter = {
 
 // Every Lotte field is a state driver: personal fields in two stages (service
 // type, then its details), history rows in two (school, certificate or test
-// name, then its major, issuer, language and score). Only Lotte uses
-// prepareStateDrivers: a certificate or language test is added with the
+// name, then its major, issuer, language and score). Lotte uses
+// prepareStateDrivers because: a certificate or language test is added with the
 // approved values of its row in one search-window action, and the no-college
 // box is matched to whether the profile has a 전문대학 entry.
 const lotteWorkflowAdapter: WorkflowAdapter = {

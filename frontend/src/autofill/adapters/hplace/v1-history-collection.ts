@@ -36,6 +36,7 @@ import {
   v1HistoryLevels,
   v1HistorySectionId,
 } from "./v1-history-controls";
+import { v1ProfileMajors } from "./v1-history-majors";
 
 /**
  * One flat `hplace-v1-history` section (the backend rejects `items`). Each
@@ -117,6 +118,9 @@ export function collectV1HistoryFields(
   };
 }
 
+/** 주전공, 복수전공 and 부전공: the profile holds one of each. */
+const MAX_MAJOR_LINES = 3;
+
 const attachmentKinds: Record<string, LinkKind> = {
   "hplace.v1.careerDescription.add": "resume",
   "hplace.v1.portfolio.add": "portfolio",
@@ -147,8 +151,9 @@ export async function settleV1HistoryAdd(document: Document): Promise<void> {
 /**
  * Groups one add action needs (`needed = profile − existing` is the
  * executor's). Card adds: profile entries of the level (a 대입 검정고시 entry
- * has no high-school card). Major adds: 1 when the paired entry holds a
- * major name. undefined: not a step-2 action; null: an unknown step-2 name.
+ * has no high-school card). Major adds: one line per major of the paired
+ * entry, none without a 주전공. undefined: not a step-2 action; null: an
+ * unknown step-2 name.
  */
 export function v1HistoryProfileCount(
   actionDomId: string | undefined,
@@ -165,8 +170,10 @@ export function v1HistoryProfileCount(
     return profile[categoryId].filter((entry) => entry.sectionId === sectionId);
   };
   const major = parseV1HistoryMajorAdd(actionDomId);
-  if (major)
-    return entries(major.group)[major.index]?.values.majorName?.trim() ? 1 : 0;
+  if (major) {
+    const majors = v1ProfileMajors(profile, major.group, major.index);
+    return majors[0]?.name ? majors.length : 0;
+  }
   const group = historyGroups.find((g) => v1HistoryAddName(g) === actionDomId);
   if (!group) return null;
   return entries(group).filter(
@@ -186,8 +193,9 @@ export const isV1HistoryMajorAdd = (actionDomId: string | undefined) =>
  * The step-2 preparation section. Card adds: one per sound level showing its
  * add control (`button` with zero cards, `div[tabindex="0"]` after; both
  * sent as button/button). Major adds: the 전공 row's `추가하기` of a card
- * with no major sub-row yet. Every add stays registered after it ran, so the
- * executor can re-identify it; counts and state digests are read live.
+ * that still has room for a profile major. Every add stays registered after
+ * it ran, so the executor can re-identify it; counts and state digests are
+ * read live.
  */
 export function collectV1HistoryPreparation(
   document: Document,
@@ -224,8 +232,14 @@ export function collectV1HistoryPreparation(
     };
     registry.registerAction(handle);
     names.set(candidate.candidateId, action.name);
-    // Card adds always; a major or attachment add only while it has none.
-    if ((action.index === undefined && !action.label) || action.count === 0)
+    // Card adds always; an attachment add only while it has none, a major
+    // add while a line for a profile major may be missing.
+    if (
+      action.label
+        ? action.count === 0
+        : action.index === undefined ||
+          (action.count !== undefined && action.count < MAX_MAJOR_LINES)
+    )
       actionCandidates.push(candidate);
   });
   const request: PreparationAnalyzeRequest = {
@@ -267,12 +281,12 @@ export function collectV1HistoryPreparation(
       return action?.count;
     },
     repeatableGroupState: (id) => live(id)?.state(),
-    // One high-school card per application (MRS2 maxRows 1) and one major
-    // sub-row per card in scope; other limits are not measured.
+    // One high-school card per application (MRS2 maxRows 1) and one line per
+    // profile major; other limits are not measured.
     repeatableGroupLimit: (id) => {
       const name = names.get(id);
+      if (parseV1HistoryMajorAdd(name)) return MAX_MAJOR_LINES;
       return name === v1HistoryAddName("highschool") ||
-        parseV1HistoryMajorAdd(name) ||
         (name !== undefined && v1AttachmentAddNames.includes(name))
         ? 1
         : undefined;
