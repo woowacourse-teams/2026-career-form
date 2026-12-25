@@ -64,9 +64,11 @@ public final class HplaceFormFingerprint {
     // hplace.v1.<group>.<i>.<field>; the allow-list is generated, so it stays an exact set.
     public static final String V1_HISTORY_SECTION = "hplace-v1-history";
     public static final int V1_HISTORY_MAX_CARDS = 10;
+    /** 주전공 뒤에 오는 전공 줄의 수. 프로필에는 복수전공과 부전공이 하나씩 있다. */
+    public static final int V1_HISTORY_ADDITIONAL_MAJORS = 2;
     /** group -> field -> control. The high-school group has one card only. */
     public static final Map<String, Map<String, FormControl>> V1_HISTORY_TEMPLATES = historyTemplates();
-    /** Exact name -> control for every allowed history field (316 names). */
+    /** Exact name -> control for every allowed history field (516 names). */
     public static final Map<String, FormControl> V1_HISTORY_FIELDS = historyFields();
     /** Exact add-action names: one per card level, plus the first major add of each school card. */
     public static final List<String> V1_HISTORY_CARD_ADDS = List.of("hplace.v1.highschool.add", "hplace.v1.college.add",
@@ -211,6 +213,15 @@ public final class HplaceFormFingerprint {
         school.put("score", FormControl.TEXT);
         school.put("perfectScore", FormControl.SELECT);
         school.put("major0.majorName", FormControl.TEXT);
+        school.put("major0.majorCategoryCode", FormControl.SELECT);
+        school.put("major0.dayOrNight", FormControl.RADIO);
+        // 복수전공과 부전공의 줄. 주전공 줄의 전공구분은 사이트 기본값이 주전공이라 보내지 않는다.
+        for (int major = 1; major <= V1_HISTORY_ADDITIONAL_MAJORS; major++) {
+            school.put("major" + major + ".majorName", FormControl.TEXT);
+            school.put("major" + major + ".majorTypeCode", FormControl.RADIO);
+            school.put("major" + major + ".majorCategoryCode", FormControl.SELECT);
+            school.put("major" + major + ".dayOrNight", FormControl.RADIO);
+        }
         LinkedHashMap<String, FormControl> highschool = new LinkedHashMap<String, FormControl>();
         highschool.put("graduationTypeCode", FormControl.RADIO);
         highschool.put("academyName", FormControl.TEXT);

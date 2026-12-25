@@ -36,6 +36,7 @@ import com.careerform.formanalysis.policy.domain.HplaceFormFingerprint;
 public final class HplaceV1CompanyFormPolicyFactory {
 
     static final long VERSION = 1;
+    private static final Map<String, String> DAY_OR_NIGHT = Map.of("attendance:day", "주간", "attendance:night", "야간");
 
     private HplaceV1CompanyFormPolicyFactory() {
     }
@@ -122,8 +123,7 @@ public final class HplaceV1CompanyFormPolicyFactory {
         bindings.put("highschool.graduationTypeCode", nativeBinding(mrs2, "highschool.graduationTypeCode"));
         bindings.put("highschool.academyName", new DirectBinding("education.highSchool.schoolName"));
         bindings.put("highschool.locationCode", new LookupBinding("education.highSchool.schoolRegion", regions));
-        bindings.put("highschool.dayOrNight", new LookupBinding("education.highSchool.attendanceType",
-            Map.of("attendance:day", "주간", "attendance:night", "야간")));
+        bindings.put("highschool.dayOrNight", new LookupBinding("education.highSchool.attendanceType", DAY_OR_NIGHT));
         bindings.put("highschool.entranceDate", new DirectBinding("education.highSchool.startDate"));
         bindings.put("highschool.graduationDate", new DirectBinding("education.highSchool.endDate"));
         for (String group : List.of("college", "graduateSchool")) {
@@ -137,14 +137,26 @@ public final class HplaceV1CompanyFormPolicyFactory {
             bindings.put(group + ".score", new DirectBinding(profile + "gpaScore"));
             bindings.put(group + ".perfectScore", nativeBinding(mrs2, group + ".perfectScore"));
             bindings.put(group + ".major0.majorName", new DirectBinding(profile + "majorName"));
+            // 프로필의 계열은 화면의 세부 계열보다 넓다. 뜻이 하나로 정해지는 기타만 고른다.
+            bindings.put(group + ".major0.majorCategoryCode",
+                new LookupBinding(profile + "majorField", Map.of("기타", "기타")));
+            bindings.put(group + ".major0.dayOrNight", new LookupBinding(profile + "attendanceType", DAY_OR_NIGHT));
+            for (int major = 1; major <= HplaceFormFingerprint.V1_HISTORY_ADDITIONAL_MAJORS; major++) {
+                String row = group + ".major" + major;
+                for (String key : List.of("majorName", "majorTypeCode", "majorCategoryCode")) {
+                    bindings.put(row + "." + key, nativeBinding(mrs2, row + "." + key));
+                }
+                bindings.put(row + ".dayOrNight", new LookupBinding(profile + "attendanceType", DAY_OR_NIGHT));
+            }
         }
         bindings.put("college.degreeTypeCode", new LookupBinding("education.university.degreeLevel",
             HplaceCompanyFormPolicyFactory.identity("학사", "전문학사")));
         bindings.put("college.entranceTypeCode", nativeBinding(mrs2, "college.entranceTypeCode"));
         bindings.put("graduateSchool.degreeTypeCode", new LookupBinding("education.graduateSchool.degreeLevel",
             HplaceCompanyFormPolicyFactory.identity("석사", "박사")));
+        // 프로필의 대학원 입학구분은 직접 쓰는 칸이라 같은 뜻의 다른 표기도 잇는다.
         bindings.put("graduateSchool.entranceTypeCode", new LookupBinding("education.graduateSchool.admissionType",
-            HplaceCompanyFormPolicyFactory.identity("입학", "편입")));
+            Map.of("입학", "입학", "신입학", "입학", "편입", "편입", "편입학", "편입")));
         bindings.put("career.employmentType", nativeBinding(mrs2, "career.careerCriteriaCodeSn"));
         bindings.put("career.workingStatus", new LookupBinding("careers.career.employmentStatus",
             Map.of("재직중", "재직중", "퇴직", "퇴사")));
