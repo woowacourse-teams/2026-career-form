@@ -1,10 +1,19 @@
 // site-snapshots 저장소의 파일을 읽는다.
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { extname, join } from "node:path";
 
 export const JSON_TYPE = "application/json; charset=utf-8";
 export const HTML_TYPE = "text/html; charset=utf-8";
+const ASSET_TYPES = {
+  ".css": "text/css",
+  ".js": "application/javascript",
+  ".png": "image/png",
+  ".gif": "image/gif",
+  ".ttf": "font/ttf",
+  ".woff": "font/woff",
+  ".woff2": "font/woff2",
+};
 
 export function snapshotReader(root) {
   const read = (...parts) => readFileSync(join(root, ...parts));
@@ -16,9 +25,13 @@ export function snapshotReader(root) {
       const index = JSON.parse(read(...directory, "index.json"));
       return (pathname) => {
         const file = index[pathname];
-        return (
-          file && { body: read(...directory, file.f), contentType: file.ct }
-        );
+        if (!file) return;
+        // 옛 방식의 목록에는 파일 이름만 있다.
+        const name = file.f ?? file;
+        return {
+          body: read(...directory, name),
+          contentType: file.ct ?? ASSET_TYPES[extname(name)],
+        };
       };
     },
     /**
