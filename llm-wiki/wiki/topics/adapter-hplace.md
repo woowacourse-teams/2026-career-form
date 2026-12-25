@@ -2,15 +2,15 @@
 
 > Topic: adapter-hplace
 > Status: Current
-> Current: [CF-620 에이치닷 기본정보의 연봉, 희망직급과 장애 유형 이름](../../raw/issues/CF-620/documents/hplace-basic-salary-disability-names.md)
-> History: [CF-177 근거](../../raw/issues/CF-177/documents/adapter-hplace.md); [CF-177 step 2·3 근거](../../raw/issues/CF-177/documents/live-step23.md); [CF-177 C12·C13·시연 근거](../../raw/issues/CF-177/documents/live-c12-c13-demo.md); [CF-177 KDI·구조 미확인 근거](../../raw/issues/CF-177/documents/live-kdi-unverified.md); [CF-177 후속 보완 묶음 근거](../../raw/issues/CF-177/documents/live-followup-bundle.md); [CF-310 요청 구조 근거](../../raw/issues/CF-310/documents/hplace-mrs2-requests.md); [CF-310 4단계 분석·패널 근거](../../raw/issues/CF-310/documents/hplace-step4-analyze-and-panel.md); [CF-310 빈 단계 분석 생략 근거](../../raw/issues/CF-310/documents/hplace-empty-step-analysis-skip.md); [CF-327 활성 정책 버전 설정값 근거](../../raw/issues/CF-327/documents/hplace-active-policy-version.md); [CF-505 v1 지원자 앱 1단계 근거](../../raw/issues/CF-505/documents/hplace-v1-step1.md); [CF-507 v1 현주소·사진 등록 근거](../../raw/issues/CF-507/documents/hplace-v1-address-photo.md); [CF-509 v1 지원자 앱 2단계 근거](../../raw/issues/CF-509/documents/hplace-v1-step2.md); [CF-510 v1 지원자 앱 3단계 근거](../../raw/issues/CF-510/documents/hplace-v1-step3.md); [CF-510 v1 두 번째 테넌트 실측](../../raw/issues/CF-510/documents/hplace-v1-second-tenant.md); [CF-523 MRS2 템플릿 2.0.3a hidden 코드 입력](../../raw/issues/CF-523/documents/hplace-mrs2-template-203a.md); [CF-525 MRS2 학교·전공 검색 이름 규칙](../../raw/issues/CF-525/documents/hplace-mrs2-school-major-names.md); [CF-532 MRS2 정책 v5 대학교 본교/분교](../../raw/issues/CF-532/documents/hplace-mrs2-campus-type-v5.md); [CF-594 에이치닷 새 방식 회사명 칸을 줄로 찾기](../../raw/issues/CF-594/documents/hplace-v1-company-row.md); [CF-605 에이치닷 전역구분의 전역과 제대 표기 연결](../../raw/issues/CF-605/documents/hplace-discharge-type.md); [CF-606 에이치닷 옛 방식 현주소의 법정동 괄호](../../raw/issues/CF-606/documents/hplace-mrs2-address-reference.md); [CF-600 에이치닷 새 방식 1단계의 칸 확인과 회사별 차이](../../raw/issues/CF-600/documents/hplace-v1-step1-lookup.md); [CF-610 에이치닷 새 방식 1단계의 회사별 화면 차이와 면제사유](../../raw/issues/CF-610/documents/hplace-v1-step1-company-differences.md); [CF-613 정적 회사 목록 칸에서 규칙이 바꾼 이름 찾기](../../raw/issues/CF-613/documents/site-option-names.md); [CF-602 에이치닷 새 방식 2단계의 소재지, 퇴직사유, 평점 비교](../../raw/issues/CF-602/documents/hplace-v1-step2-region-retirement.md); [CF-607 에이치닷 옛 방식의 저장본 검사와 남긴 테스트](../../raw/issues/CF-607/documents/hplace-mrs2-saved-site-replay.md); [CF-628 근거](../../raw/issues/CF-628/documents/hplace-v1-major-lines.md); [CF-620 근거](../../raw/issues/CF-620/documents/hplace-basic-salary-disability-names.md)
+> Current: [CF-631 에이치닷 옛 방식의 이미 고른 주소, 입학구분, 검정고시](../../raw/issues/CF-631/documents/hplace-mrs2-address-admission-qualification.md)
+> History: [CF-177 근거](../../raw/issues/CF-177/documents/adapter-hplace.md); [CF-177 step 2·3 근거](../../raw/issues/CF-177/documents/live-step23.md); [CF-177 C12·C13·시연 근거](../../raw/issues/CF-177/documents/live-c12-c13-demo.md); [CF-177 KDI·구조 미확인 근거](../../raw/issues/CF-177/documents/live-kdi-unverified.md); [CF-177 후속 보완 묶음 근거](../../raw/issues/CF-177/documents/live-followup-bundle.md); [CF-310 요청 구조 근거](../../raw/issues/CF-310/documents/hplace-mrs2-requests.md); [CF-310 4단계 분석·패널 근거](../../raw/issues/CF-310/documents/hplace-step4-analyze-and-panel.md); [CF-310 빈 단계 분석 생략 근거](../../raw/issues/CF-310/documents/hplace-empty-step-analysis-skip.md); [CF-327 활성 정책 버전 설정값 근거](../../raw/issues/CF-327/documents/hplace-active-policy-version.md); [CF-505 v1 지원자 앱 1단계 근거](../../raw/issues/CF-505/documents/hplace-v1-step1.md); [CF-507 v1 현주소·사진 등록 근거](../../raw/issues/CF-507/documents/hplace-v1-address-photo.md); [CF-509 v1 지원자 앱 2단계 근거](../../raw/issues/CF-509/documents/hplace-v1-step2.md); [CF-510 v1 지원자 앱 3단계 근거](../../raw/issues/CF-510/documents/hplace-v1-step3.md); [CF-510 v1 두 번째 테넌트 실측](../../raw/issues/CF-510/documents/hplace-v1-second-tenant.md); [CF-523 MRS2 템플릿 2.0.3a hidden 코드 입력](../../raw/issues/CF-523/documents/hplace-mrs2-template-203a.md); [CF-525 MRS2 학교·전공 검색 이름 규칙](../../raw/issues/CF-525/documents/hplace-mrs2-school-major-names.md); [CF-532 MRS2 정책 v5 대학교 본교/분교](../../raw/issues/CF-532/documents/hplace-mrs2-campus-type-v5.md); [CF-594 에이치닷 새 방식 회사명 칸을 줄로 찾기](../../raw/issues/CF-594/documents/hplace-v1-company-row.md); [CF-605 에이치닷 전역구분의 전역과 제대 표기 연결](../../raw/issues/CF-605/documents/hplace-discharge-type.md); [CF-606 에이치닷 옛 방식 현주소의 법정동 괄호](../../raw/issues/CF-606/documents/hplace-mrs2-address-reference.md); [CF-600 에이치닷 새 방식 1단계의 칸 확인과 회사별 차이](../../raw/issues/CF-600/documents/hplace-v1-step1-lookup.md); [CF-610 에이치닷 새 방식 1단계의 회사별 화면 차이와 면제사유](../../raw/issues/CF-610/documents/hplace-v1-step1-company-differences.md); [CF-613 정적 회사 목록 칸에서 규칙이 바꾼 이름 찾기](../../raw/issues/CF-613/documents/site-option-names.md); [CF-602 에이치닷 새 방식 2단계의 소재지, 퇴직사유, 평점 비교](../../raw/issues/CF-602/documents/hplace-v1-step2-region-retirement.md); [CF-607 에이치닷 옛 방식의 저장본 검사와 남긴 테스트](../../raw/issues/CF-607/documents/hplace-mrs2-saved-site-replay.md); [CF-628 근거](../../raw/issues/CF-628/documents/hplace-v1-major-lines.md); [CF-620 근거](../../raw/issues/CF-620/documents/hplace-basic-salary-disability-names.md); [CF-631 근거](../../raw/issues/CF-631/documents/hplace-mrs2-address-admission-qualification.md)
 > Updated: 2026-12-25
 
 ## 현재 상태
 
 MRS2 등록의 이름·휴대전화·이메일과 기존 기본정보 계약을 유지하고 새 범주를 v4 실행 정책과 공통 native 실행기로 연결한다. 학력·중첩 전공·숫자 GPA·경력·프로젝트·비인증 어학·자격증·현주소는 검증된 소유 구조와 활성 정책에서만 실행한다. v1 지원자 앱은 1단계 기본정보, 2단계 학력·경력, 3단계 자격증·외국어활용능력을 별도 정책으로 지원한다(아래 v1 절). v1 1단계의 현주소와 사진은 사이트 창을 거쳐 기입한다. v1 테넌트마다 구역 구성이 달라 단계마다 알려진 구역 제목 하나 이상으로 판별하고 블록과 종류를 각각 따로 다룬다(CF-510). v1 3단계의 나머지 블록, 4단계 이후와 JOBDA의 입력 구조는 지원하지 않는다.
 
-13범주 127키 중 활성 구현 또는 간접 소비는 95키다. 나머지는 의미 불일치13·구조 미확인16·지정 화면 부재1·파일 사용자 처리2로 구분한다. 사이트 전용27행은 별도 집계하며 required라는 이유로 대응 값을 추정하지 않는다. 전체 표는 [필드 현황](adapter-field-inventory.md)과 raw를 따른다.
+13범주 127키 중 활성 구현 또는 간접 소비는 96키다. 나머지는 의미 불일치12·구조 미확인16·지정 화면 부재1·파일 사용자 처리2로 구분한다. 사이트 전용27행은 별도 집계하며 required라는 이유로 대응 값을 추정하지 않는다. 전체 표는 [필드 현황](adapter-field-inventory.md)과 raw를 따른다.
 
 기존 엔티티 전체 보호, 동일 위젯의 검색 tuple 확정, 현주소3값의 승인·로컬 모달 확정·최종 receipt, 부모와 역할을 함께 확인하는 중첩 전공 계약을 적용한다. 구조·옵션·정체성이 불명확하면 수동 처리하며 범용 실행기로 우회하지 않는다. 지원서 저장·제출·탭 이동·인증·파일은 자동 실행하지 않는다.
 
@@ -21,7 +21,7 @@ MRS2 등록의 이름·휴대전화·이메일과 기존 기본정보 계약을 
 - **확정 뒤 종속 대기:** tuple readback·자격증 등록번호 숨김·시험 detail로 확정을 엄격히 판정한 뒤 즉시 행 기입과 검색 receipt를 기록한다. 종속 control은 클릭 전에 있던 것을 기준으로 라디오는 그룹 전체, 그 밖은 정확히 1개가 활성화될 때까지 soft로 기다린다. 시간 초과·소실·중복에도 기입을 유지하고 `disabled-timeout` 진단만 남긴다. linkedForm 세부 활성화는 focus 200ms poll·blur 평가로 비동기이며 native `blur()`에 의존하지 않는다.
 - **driver 실행:** native driver는 stage 단위 한 pass로 모두 실행하고 실패 driver와 대상 요소가 겹치는 뒤 driver만 제외한다. 마지막 허용 요청에서 남은 driver는 `DRIVER_LIMIT_REACHED`로 보고한다. 자기 값이 검증된 비검색 driver는 종속 정착 실패와 무관하게 입력 완료이며, 보류 종속은 비검색 driver면 `ROW_DRIVER_UNCONFIRMED`, 검색 driver면 `ROW_SEARCH_UNCONFIRMED`다.
 - **리뷰 비교:** native 라디오 현재값은 체크된 사이트 코드가 정책 options에서 정확히 대응될 때만 라벨로 바꾼다. 사이트가 정규화한 숫자 자기 기입(합성 `3.650` → `3.65`)은 둘 다 십진수이고 수치가 같을 때만 같은 값이다. 사용 불가 native 항목도 자기 행 itemIndex를 유지한다.
-- **선택지와 정규화:** 같은 MRS2 template이라도 선택지 카탈로그는 테넌트마다 다르다. native select/radio의 활성 옵션에 프로필 라벨이 없으면 `OPTION_UNMATCHED`로 입력 불가 처리하고, 제공되지 않는 고용형태의 경력 행은 추가하지 않는다. 대입 검정고시 프로필은 고교 섹션 전체를 입력 불가로 둔다. 시험 등급은 닫힌 ACTFL 약어 표로만 확장하고, 주야간 표준값은 정책 `normalizations`로 `주간`/`야간`에 대응한다. 날짜 정밀도는 섹션 `data-dates` 토큰이 정한다.
+- **선택지와 정규화:** 같은 MRS2 template이라도 선택지 카탈로그는 테넌트마다 다르다. native select/radio의 활성 옵션에 프로필 라벨이 없으면 `OPTION_UNMATCHED`로 입력 불가 처리하고, 제공되지 않는 고용형태의 경력 행은 추가하지 않는다. 대입 검정고시 프로필은 졸업구분의 `검정고시`만 고르고 고교의 나머지 칸은 사용자가 넣는다(CF-631). 시험 등급은 닫힌 ACTFL 약어 표로만 확장하고, 주야간 표준값은 정책 `normalizations`로 `주간`/`야간`에 대응한다. 날짜 정밀도는 섹션 `data-dates` 토큰이 정한다.
 - **어학 시험명:** 시험은 프로필 시험명으로 한 번만 검색한다. 목록에 같은 이름이 있으면 그것을 고르고, 없으면 같은 프로필 항목의 언어를 붙인 `시험명(언어)`와 정확히 같은 결과가 하나일 때만 고른다(`OPIc` + `영어` → `OPIc(영어)`). `OPIc(영어) - 2년이상 직접등록`과 `OPIc(해외)`는 다른 시험으로 본다. 저장된 행을 프로필 항목과 비교할 때와 결과를 확인할 때도 같은 규칙을 쓴다. YBM 인증 시험(`setupCode=EXAM_CODE`)은 누르지 않고 `EXAM_CERTIFICATION_REQUIRED`로 직접 고르도록 안내한다. 이 규칙은 어학 시험 검색에만 적용한다(CF-577).
 
 ## C12·C13와 미검증 테넌트 시연 수정 (2026-10-20)
@@ -32,6 +32,8 @@ MRS2 등록의 이름·휴대전화·이메일과 기존 기본정보 계약을 
 - **지원 방식 판별:** 공고 상세·position API·공개 리소스로는 구분되지 않고 "지원하기" 뒤 도착 경로가 기준이다. `/app/applicant/registResume`는 MRS2, `/v1/applicant/write-resume/login`은 v1, `www.jobda.im/jobflex/login`은 JOBDA다(표본: ligdna v1, dorco JOBDA, huonsgroup·com2us·kdi MRS2).
 - **현주소·생년월일 없는 기본정보:** com2us처럼 섹션 13에 주소 제어가 전혀 없거나 kdi처럼 생년월일·성별 칸이 없어도 상세 기본정보를 처리한다. 상세 섹션에 필수 앵커는 없고(후속 보완에서 정정) 칸이 있는데 형식이 다른 칸만 차단한다. 아래 후속 보완 묶음 절을 따른다.
 - **현주소의 괄호:** 프로필 기본주소 끝의 괄호 부분(법정동, 건물명)은 떼고 검색·비교·재확인한다. 우편번호와 상세주소는 정확히 일치해야 하고, 맞는 결과가 하나일 때만 고른다. 괄호 제거를 수동으로 두던 CF-177의 결정을 바꿨다. 지하·미등록 시도·임의 약칭은 계속 수동이다(CF-606).
+- **이미 고른 주소:** 지원자가 고른 주소가 프로필과 같으면 빈 상세주소만 채우고 기본주소는 확인 필요에 넣지 않는다. 다른 주소는 바꾸지 않고 알린다(CF-631).
+- **대학원 입학구분:** 프로필의 `신입학`과 `편입학`은 화면의 `입학`과 `편입`으로 잇는다. 근거는 [CF-631 근거](../../raw/issues/CF-631/documents/hplace-mrs2-address-admission-qualification.md)를 따른다.
 - **병역 날짜 정밀도:** 시작일 토큰이 `:YM`이면 월, `:YMD`(huonsgroup)면 일까지 기입·비교한다. 시작일을 인식하지 못하면 병역 하위 칸 전체가 비는 연쇄가 있었다.
 - **전역구분 표기:** 선택지는 `만기제대`처럼 `제대` 표기뿐이다. 프로필이 `만기전역`처럼 `전역`으로 적혀 있으면 확장이 같은 말의 `제대`로 이어 고른다(만기·의가사·의병·상이·불명예). 짝이 없는 표기는 고르지 않는다. v1에도 똑같이 적용된다(CF-605).
 - **군별 이름:** 선택지는 `해병`, `전경`, `해경`, `의경`이다. 프로필의 이름이 화면에 없으면 서버 규칙이 바꿔 준 이름과 정확히 같은 선택지가 하나일 때만 고른다(CF-613).
@@ -103,6 +105,7 @@ MRS2 등록의 이름·휴대전화·이메일과 기존 기본정보 계약을 
 - **대학교·대학원 소재지:** 학교를 고른 뒤 열리는 목록이다. 학교를 고르지 못해 잠겨 있으면 쓰지 않고 결과 화면에 알린다. 이미 고른 소재지는 바꾸지 않는다(CF-602).
 - **전공 줄:** 줄마다 전공명, 전공구분, 전공계열, 주간/야간이 있고 전공명을 고르면 나머지가 열린다. 화면의 전공명이 프로필 전공과 같은 줄에만 쓰고, 지원자가 먼저 고른 줄은 바꾸지 않는다. 계열은 `기타`만 고른다. 대학원 입학구분은 `신입학`과 `편입학`도 잇는다. 근거는 [CF-628 근거](../../raw/issues/CF-628/documents/hplace-v1-major-lines.md)를 따른다.
 - **퇴직사유:** `퇴직사유` 줄의 입력 하나(최대 100자)로 찾는다. 프로필의 재직 여부로 `퇴사`를 고른 경력에만 쓴다(CF-602).
+- **검정고시:** 이 앱에는 검정고시 선택지가 없다. 고등학교 줄을 만들지 않고 결과 화면에 알린다(CF-631).
 - **모르는 줄:** 확장이 모르는 줄은 프로필에 항목이 없어도(`연봉`, `업무요약 및 성과`) 모두 결과 화면에 알린다(사용자 결정 2026-12-24, CF-602).
 - **배포 순서:** 새 칸 이름을 모르는 서버는 2단계 요청 전체를 거절한다. 서버를 확장보다 먼저 배포한다(CF-602).
 - **자동 기입 정책:** `autofillPolicy`는 v1 규칙이 아니라 프로필 칸마다 정해진다. 학교명, 졸업구분, 소재지, 주간/야간, 학위구분, 입학구분, 만점기준, 전공명, 회사명은 CONDITIONAL이고 나머지는 ALLOWED다. CONDITIONAL 항목은 `needs-review`로 자동 실행에 선택되므로 어댑터의 쓰기 승인 조건은 두 정책을 모두 받는다. 테스트용 백엔드 응답은 실제 응답 표본에서 만든다([회사 어댑터 개발](adapter-development.md)).
@@ -168,6 +171,8 @@ MRS2 등록의 이름·휴대전화·이메일과 기존 기본정보 계약을 
 ## 변경 이유
 
 2026-12-25에는 옛 방식의 느린 통합 테스트 가운데 저장본 검사가 같은 고장을 잡는 11개를 지웠다. 저장본으로 만들 수 없는 상황의 테스트는 남겼다. 근거는 [CF-607 에이치닷 옛 방식의 저장본 검사와 남긴 테스트](../../raw/issues/CF-607/documents/hplace-mrs2-saved-site-replay.md)를 따른다.
+
+2026-12-25에는 MRS2에서 이미 고른 주소의 상세주소, 대학원 입학구분, 검정고시를 확장에서 고쳤다(CF-631).
 
 2026-12-25에는 v1 1단계의 연봉과 희망직급을 더하고, 옛 방식과 v1에서 장애 유형의 일반 이름 네 가지를 이었다(CF-620).
 

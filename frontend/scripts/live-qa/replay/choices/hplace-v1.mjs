@@ -160,9 +160,7 @@ export const hplaceV1 = {
     },
   },
   // 아직 고치지 않은 제품 버그. 고쳐지면 검사가 그 줄을 지우라고 알린다.
-  known: {
-    "#632": ["education.highSchool.academicProcess 대입 검정고시"],
-  },
+  known: {},
   others: {
     "프로필에 항목이 없음": [
       "기본정보 > 긴급연락처 > 관계",

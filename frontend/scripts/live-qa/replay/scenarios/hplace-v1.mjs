@@ -406,6 +406,22 @@ export const history = {
     },
     blank: careerBlank,
   },
+  "대입 검정고시": {
+    profile: only(
+      [withValues(highSchool, { academicProcess: "대입 검정고시" })],
+      [career],
+    ),
+    // 이 화면에는 검정고시 선택지가 없다. 줄을 만들지 않고 알린다.
+    expected: {
+      직장경력: testTrading,
+      pending: {
+        length: 2,
+        0: "고등학교 / 학업과정",
+        1: "업무요약 및 성과",
+      },
+    },
+    blank: careerBlank,
+  },
   "프로필보다 많은 경력 카드": {
     async before(page) {
       await page.getByRole("button", { name: "직장경력", exact: true }).click();

@@ -1,4 +1,10 @@
-import { employmentStatusLabel } from "./employment-status-label";
+import { nativeChoiceLabel } from "./native-choice-label";
+import {
+  isHighSchoolGraduation,
+  isQualificationEntry,
+  nativeOptionCode,
+  qualificationGraduation,
+} from "./native-form-qualification";
 import { observedGradeLabel } from "./exam-grade-alias";
 import { languageExamTitle } from "./exam-language-title";
 import { debugRuntimeSkip } from "../debug/structural-diagnostics";
@@ -74,7 +80,9 @@ function fieldValue(
     ) as HTMLInputElement[];
     if (checked.length !== 1) return;
     const label = text(checked[0].labels?.[0]?.textContent);
-    return field.options?.[label] === checked[0].value ? label : undefined;
+    return nativeOptionCode(field, label) === checked[0].value
+      ? label
+      : undefined;
   }
   if (controls.length !== 1 || !nativeControlValue(controls[0])) return;
   const e = controls[0];
@@ -119,7 +127,7 @@ function profileValue(
   // Option fields hold the standard label (주간) for a DIRECT standard token (attendance:day).
   if (!field.date)
     return field.options && field.binding.type === "DIRECT"
-      ? employmentStatusLabel(
+      ? nativeChoiceLabel(
           field,
           standardValueLabel(resolved.value) ?? resolved.value,
           Array.from(
@@ -510,9 +518,9 @@ function singleEntityAssignment(
       reason: "프로필 항목 없음: 해당 학력 항목을 등록하지 않았습니다.",
     };
   if (entries.length !== 1) return blocked;
-  // The policy leaves the site's 검정고시 graduation out on purpose: a
-  // qualification-exam profile must never be checked as 졸업 (H4).
-  if (entries[0].values.academicProcess === "대입 검정고시")
+  // A qualification-exam profile has a 졸업구분 of its own and no school.
+  const qualification = isQualificationEntry(entries[0]);
+  if (qualification && !isHighSchoolGraduation(o.field))
     return { reason: QUALIFICATION_REASON };
   const profileDigest = JSON.stringify(entries),
     previous = assigned.get(o.row);
@@ -535,9 +543,12 @@ function singleEntityAssignment(
     });
     return 0;
   }
-  const expected = resolveValueBinding(profile, field.binding, 0);
+  const identity = qualification ? o.field : field;
+  const expected =
+    qualificationGraduation(identity, profile) ??
+    resolveValueBinding(profile, identity.binding, 0);
   return expected.status === "resolved" &&
-    fieldValue(o.row, field, 0) === expected.value
+    fieldValue(o.row, identity, 0) === expected.value
     ? {
         reason: "이미 입력된 항목입니다. 기존 엔티티는 수정하지 않습니다.",
         index: 0,

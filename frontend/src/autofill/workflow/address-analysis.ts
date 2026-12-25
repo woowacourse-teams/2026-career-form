@@ -3,6 +3,7 @@ import { stagedAddressNodes } from "../policy/staged-address-dom";
 import { runStagedAddress } from "../policy/staged-address";
 import { executionPolicy } from "./execution-policy";
 import { runKakaoAddress } from "../address/kakao-executor";
+import { writtenAddressMatchesProfile } from "../address/profile-address-check";
 import { localWorkflowLog } from "../debug/local-workflow";
 import type { Profile } from "../../profile/model";
 import type { AddressSearch } from "../address/types";
@@ -79,7 +80,18 @@ export async function runAddressAnalysis({
           ]),
         );
       }
-      return analysis;
+      // The chosen address is the profile's own: only its detail line is left.
+      const [postalCode, address] = staged.fields.map((f) => f.value);
+      return writtenAddressMatchesProfile(
+        { postalCode, address },
+        addressValue(profile),
+      )
+        ? withoutAddressFields(
+            analysis,
+            snapshot,
+            staged.policy.fields.slice(0, 2).map((f) => f.name),
+          )
+        : analysis;
     }
     const fields = snapshot.request.sections.flatMap((s) => [
       ...s.fields,

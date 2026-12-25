@@ -11,7 +11,11 @@ import {
   nativeOptionPresence,
   nativeTarget,
 } from "../policy/native-form-write";
-import { employmentStatusLabel } from "../policy/employment-status-label";
+import { nativeChoiceLabel } from "../policy/native-choice-label";
+import {
+  nativeOptionCode,
+  qualificationGraduation,
+} from "../policy/native-form-qualification";
 import type { NativeSection } from "../policy/native-form-contract";
 import { text } from "../policy/primitives";
 import { executionPolicy } from "../workflow/execution-policy";
@@ -381,7 +385,7 @@ function nativeRadioValue(handle: FieldCandidateHandle): string | undefined {
       ? ""
       : undefined;
   return label &&
-    field.options?.[label] === radio.value &&
+    nativeOptionCode(field, label) === radio.value &&
     radios.filter((other) => labelOf(other) === label).length === 1 &&
     radios.filter((other) => other.value === radio.value).length === 1
     ? label
@@ -898,6 +902,10 @@ function itemForResolvedAnalysis(
       : binding.profileFieldKey
         ? profileFieldParts(binding.profileFieldKey)
         : undefined;
+  const qualification = qualificationGraduation(
+    nativeOwnership(lookup.handle)?.field,
+    profile,
+  );
   // Lotte keeps 전문대학 and 대학교 entries of one profile section in
   // separate page groups, so its rows name their entry the same way.
   const nativeIndex =
@@ -914,7 +922,8 @@ function itemForResolvedAnalysis(
     // the page already holds from one that really differs.
     const retained =
       nativeIndex.index !== undefined
-        ? resolveValueBinding(profile, binding, nativeIndex.index)
+        ? (qualification ??
+          resolveValueBinding(profile, binding, nativeIndex.index))
         : undefined;
     if (nativeIndex.index === undefined) return item;
     const searchLanguage = languageTestSearchLanguage(
@@ -924,7 +933,7 @@ function itemForResolvedAnalysis(
     );
     const retainedValue =
       retained?.status === "resolved"
-        ? (employmentStatusLabel(
+        ? (nativeChoiceLabel(
             nativeOwnership(lookup.handle)?.field,
             binding.type === "DIRECT" && normalizeDirectValue
               ? normalizeDirectValue(binding.profileFieldKey, retained.value)
@@ -1093,7 +1102,8 @@ function itemForResolvedAnalysis(
         reason: genericReasonText("FIRST_ENTRY_SINGLE_ROW"),
       }
     : {};
-  const boundProfileValue = resolveValueBinding(profile, binding, itemIndex);
+  const boundProfileValue =
+    qualification ?? resolveValueBinding(profile, binding, itemIndex);
   if (boundProfileValue.status !== "resolved") {
     const reason =
       boundProfileValue.status === "ambiguous"
@@ -1435,7 +1445,7 @@ function itemForResolvedAnalysis(
         )
       : undefined;
   const liveOptionMatch = adapterOptionMatch ?? genericOptionMatch;
-  const nativeLabel = employmentStatusLabel(
+  const nativeLabel = nativeChoiceLabel(
     nativeOwnership(lookup.handle)?.field,
     profileValue.value,
     lookup.handle.elements,

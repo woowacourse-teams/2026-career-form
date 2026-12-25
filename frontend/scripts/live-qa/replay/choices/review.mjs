@@ -4,6 +4,7 @@ import ineligible from "../../../../fixtures/profile-full.ineligible.example.jso
 import { careerlinkPersonalSameValue } from "../../../../src/autofill/adapters/careerlink/personal";
 import { careerlinkSection } from "../../../../src/autofill/adapters/careerlink/sections";
 import { basicTarget } from "../../../../src/autofill/adapters/hplace/basic-write";
+import { hplaceUnverifiedRows } from "../../../../src/autofill/adapters/hplace/unverified-structure";
 import { v1Target } from "../../../../src/autofill/adapters/hplace/v1-basic-write";
 import { v1HistoryProfileCount } from "../../../../src/autofill/adapters/hplace/v1-history-collection";
 import { ownedV1HistoryControl } from "../../../../src/autofill/adapters/hplace/v1-history-controls";
@@ -172,7 +173,13 @@ export async function analyzePage() {
       ({ candidateId }) => candidateId === field.candidateId,
     );
     const item = found && selectAutomatically(adapter, handle, found);
-    const reviewItems = item ? [item] : [];
+    // 더하지 않은 줄은 칸이 없다. 패널처럼 확장이 따로 만드는 안내를 본다.
+    const reviewItems = item
+      ? [item]
+      : hplaceUnverifiedRows(document, request, profile).filter(
+          ({ profileFieldKey }) =>
+            profileFieldKey === "education.highSchool.academicProcess",
+        );
     const approved =
       approvedReviewExecution(reviewItems, new Set()).approvedCandidateIds
         .size > 0;

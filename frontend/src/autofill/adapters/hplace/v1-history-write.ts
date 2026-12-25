@@ -46,6 +46,8 @@ export const V1_HISTORY_SCHOOL_REASON =
   "학교를 고르지 못해 소재지를 입력하지 않았습니다. 학교를 고른 뒤 소재지를 확인해 주세요.";
 export const V1_HISTORY_MAJOR_REASON =
   "전공을 고르지 못해 입력하지 않았습니다. 전공을 고른 뒤 확인해 주세요.";
+export const V1_HISTORY_QUALIFICATION_REASON =
+  "지원서에 검정고시 선택지가 없습니다. 지원서에서 직접 확인해 주세요.";
 export const V1_HISTORY_LEAVING_REASON =
   "프로필의 재직 여부가 퇴직일 때만 퇴사일과 퇴직사유를 입력합니다.";
 
