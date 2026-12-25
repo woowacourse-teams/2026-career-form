@@ -268,7 +268,7 @@ BE 정적 규칙과 FE 수집·반복행 준비·검색·날짜·선택 실행�
 
 | 대상 | 현재 구현·검증 | 제한 |
 | --- | --- | --- |
-| `education.highSchool.academicProcess` — 학업과정 | 미지원 사유: 의미 불일치 | 검정고시 학업과정을 graduationTypeCode/고교 계열로 대체하지 않음; 현 정책은 completionStatus만 연결; `대입 검정고시` 프로필은 고교 섹션 전체 입력 불가, 08 선택지를 정책에 넣지 않고 `01 졸업`을 체크하지 않음(전용 binding은 실화면 검증 뒤 별도 후보, H4) |
+| `education.highSchool.academicProcess` — 학업과정 | 구현(간접) | `대입 검정고시`이면 확장이 졸업구분의 `검정고시`(08)를 고르고 `졸업`은 고르지 않음. 고교의 나머지 칸은 사용자 처리. 정책에는 08 선택지가 없어 화면 단추의 이름과 값이 모두 맞을 때만 고름(CF-631) |
 | `education.highSchool.qualificationPassDate` — 합격일자 | 미지원 사유: 의미 불일치 | 검정고시 합격일과 일반 졸업일의 동일 의미 계약 없음 |
 | `education.highSchool.schoolName` — 학교명 | 구현 / 정책 키: `hplace.mrs2.highschool.academyName` | step2/140·141·142; 기존 학교 전체 보호, 학교 검색 tuple/학위·옵션·섹션별 YM/YMD 기간 검증 |
 | `education.highSchool.attendanceType` — 주·야간 | 구현 / 정책 키: `hplace.mrs2.highschool.dayOrNight` | step2/140·141·142; 기존 학교 전체 보호, 학교 검색 tuple/학위·옵션·섹션별 YM/YMD 기간 검증; 표준값 `attendance:day`/`attendance:night`는 정책 `normalizations`로 `주간`/`야간`에 대응 |
