@@ -57,6 +57,9 @@ public final class HplaceV1CompanyFormPolicyFactory {
         rules.add(rule("postalCode", FormControl.TEXT, new DirectBinding("contact.contact.postalCode")));
         rules.add(rule("addressLine1", FormControl.TEXT, new DirectBinding("contact.contact.addressLine1")));
         rules.add(rule("addressLine2", FormControl.TEXT, new DirectBinding("contact.contact.addressLine2")));
+        for (String key : List.of("desiredSalary", "previousSalary", "desiredPosition")) {
+            rules.add(rule(key, FormControl.TEXT, new DirectBinding("compensation.compensation." + key)));
+        }
         for (String key : List.of("gender", "militaryStatus", "disabilityStatus", "veteranStatus")) {
             rules.add(rule(key, FormControl.RADIO, mrs2Binding(mrs2, key)));
         }
