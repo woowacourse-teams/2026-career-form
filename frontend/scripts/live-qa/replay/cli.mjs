@@ -4,13 +4,13 @@ import { resolve } from "node:path";
 import { openReplayBrowser, runAutofill, serveSnapshot } from "./browser.mjs";
 import { grade } from "./grade.mjs";
 import * as careerlinkScenarios from "./scenarios/careerlink.mjs";
+import * as mrs2Scenarios from "./scenarios/hplace-mrs2.mjs";
 import * as hplaceScenarios from "./scenarios/hplace-v1.mjs";
 import { scenarios as lotteHistory } from "./scenarios/lotte-history.mjs";
 import { careerlink } from "./sites/careerlink.mjs";
 import { hplaceV1 } from "./sites/hplace-v1.mjs";
 import { hplaceMrs2 } from "./sites/hplace-mrs2.mjs";
 import { lotte } from "./sites/lotte.mjs";
-import * as mrs2Scenarios from "./scenarios/hplace-mrs2.mjs";
 import { snapshotReader } from "./snapshot.mjs";
 
 const SUITES = {

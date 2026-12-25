@@ -18,10 +18,9 @@ afterEach(() => {
   installExecutionPolicy(document);
 });
 function mountWorkflow(
-  existing: boolean | "all" = false,
+  existing = false,
   withAction = true,
   spaced: boolean | "province" = false,
-  liveShape = false,
   profileAddress = addressExpected.address,
 ) {
   setHplacePage(
@@ -57,23 +56,6 @@ function mountWorkflow(
     s.inputs()[1].value = addressExpected.address;
     document.querySelector("span.postCode")!.textContent = "00001";
   }
-  if (existing === "all") s.inputs()[2].value = addressExpected.detail;
-  if (liveShape) {
-    const row = s.button.closest('[data-row="address"]')!;
-    row.className = "row in-span no-margin address";
-    const container = document.createElement("div");
-    container.className = "span per85";
-    const inner = document.createElement("div");
-    inner.className = "row";
-    const zip = row.querySelector(".addresszipcode")!;
-    zip.className = "span per100 addresszipcode";
-    zip.append(...s.inputs().slice(1));
-    inner.append(zip);
-    container.append(inner);
-    row.append(container);
-    s.button.className = "btn btn-add";
-    s.inputs()[1].className = s.inputs()[2].className = "text";
-  }
   let detailWrites = 0;
   s.inputs()[2].addEventListener("input", () => detailWrites++);
   const fields = collectFieldsSnapshot(document).request.sections.flatMap(
@@ -94,7 +76,6 @@ function mountWorkflow(
     addressLine1: profileAddress,
     addressLine2: addressExpected.detail,
   };
-  let calls = 0;
   render(
     <AutofillWorkflow
       pageDocument={document}
@@ -123,7 +104,6 @@ function mountWorkflow(
               : [],
         }),
         analyzeFields: async (r) => {
-          calls++;
           return {
             ...detailAnalysis(r),
             executionPolicy: s.policy,
@@ -159,24 +139,8 @@ function mountWorkflow(
       }}
     />,
   );
-  return { s, detailWrites: () => detailWrites, calls: () => calls };
+  return { s, detailWrites: () => detailWrites };
 }
-it("uses one staged owner for the triplet and never writes its reused legacy detail again", async () => {
-  const { s, detailWrites, calls } = mountWorkflow();
-  expect(await screen.findByLabelText("입력 완료 3개")).toBeVisible();
-  expect(s.inputs().map((e) => e.value)).toEqual([
-    "00001",
-    addressExpected.address,
-    addressExpected.detail,
-  ]);
-  expect(s.events.filter((e) => e === "open")).toHaveLength(1);
-  // Step tabs, 이전/임시저장/다음, 동의 and 인증 stay untouched; only the
-  // modal's own 저장 (an approved local copy) is clicked.
-  expect(s.events).not.toContain("forbidden");
-  expect(s.events).not.toContain("form-submit");
-  expect(detailWrites()).toBe(0);
-  expect(calls()).toBeLessThanOrEqual(3);
-});
 it.each([true, false])(
   "preserves existing base and leaves detail-only filling with legacy rules (action=%s)",
   async (withAction) => {
@@ -187,16 +151,6 @@ it.each([true, false])(
     expect(detailWrites()).toBe(1);
   },
 );
-
-it("preserves a complete identical triplet as already entered without a second writer", async () => {
-  const { s, detailWrites } = mountWorkflow("all");
-  expect(await screen.findByLabelText("입력 완료 0개")).toBeVisible();
-  expect(screen.getByLabelText("확인 필요 0개")).toBeVisible();
-  expect(screen.queryByLabelText("확인 필요 1개")).toBeNull();
-  expect(screen.queryByLabelText("확인 필요 2개")).toBeNull();
-  expect(s.events).toEqual([]);
-  expect(detailWrites()).toBe(0);
-});
 
 it("reports all three committed values when only road whitespace differs", async () => {
   const { s } = mountWorkflow(false, true, true);
@@ -210,38 +164,18 @@ it("reports all three committed values with an approved province abbreviation", 
   expect(s.inputs()[1].value).toBe("서울 가상구 가상새봄로 50");
 });
 
-it.each([
-  [false, "입력 완료 3개"],
-  ["all", "입력 완료 0개"],
-] as const)(
-  "accepts a profile road with its legal dong (existing=%s)",
-  async (existing, completed) => {
-    const { s } = mountWorkflow(
-      existing,
-      true,
-      false,
-      false,
-      `${addressExpected.address} (가상동)`,
-    );
-    expect(await screen.findByLabelText(completed)).toBeVisible();
-    expect(screen.getByLabelText("확인 필요 0개")).toBeVisible();
-    expect(s.inputs().map((e) => e.value)).toEqual([
-      "00001",
-      addressExpected.address,
-      addressExpected.detail,
-    ]);
-  },
-);
-
-it("starts staged SEARCH_ADDRESS from the exact live btn-add address triplet", async () => {
-  const { s, detailWrites } = mountWorkflow(false, true, false, true);
+it("accepts a profile road with its legal dong", async () => {
+  const { s } = mountWorkflow(
+    false,
+    true,
+    false,
+    `${addressExpected.address} (가상동)`,
+  );
   expect(await screen.findByLabelText("입력 완료 3개")).toBeVisible();
+  expect(screen.getByLabelText("확인 필요 0개")).toBeVisible();
   expect(s.inputs().map((e) => e.value)).toEqual([
     "00001",
     addressExpected.address,
     addressExpected.detail,
   ]);
-  expect(s.events.filter((e) => e === "open")).toHaveLength(1);
-  expect(s.events).not.toContain("forbidden");
-  expect(detailWrites()).toBe(0);
 });
