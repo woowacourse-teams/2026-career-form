@@ -1,5 +1,7 @@
 import { normalizeAddress, type AddressIdentity } from "../../address/match";
+import { writtenAddressMatchesProfile } from "../../address/profile-address-check";
 import type { FieldCandidateHandle } from "../../dom/types";
+import { siteCodeControl } from "../../policy/native-form-search-dom";
 /** The recipe an English-name candidate may be written with; none without a verified order. */
 const englishNameRecipe = (domName: string | undefined) =>
   domName?.endsWith(".familyFirst")
@@ -165,15 +167,16 @@ export function detailAddressMatches(
     postal instanceof HTMLInputElement &&
     base.readOnly &&
     base.type === "text" &&
-    postal.type === "text" &&
-    postal.classList.contains("hidden") &&
+    siteCodeControl(postal) &&
     [base, postal, display].every(
       (element) => element.closest('[data-row="address"]') === row,
     ) &&
     base.form === input.form &&
     postal.form === input.form &&
-    normalizeAddress(base.value) === normalizeAddress(expected.address) &&
-    postal.value === expected.postalCode &&
+    writtenAddressMatchesProfile(
+      { postalCode: postal.value, address: base.value },
+      expected,
+    ) &&
     display.textContent?.trim() === expected.postalCode
   );
 }
