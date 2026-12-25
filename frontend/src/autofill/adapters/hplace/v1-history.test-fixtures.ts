@@ -67,6 +67,10 @@ export const historyOptions: Record<string, [string, string][]> = {
     "기타 지역",
   ].map((l, i) => [String(i + 1).padStart(2, "0"), l] as [string, string]),
   hsCategory: [["01", "합성계열"]],
+  majorCategory: [
+    ["01", "공학계열(산업)"],
+    ["02", "기타"],
+  ],
   dept: [["01", "공학"]],
   scale: ["3.0", "3.5", "4.0", "4.3", "4.5", "5.0", "7.0", "20", "100"].map(
     (l) => [l, l] as [string, string],
@@ -99,12 +103,12 @@ const dropdown = (placeholder: string, list: string, disabled = false) =>
     `<div class="ats-inline-flex ats-flex-col ats-relative x-dd"><button type="button" data-list="${list}" data-placeholder="${placeholder}"${disabled ? " disabled" : ""}>${placeholder}</button></div>`,
   );
 /** A toggle group; `selected` is the page's own default selection. */
-const toggle = (labels: string[], selected?: string) =>
+const toggle = (labels: string[], selected?: string, disabled = false) =>
   wrap(
     `<div class="x-toggle">${labels
       .map(
         (label) =>
-          `<li class="ats-list-none"><button type="button" class="${label === selected ? "ats-bg-white ats-text-gray-800" : "ats-bg-gray-80 ats-text-gray-600"} x-btn">${label}</button></li>`,
+          `<li class="ats-list-none"><button type="button" class="${label === selected ? "ats-bg-white ats-text-gray-800" : "ats-bg-gray-80 ats-text-gray-600"} x-btn"${disabled ? " disabled" : ""}>${label}</button></li>`,
       )
       .join("")}</div>`,
   );
@@ -268,7 +272,7 @@ function majorHtml(level: HistoryLevel, k: number, m: number): string {
   if (tenant === "k")
     return `<div class="x-major">${input('type="text" placeholder="전공명을 검색해주세요." class="x-search"')}${toggle(["주전공", "복수전공", "부전공", "연계전공", "융합전공"], "주전공")}${toggle(["합성구분1", "합성구분2"], "합성구분1")}</div>`;
   const list = `${prefixes[level]}.${k}.${level === "대학교" ? "collegeMajorList" : "graduateSchoolMajorList"}.${m}`;
-  return `<div class="x-major">${input('type="text" placeholder="전공명을 검색해주세요." class="x-search"')}${toggle(["주전공", "복수전공", "부전공", "연계전공", "융합전공"])}${input(`type="number" name="${list}.majorGrade.score" placeholder="평점" disabled`)}${input(`type="text" name="${list}.rankingAndHeadCount.ranking" disabled`)}${input(`type="text" name="${list}.rankingAndHeadCount.headcount" placeholder="전체인원" disabled`)}</div>`;
+  return `<div class="x-major">${input('type="text" placeholder="전공명을 검색해주세요." class="x-search"')}${toggle(["주전공", "복수전공", "부전공", "연계전공", "융합전공"], "주전공", true)}${dropdown("전공계열을 선택해주세요.", "majorCategory", true)}${toggle(["주간", "야간"], "주간", true)}${input(`type="number" name="${list}.majorGrade.score" placeholder="평점" disabled`)}${input(`type="text" name="${list}.rankingAndHeadCount.ranking" disabled`)}${input(`type="text" name="${list}.rankingAndHeadCount.headcount" placeholder="전체인원" disabled`)}</div>`;
 }
 
 /** Synthetic search catalog keyed by the exact typed query. */
@@ -480,12 +484,19 @@ export function appendMajor(c: Element): Element {
   box.insertAdjacentHTML("beforeend", majorHtml(level, k, box.children.length));
   return box.lastElementChild!;
 }
+/** The page opens the other controls of a major line once it has a major. */
+export function openMajorLine(line: Element): void {
+  for (const button of line.querySelectorAll<HTMLButtonElement>("button"))
+    button.disabled = false;
+}
 /** Replaces a row's search input with a chip, as a pick (or a draft) does. */
 export function pickChip(c: Element, title: string, name: string): void {
   const search = cardRow(c, title).querySelector<HTMLInputElement>(
     SEARCH_INPUT,
   )!;
+  const line = search.closest(".x-major");
   search.closest("[data-review-key], .x-w")!.innerHTML = chipHtml(name);
+  if (line) openMajorLine(line);
 }
 /** Chip texts of a card row: the `p` next to a chip's X (chipHtml), not the
  * labels of toggle or score widgets. */
@@ -556,15 +567,9 @@ function installShims(): V1HistoryPage {
       const choice = target.closest("li.ats-list-none > button");
       if (
         choice &&
-        [
-          "본교",
-          "분교",
-          "주전공",
-          "복수전공",
-          "부전공",
-          "연계전공",
-          "융합전공",
-        ].includes(choice.textContent ?? "")
+        ["본교", "분교", "연계전공", "융합전공"].includes(
+          choice.textContent ?? "",
+        )
       )
         forbidden.push(choice.textContent!);
       const trigger = target.closest(".x-dd > button") as HTMLElement | null;
@@ -636,7 +641,9 @@ function installShims(): V1HistoryPage {
       const widget = pick.closest("[data-review-key], .x-w")!;
       const rowElement = pick.closest(".x-row")!;
       later(() => {
+        const line = widget.closest(".x-major");
         widget.innerHTML = chipHtml(name);
+        if (line) openMajorLine(line);
         // A school pick fills the 고등학교 row's 소재지 (the site's own choice)
         // and only opens the 대학교 and 대학원 ones, when the row has one (the
         // second tenant's 대학교 row has none).
@@ -946,7 +953,7 @@ const backendFields = backendResponse.fields as Record<
 >;
 
 const historyName =
-  /^hplace\.v1\.(highschool|college|graduateSchool|career)\.(\d+)\.([A-Za-z]+|major0\.majorName)$/;
+  /^hplace\.v1\.(highschool|college|graduateSchool|career)\.(\d+)\.([A-Za-z]+|major[0-2]\.[A-Za-z]+)$/;
 
 /**
  * Fake backend fields analysis for `hplace-v1-history`: each field gets the

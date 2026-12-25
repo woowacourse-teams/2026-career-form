@@ -67,6 +67,7 @@ import type {
 } from "../../profile/model";
 import type { ValueBinding } from "../api/types";
 import { resolveValueBinding } from "../profile/value-binding";
+import { additionalMajorFieldId } from "../profile/university-additional-majors";
 import {
   approveCatalogMatch,
   bindSearchIdentity,
@@ -167,6 +168,8 @@ export interface ReviewPlanItem {
   candidateId: string;
   fieldLabel: string;
   profileFieldKey?: string;
+  /** The profile field an additional major's recipe read, for its label. */
+  labelFieldKey?: string;
   profileEntryId?: string;
   itemIndex?: number;
   currentValue: string;
@@ -675,7 +678,7 @@ function itemForAnalysis(
   singleRowEntryOffsets?: ReadonlyMap<string, number>,
 ): ReviewPlanItem {
   const lookup = registry.lookupField(analysis.candidateId);
-  return itemForResolvedAnalysis(
+  const item = itemForResolvedAnalysis(
     withLotteMilitaryStatus(
       withYearMonthWritePlan(analysis, registry, generic),
       "handle" in lookup ? lookup.handle : undefined,
@@ -691,6 +694,34 @@ function itemForAnalysis(
     ungroupedRows,
     singleRowEntryOffsets,
   );
+  return withAdditionalMajorLabel(
+    item,
+    profile,
+    "handle" in lookup ? lookup.handle.itemIndex : undefined,
+  );
+}
+
+/** 복수전공 and 부전공 share their recipes: name the one this entry stores. */
+function withAdditionalMajorLabel(
+  item: ReviewPlanItem,
+  profile: Profile,
+  rowIndex: number | undefined,
+): ReviewPlanItem {
+  const binding = item.analysis?.valueBinding;
+  if (binding?.type !== "DERIVED") return item;
+  const section = binding.profileFieldKey?.split(".")[1];
+  const itemIndex = item.itemIndex ?? rowIndex;
+  const entry = profile.education.filter((e) => e.sectionId === section)[
+    itemIndex ?? 0
+  ];
+  const fieldId = entry && additionalMajorFieldId(binding.recipe, entry.values);
+  return fieldId
+    ? {
+        ...item,
+        ...(itemIndex === undefined ? {} : { itemIndex }),
+        labelFieldKey: `education.${section}.${fieldId}`,
+      }
+    : item;
 }
 
 function ungroupedRowKey(sectionId: string | undefined, categoryId: string) {

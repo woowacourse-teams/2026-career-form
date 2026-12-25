@@ -1,3 +1,4 @@
+import type { DerivedRecipe } from "../../api/types";
 import { debugCollectionSkip } from "../../debug/structural-diagnostics";
 import type {
   ActionCandidateHandle,
@@ -104,6 +105,8 @@ export type HistorySpec =
       /** 본교/분교: the profile value is the school name; the catalog maps it
        * to the label (v1HistoryTarget). */
       campus?: true;
+      line?: MajorLine;
+      recipe?: DerivedRecipe;
     }
   | {
       kind: "dropdown";
@@ -115,6 +118,8 @@ export type HistorySpec =
       placeholders: readonly string[];
       options: readonly string[];
       profile: string;
+      line?: MajorLine;
+      recipe?: DerivedRecipe;
     }
   | {
       kind: "date";
@@ -145,16 +150,30 @@ export type HistorySpec =
       kind: "search";
       label: string;
       row: string;
-      placeholder: string;
+      /** Selector of that input inside the row or major line. */
+      input: string;
       profile: string;
-      /** The first major sub-row of the 전공 row. */
-      major?: true;
+      line?: MajorLine;
+      recipe?: DerivedRecipe;
     };
+
+/** A line of the 전공 row: 주전공, then the profile's 복수전공 and 부전공. */
+export type MajorLine = 0 | 1 | 2;
+const majorLineNumbers: readonly MajorLine[] = [0, 1, 2];
+type MajorField =
+  `major${MajorLine}.${"majorName" | "majorTypeCode" | "majorCategoryCode" | "dayOrNight"}`;
+export type SearchField = "academyName" | `major${MajorLine}.majorName`;
+export const majorNameField = (line: MajorLine): SearchField =>
+  `major${line}.majorName`;
+export const isSearchField = (
+  field: string | undefined,
+): field is SearchField =>
+  field === "academyName" || /^major\d\.majorName$/.test(field ?? "");
 
 export type HistoryField =
   | "academyName"
   | "campusType"
-  | "major0.majorName"
+  | MajorField
   | "graduationTypeCode"
   | "locationCode"
   | "dayOrNight"
@@ -232,6 +251,136 @@ export const scaleLabels = [
   "20",
   "100",
 ];
+/** 전공계열 options, the same on both saved tenants (2026-12-24). */
+const majorCategoryLabels = [
+  "인문계열(언어ㆍ문학)",
+  "인문계열(인문과학)",
+  "상경계열(경영·경제)",
+  "상경계열(회계·금융)",
+  "상경계열(통계)",
+  "상경계열(무역)",
+  "사회계열(법률)",
+  "사회계열(사회과학)",
+  "교육계열(교육일반)",
+  "교육계열(유아교육)",
+  "교육계열(특수교육)",
+  "교육계열(초등교육)",
+  "교육계열(중등교육)",
+  "공학계열(건축)",
+  "공학계열(토목·도시)",
+  "공학계열(교통·운송)",
+  "공학계열(기계·금속)",
+  "공학계열(전기·전자)",
+  "공학계열(정밀·에너지)",
+  "공학계열(소재·재료)",
+  "공학계열(컴퓨터·통신)",
+  "공학계열(산업)",
+  "공학계열(화공)",
+  "공학계열(환경)",
+  "공학계열(조선해양)",
+  "자연계열(농림·수산)",
+  "자연계열(생물·화학·환경)",
+  "자연계열(생활과학)",
+  "자연계열(수학·물리·천문·지리)",
+  "자연계열(교통.운송)",
+  "의약계열(의료)",
+  "의약계열(간호)",
+  "의약계열(약학)",
+  "의약계열(치료·보건)",
+  "예체능계열(디자인)",
+  "예체능계열(응용예술)",
+  "예체능계열(무용·체육)",
+  "예체능계열(미술·조형)",
+  "예체능계열(연극·영화)",
+  "예체능계열(음악)",
+  "기타",
+];
+const majorKindLabels = [
+  "주전공",
+  "복수전공",
+  "부전공",
+  "연계전공",
+  "융합전공",
+];
+
+/**
+ * The controls of one major line. The page opens all but the name once a major
+ * is picked. A fresh line already shows 주전공, so line 0 has no kind here.
+ */
+function majorSpecs(
+  p: string,
+  line: MajorLine,
+): (readonly [HistoryField, HistorySpec])[] {
+  const row = "전공";
+  const main = line === 0;
+  const additional = (part: "NAME" | "CLASSIFICATION" | "FIELD") =>
+    main
+      ? {}
+      : {
+          recipe:
+            `UNIVERSITY_ADDITIONAL_MAJOR_${line}_${part}` as DerivedRecipe,
+        };
+  const profile = (own: string) => `${p}.${main ? own : "additionalMajorName"}`;
+  return [
+    [
+      majorNameField(line),
+      {
+        kind: "search",
+        label: "전공명",
+        row,
+        // 대학교 and 대학원 word it differently (전공명을, 전공을 검색해주세요.).
+        input: 'input:not([name])[placeholder*="검색"]',
+        profile: profile("majorName"),
+        line,
+        ...additional("NAME"),
+      },
+    ],
+    ...(main
+      ? []
+      : [
+          [
+            `major${line}.majorTypeCode`,
+            {
+              kind: "toggle",
+              label: "전공구분",
+              row,
+              options: majorKindLabels,
+              profile: profile(""),
+              default: "주전공",
+              line,
+              ...additional("CLASSIFICATION"),
+            },
+          ] as const,
+        ]),
+    [
+      `major${line}.majorCategoryCode`,
+      {
+        kind: "dropdown",
+        label: "전공계열",
+        row,
+        index: 0,
+        count: 1,
+        placeholders: ["전공계열을 선택해주세요.", "전공계열"],
+        options: majorCategoryLabels,
+        profile: profile("majorField"),
+        line,
+        ...additional("FIELD"),
+      },
+    ],
+    [
+      `major${line}.dayOrNight`,
+      {
+        kind: "toggle",
+        label: "주간/야간",
+        row,
+        options: ["주간", "야간"],
+        profile: `${p}.attendanceType`,
+        default: "주간",
+        line,
+      },
+    ],
+  ];
+}
 const employmentLabels = [
   "정규직",
   "계약직",
@@ -365,7 +514,7 @@ export function historySpecs(
     kind: "search",
     label: "학교명",
     row: "학교정보",
-    placeholder: "학교명을 검색해주세요.",
+    input: 'input:not([name])[placeholder="학교명을 검색해주세요."]',
     profile: `${p}.schoolName`,
   };
   // 대학교 and 대학원 open it once a school is picked.
@@ -465,17 +614,7 @@ export function historySpecs(
         profile: `${p}.gpaScale`,
       },
     ],
-    [
-      "major0.majorName",
-      {
-        kind: "search",
-        label: "전공명",
-        row: "전공",
-        placeholder: "전공명을 검색해주세요.",
-        profile: `${p}.majorName`,
-        major: true,
-      },
-    ],
+    ...majorLineNumbers.flatMap((line) => majorSpecs(p, line)),
   ];
 }
 
@@ -493,7 +632,7 @@ export const v1HistoryName = (
 ) => `hplace.v1.${group}.${index}.${field}`;
 
 const fieldName =
-  /^hplace\.v1\.(highschool|college|graduateSchool|career)\.(0|[1-9]\d*)\.([A-Za-z]+|major0\.majorName)$/;
+  /^hplace\.v1\.(highschool|college|graduateSchool|career)\.(0|[1-9]\d*)\.([A-Za-z]+|major[0-2]\.[A-Za-z]+)$/;
 export function parseV1HistoryName(
   name: string | undefined,
 ): { group: HistoryGroup; index: number; field: HistoryField } | undefined {
@@ -837,7 +976,10 @@ export interface HistoryControl {
   custom: HTMLButtonElement[];
   /** Toggle label -> button. Dropdown lists exist only while open. */
   options: Map<string, HTMLElement>;
+  /** The card row, or the major line, holding the control. */
   row: Element;
+  /** The card row whose title closes an open list. */
+  titleRow: Element;
   card: Element;
   disabled: boolean;
 }
@@ -854,7 +996,8 @@ function locate(
 ): Located {
   const spec = historySpec(level.group, field)!;
   const card = level.cards[index];
-  const row = card?.rows?.get(spec.row);
+  const titleRow = card?.rows?.get(spec.row);
+  const row = titleRow && specRow(titleRow, spec);
   if (level.status !== "ok" || !card || !row) return { status: "absent" };
   if (spec.kind === "text" && spec.retired) {
     const status = locate(level, index, "workingStatus");
@@ -881,6 +1024,7 @@ function locate(
       name: v1HistoryName(level.group, index, field),
       ...control,
       row,
+      titleRow,
       card: card.element,
       disabled,
     },
@@ -889,7 +1033,12 @@ function locate(
     const all = Array.from(
       row.querySelectorAll<HTMLButtonElement>("li.ats-list-none > button"),
     );
-    if (!all.length) return { status: "absent" };
+    if (
+      !all.length ||
+      (spec.line !== undefined &&
+        !all.some((b) => spec.options.includes(text(b))))
+    )
+      return { status: "absent" };
     const buttons = toggleGroup(row, [...spec.options]);
     if (!buttons || buttons.filter(isSelectedToggle).length > 1)
       return malformed(all);
@@ -903,14 +1052,15 @@ function locate(
     );
   }
   if (spec.kind === "dropdown") {
-    const triggers = rowDropdowns(row);
+    const known = (b: Element) =>
+      spec.placeholders.includes(text(b)) || spec.options.includes(text(b));
+    // A major line also holds the 만점기준 of its own score.
+    const triggers = rowDropdowns(row).filter(
+      (b) => spec.line === undefined || known(b),
+    );
     const trigger = triggers[spec.index];
     if (!trigger) return { status: "absent" };
-    const shown = text(trigger);
-    if (
-      triggers.length !== spec.count ||
-      (!spec.placeholders.includes(shown) && !spec.options.includes(shown))
-    )
+    if (triggers.length !== spec.count || !known(trigger))
       return malformed([trigger]);
     return ok(
       { elements: [], custom: [trigger], options: new Map() },
@@ -918,19 +1068,17 @@ function locate(
     );
   }
   if (spec.kind === "search") {
-    const inputs = Array.from(row.querySelectorAll("input")).filter(
-      (i) => !i.hasAttribute("name") && i.placeholder === spec.placeholder,
+    const inputs = Array.from(
+      row.querySelectorAll<HTMLInputElement>(spec.input),
     );
     // Absent: the page shows the chosen row as a chip instead (or nothing).
     if (!inputs.length) return { status: "absent" };
-    const subRows = spec.major
-      ? majorSubRowCount(level.group, row, index)
-      : undefined;
     if (
       inputs.length !== 1 ||
       inputs[0].type !== "text" ||
       inputs[0].readOnly ||
-      (spec.major && subRows !== 1)
+      (spec.line !== undefined &&
+        majorSubRowCount(level.group, titleRow, index) === undefined)
     )
       return malformed(inputs);
     return ok(
@@ -1122,7 +1270,7 @@ export function v1HistoryPickedValue(
   return parsed &&
     document &&
     handle.sectionId === v1HistorySectionId &&
-    (parsed.field === "academyName" || parsed.field === "major0.majorName")
+    isSearchField(parsed.field)
     ? v1HistoryChip(document, parsed.group, parsed.index, parsed.field)
     : undefined;
 }
@@ -1141,9 +1289,37 @@ export function parseV1HistoryMajorAdd(
 }
 
 /**
- * Major sub-rows of one card's 전공 row, counted by their page-indexed named
- * inputs (`<prefix>.<i>.<x>MajorList.<m>.`). Undefined when the indexes are
- * not 0..n-1 or the row shows a major control without them.
+ * The lines of a 전공 row: the outermost element around each 전공구분 toggle
+ * group. A row without such groups is one line while it shows a major.
+ */
+function majorLines(row: Element): Element[] {
+  const kinds = Array.from(
+    row.querySelectorAll("li.ats-list-none > button"),
+  ).filter((b) => text(b) === majorKindLabels[0]);
+  if (!kinds.length)
+    return row.querySelector('input:not([name])[placeholder*="검색"]') ||
+      chipTexts(row).length
+      ? [row]
+      : [];
+  return kinds.map((kind) => {
+    let line: Element = kind;
+    while (
+      line.parentElement &&
+      line.parentElement !== row &&
+      kinds.every((k) => k === kind || !line.parentElement!.contains(k))
+    )
+      line = line.parentElement;
+    return line;
+  });
+}
+
+/** The element a spec's control lives in: its card row, or one major line. */
+const specRow = (row: Element, spec: HistorySpec): Element | undefined =>
+  "line" in spec && spec.line !== undefined ? majorLines(row)[spec.line] : row;
+
+/**
+ * Lines of one card's 전공 row. Undefined when an input name of the row is not
+ * the page's own index of one of them (`<prefix>.<i>.<x>MajorList.<m>.`).
  */
 export function majorSubRowCount(
   group: HistoryGroup,
@@ -1155,38 +1331,12 @@ export function majorSubRowCount(
   const pattern = new RegExp(
     `^${prefix}\\.${index}\\.[A-Za-z]+MajorList\\.(0|[1-9]\\d*)\\.`,
   );
-  const named = Array.from(row.querySelectorAll("input[name]")).map(
-    (i) => (i as HTMLInputElement).name,
-  );
-  if (!named.length) {
-    // A 전공 row without page-indexed names (second tenant,
-    // live-step2-k-run4.out: toggles and one empty input): its sub-rows are
-    // counted by their search inputs, only while nothing shows as picked (a
-    // picked major leaves no input behind and would not be counted).
-    const searches = row.querySelectorAll(
-      'input[placeholder="전공명을 검색해주세요."]',
-    ).length;
-    const [titleSpan, titleBox] = Array.from(row.children);
-    const texts = Array.from(row.querySelectorAll("*")).filter(
-      (e) =>
-        e.children.length === 0 &&
-        !(e instanceof HTMLInputElement) &&
-        e !== titleSpan &&
-        !titleBox?.contains(e) &&
-        !e.closest("button, li, #dropdown-body, svg") &&
-        text(e) !== "",
-    );
-    return texts.length === 0 && chipTexts(row).length === 0
-      ? searches
-      : undefined;
-  }
-  if (named.some((n) => !pattern.test(n))) return undefined;
-  const subRows = new Set(named.map((n) => Number(pattern.exec(n)![1])));
-  if ([...subRows].some((m) => m >= subRows.size)) return undefined;
-  const majorShown =
-    row.querySelector('input[placeholder="전공명을 검색해주세요."]') !== null ||
-    chipTexts(row).length > 0;
-  return subRows.size === 0 && majorShown ? undefined : subRows.size;
+  const lines = majorLines(row).length;
+  return Array.from(
+    row.querySelectorAll<HTMLInputElement>("input[name]"),
+  ).every((i) => Number(pattern.exec(i.name)?.[1] ?? NaN) < lines)
+    ? lines
+    : undefined;
 }
 
 /** Texts of the picked-row chips of a row (`span[data-review-key] p`). */
@@ -1231,28 +1381,38 @@ export function v1HistorySearchRow(
   document: Document,
   group: HistoryGroup,
   index: number,
-  field: "academyName" | "major0.majorName",
+  field: SearchField,
 ): Element | undefined {
   if (!isV1HistoryPage(document)) return undefined;
   const spec = historySpec(group, field);
   const level = v1HistoryLevels(document).find((l) => l.group === group);
-  return level?.status === "ok" && spec?.kind === "search"
-    ? level.cards[index]?.rows?.get(spec.row)
-    : undefined;
+  const row =
+    level?.status === "ok" && spec?.kind === "search"
+      ? level.cards[index]?.rows?.get(spec.row)
+      : undefined;
+  return row && specRow(row, spec!);
 }
 
 export function v1HistoryChip(
   document: Document,
   group: HistoryGroup,
   index: number,
-  field: "academyName" | "major0.majorName",
+  field: SearchField,
 ): string | undefined {
   const spec = historySpec(group, field);
   const row = v1HistorySearchRow(document, group, index, field);
   if (!row || !spec || spec.kind !== "search") return undefined;
-  if (row.querySelector(`input[placeholder="${spec.placeholder}"]`))
-    return undefined;
+  if (row.querySelector(spec.input)) return undefined;
   if (!row.querySelector("span[data-review-key]")) {
+    // A line also shows the texts of its score: only a name next to its X.
+    if (spec.line !== undefined) {
+      const names = Array.from(row.querySelectorAll("p")).filter(
+        (p) =>
+          !p.closest("button, li, #dropdown-body") &&
+          p.nextElementSibling?.matches("svg"),
+      );
+      return names.length === 1 ? text(names[0]) : undefined;
+    }
     // No review-key spans (second tenant, k2-rows.txt): the picked name is
     // the row content's one text leaf; dropdown triggers and toggles are
     // buttons and list items. None or several: unknown.
@@ -1272,7 +1432,7 @@ export function v1HistoryChip(
   }
   // A picked major re-renders its sub-row into toggle and score widgets that
   // hold `p`s too: one sub-row = one chip widget (sub-row inputs not counted).
-  const chips = spec.major ? chipWidgets(row) : chipTexts(row);
+  const chips = spec.line === undefined ? chipTexts(row) : chipWidgets(row);
   return chips.length === 1 ? chips[0] : undefined;
 }
 
@@ -1285,14 +1445,14 @@ export function v1HistoryChipShows(
   document: Document,
   group: HistoryGroup,
   index: number,
-  field: "academyName" | "major0.majorName",
+  field: SearchField,
   name: string,
 ): boolean {
   const spec = historySpec(group, field);
   const row = v1HistorySearchRow(document, group, index, field);
   if (!row || spec?.kind !== "search") return false;
   return (
-    showsOnlyName(row, spec.placeholder, name) ??
+    showsOnlyName(row, spec.input, name) ??
     v1HistoryChip(document, group, index, field) === name
   );
 }
@@ -1368,10 +1528,9 @@ export function v1HistoryAddActions(document: Document): HistoryAddAction[] {
             element: button,
             count,
             state: () => {
-              const subRows = majorSubRows(row);
               return [
                 ...sound.flatMap((l) => l.cards.map(cardStateWithoutMajor)),
-                ...subRows.map(cardState),
+                ...majorLines(row).map(cardState),
               ];
             },
           },
@@ -1467,29 +1626,6 @@ function attachmentAdds(document: Document): HistoryAddAction[] {
       },
     ];
   });
-}
-
-/** The sub-row elements of a 전공 row: the outermost holders of each index. */
-function majorSubRows(row: Element): Element[] {
-  const named = Array.from(
-    row.querySelectorAll<HTMLInputElement>("input[name]"),
-  );
-  const holders: Element[] = [];
-  for (const input of named) {
-    let holder: Element = input;
-    while (
-      holder.parentElement &&
-      holder.parentElement !== row &&
-      Array.from(holder.parentElement.querySelectorAll("input[name]")).every(
-        (other) =>
-          /MajorList\.(\d+)\./.exec((other as HTMLInputElement).name)?.[1] ===
-          /MajorList\.(\d+)\./.exec(input.name)?.[1],
-      )
-    )
-      holder = holder.parentElement;
-    if (!holders.includes(holder)) holders.push(holder);
-  }
-  return holders;
 }
 
 /** An add action handle that is still its live add control; its name. */

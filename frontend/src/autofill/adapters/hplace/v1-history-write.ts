@@ -17,6 +17,7 @@ import {
 } from "./v1-basic-write";
 import {
   historySpec,
+  isSearchField,
   ownedV1HistoryControl,
   parseV1HistoryName,
   scaleLabels,
@@ -26,9 +27,11 @@ import {
   v1HistoryControlValue,
   v1HistorySectionId,
   type HistoryControl,
+  type HistoryField,
   type HistoryGroup,
   type HistorySpec,
 } from "./v1-history-controls";
+import { v1MajorLineIsOurs } from "./v1-history-majors";
 import { closeThroughTitle, runV1Search } from "./v1-search";
 
 export { isRegisterRow, isRegisterShape } from "./v1-search";
@@ -41,6 +44,8 @@ export const V1_HISTORY_GPA_ROLLBACK_REASON =
   "만점기준을 선택하지 못했고 입력한 평점을 지우지 못했습니다. 평점과 만점기준을 직접 확인해 주세요.";
 export const V1_HISTORY_SCHOOL_REASON =
   "학교를 고르지 못해 소재지를 입력하지 않았습니다. 학교를 고른 뒤 소재지를 확인해 주세요.";
+export const V1_HISTORY_MAJOR_REASON =
+  "전공을 고르지 못해 입력하지 않았습니다. 전공을 고른 뒤 확인해 주세요.";
 export const V1_HISTORY_LEAVING_REASON =
   "프로필의 재직 여부가 퇴직일 때만 퇴사일과 퇴직사유를 입력합니다.";
 
@@ -52,8 +57,9 @@ export type ApprovalSpec =
       options: readonly string[];
       /** 본교/분교: bound to the school name (DIRECT), not to a lookup. */
       campus?: true;
+      recipe?: string;
     }
-  | { kind: "text" | "date" | "search"; profile: string };
+  | { kind: "text" | "date" | "search"; profile: string; recipe?: string };
 
 const command = (spec: ApprovalSpec) =>
   spec.kind === "toggle"
@@ -83,6 +89,11 @@ export function approvalIssue(
   if (a.writePlan?.command !== command(spec))
     return `command-${a.writePlan?.command ?? "none"}`;
   if (b?.profileFieldKey !== spec.profile) return "profile-key";
+  // 복수전공 and 부전공 share two line slots, filled by the entry's own recipe.
+  if (spec.recipe)
+    return b.type === "DERIVED" && b.recipe === spec.recipe
+      ? undefined
+      : "binding";
   if (spec.kind === "text" || spec.kind === "date" || spec.kind === "search")
     return b.type === "DIRECT" ? undefined : "binding";
   if ("campus" in spec && spec.campus)
@@ -332,10 +343,10 @@ const lacksProfileRetire = ({ field, card }: HistoryControl) =>
   (field === "leavingDate" || field === "retirementReason") &&
   appliedStatus.get(card) !== "퇴사";
 
-/** Cards whose school this session searched (browser-local). */
-const searchedSchools = new WeakSet<Element>();
-export const v1HistorySchoolSearched = (card: Element) =>
-  searchedSchools.has(card);
+/** The searches this session ran in each card (browser-local). */
+const searchedFields = new WeakMap<Element, Set<HistoryField>>();
+export const v1HistorySearched = (card: Element, field: HistoryField) =>
+  searchedFields.get(card)?.has(field) ?? false;
 
 export function isV1HistoryStateDriver(
   item: ReviewPlanItem,
@@ -354,10 +365,7 @@ export function isV1HistoryStateDriver(
  * itself, so the other stage-1 drivers still run in the same pass. */
 export function isV1HistorySearchHandle(handle: FieldCandidateHandle): boolean {
   const parsed = parseV1HistoryName(handle.candidate.domName);
-  return (
-    isV1HistoryHandle(handle) &&
-    (parsed?.field === "academyName" || parsed?.field === "major0.majorName")
-  );
+  return isV1HistoryHandle(handle) && isSearchField(parsed?.field);
 }
 
 /**
@@ -374,16 +382,12 @@ export function v1HistorySearchFailureTargets(
     handle.elements.every((element) => element.isConnected)
   )
     return undefined;
-  const parsed = parseV1HistoryName(handle.candidate.domName)!;
+  const { group, index, field } = parseV1HistoryName(handle.candidate.domName)!;
   const document = handle.elements[0]?.ownerDocument;
   const row =
     document &&
-    v1HistorySearchRow(
-      document,
-      parsed.group,
-      parsed.index,
-      parsed.field as "academyName" | "major0.majorName",
-    );
+    isSearchField(field) &&
+    v1HistorySearchRow(document, group, index, field);
   return row ? [row] : undefined;
 }
 
@@ -403,7 +407,7 @@ function pickedShows(handle: FieldCandidateHandle, name: string): boolean {
   return (
     !!parsed &&
     !!document &&
-    (parsed.field === "academyName" || parsed.field === "major0.majorName") &&
+    isSearchField(parsed.field) &&
     v1HistoryChipShows(document, parsed.group, parsed.index, parsed.field, name)
   );
 }
@@ -611,6 +615,8 @@ export async function writeV1History(
   // applicant's own 퇴사 under a profile 재직중 does not unlock them for us).
   if (lacksProfileRetire(control))
     return fail("dependency-inactive", "leaving-without-profile-retire");
+  if (!v1MajorLineIsOurs(control))
+    return fail("dependency-inactive", "major-line-not-ours");
   const input = control.elements[0];
   if (
     (spec.kind === "text" || spec.kind === "date") &&
@@ -717,7 +723,10 @@ export async function writeV1HistorySearch(
     skipV1History(key, "owner-mismatch", "not-owned");
     return { written: false };
   }
-  if (control.field === "academyName") searchedSchools.add(control.card);
+  searchedFields.set(
+    control.card,
+    (searchedFields.get(control.card) ?? new Set()).add(control.field),
+  );
   if (!approved(control.spec, item)) {
     skipV1History(key, "blocked", notApproved(control.spec, item));
     return { written: false };
@@ -732,7 +741,8 @@ export async function writeV1HistorySearch(
     skipV1History(key, "existing-value", "existing-value");
     return { written: false };
   }
-  const { row } = control;
+  // The page may render the whole major line again, never its card row.
+  const { titleRow: row } = control;
   const document = row.ownerDocument;
   const url = document.URL;
   const live = () =>

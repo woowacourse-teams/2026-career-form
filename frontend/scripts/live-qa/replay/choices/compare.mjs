@@ -76,8 +76,22 @@ const secondMajors = Object.entries({
     ["additionalMajorField", "minorField"].map((id) => school + id),
   ],
 ]);
+const v1SecondMajors = [
+  ["college", UNIVERSITY],
+  ["graduateSchool", GRADUATE],
+].flatMap(([row, school]) => [
+  [
+    `hplace.v1.${row}.0.major1.majorTypeCode`,
+    ["doubleMajorStatus", "minorStatus"].map((id) => school + id),
+  ],
+  [
+    `hplace.v1.${row}.0.major1.majorCategoryCode`,
+    ["additionalMajorField", "minorField"].map((id) => school + id),
+  ],
+]);
 const decidedBy = new Map([
   ...secondMajors,
+  ...v1SecondMajors,
   [
     "hplace.mrs2.highschool.graduationTypeCode",
     [

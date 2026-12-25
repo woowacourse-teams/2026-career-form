@@ -168,7 +168,9 @@ export async function mountV1(step, opened) {
     if (!level.startsWith("대학")) continue;
     // 소재지는 학교를 고르면 열린다.
     history.cardDropdown(card, "region").disabled = false;
-    history.appendMajor(card);
+    // 전공 줄의 나머지 칸은 전공명을 고르면 열린다.
+    for (let line = 0; line < 3; line++)
+      history.openMajorLine(history.appendMajor(card));
   }
 }
 

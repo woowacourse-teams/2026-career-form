@@ -4,11 +4,17 @@ import type { ReviewPlanItem } from "../review/review-plan";
 export function resultFieldLabel(
   item: Pick<
     ReviewPlanItem,
-    "analysis" | "fieldLabel" | "itemIndex" | "profileFieldKey"
+    | "analysis"
+    | "fieldLabel"
+    | "itemIndex"
+    | "profileFieldKey"
+    | "labelFieldKey"
   >,
 ): string {
   const key =
-    item.analysis?.valueBinding?.profileFieldKey ?? item.profileFieldKey;
+    item.labelFieldKey ??
+    item.analysis?.valueBinding?.profileFieldKey ??
+    item.profileFieldKey;
   const [categoryId, sectionId, fieldId] = key?.split(".") ?? [];
   const category = PROFILE_CATEGORIES.find((entry) => entry.id === categoryId);
   const section = category?.sections.find((entry) => entry.id === sectionId);

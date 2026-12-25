@@ -242,7 +242,6 @@ export const gsencHistory = {
       },
       pending: historyPending,
     },
-    known: { "pending.2": "#630" },
     blank: {
       ...historyBlank,
       "project.clientName": BLANK.notInProfile,
@@ -324,7 +323,6 @@ export const ahnlabHistory = {
       "graduateSchool.0.entranceTypeCode": "#629",
       "pending.4": "#629",
       "pending.length": "#629",
-      "pending.2": "#630",
     },
     blank: {
       ...historyBlank,

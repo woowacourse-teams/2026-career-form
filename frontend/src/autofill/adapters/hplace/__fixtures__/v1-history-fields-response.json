@@ -1,5 +1,5 @@
 {
-  "source": "POST /api/v1/fields/analyze on the local backend (da8c2ac), synthetic request: fe509/real-response-sample.json; campusType entries re-captured on the rebuilt local backend (CF-510); 대학교 and 대학원 locationCode follow the highschool entry (CF-602); retirementReason follows assignedTask (CF-602)",
+  "source": "POST /api/v1/fields/analyze on the local backend (da8c2ac), synthetic request: fe509/real-response-sample.json; campusType entries re-captured on the rebuilt local backend (CF-510); 대학교 and 대학원 locationCode follow the highschool entry (CF-602); retirementReason follows assignedTask (CF-602); major lines and 대학원 entranceTypeCode re-captured on the rebuilt local backend (CF-628)",
   "mode": "ADAPTER",
   "analysisStatus": "COMPLETE",
   "fields": {
@@ -226,8 +226,8 @@
         "type": "LOOKUP",
         "profileFieldKey": "education.university.transferStatus",
         "optionMap": {
-          "해당": "편입",
-          "비해당": "입학"
+          "비해당": "입학",
+          "해당": "편입"
         }
       },
       "autofillPolicy": "CONDITIONAL",
@@ -393,8 +393,10 @@
         "type": "LOOKUP",
         "profileFieldKey": "education.graduateSchool.admissionType",
         "optionMap": {
+          "입학": "입학",
+          "신입학": "입학",
           "편입": "편입",
-          "입학": "입학"
+          "편입학": "편입"
         }
       },
       "autofillPolicy": "CONDITIONAL",
@@ -691,6 +693,308 @@
       "interactionStatus": "READY",
       "writePlan": {
         "command": "SET_TEXT"
+      }
+    },
+    "college.major0.majorCategoryCode": {
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "LOOKUP",
+        "profileFieldKey": "education.university.majorField",
+        "optionMap": {
+          "기타": "기타"
+        }
+      },
+      "autofillPolicy": "CONDITIONAL",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SELECT_OPTION"
+      }
+    },
+    "college.major0.dayOrNight": {
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "LOOKUP",
+        "profileFieldKey": "education.university.attendanceType",
+        "optionMap": {
+          "attendance:day": "주간",
+          "attendance:night": "야간"
+        }
+      },
+      "autofillPolicy": "CONDITIONAL",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "CHECK_RADIO"
+      }
+    },
+    "college.major1.majorName": {
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DERIVED",
+        "recipe": "UNIVERSITY_ADDITIONAL_MAJOR_1_NAME",
+        "profileFieldKey": "education.university.additionalMajorName"
+      },
+      "autofillPolicy": "CONDITIONAL",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    },
+    "college.major1.majorTypeCode": {
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DERIVED",
+        "recipe": "UNIVERSITY_ADDITIONAL_MAJOR_1_CLASSIFICATION",
+        "profileFieldKey": "education.university.additionalMajorName"
+      },
+      "autofillPolicy": "CONDITIONAL",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "CHECK_RADIO"
+      }
+    },
+    "college.major1.majorCategoryCode": {
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DERIVED",
+        "recipe": "UNIVERSITY_ADDITIONAL_MAJOR_1_FIELD",
+        "profileFieldKey": "education.university.additionalMajorName"
+      },
+      "autofillPolicy": "CONDITIONAL",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SELECT_OPTION"
+      }
+    },
+    "college.major1.dayOrNight": {
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "LOOKUP",
+        "profileFieldKey": "education.university.attendanceType",
+        "optionMap": {
+          "attendance:day": "주간",
+          "attendance:night": "야간"
+        }
+      },
+      "autofillPolicy": "CONDITIONAL",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "CHECK_RADIO"
+      }
+    },
+    "college.major2.majorName": {
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DERIVED",
+        "recipe": "UNIVERSITY_ADDITIONAL_MAJOR_2_NAME",
+        "profileFieldKey": "education.university.additionalMajorName"
+      },
+      "autofillPolicy": "CONDITIONAL",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    },
+    "college.major2.majorTypeCode": {
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DERIVED",
+        "recipe": "UNIVERSITY_ADDITIONAL_MAJOR_2_CLASSIFICATION",
+        "profileFieldKey": "education.university.additionalMajorName"
+      },
+      "autofillPolicy": "CONDITIONAL",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "CHECK_RADIO"
+      }
+    },
+    "college.major2.majorCategoryCode": {
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DERIVED",
+        "recipe": "UNIVERSITY_ADDITIONAL_MAJOR_2_FIELD",
+        "profileFieldKey": "education.university.additionalMajorName"
+      },
+      "autofillPolicy": "CONDITIONAL",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SELECT_OPTION"
+      }
+    },
+    "college.major2.dayOrNight": {
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "LOOKUP",
+        "profileFieldKey": "education.university.attendanceType",
+        "optionMap": {
+          "attendance:day": "주간",
+          "attendance:night": "야간"
+        }
+      },
+      "autofillPolicy": "CONDITIONAL",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "CHECK_RADIO"
+      }
+    },
+    "graduateSchool.major0.majorCategoryCode": {
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "LOOKUP",
+        "profileFieldKey": "education.graduateSchool.majorField",
+        "optionMap": {
+          "기타": "기타"
+        }
+      },
+      "autofillPolicy": "CONDITIONAL",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SELECT_OPTION"
+      }
+    },
+    "graduateSchool.major0.dayOrNight": {
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "LOOKUP",
+        "profileFieldKey": "education.graduateSchool.attendanceType",
+        "optionMap": {
+          "attendance:day": "주간",
+          "attendance:night": "야간"
+        }
+      },
+      "autofillPolicy": "CONDITIONAL",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "CHECK_RADIO"
+      }
+    },
+    "graduateSchool.major1.majorName": {
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DERIVED",
+        "recipe": "UNIVERSITY_ADDITIONAL_MAJOR_1_NAME",
+        "profileFieldKey": "education.graduateSchool.additionalMajorName"
+      },
+      "autofillPolicy": "CONDITIONAL",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    },
+    "graduateSchool.major1.majorTypeCode": {
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DERIVED",
+        "recipe": "UNIVERSITY_ADDITIONAL_MAJOR_1_CLASSIFICATION",
+        "profileFieldKey": "education.graduateSchool.additionalMajorName"
+      },
+      "autofillPolicy": "CONDITIONAL",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "CHECK_RADIO"
+      }
+    },
+    "graduateSchool.major1.majorCategoryCode": {
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DERIVED",
+        "recipe": "UNIVERSITY_ADDITIONAL_MAJOR_1_FIELD",
+        "profileFieldKey": "education.graduateSchool.additionalMajorName"
+      },
+      "autofillPolicy": "CONDITIONAL",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SELECT_OPTION"
+      }
+    },
+    "graduateSchool.major1.dayOrNight": {
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "LOOKUP",
+        "profileFieldKey": "education.graduateSchool.attendanceType",
+        "optionMap": {
+          "attendance:day": "주간",
+          "attendance:night": "야간"
+        }
+      },
+      "autofillPolicy": "CONDITIONAL",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "CHECK_RADIO"
+      }
+    },
+    "graduateSchool.major2.majorName": {
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DERIVED",
+        "recipe": "UNIVERSITY_ADDITIONAL_MAJOR_2_NAME",
+        "profileFieldKey": "education.graduateSchool.additionalMajorName"
+      },
+      "autofillPolicy": "CONDITIONAL",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    },
+    "graduateSchool.major2.majorTypeCode": {
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DERIVED",
+        "recipe": "UNIVERSITY_ADDITIONAL_MAJOR_2_CLASSIFICATION",
+        "profileFieldKey": "education.graduateSchool.additionalMajorName"
+      },
+      "autofillPolicy": "CONDITIONAL",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "CHECK_RADIO"
+      }
+    },
+    "graduateSchool.major2.majorCategoryCode": {
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DERIVED",
+        "recipe": "UNIVERSITY_ADDITIONAL_MAJOR_2_FIELD",
+        "profileFieldKey": "education.graduateSchool.additionalMajorName"
+      },
+      "autofillPolicy": "CONDITIONAL",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SELECT_OPTION"
+      }
+    },
+    "graduateSchool.major2.dayOrNight": {
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "LOOKUP",
+        "profileFieldKey": "education.graduateSchool.attendanceType",
+        "optionMap": {
+          "attendance:day": "주간",
+          "attendance:night": "야간"
+        }
+      },
+      "autofillPolicy": "CONDITIONAL",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "CHECK_RADIO"
       }
     }
   }
