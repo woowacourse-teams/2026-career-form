@@ -39,9 +39,14 @@ export function customSelect(element: Element): CustomSelect | undefined {
   return { native: element, trigger: triggers[0], listbox: listboxes[0] };
 }
 
-/** 안내 문구 선택지: 값이 비었거나 값과 글자가 같다(예: "군별"). */
+/**
+ * 안내 문구 선택지: 값이 비었거나, 첫 줄이면서 값과 글자가 같다(예: "군별"). 희망직급은 고를 수 있는
+ * 선택지도 모두 값과 글자가 같다.
+ */
 export function isPlaceholder(option: HTMLOptionElement): boolean {
-  return option.value === "" || option.value === text(option);
+  return (
+    option.value === "" || (option.index === 0 && option.value === text(option))
+  );
 }
 
 /** 선택된 라벨. 안내 문구만 선택돼 있으면 "". */

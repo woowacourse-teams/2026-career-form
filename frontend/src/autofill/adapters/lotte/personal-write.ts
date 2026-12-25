@@ -1,5 +1,7 @@
-import type { MatchedFieldAnalysis } from "../../api/types";
+import type { Profile } from "../../../profile/model";
+import type { FieldAnalysis, MatchedFieldAnalysis } from "../../api/types";
 import type { FieldCandidateHandle } from "../../dom/types";
+import { resolveValueBinding } from "../../profile/value-binding";
 import type { ReviewPlanItem } from "../../review/review-plan";
 import { waitFor } from "../hplace/v1-basic-write";
 import {
@@ -21,6 +23,35 @@ const commands = {
   select: "SELECT_OPTION",
   radio: "CHECK_RADIO",
 } as const;
+
+const militaryStatus = "military.military.militaryStatus";
+
+/**
+ * 화면은 복무 형태와 미필·면제를 한 칸에 둔다. 프로필에 병역구분이 없으면 같은 규칙 표에서 병역을
+ * 찾는다. 표에 없는 병역은 고르지 않고 결과 화면에 그 값과 함께 나온다.
+ */
+export function withLotteMilitaryStatus(
+  analysis: FieldAnalysis,
+  handle: FieldCandidateHandle | undefined,
+  profile: Profile,
+): FieldAnalysis {
+  const binding =
+    analysis.matchType === "MATCH" ? analysis.valueBinding : undefined;
+  if (
+    !handle ||
+    binding?.type !== "LOOKUP" ||
+    ownedLottePersonalControl(handle)?.key !== "militaryType" ||
+    resolveValueBinding(profile, {
+      type: "DIRECT",
+      profileFieldKey: binding.profileFieldKey,
+    }).status !== "missing"
+  )
+    return analysis;
+  return {
+    ...analysis,
+    valueBinding: { ...binding, profileFieldKey: militaryStatus },
+  } as FieldAnalysis;
+}
 
 function approved(
   key: LottePersonalKey,
@@ -51,7 +82,8 @@ function approved(
   if (
     !binding ||
     !("profile" in spec) ||
-    binding.profileFieldKey !== spec.profile
+    (binding.profileFieldKey !== spec.profile &&
+      !(key === "militaryType" && binding.profileFieldKey === militaryStatus))
   )
     return false;
   return spec.kind === "date"

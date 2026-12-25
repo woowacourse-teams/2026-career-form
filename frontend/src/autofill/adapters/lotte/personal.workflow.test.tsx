@@ -111,12 +111,12 @@ it("leaves an unmatched option on its placeholder and still writes the rest", as
   expect(input("armysta").value).toBe("20150302");
 });
 
-it("writes no service detail without a service type", async () => {
+it("writes the exemption without a service detail", async () => {
   const profile = lottePersonalProfile();
   Object.assign(profile.military, { militaryStatus: "면제", militaryType: "" });
   await run(profile);
 
-  expect(shown("armytypecd").native).toBe("병역여부를 선택해 주세요.");
+  expect(shown("armytypecd").native).toBe("면제");
   expect(shown("warloadcd").native).toBe("군별");
   expect(shown("armybranchcd").native).toBe("병과");
   expect(shown("armyrankcd").native).toBe("계급");

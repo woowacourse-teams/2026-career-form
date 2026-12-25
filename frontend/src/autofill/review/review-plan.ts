@@ -23,7 +23,10 @@ import {
   v1HistoryCampusUnknown,
   v1HistorySameExistingValue,
 } from "../adapters/hplace/v1-history-write";
-import { lottePersonalSameExistingValue } from "../adapters/lotte/personal-write";
+import {
+  lottePersonalSameExistingValue,
+  withLotteMilitaryStatus,
+} from "../adapters/lotte/personal-write";
 import { lotteHistorySameExistingValue } from "../adapters/lotte/history-write";
 import { lotteProfileAssignment } from "../adapters/lotte/profile-rows";
 import { careerlinkPersonalSameValue } from "../adapters/careerlink/personal";
@@ -671,8 +674,13 @@ function itemForAnalysis(
   ungroupedRows: ReadonlySet<string> = new Set(),
   singleRowEntryOffsets?: ReadonlyMap<string, number>,
 ): ReviewPlanItem {
+  const lookup = registry.lookupField(analysis.candidateId);
   return itemForResolvedAnalysis(
-    withYearMonthWritePlan(analysis, registry, generic),
+    withLotteMilitaryStatus(
+      withYearMonthWritePlan(analysis, registry, generic),
+      "handle" in lookup ? lookup.handle : undefined,
+      profile,
+    ),
     profile,
     registry,
     ignoreCurrentValueCandidateIds,

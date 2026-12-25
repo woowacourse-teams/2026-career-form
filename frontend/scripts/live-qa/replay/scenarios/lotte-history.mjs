@@ -161,11 +161,10 @@ const alwaysBlank = {
   ...blankFor(BLANK.file, `경력기술서명 ${PDF}`, `포트폴리오명 ${PDF}`),
   // 최종직위가 직급인지 직책인지 정할 수 없고, 담당업무는 필수인 수행업무 칸에 넣는다.
   ...blankFor(BLANK.ambiguous, "직책", "경력사항 담당업무"),
-  "대학교 부전공": BLANK.notGiven,
 };
 const plainBlank = {
   ...alwaysBlank,
-  ...notGiven("대학교 복수전공", "희망직급"),
+  ...notGiven("대학교 복수전공", "대학교 부전공", "희망직급"),
 };
 const collegeBlank = { "전문대학 졸업기준 학점": BLANK.notInProfile };
 const graduateBlank = {
@@ -189,7 +188,9 @@ export const scenarios = {
         hanyang({
           latestEducationType: "대학원(박사)",
           doubleMajorStatus: "있음",
-          additionalMajorName: "경제금융학부",
+          additionalMajorName: "국어국문학",
+          minorStatus: "있음",
+          minorName: "컴퓨터공학",
         }),
         hanyang({
           majorName: "없는전공학과",
@@ -245,12 +246,25 @@ export const scenarios = {
           completion: "졸업예정",
         },
       },
-      "대학교 복수전공": ["경제금융학부", ""],
+      "대학교 복수전공": ["국어국문학", ""],
+      "대학교 부전공": ["컴퓨터공학", ""],
       master: { ...masterFilled, admission: "입학" },
       doctor: { ...doctorFilled, major: "컴퓨터공학", gpa: "4.30" },
       희망연봉: ["4000"],
       // 사이트의 직급 목록에 없는 직위다.
       희망직급: [""],
+      // 비어 있는 칸마다 한 줄씩 나온다.
+      pending: {
+        length: 8,
+        0: "대학교 / 주전공명 (2)",
+        1: "공인외국어시험 / 외국어 (3)",
+        2: "공인외국어시험 / 시험명 (3)",
+        3: "공인외국어시험 / 등급/점수 (3)",
+        4: "공인외국어시험 / 취득일 (3)",
+        5: "자격증명 (3)",
+        6: "발급기관 (3)",
+        7: "희망직위",
+      },
       careers: {
         length: 2,
         0: careerFilled,
@@ -307,11 +321,6 @@ export const scenarios = {
       },
       openPopups: 0,
     },
-    known: {
-      "대학교 복수전공.0": "#622",
-      "master.admission": "#622",
-      "희망연봉.0": "#622",
-    },
     blank: {
       ...alwaysBlank,
       ...graduateBlank,
@@ -366,6 +375,11 @@ export const scenarios = {
   },
   "화면과 맞지 않는 값": {
     profile: profile({
+      compensation: {
+        ...base.compensation,
+        desiredPosition: "",
+        desiredSalary: "회사 내규에 따름",
+      },
       education: [
         highSchool,
         hanyang({ latestEducationType: "대학원(박사)", schoolName: "한양" }),
@@ -392,7 +406,8 @@ export const scenarios = {
       careers: { 0: { ...careerFilled, reason: "", employment: "" } },
       languages: { 0: { language: "", test: "", score: "", date: "" } },
       // 글자가 정확히 같은 학교가 없으면 고르지 않고 알린다.
-      pending: { 0: "대학교 / 학교명 (1)" },
+      // 숫자가 아닌 희망연봉은 쓰지 않는다.
+      pending: { 0: "대학교 / 학교명 (1)", 15: "희망연봉(만원)" },
       openPopups: 0,
     },
     blank: {
@@ -448,8 +463,10 @@ export const scenarios = {
           "한양대학교",
         );
         set('[name="hsDomastic"] div[name="gradyyyymm"] input', "201001");
+        set('input[name="salary"]', "3500");
       }),
     profile: profile({
+      compensation: { ...base.compensation, desiredPosition: "" },
       education: [highSchool, sogang({ latestEducationType: "대학(학사)" })],
     }),
     expected: {
@@ -457,6 +474,7 @@ export const scenarios = {
       ...collegeShown,
       finalEducation: "학사",
       highSchool: { ...highSchoolFilled, end: "201001" },
+      희망연봉: ["3500"],
       noCollege: false,
       college: { school: "동양미래대학교" },
       // 다른 학교를 골라 두었으면 프로필의 전공을 쓰지 않는다.
@@ -598,11 +616,14 @@ export const scenarios = {
         1: { language: "", test: "", score: "", date: "" },
       },
       pending: {
-        length: 4,
+        length: 7,
         0: "자격증/면허증: 지원서에 최대 3개까지만 넣을 수 있어 넣지 않았어요.",
         1: "공인외국어시험 / 외국어 (2)",
-        2: "취득일 (1)",
-        3: "취득일 (2)",
+        2: "공인외국어시험 / 시험명 (2)",
+        3: "공인외국어시험 / 등급/점수 (2)",
+        4: "공인외국어시험 / 취득일 (2)",
+        5: "취득일 (1)",
+        6: "취득일 (2)",
       },
       openPopups: 0,
     },

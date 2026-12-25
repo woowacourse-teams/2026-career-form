@@ -45,7 +45,7 @@ function write(domName: string, profileValue: string) {
 }
 
 it.each([
-  ["univ", ["school", "major"]],
+  ["univ", ["school", "major", "secondMajor", "minor"]],
   ["languageField", ["language", "testName", "score", "acquisitionDate"]],
   ["licenseField", ["name", "issuer"]],
 ])(

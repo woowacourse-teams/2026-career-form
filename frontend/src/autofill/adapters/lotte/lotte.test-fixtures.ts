@@ -22,7 +22,7 @@ export const customSelectHtml = (
   const chosen = selected ?? options[0][0];
   const label = options.find(([value]) => value === chosen)![1];
   return `<div class="select-custom-group ui-select-custom"${groupName ? ` name="${groupName}"` : ""}>
-    <select id="${id}">${options
+    <select id="${id}" style="display: none">${options
       .map(
         ([value, text]) =>
           `<option value="${value}"${value === chosen ? " selected" : ""}>${text}</option>`,

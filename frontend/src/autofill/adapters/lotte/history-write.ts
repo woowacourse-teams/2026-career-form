@@ -16,7 +16,7 @@ import {
   writeLotteCertificate,
 } from "./certificate-search";
 import { sameLanguageGrade, writeLotteLanguage } from "./language-search";
-import { writeLotteSchool } from "./school-search";
+import { writeLotteSchool, type LotteMajors } from "./school-search";
 import { writeCustomSelect, type LotteWriteResult } from "./select";
 import { lotteMutationAllowed, writeLotteText } from "./text";
 
@@ -49,12 +49,19 @@ function dayTarget(value: string): string | undefined {
   return match ? `${match[1]}${match[2]}${match[3]}` : undefined;
 }
 
+/** 만 원 단위 숫자. 자릿수 쉼표만 떼고, 단위나 범위를 적은 값은 쓰지 않는다. */
+function amountTarget(value: string): string | undefined {
+  const digits = value.trim().replaceAll(",", "");
+  return /^\d+$/.test(digits) ? digits : undefined;
+}
+
 export function lotteHistoryTarget(
   control: LotteHistoryControl,
   value: string,
 ): string | undefined {
   if (!value.trim()) return undefined;
   if (control.spec.kind === "month") return monthTarget(value);
+  if (control.spec.kind === "amount") return amountTarget(value);
   return control.spec.kind === "day" ? dayTarget(value) : value;
 }
 
@@ -125,7 +132,8 @@ const isLanguageKey = (control: LotteHistoryControl) =>
   control.group === "language" && control.key === "language";
 
 /**
- * 검색 칸: 학교는 학교만, 전공은 행에 쓰인 학교를 다시 고른 뒤 전공을 고른다. 자격명은
+ * 검색 칸: 학교는 학교만, 전공은 행에 쓰인 학교를 다시 고른 뒤 전공을 고른다. 검색 창은 넣을 때 행의
+ * 모든 전공을 바꾸므로, 화면에 있던 다른 전공도 함께 다시 고른다. 자격명은
  * 같은 행의 승인된 발행기관과, 시험명은 같은 행의 언어·점수·취득일과 함께 고른다.
  */
 function writeSearch(
@@ -191,24 +199,25 @@ function writeSearch(
   }
   const search = lotteRowGroup(control.group).school;
   const school = inRow("school");
-  const major = inRow("major");
-  if (
-    !search ||
-    !(school instanceof HTMLInputElement) ||
-    (major !== undefined && !(major instanceof HTMLInputElement))
-  )
+  if (!search || !(school instanceof HTMLInputElement))
     return Promise.resolve("failed");
-  const row = { row: control.rowElement, school, major };
   if (control.key === "school")
-    return writeLotteSchool(row, search, target, undefined, owned);
-  return major &&
+    return writeLotteSchool(control.rowElement, search, target, {}, owned);
+  const majors: LotteMajors = {
+    major: inRow("major")?.value,
+    secondMajor: inRow("secondMajor")?.value,
+    minor: inRow("minor")?.value,
+    [control.key]: target,
+  };
+  // 사이트는 주전공을 고른 뒤에 복수전공과 부전공을 보여 준다.
+  return majors.major &&
     school.value &&
     confirmedSchools.get(control.rowElement) === school.value
-    ? writeLotteSchool(row, search, school.value, target, owned)
+    ? writeLotteSchool(control.rowElement, search, school.value, majors, owned)
     : Promise.resolve("failed");
 }
 
-/** 선택 칸의 안내 문구(값과 글자가 같은 선택지)는 빈 칸이다. */
+/** 선택 칸의 안내 문구(값과 글자가 같은 선택지)와 숫자 칸의 기본값 0은 빈 칸이다. */
 export function prefersLotteHistoryProfileValue(
   handle: FieldCandidateHandle,
   analysis: MatchedFieldAnalysis,
@@ -216,7 +225,7 @@ export function prefersLotteHistoryProfileValue(
   const control = ownedLotteHistoryControl(handle);
   return (
     !!control &&
-    control.spec.kind === "select" &&
+    (control.spec.kind === "select" || control.spec.kind === "amount") &&
     approved(control.spec, analysis) &&
     lotteHistoryValue(control) === ""
   );
@@ -236,7 +245,7 @@ export function lotteHistorySameExistingValue(
 }
 
 /**
- * 결과 화면: 화면의 6자리 년월·8자리 날짜가 프로필 날짜와 같으면 같다. 자격 검색 값과 어학
+ * 결과 화면: 화면의 6자리 년월·8자리 날짜·숫자가 프로필 값과 같으면 같다. 자격 검색 값과 어학
  * 등급은 표기만 다른 같은 값도 같다. 그 밖의 칸은 undefined.
  */
 export function lotteHistoryResultMatches(
@@ -257,7 +266,7 @@ export function lotteHistoryResultMatches(
     isLanguageScore(control)
   )
     return shows(control, current, expected);
-  if (control.spec.kind !== "month" && control.spec.kind !== "day")
+  if (!["month", "day", "amount"].includes(control.spec.kind))
     return undefined;
   return lotteHistoryTarget(control, expected) === current;
 }

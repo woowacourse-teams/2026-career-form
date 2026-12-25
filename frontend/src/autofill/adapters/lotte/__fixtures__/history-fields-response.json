@@ -32,6 +32,34 @@
       }
     },
     {
+      "candidateId": "university.secondMajor",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DIRECT",
+        "profileFieldKey": "education.university.additionalMajorName"
+      },
+      "autofillPolicy": "CONDITIONAL",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    },
+    {
+      "candidateId": "university.minor",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DIRECT",
+        "profileFieldKey": "education.university.minorName"
+      },
+      "autofillPolicy": "CONDITIONAL",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    },
+    {
       "candidateId": "university.entranceMonth",
       "matchType": "MATCH",
       "valueBinding": {
@@ -474,7 +502,9 @@
         "optionMap": {
           "대학원(박사)": "박사",
           "대학원(석사)": "석사",
-          "대학(학사)": "학사"
+          "대학(학사)": "학사",
+          "고등학교": "고등학교",
+          "전문대학(전문학사)": "전문학사"
         }
       },
       "autofillPolicy": "CONDITIONAL",
@@ -753,7 +783,9 @@
         "profileFieldKey": "education.graduateSchool.admissionType",
         "optionMap": {
           "입학": "입학",
-          "편입": "편입"
+          "편입": "편입",
+          "신입학": "입학",
+          "편입학": "편입"
         }
       },
       "autofillPolicy": "CONDITIONAL",
@@ -912,7 +944,9 @@
         "profileFieldKey": "education.graduateSchool.admissionType",
         "optionMap": {
           "입학": "입학",
-          "편입": "편입"
+          "편입": "편입",
+          "신입학": "입학",
+          "편입학": "편입"
         }
       },
       "autofillPolicy": "CONDITIONAL",

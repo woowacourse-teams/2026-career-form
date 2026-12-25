@@ -18,17 +18,7 @@ const input = (name: string) =>
     `[name="${search.area}"] input[name="${name}"]`,
   )!;
 const write = (school: string, major?: string) =>
-  writeLotteSchool(
-    {
-      row: row(),
-      school: input("schnmfull"),
-      major: input("majornmfull"),
-    },
-    search,
-    school,
-    major,
-    () => true,
-  );
+  writeLotteSchool(row(), search, school, { major }, () => true);
 const values = () => [input("schnmfull").value, input("majornmfull").value];
 const popupShown = () => isShown(document.querySelector(`.${search.popup}`));
 
