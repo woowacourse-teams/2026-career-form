@@ -78,9 +78,9 @@ class LottePersonalPolicyTest {
         expected.put("disability", new DerivedBinding(DerivedRecipe.BOOLEAN_YN,
             "disability.disability.disabilityStatus", "대상", "비대상"));
         expected.put("militaryType", new LookupBinding("military.military.militaryType", Map.of(
-            "현역병", "사병(전역(예정))", "상근예비역", "사병(전역(예정))",
-            "공익근무요원", "공익근무요원(전역(예정))",
-            "전문연구요원", "병역특례(전역(예정))", "산업기능요원", "병역특례(전역(예정))")));
+            "현역병", "사병(전역(예정))", "공익근무요원", "공익근무요원(전역(예정))",
+            "전문연구요원", "병역특례(전역(예정))", "산업기능요원", "병역특례(전역(예정))",
+            "미필", "미필(미입대)", "면제", "면제")));
         expected.put("militaryBranch", new LookupBinding("military.military.militaryBranch", Map.of(
             "육군", "육군", "해군", "해군", "공군", "공군", "해병대", "해병", "의무경찰", "의경", "의무소방", "의무소방")));
         expected.put("militaryRank", new LookupBinding("military.military.militaryRank", Map.of(

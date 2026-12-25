@@ -7,6 +7,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -137,11 +138,19 @@ class LotteHistoryPolicyTest {
         return expected;
     }
 
+    /** 전문대학 칸에는 없는 복수전공·부전공까지 담은 대학교 행. */
+    private static Map<String, ValueBinding> universityRowBindings() {
+        Map<String, ValueBinding> expected = universityBindings();
+        expected.put("secondMajor", new DirectBinding("education.university.additionalMajorName"));
+        expected.put("minor", new DirectBinding("education.university.minorName"));
+        return expected;
+    }
+
     @Test
     void everyUniversityRowMapsToItsProfileKeys() {
         List<FieldCandidate> fields = new ArrayList<FieldCandidate>();
         for (int row : List.of(0, 2)) {
-            universityBindings().forEach((key, binding) -> fields.add(candidate(row, "university." + key,
+            universityRowBindings().forEach((key, binding) -> fields.add(candidate(row, "university." + key,
                 binding instanceof LookupBinding ? SELECT : TEXT)));
         }
 
@@ -153,7 +162,7 @@ class LotteHistoryPolicyTest {
             .collect(Collectors.toMap(MatchedFieldAnalysis::candidateId, field -> field));
         assertThat(mapped).hasSize(fields.size());
         for (int row : List.of(0, 2)) {
-            universityBindings().forEach((key, binding) ->
+            universityRowBindings().forEach((key, binding) ->
                 assertThat(mapped.get(row + ".university." + key).valueBinding()).as(key).isEqualTo(binding));
         }
     }
@@ -183,7 +192,8 @@ class LotteHistoryPolicyTest {
         expected.put("entranceMonth", new DirectBinding(profile + "startDate"));
         expected.put("graduationMonth", new DirectBinding(profile + "endDate"));
         expected.put("gpa", new DirectBinding(profile + "gpaScore"));
-        expected.put("entranceType", new LookupBinding(profile + "admissionType", Map.of("입학", "입학", "편입", "편입")));
+        expected.put("entranceType", new LookupBinding(profile + "admissionType",
+            Map.of("입학", "입학", "신입학", "입학", "편입", "편입", "편입학", "편입")));
         expected.put("graduationType", new LookupBinding(profile + "completionStatus",
             Map.of("졸업예정", "졸업예정", "졸업", "졸업", "수료", "수료")));
         expected.put("gpaScale", new LookupBinding(profile + "gpaScale", Map.of("4.0", "4.0 만점", "4.00", "4.0 만점",
@@ -198,7 +208,12 @@ class LotteHistoryPolicyTest {
     private static Map<String, ValueBinding> singleRowEducationBindings() {
         LinkedHashMap<String, ValueBinding> expected = new LinkedHashMap<String, ValueBinding>();
         expected.put("finalEducation.level", new LookupBinding("education.university.latestEducationType",
-            Map.of("대학(학사)", "학사", "대학원(석사)", "석사", "대학원(박사)", "박사")));
+            Map.of("고등학교", "고등학교", "전문대학(전문학사)", "전문학사", "대학(학사)", "학사",
+                "대학원(석사)", "석사", "대학원(박사)", "박사")));
+        expected.put("compensation.salary", new DirectBinding("compensation.compensation.desiredSalary"));
+        expected.put("compensation.position", new LookupBinding("compensation.compensation.desiredPosition",
+            Stream.of("사장", "부사장", "전무", "상무", "S", "M", "SA", "A", "JA", "GL5", "GL4", "GL3", "GL2", "GL1")
+                .collect(Collectors.toMap(label -> label, label -> label))));
         expected.put("highSchool.school", new DirectBinding("education.highSchool.schoolName"));
         expected.put("highSchool.graduationMonth", new DirectBinding("education.highSchool.endDate"));
         expected.put("highSchool.location", new LookupBinding("education.highSchool.schoolRegion", schoolRegions()));

@@ -58,6 +58,9 @@ public final class LotteCompanyFormPolicyFactory {
         "의무", "의정", "일반", "전문", "전투", "정보", "정비", "정훈", "조종", "취사", "치의", "통신", "포병", "항공", "행정",
         "헌병", "화학", "기타");
 
+    private static final List<String> DESIRED_POSITIONS = List.of("사장", "부사장", "전무", "상무", "S", "M", "SA", "A",
+        "JA", "GL5", "GL4", "GL3", "GL2", "GL1");
+
     private LotteCompanyFormPolicyFactory() {
     }
 
@@ -67,10 +70,12 @@ public final class LotteCompanyFormPolicyFactory {
         rules.addAll(rowRules("highSchool", SINGLE_ROW, highSchoolBindings()));
         rules.addAll(rowRules("college", SINGLE_ROW, universityBindings()));
         rules.addAll(rowRules("university", UNIVERSITY_ROWS, universityBindings()));
+        rules.addAll(rowRules("university", UNIVERSITY_ROWS, additionalMajorBindings()));
         rules.addAll(rowRules("master", SINGLE_ROW, graduateBindings()));
         rules.addAll(rowRules("doctor", SINGLE_ROW, graduateBindings()));
         rules.addAll(rowRules("language", LANGUAGE_ROWS, languageBindings()));
         rules.addAll(rowRules("certificate", CERTIFICATE_ROWS, certificateBindings()));
+        rules.addAll(rowRules("compensation", SINGLE_ROW, compensationBindings()));
         rules.addAll(rowRules("career", CAREER_ROWS, careerBindings()));
         rules.addAll(rowRules("project", PROJECT_ROWS, projectBindings()));
         List<String> adds = List.of(UNIVERSITY_ADD, LANGUAGE_ADD, CERTIFICATE_ADD, CAREER_ADD, PROJECT_ADD);
@@ -97,11 +102,12 @@ public final class LotteCompanyFormPolicyFactory {
             new LookupBinding("veteran.veteran.veteranStatus", Map.of("비대상", "비대상"))));
         rules.add(rule(personal("disability"), FormControl.RADIO,
             new DerivedBinding(DerivedRecipe.BOOLEAN_YN, "disability.disability.disabilityStatus", "대상", "비대상")));
-        // 화면의 병역여부는 복무 형태별 선택지다. 면제·미필은 복무 형태가 없어 고르지 않는다.
+        // 화면의 병역여부는 복무 형태별 선택지다. 확장은 병역구분이 비면 이 표에서 병역(미필·면제)을 찾는다.
+        // 상근예비역은 단기사병과 같은 제도인지 정할 수 없어 고르지 않는다.
         rules.add(rule(personal("militaryType"), FormControl.SELECT, new LookupBinding("military.military.militaryType",
-            Map.of("현역병", "사병(전역(예정))", "상근예비역", "사병(전역(예정))",
-                "공익근무요원", "공익근무요원(전역(예정))",
-                "전문연구요원", "병역특례(전역(예정))", "산업기능요원", "병역특례(전역(예정))"))));
+            Map.of("현역병", "사병(전역(예정))", "공익근무요원", "공익근무요원(전역(예정))",
+                "전문연구요원", "병역특례(전역(예정))", "산업기능요원", "병역특례(전역(예정))",
+                "미필", "미필(미입대)", "면제", "면제"))));
         rules.add(rule(personal("militaryBranch"), FormControl.SELECT, new LookupBinding(
             "military.military.militaryBranch", Map.of("육군", "육군", "해군", "해군", "공군", "공군",
                 "해병대", "해병", "의무경찰", "의경", "의무소방", "의무소방"))));
@@ -120,12 +126,12 @@ public final class LotteCompanyFormPolicyFactory {
     }
 
     /**
-     * 최종학력. 화면 선택지는 학사·석사·박사뿐이다. 고등학교·전문대학은 선택지가 없고,
-     * 석박사통합은 석사와 박사 중 어느 쪽인지 프로필로 정할 수 없어 고르지 않는다.
+     * 최종학력. 석박사통합은 석사와 박사 중 어느 쪽인지 프로필로 정할 수 없어 고르지 않는다.
      */
     private static Map<String, RowBinding> finalEducationBindings() {
         return Map.of("level", select("education.university.latestEducationType",
-            Map.of("대학(학사)", "학사", "대학원(석사)", "석사", "대학원(박사)", "박사")));
+            Map.of("고등학교", "고등학교", "전문대학(전문학사)", "전문학사", "대학(학사)", "학사",
+                "대학원(석사)", "석사", "대학원(박사)", "박사")));
     }
 
     /** 고등학교. 소재지는 화면의 시도 전체 이름으로 고른다. 해외는 국내 소재지 선택지가 아니다. */
@@ -160,9 +166,16 @@ public final class LotteCompanyFormPolicyFactory {
         return bindings;
     }
 
+    /** 대학교 행에만 있는 복수전공·부전공. 주전공과 같은 검색 창에서 정확히 같은 이름을 고른다. */
+    private static Map<String, RowBinding> additionalMajorBindings() {
+        return Map.of("secondMajor", text("education.university.additionalMajorName"),
+            "minor", text("education.university.minorName"));
+    }
+
     /**
      * 대학원 석사·박사 칸. 입학구분·졸업구분·만점기준은 프로필에서 자유 글자라 화면 선택지와
-     * 글자가 같은 값만 고른다. 프로필에 이수학점이 없어 이수학점 칸은 쓰지 않는다. 논문 첫부는 범위 밖이다.
+     * 글자가 같은 값만 고른다. 입학구분은 뜻이 같은 신입학·편입학도 잇는다. 프로필에 이수학점이 없어
+     * 이수학점 칸은 쓰지 않는다. 논문 첫부는 범위 밖이다.
      */
     private static Map<String, RowBinding> graduateBindings() {
         String profile = "education.graduateSchool.";
@@ -172,7 +185,8 @@ public final class LotteCompanyFormPolicyFactory {
         bindings.put("entranceMonth", text(profile + "startDate"));
         bindings.put("graduationMonth", text(profile + "endDate"));
         bindings.put("gpa", text(profile + "gpaScore"));
-        bindings.put("entranceType", select(profile + "admissionType", Map.of("입학", "입학", "편입", "편입")));
+        bindings.put("entranceType", select(profile + "admissionType",
+            Map.of("입학", "입학", "신입학", "입학", "편입", "편입", "편입학", "편입")));
         bindings.put("graduationType", select(profile + "completionStatus",
             Map.of("졸업예정", "졸업예정", "졸업", "졸업", "수료", "수료")));
         bindings.put("gpaScale", select(profile + "gpaScale", Map.of("4.0", "4.0 만점", "4.00", "4.0 만점",
@@ -206,6 +220,12 @@ public final class LotteCompanyFormPolicyFactory {
         bindings.put("acquisitionDate", text(profile + "acquisitionDate"));
         bindings.put("registrationNo", text(profile + "registrationNo"));
         return bindings;
+    }
+
+    /** 경력사항 위의 희망연봉과 희망직급. 희망직급은 화면 선택지와 글자가 같은 값만 고른다. */
+    private static Map<String, RowBinding> compensationBindings() {
+        return Map.of("salary", text("compensation.compensation.desiredSalary"),
+            "position", select("compensation.compensation.desiredPosition", identity(DESIRED_POSITIONS)));
     }
 
     /** 경력 행. 최종직위는 화면의 직급·직책 중 어느 쪽인지 정할 수 없어 쓰지 않는다. */
