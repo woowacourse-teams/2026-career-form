@@ -17,7 +17,10 @@ import {
   rawNativeName,
   type NativeOwnership,
 } from "./native-form-collection";
-import { locksSchoolFields, nativeOptionCode } from "./native-form-qualification";
+import {
+  locksSchoolFields,
+  nativeOptionCode,
+} from "./native-form-qualification";
 import { text, visible } from "./primitives";
 import { observedGradeLabel } from "./exam-grade-alias";
 import { languageExamTitle } from "./exam-language-title";

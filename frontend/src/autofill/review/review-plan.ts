@@ -902,12 +902,12 @@ function itemForResolvedAnalysis(
       : binding.profileFieldKey
         ? profileFieldParts(binding.profileFieldKey)
         : undefined;
-  // Lotte keeps 전문대학 and 대학교 entries of one profile section in
-  // separate page groups, so its rows name their entry the same way.
   const qualification = qualificationGraduation(
     nativeOwnership(lookup.handle)?.field,
     profile,
   );
+  // Lotte keeps 전문대학 and 대학교 entries of one profile section in
+  // separate page groups, so its rows name their entry the same way.
   const nativeIndex =
     nativeProfileAssignment(lookup.handle, profile) ??
     lotteProfileAssignment(lookup.handle, profile);
