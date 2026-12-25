@@ -31,6 +31,8 @@ type Spec =
       parent?: V1Driver;
       /** The parent label that shows this input, when not its `unlocks`. */
       opens?: string;
+      /** A 만원 amount: the page shows the typed digits with commas. */
+      amount?: true;
     }
   | {
       kind: "date";
@@ -343,6 +345,30 @@ export const v1Specs = {
     label: "상세주소",
     name: "addressGroupResumeItemAnswers.currentAddress.detailAddress",
     profile: "contact.contact.addressLine2",
+  },
+  // Only some companies ask for these three.
+  desiredSalary: {
+    kind: "text",
+    label: "희망연봉",
+    row: "희망연봉",
+    name: "employmentInformationGroupAnswers.hopeSalaryAnswer.hopeSalary",
+    profile: "compensation.compensation.desiredSalary",
+    amount: true,
+  },
+  previousSalary: {
+    kind: "text",
+    label: "직전연봉",
+    row: "직전연봉",
+    name: "employmentInformationGroupAnswers.latestSalary",
+    profile: "compensation.compensation.previousSalary",
+    amount: true,
+  },
+  desiredPosition: {
+    kind: "text",
+    label: "희망직급",
+    row: "희망직급",
+    name: "employmentInformationGroupAnswers.hopePosition",
+    profile: "compensation.compensation.desiredPosition",
   },
 } as const satisfies Record<string, Spec>;
 
@@ -797,6 +823,8 @@ export function ownedV1Control(
 /** The page value in profile terms: a label, a text value, or "" when empty. */
 export function v1ControlValue(control: V1Control): string | undefined {
   const spec = v1Spec(control.key);
+  if (spec.kind === "text" && spec.amount)
+    return control.elements[0].value.replaceAll(",", "");
   if (spec.kind === "text" || spec.kind === "date" || spec.kind === "address")
     return control.elements[0].value;
   if (spec.kind === "radio") {

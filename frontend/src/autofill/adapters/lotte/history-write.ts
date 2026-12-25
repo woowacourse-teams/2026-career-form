@@ -1,4 +1,5 @@
 import type { MatchedFieldAnalysis } from "../../api/types";
+import { wholeAmount } from "../../profile/amount";
 import type { FieldCandidateHandle } from "../../dom/types";
 import type { ReviewPlanItem } from "../../review/review-plan";
 import {
@@ -49,19 +50,13 @@ function dayTarget(value: string): string | undefined {
   return match ? `${match[1]}${match[2]}${match[3]}` : undefined;
 }
 
-/** 만 원 단위 숫자. 자릿수 쉼표만 떼고, 단위나 범위를 적은 값은 쓰지 않는다. */
-function amountTarget(value: string): string | undefined {
-  const digits = value.trim().replaceAll(",", "");
-  return /^\d+$/.test(digits) ? digits : undefined;
-}
-
 export function lotteHistoryTarget(
   control: LotteHistoryControl,
   value: string,
 ): string | undefined {
   if (!value.trim()) return undefined;
   if (control.spec.kind === "month") return monthTarget(value);
-  if (control.spec.kind === "amount") return amountTarget(value);
+  if (control.spec.kind === "amount") return wholeAmount(value);
   return control.spec.kind === "day" ? dayTarget(value) : value;
 }
 

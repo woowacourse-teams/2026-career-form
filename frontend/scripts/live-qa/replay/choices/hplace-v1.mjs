@@ -162,12 +162,6 @@ export const hplaceV1 = {
   // 아직 고치지 않은 제품 버그. 고쳐지면 검사가 그 줄을 지우라고 알린다.
   known: {
     "#632": ["education.highSchool.academicProcess 대입 검정고시"],
-    "#633": [
-      "disability.disability.disabilityType 뇌전증장애",
-      "disability.disability.disabilityType 장루·요루장애",
-      "disability.disability.disabilityType 지적장애",
-      "disability.disability.disabilityType 자폐성장애",
-    ],
   },
   others: {
     "프로필에 항목이 없음": [

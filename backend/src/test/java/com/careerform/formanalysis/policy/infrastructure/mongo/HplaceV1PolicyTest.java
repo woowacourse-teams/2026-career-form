@@ -56,7 +56,8 @@ class HplaceV1PolicyTest {
     private static final String PATH = "/v1/applicant/resume-form/*";
     private static final List<String> TEXTS = List.of("englishName.familyFirst", "birthday", "emergencyPhone",
         "serviceStartDate", "serviceEndDate", "exemptionReason", "militarySpecialty", "disabilityRegistrationNumber",
-        "veteranNumber", "postalCode", "addressLine1", "addressLine2");
+        "veteranNumber", "postalCode", "addressLine1", "addressLine2", "desiredSalary", "previousSalary",
+        "desiredPosition");
     private static final List<String> RADIOS = List.of("gender", "militaryStatus", "disabilityStatus", "veteranStatus");
     private static final List<String> SELECTS = List.of("militaryRank", "dischargeType", "militaryBranch",
         "disabilityGrade", "disabilityType", "veteranRelation", "nationality");
@@ -114,6 +115,9 @@ class HplaceV1PolicyTest {
         expected.put("disabilityType", mrs2("disabilityType"));
         expected.put("veteranStatus", new DerivedBinding(DerivedRecipe.BOOLEAN_YN, "veteran.veteran.veteranStatus", "대상", "비대상"));
         expected.put("veteranNumber", new DirectBinding("veteran.veteran.veteranNumber"));
+        for (String key : List.of("desiredSalary", "previousSalary", "desiredPosition")) {
+            expected.put(key, new DirectBinding("compensation.compensation." + key));
+        }
         expected.put("veteranRelation", new LookupBinding("veteran.veteran.veteranRelation",
             identity("부", "모", "조부", "조모", "외조부", "외조모", "형제", "자매", "남매", "배우자", "자녀")));
         expected.put("nationality", new LookupBinding("personal.personal.nationality", Map.of("대한민국", "대한민국")));
@@ -121,7 +125,7 @@ class HplaceV1PolicyTest {
         expected.put("postalCode", new DirectBinding("contact.contact.postalCode"));
         expected.put("addressLine1", new DirectBinding("contact.contact.addressLine1"));
         expected.put("addressLine2", new DirectBinding("contact.contact.addressLine2"));
-        assertThat(expected).hasSize(23);
+        assertThat(expected).hasSize(26);
         expected.forEach((key, binding) -> assertThat(mapped.get(key).valueBinding()).as(key).isEqualTo(binding));
         // The MRS2 lists stay the reference for the shared choices.
         assertThat(((LookupBinding) mapped.get("militaryRank").valueBinding()).optionMap()).hasSize(21).containsEntry("병장", "병장");
