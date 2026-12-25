@@ -10,6 +10,7 @@ import {
   type BasicKey,
   type BasicControl,
 } from "./basic-controls";
+import { disabilityTypeNames } from "./disability-type";
 export function isBasicStateDriver(
   item: ReviewPlanItem,
   name?: string,
@@ -72,6 +73,7 @@ function bindingApproved(
       안면장애: "안면변형장애",
       "장루・요루장애": "장루/요루장애",
       기타: "기타장애",
+      ...disabilityTypeNames,
     });
   return (
     Object.keys(b.optionMap).length > 0 &&

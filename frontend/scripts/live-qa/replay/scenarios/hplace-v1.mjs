@@ -98,13 +98,8 @@ export const basic = {
   },
 };
 
-// 이 회사에만 있는 칸. 확장이 몰라서 프로필에 값이 있어도 비고 알리지도 않는다.
-const wanted = { 희망연봉: "4000", 직전연봉: "3500", 희망직급: "가상 직위" };
-const wantedKnown = {
-  희망연봉: "#620",
-  직전연봉: "#620",
-  희망직급: "#620",
-};
+// 이 회사에만 있는 칸. 사이트가 연봉에 자릿수 쉼표를 붙인다.
+const wanted = { 희망연봉: "4,000", 직전연봉: "3,500", 희망직급: "가상 직위" };
 const glovisBlank = { ...basicBlank, 입사가능일자: BLANK.notInProfile };
 
 export const glovisBasic = {
@@ -128,7 +123,6 @@ export const glovisBasic = {
       pending: { length: 0 },
       openDialogs: 0,
     },
-    known: wantedKnown,
     blank: glovisBlank,
   },
   "면제와 검색 결과가 없는 주소": {
@@ -146,7 +140,37 @@ export const glovisBasic = {
       pending: { length: 3, 0: "우편번호", 1: "기본주소", 2: "상세주소" },
       openDialogs: 0,
     },
-    known: wantedKnown,
+    blank: glovisBlank,
+  },
+  "숫자가 아닌 희망연봉과 먼저 적은 직전연봉": {
+    async before(page) {
+      const salary = page.locator('input[name$=".latestSalary"]');
+      await salary.fill("3000");
+      await salary.blur();
+    },
+    profile: {
+      ...profile,
+      compensation: { ...profile.compensation, desiredSalary: "4000~4500" },
+      disability: { ...eligible.disability, disabilityType: "지적장애" },
+    },
+    expected: {
+      ...person,
+      희망연봉: "",
+      직전연봉: "3,000",
+      희망직급: "가상 직위",
+      병역: servedRow,
+      장애여부: [
+        "대상",
+        "FAKE-DIS-01",
+        "심한 장애인",
+        "지적장애(정신박약/정신지체)",
+      ],
+      보훈여부: ["비대상"],
+      현주소: "63309, 제주특별자치도 제주시 첨단로 242 (영평동), 101호",
+      // 숫자로만 적지 않은 연봉은 쓰지 않는다. 먼저 적은 연봉은 프로필과 달라도 그대로 둔다.
+      pending: { length: 2, 0: "희망연봉(만원)", 1: "직전연봉(만원)" },
+      openDialogs: 0,
+    },
     blank: glovisBlank,
   },
   "같은 도로명이 둘인 주소": {
@@ -162,7 +186,6 @@ export const glovisBasic = {
       pending: { length: 3, 0: "우편번호", 1: "기본주소", 2: "상세주소" },
       openDialogs: 0,
     },
-    known: wantedKnown,
     blank: glovisBlank,
   },
 };

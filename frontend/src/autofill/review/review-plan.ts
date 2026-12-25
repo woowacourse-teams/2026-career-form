@@ -18,6 +18,7 @@ import { executionPolicy } from "../workflow/execution-policy";
 import { isSplitEmailMember } from "../dom/split-email";
 import type { WriteFailureCode } from "../write/failure";
 import { resolveDocumentCompany } from "../adapters/company";
+import { withHplaceDisabilityNames } from "../adapters/hplace/disability-type";
 import { v1SameExistingValue } from "../adapters/hplace/v1-basic-write";
 import {
   v1HistoryCampusUnknown,
@@ -678,11 +679,15 @@ function itemForAnalysis(
   singleRowEntryOffsets?: ReadonlyMap<string, number>,
 ): ReviewPlanItem {
   const lookup = registry.lookupField(analysis.candidateId);
+  const handle = "handle" in lookup ? lookup.handle : undefined;
   const item = itemForResolvedAnalysis(
-    withLotteMilitaryStatus(
-      withYearMonthWritePlan(analysis, registry, generic),
-      "handle" in lookup ? lookup.handle : undefined,
-      profile,
+    withHplaceDisabilityNames(
+      withLotteMilitaryStatus(
+        withYearMonthWritePlan(analysis, registry, generic),
+        handle,
+        profile,
+      ),
+      handle,
     ),
     profile,
     registry,
@@ -694,11 +699,7 @@ function itemForAnalysis(
     ungroupedRows,
     singleRowEntryOffsets,
   );
-  return withAdditionalMajorLabel(
-    item,
-    profile,
-    "handle" in lookup ? lookup.handle.itemIndex : undefined,
-  );
+  return withAdditionalMajorLabel(item, profile, handle?.itemIndex);
 }
 
 /** 복수전공 and 부전공 share their recipes: name the one this entry stores. */

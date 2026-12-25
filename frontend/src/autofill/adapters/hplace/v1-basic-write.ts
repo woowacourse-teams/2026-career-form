@@ -3,6 +3,7 @@ import type { MatchedFieldAnalysis } from "../../api/types";
 import type { FieldCandidateHandle } from "../../dom/types";
 import type { ReviewPlanItem } from "../../review/review-plan";
 import { addressWithoutRoadReference } from "../../address/match";
+import { wholeAmount } from "../../profile/amount";
 import { normalizeStagedRoad } from "../../policy/staged-address-road";
 import { basicSpecs } from "./basic-controls";
 import { detailTargetValue } from "./detail-write";
@@ -131,6 +132,7 @@ export function v1Target(key: V1Key, value: string): string | undefined {
   if (spec.kind === "date") return dateTarget(key, value);
   if (key === "emergencyPhone")
     return detailTargetValue("emergencyPhone", value);
+  if (spec.kind === "text" && spec.amount) return wholeAmount(value);
   if (spec.kind === "text" || spec.kind === "address") return value;
   return (Object.values(spec.options) as string[]).includes(value)
     ? value
@@ -156,10 +158,14 @@ export function v1ResultMatches(
   expected: string,
 ): boolean | undefined {
   const control = ownedV1Control(handle);
+  const spec = control && v1Spec(control.key);
   if (
-    !control ||
-    (v1Spec(control.key).kind !== "date" &&
-      v1Spec(control.key).kind !== "address") ||
+    !spec ||
+    !(
+      spec.kind === "date" ||
+      spec.kind === "address" ||
+      (spec.kind === "text" && spec.amount)
+    ) ||
     handle.candidateId !== item.candidateId ||
     !approved(control.key, item)
   )
@@ -176,11 +182,14 @@ export function v1SameExistingValue(
   page: string,
   profile: string,
 ): boolean {
-  return (
-    ownedV1Control(handle)?.key === "addressLine1" &&
-    approved("addressLine1", item) &&
-    sameV1Road(page, profile)
-  );
+  const key = ownedV1Control(handle)?.key;
+  if (!key || !approved(key, item)) return false;
+  const spec = v1Spec(key);
+  if (spec.kind === "text" && spec.amount) {
+    const amount = wholeAmount(page);
+    return amount !== undefined && amount === wholeAmount(profile);
+  }
+  return key === "addressLine1" && sameV1Road(page, profile);
 }
 
 /** Measured placeholders of the out-of-scope dropdowns in the status rows. */

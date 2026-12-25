@@ -112,6 +112,26 @@ export const ahnlabBasic = {
     blank: basicBlank,
   },
 };
+ahnlabBasic["장애 대상과 일반 이름의 장애 유형"] = {
+  ...ahnlabBasic["모든 칸과 현주소"],
+  profile: {
+    ...marine,
+    disability: {
+      ...marine.disability,
+      disabilityStatus: "disability-status:eligible",
+      disabilityType: "지적장애",
+      disabilityGrade: "disability-grade:severe",
+    },
+  },
+  expected: {
+    ...ahnlabBasic["모든 칸과 현주소"].expected,
+    handicap: {
+      handicapYn: "대상",
+      handicapGradeCode: "심한 장애인",
+      handicapContentsCode: "지적장애(정신박약/정신지체)",
+    },
+  },
+};
 
 const major = (majorName, majorTypeCode = "주전공") => ({
   majorName,
