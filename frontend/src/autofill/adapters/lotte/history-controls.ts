@@ -10,8 +10,10 @@ import { customSelect, selectLabel, type CustomSelect } from "./select";
 export const lotteHistorySectionId = "lotte-history";
 
 export type RowSpec = {
-  /** search: 화면의 학교·어학·자격 검색 창으로만 채우는 칸. */
-  kind: "text" | "month" | "day" | "textarea" | "select" | "search";
+  /**
+   * search: 화면의 학교·어학·자격 검색 창으로만 채우는 칸. amount: 만 원 단위 숫자 칸.
+   */
+  kind: "text" | "month" | "day" | "amount" | "textarea" | "select" | "search";
   /** 행 안의 선택자. 선택 칸은 `div.select-custom-group`을 가리킨다. */
   selector: string;
   label: string;
@@ -169,6 +171,8 @@ const groups = {
     fields: {
       school: schoolSearch("univDomastic", "schnmfull", "학교명", `${university}.schoolName`),
       major: schoolSearch("univDomastic", "majornmfull", "주전공", `${university}.majorName`, 2),
+      secondMajor: schoolSearch("univDomastic", "majornmfull2", "복수전공", `${university}.additionalMajorName`, 2),
+      minor: schoolSearch("univDomastic", "majornmfull3", "부전공", `${university}.minorName`, 2),
       ...periodFields("univ", university),
       credits: spec("text", input("finishpoint"), "이수학점", `${university}.totalCredits`),
     },
@@ -231,6 +235,18 @@ const groups = {
       issuer: rowSearch("search", "licenseorgnm", "발행기관", `${certificate}.issuer`, 2),
       acquisitionDate: spec("day", input("licensedate"), "취득일자", `${certificate}.acquisitionDate`),
       registrationNo: spec("text", input("input_licenseno"), "등록번호", `${certificate}.registrationNo`),
+    },
+  },
+  // 경력사항을 켜지 않아도 보이는 칸이다.
+  compensation: {
+    root: "div.ui-form-section.careerInfo",
+    label: "희망연봉·희망직급",
+    rows: 'fieldset[name="career_master"]',
+    toggled: false,
+    maxRows: 1,
+    fields: {
+      salary: spec("amount", input("salary"), "희망연봉", "compensation.compensation.desiredSalary"),
+      position: spec("select", customGroup("duty"), "희망직급", "compensation.compensation.desiredPosition"),
     },
   },
   career: {
@@ -451,10 +467,11 @@ function lotteHistoryControl(
   return rowElement && rowControl(group, row, match[3], rowElement);
 }
 
+/** 화면 값. 사이트가 숫자 칸에 처음부터 넣어 두는 0은 빈 칸으로 읽는다. */
 export function lotteHistoryValue(control: LotteHistoryControl): string {
-  return control.select
-    ? selectLabel(control.select)
-    : (control.valueElement?.value ?? "");
+  if (control.select) return selectLabel(control.select);
+  const value = control.valueElement?.value ?? "";
+  return control.spec.kind === "amount" && value === "0" ? "" : value;
 }
 
 /** 검색 칸의 화면 값. 핸들이 검색 버튼이라 검토 화면은 이 값을 읽는다. */

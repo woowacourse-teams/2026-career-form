@@ -1559,3 +1559,11 @@
 - 사용자가 Wiki 기록을 에이전트에 맡겨, 에이전트가 정한 후보 4개를 [CF-607 bundle](../raw/issues/CF-607/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
 - [Hplace 공통 어댑터](topics/adapter-hplace.md)의 Current를 CF-607로 바꾸고 저장본 검사 범위와 알려진 문제를 적었다.
 - 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
+
+## [2026-12-25] ingest | CF-635 롯데의 병역여부, 복수전공, 희망연봉과 결과 화면의 칸 구분
+
+- Approval-Digest: 058355bdbc6fa6b5b714482318b1e45b4fddc6898d47d9255c2a95ff65ec53bb
+- Source-Revision: d6fb46be
+- 사용자가 지식 후보의 판단을 에이전트에 맡겨, 에이전트가 정한 후보 5개를 [CF-635 bundle](../raw/issues/CF-635/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
+- [롯데 어댑터](topics/adapter-lotte.md)의 Current를 CF-635로 바꾸고 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 롯데 표를 고쳤다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.

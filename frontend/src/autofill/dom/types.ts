@@ -48,6 +48,11 @@ export interface FieldCandidateHandle extends CandidateHandleBase {
   elements: Array<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>;
   customElements?: HTMLElement[];
   /**
+   * The element that tells this field apart when several fields share their
+   * elements (롯데: 학교명 and every 전공 are filled through one search button).
+   */
+  ownElement?: HTMLElement;
+  /**
    * Exact option nodes collected with this field. Native controls use option or
    * input nodes; a bounded ARIA combobox may use a role=option HTMLElement.
    */

@@ -1,5 +1,6 @@
 import { recordOf } from "./row-save-fields";
 import type { FieldCandidateHandle } from "../dom/types";
+import { fieldElement } from "../dom/write-target";
 import type { Profile, RepeatedProfileCategoryId } from "../../profile/model";
 import { PROFILE_CATEGORIES } from "../../profile/field-definitions";
 import type { EmptyRequiredField } from "../adapters/workflow";
@@ -448,10 +449,9 @@ function mergeSameControl(
   const rowOfControl = new Map<Element, number>();
   const merged: ResultModel["pending"] = [];
   for (const entry of pending) {
-    const handle = entry.id.startsWith("progress:")
+    const control = entry.id.startsWith("progress:")
       ? undefined
-      : fieldStateFor(entry.id)?.handle;
-    const control = handle?.elements[0] ?? handle?.customElements?.[0];
+      : fieldElement(fieldStateFor(entry.id)?.handle);
     const at = control ? rowOfControl.get(control) : undefined;
     if (at === undefined) {
       if (control) rowOfControl.set(control, merged.length);

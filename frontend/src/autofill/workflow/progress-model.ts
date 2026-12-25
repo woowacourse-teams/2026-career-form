@@ -7,6 +7,7 @@ import {
 } from "../adapters/hplace/v1-extra-controls";
 import { customFieldValue } from "../dom/custom-field-value";
 import {
+  fieldElement,
   hasVisibleWriteElement,
   isVisibleWriteElement,
   readbackWriteElement,
@@ -184,7 +185,7 @@ export function createProgressTracker() {
     const lookup = registry.lookupField(candidateId);
     const element =
       lookup.status === "ready" || lookup.status === "blocked"
-        ? (lookup.handle.elements[0] ?? lookup.handle.customElements?.[0])
+        ? fieldElement(lookup.handle)
         : undefined;
     return (
       (element && elements.get(element)) ??
@@ -210,8 +211,7 @@ export function createProgressTracker() {
       const lookup = resultRegistry.lookupField(item.candidateId);
       if (lookup.status !== "ready" && lookup.status !== "blocked")
         return false;
-      const element =
-        lookup.handle.elements[0] ?? lookup.handle.customElements?.[0];
+      const element = fieldElement(lookup.handle);
       if (!element) return false;
       const registryIds =
         candidateIds.get(resultRegistry) ?? new Map<string, string>();
@@ -232,9 +232,9 @@ export function createProgressTracker() {
           ? lookup.handle
           : undefined;
       const element =
+        handle?.ownElement ??
         (handle && readbackWriteElement(handle)) ??
-        handle?.elements[0] ??
-        handle?.customElements?.[0];
+        fieldElement(handle);
       const registryIds =
         candidateIds.get(registry) ?? new Map<string, string>();
       let id = progressIdFor(item.candidateId, registry);

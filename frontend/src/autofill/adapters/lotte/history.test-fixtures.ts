@@ -73,6 +73,7 @@ const universityRow = `
         <input name="majorid" type="hidden">
         <input name="majornmfull" type="text" readonly>
         <input name="majornmfull2" type="text" readonly>
+        <input name="majornmfull3" type="text" readonly>
       </div>
       <div class="ui-radio-content" name="univOversea">
         <input name="schnmfull" type="text" readonly>

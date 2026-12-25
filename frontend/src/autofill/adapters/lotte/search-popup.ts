@@ -20,6 +20,8 @@ export function only<T extends Element>(
 export interface SearchStep {
   list(popup: HTMLElement): Element | undefined;
   matches(label: string): boolean;
+  /** 이 항목을 눌러도 다른 목록이 새로 오지 않는다. 앞 단계가 부른 목록을 다음 단계도 읽는다. */
+  keepsLists?: boolean;
 }
 
 export const exactly = (target: string) => (label: string) => label === target;
@@ -69,9 +71,11 @@ async function pick(
     )
     .filter((button) => step.matches(text(button)));
   if (found.length !== 1) return found.length ? "failed" : "option-unmatched";
-  const before = snapshot(popup);
-  stale.clear();
-  before.forEach((li) => stale.add(li));
+  if (!step.keepsLists) {
+    const before = snapshot(popup);
+    stale.clear();
+    before.forEach((li) => stale.add(li));
+  }
   found[0].click();
   return (await waitFor(() => found[0].classList.contains("on"), owned))
     ? "written"

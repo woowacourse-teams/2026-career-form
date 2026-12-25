@@ -6,13 +6,15 @@ import type { LotteWriteResult } from "./select";
 /**
  * 롯데 학교 검색 창(2026-12-15 측정). 고등학교·전문대학·대학교·대학원마다 창이 따로 있다.
  * 학교명으로 검색하면 `resultSchool`에 학교가, 학교를 누르면 `resultMajor`에 그 학교의
- * 전공 전체가 나온다(고등학교는 전공 목록이 없다). 전공을 고르지 않으면 학교만 채운다.
+ * 전공 전체가 나온다(고등학교는 전공 목록이 없다). 대학교 창은 같은 목록을 복수전공과 부전공에도
+ * 함께 채운다. 전공을 고르지 않으면 학교만 채운다.
  */
-export interface LotteSchoolRow {
-  row: HTMLFieldSetElement;
-  school: HTMLInputElement;
-  major?: HTMLInputElement;
-}
+const majorKeys = ["major", "secondMajor", "minor"] as const;
+/** 검색 창의 목록과 행의 입력이 함께 쓰는 번호 */
+const majorNumber = { major: "", secondMajor: "2", minor: "3" };
+
+/** 고를 전공. 비어 있는 전공은 고르지 않는다. */
+export type LotteMajors = Partial<Record<(typeof majorKeys)[number], string>>;
 
 const list =
   (name: string) =>
@@ -41,29 +43,39 @@ async function domestic(
   return waitFor(() => local[0].checked, owned);
 }
 
-/** `school`과 글자가 같은 학교 하나(`major`가 있으면 그 학교의 같은 전공 하나)를 골라 추가한다. */
+/** `school`과 글자가 같은 학교 하나와 그 학교의 같은 전공을 전공마다 하나씩 골라 추가한다. */
 export async function writeLotteSchool(
-  target: LotteSchoolRow,
+  row: HTMLFieldSetElement,
   search: LotteSchoolSearch,
   school: string,
-  major: string | undefined,
+  majors: LotteMajors,
   owned: () => boolean,
 ): Promise<LotteWriteResult> {
-  const { row } = target;
   if (!(await domestic(row, search.region, owned))) return "failed";
   const opener = only<HTMLButtonElement>(row, `[name="${search.area}"] button.bttn`);
+  const chosen = majorKeys.flatMap((key) => {
+    const name = majors[key];
+    return name ? [{ number: majorNumber[key], name }] : [];
+  });
   const steps: SearchStep[] = [
     { list: list("resultSchool"), matches: exactly(school) },
+    ...chosen.map(({ number, name }) => ({
+      list: list(`resultMajor${number}`),
+      matches: exactly(name),
+      keepsLists: true,
+    })),
   ];
-  if (major) steps.push({ list: list("resultMajor"), matches: exactly(major) });
+  const shows = (field: string, value: string) =>
+    only<HTMLInputElement>(row, `[name="${search.area}"] input[name="${field}"]`)
+      ?.value === value;
   return searchAndAdd(
     only<HTMLElement>(row.ownerDocument, `div.popup-container.${search.popup}`),
     opener,
     school,
     steps,
     () =>
-      target.school.value === school &&
-      (!major || target.major?.value === major),
+      shows("schnmfull", school) &&
+      chosen.every(({ number, name }) => shows(`majornmfull${number}`, name)),
     owned,
   );
 }

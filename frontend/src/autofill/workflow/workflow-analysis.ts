@@ -3,6 +3,7 @@ import {
   debugRuntimeSkip,
   debugStageCounts,
 } from "../debug/structural-diagnostics";
+import { fieldElement, fieldElements } from "../dom/write-target";
 import { prepareNativeMajorsAfterSchool } from "./native-major-preparation";
 
 /** Fields the collected request carries, across sections and their items. */
@@ -1001,7 +1002,7 @@ export function createAnalyzeFields({
         lookup.status === "ready" || lookup.status === "blocked"
           ? lookup.handle
           : undefined;
-      const source = handle?.elements[0] ?? handle?.customElements?.[0];
+      const source = fieldElement(handle);
       const failure = source
         ? deferredDriverFailures.current.get(source)
         : undefined;
@@ -1323,10 +1324,7 @@ export function createAnalyzeFields({
             driver.item,
             driver.handle,
           );
-          const targets = [
-            ...driver.handle.elements,
-            ...(driver.handle.customElements ?? []),
-          ];
+          const targets = fieldElements(driver.handle);
           // Company rules may defer dependencies; otherwise defer the failed field itself.
           const validGroup =
             group?.isConnected &&
@@ -1373,8 +1371,7 @@ export function createAnalyzeFields({
             );
             return;
           }
-          const element =
-            driver.handle.elements[0] ?? driver.handle.customElements?.[0];
+          const element = fieldElement(driver.handle);
           const failureCode =
             failureCodes.get(driver.item.candidateId) ??
             (analysis.mode === "GENERIC" ? undefined : "SEARCH_UNCONFIRMED");

@@ -44,7 +44,8 @@ export function resultFieldState(
   const hidden =
     !address?.visible &&
     !behindCareerlinkDialog(handle) &&
-    (visible
+    // 롯데의 선택 칸은 숨은 select 대신 버튼을 보여 준다.
+    (visible || handle.customElements?.some(isVisibleWriteElement)
       ? false
       : handle.candidate.visibility === "hidden" ||
         (lookup.status === "blocked" && lookup.reason === "hidden") ||

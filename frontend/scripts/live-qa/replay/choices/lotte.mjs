@@ -157,17 +157,7 @@ export const lotte = {
     "military.military.dischargeType": ABSENT,
     "disability.disability.disabilityType": ABSENT,
   },
-  // 아직 고치지 않은 제품 버그. 고쳐지면 검사가 그 줄을 지우라고 알린다.
-  known: {
-    "#635": [
-      "military.military.militaryStatus",
-      "military.military.militaryType 상근예비역",
-    ],
-    "#636": [
-      "education.education.latestEducationType 고등학교",
-      "education.education.latestEducationType 전문대학(전문학사)",
-    ],
-  },
+  known: {},
   others: {
     "본인이 고르는 칸": ["지원경로", "question-", "lastestSchool"],
     "프로필에 항목이 없음": ["기업형태", "campuscd"],

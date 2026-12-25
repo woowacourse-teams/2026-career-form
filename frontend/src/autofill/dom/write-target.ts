@@ -188,6 +188,18 @@ export function primaryWriteElement(
   return visibleEnabled.find(isWritableWriteElement) ?? visibleEnabled[0];
 }
 
+/** The element results are kept by: one per field, even when fields share a button. */
+export const fieldElement = (
+  handle: FieldCandidateHandle | undefined,
+): HTMLElement | undefined =>
+  handle?.ownElement ?? handle?.elements[0] ?? handle?.customElements?.[0];
+
+/** Every element of one field, without the ones it shares with other fields. */
+export const fieldElements = (handle: FieldCandidateHandle): HTMLElement[] =>
+  handle.ownElement
+    ? [handle.ownElement]
+    : [...handle.elements, ...(handle.customElements ?? [])];
+
 /** Whether the group owns any visible native control at all. */
 export function hasVisibleWriteElement(handle: FieldCandidateHandle): boolean {
   return handle.elements.some(isVisibleWriteElement);

@@ -131,6 +131,9 @@ export function collectLotteFields(
       ...row,
       elements: control.elements as FieldCandidateHandle["elements"],
       ...(control.custom.length ? { customElements: control.custom } : {}),
+      ...("valueElement" in control && control.valueElement
+        ? { ownElement: control.valueElement }
+        : {}),
       optionElements: control.options,
       signature: createStructuralSignature([
         ...control.elements,
