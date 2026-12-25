@@ -188,7 +188,6 @@ export function primaryWriteElement(
   return visibleEnabled.find(isWritableWriteElement) ?? visibleEnabled[0];
 }
 
-/** Whether the group owns any visible native control at all. */
 /** The element results are kept by: one per field, even when fields share a button. */
 export const fieldElement = (
   handle: FieldCandidateHandle | undefined,
@@ -201,6 +200,7 @@ export const fieldElements = (handle: FieldCandidateHandle): HTMLElement[] =>
     ? [handle.ownElement]
     : [...handle.elements, ...(handle.customElements ?? [])];
 
+/** Whether the group owns any visible native control at all. */
 export function hasVisibleWriteElement(handle: FieldCandidateHandle): boolean {
   return handle.elements.some(isVisibleWriteElement);
 }
