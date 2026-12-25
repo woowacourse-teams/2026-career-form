@@ -2,9 +2,9 @@
 
 > Topic: adapter-careerlink
 > Status: Current
-> Current: [CF-599 커리어링크 저장본의 응답과 화면](../../raw/issues/CF-599/documents/careerlink-saved-site.md)
-> History: [CF-570 근거](../../raw/issues/CF-570/documents/careerlink-adapter.md); [CF-572 근거](../../raw/issues/CF-572/documents/careerlink-gaps.md); [CF-599 근거](../../raw/issues/CF-599/documents/careerlink-saved-site.md)
-> Updated: 2026-12-24
+> Current: [CF-637 커리어링크 전공계열의 의약학계열 대응](../../raw/issues/CF-637/documents/careerlink-major-field-alias.md)
+> History: [CF-570 근거](../../raw/issues/CF-570/documents/careerlink-adapter.md); [CF-572 근거](../../raw/issues/CF-572/documents/careerlink-gaps.md); [CF-599 근거](../../raw/issues/CF-599/documents/careerlink-saved-site.md); [CF-637 근거](../../raw/issues/CF-637/documents/careerlink-major-field-alias.md)
+> Updated: 2026-12-25
 
 ## 현재 상태
 
@@ -18,13 +18,15 @@
 
 자격 이름은 괄호 안팎이 바뀌어도 발급기관과 양쪽 이름이 각각 같으면 같은 자격이다. 급수가 다르거나 괄호 안의 뜻을 프로필로 확인할 수 없으면 고르지 않고 막힌 항목으로 남긴다. 긴급 연락처의 국가번호는 번호가 국내 번호일 때만 채운다. 화면이 기준 학점과 소재지를 프로필과 다르게 잠그면 저장하고 확인 필요에 알린다. 비어 있는 필수 칸은 확장이 시도하지 않은 칸까지 확인 필요에 나온다.
 
-프로필에 없는 칸(지원 직무, 경력별 연봉·소재지·업무구분, 활동 구분, 작문·독해 수준)과 첨부, 본인이 쓰거나 확인하는 칸은 채우지 않는다. 후보가 여럿인 전공은 고르지 않는다. 칸별 현황은 [어댑터 필드 현황](adapter-field-inventory.md)을 따른다.
+프로필에 없는 칸(지원 직무, 경력별 연봉·소재지·업무구분, 활동 구분, 작문·독해 수준)과 첨부, 본인이 쓰거나 확인하는 칸은 채우지 않는다. 후보가 여럿인 전공은 고르지 않는다. 전공계열은 이름이 같은 선택지를 고르고, 프로필의 의약학계열은 화면의 의학계열로 잇는다(CF-637). 칸별 현황은 [어댑터 필드 현황](adapter-field-inventory.md)을 따른다.
 
 확인 필요 목록에서 넣으려다 못 넣은 칸은 프로필 항목 이름(예: 전역구분)으로, 손대지 않은 빈 필수 칸은 화면 이름(예: 전역사유)으로 나오고 앞의 것이 먼저다. 지원자가 먼저 적은 값은 지키고 프로필과 다르면 알린다. 직접입력이 있는 병과 칸은 목록에 없는 값을 직접입력으로 넣는다(CF-599).
 
 저장본 검사가 한주, 세메스, KB자산운용 화면으로 전체 흐름을 확인한다. 입력 창의 저장은 가짜 응답으로 받아 지원서 응답에 붙여 돌려주고, 임시저장과 최종 제출에는 답하지 않아 실패로 센다. 이름, 휴대폰 번호, 이메일은 사이트가 계정으로 채우는 잠긴 칸이라 저장본에서는 비어 있다(CF-599).
 
 ## 변경 이유
+
+CF-637은 KB자산운용처럼 전공계열이 필수인 회사에서 의약학계열 학력을 저장하지 못하던 문제를 고쳤다. 근거는 [CF-637 근거](../../raw/issues/CF-637/documents/careerlink-major-field-alias.md)를 따른다.
 
 CF-599는 저장한 화면으로 전체 흐름을 확인하면서 저장본이 답하는 방법과 결과 패널의 이름 규칙을 기록했다. 어댑터의 동작은 바꾸지 않았다. 근거는 [CF-599 커리어링크 저장본의 응답과 화면](../../raw/issues/CF-599/documents/careerlink-saved-site.md)을 따른다.
 
