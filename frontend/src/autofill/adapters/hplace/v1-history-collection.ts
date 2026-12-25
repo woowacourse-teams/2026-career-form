@@ -37,6 +37,7 @@ import {
   v1HistorySectionId,
 } from "./v1-history-controls";
 import { v1ProfileMajors } from "./v1-history-majors";
+import { isQualificationEntry } from "../../policy/native-form-qualification";
 
 /**
  * One flat `hplace-v1-history` section (the backend rejects `items`). Each
@@ -177,11 +178,7 @@ export function v1HistoryProfileCount(
   const group = historyGroups.find((g) => v1HistoryAddName(g) === actionDomId);
   if (!group) return null;
   return entries(group).filter(
-    (entry) =>
-      !(
-        group === "highschool" &&
-        entry.values.academicProcess === "대입 검정고시"
-      ),
+    (entry) => !(group === "highschool" && isQualificationEntry(entry)),
   ).length;
 }
 

@@ -17,6 +17,7 @@ import {
   rawNativeName,
   type NativeOwnership,
 } from "./native-form-collection";
+import { locksSchoolFields, nativeOptionCode } from "./native-form-qualification";
 import { text, visible } from "./primitives";
 import { observedGradeLabel } from "./exam-grade-alias";
 import { languageExamTitle } from "./exam-language-title";
@@ -232,7 +233,7 @@ function selectedOption(
         !/^0+$/.test(observed[0].code)
       : /^[1-9][0-9]{0,11}$/.test(observed[0].code))
       ? observed[0].code
-      : o.field.options?.[label];
+      : nativeOptionCode(o.field, label);
   if (!code) return;
   const options = choiceOptions(handle).filter(
     (e) => choiceLabel(e) === label || e.value === code,
@@ -459,6 +460,7 @@ export async function settleNativeDriver(
     return false;
   };
   if (!o || !driver || !nativeValueMatches(handle, item)) return failed();
+  const locks = locksSchoolFields(o.field, item.profileValue);
   const ready = () =>
     !signal.aborted &&
     current?.() !== false &&
@@ -468,14 +470,15 @@ export async function settleNativeDriver(
       .every((r) => {
         const f = o.section.fields.find((f) => f.name === r.field)!;
         const found = nativeFieldControls(o, f);
+        const state = locks ? "disabled" : r.state;
         if (found.length === 0 && !driverControls.get(handle)?.has(r.field))
           return true;
         return (
           found.length > 0 &&
           (f.type === "radio" || found.length === 1) &&
-          (r.state !== "enabled" || searchTupleEnabled(o, f)) &&
+          (state !== "enabled" || searchTupleEnabled(o, f)) &&
           found.every((e) =>
-            r.state === "enabled"
+            state === "enabled"
               ? visible(e) && !("readOnly" in e && e.readOnly)
               : e.matches(":disabled") || !visible(e, true),
           )

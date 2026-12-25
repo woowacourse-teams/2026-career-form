@@ -76,10 +76,6 @@ Object.assign(gsencBasic, {
   "주소는 골랐고 상세주소만 빈 화면": {
     ...gsencBasic["모든 칸과 현주소"],
     before: chosenAddress(""),
-    known: {
-      "currentAddress.detailAddress": "#631",
-      "pending.length": "#631",
-    },
   },
   "지원자가 같은 주소를 이미 고른 화면": {
     ...gsencBasic["모든 칸과 현주소"],
@@ -93,8 +89,6 @@ Object.assign(gsencBasic, {
       currentAddress: { ...person.currentAddress, detailAddress: "202호" },
       pending: { length: 1, 0: "상세주소" },
     },
-    // 프로필과 같은 기본주소도 함께 알린다.
-    known: { "pending.length": "#631" },
   },
 });
 export const ahnlabBasic = {
@@ -111,6 +105,10 @@ export const ahnlabBasic = {
     },
     blank: basicBlank,
   },
+};
+ahnlabBasic["주소는 골랐고 상세주소만 빈 화면"] = {
+  ...ahnlabBasic["모든 칸과 현주소"],
+  before: chosenAddress(""),
 };
 ahnlabBasic["장애 대상과 일반 이름의 장애 유형"] = {
   ...ahnlabBasic["모든 칸과 현주소"],
@@ -339,16 +337,57 @@ export const ahnlabHistory = {
       career: careers,
       pending: historyPending,
     },
-    known: {
-      "graduateSchool.0.entranceTypeCode": "#629",
-      "pending.4": "#629",
-      "pending.length": "#629",
-    },
     blank: {
       ...historyBlank,
       "college.collegeCategoryCode": BLANK.notInProfile,
     },
   },
+};
+
+const qualification = {
+  profile: {
+    ...profile,
+    education: profile.education
+      .filter((e) => ["highSchool", "graduateSchool"].includes(e.sectionId))
+      .map((e) =>
+        e.sectionId === "highSchool"
+          ? withValues(e, { academicProcess: "대입 검정고시" })
+          : withValues(e, { admissionType: "편입학" }),
+      ),
+    careers: [],
+    projects: [],
+  },
+};
+const qualificationBlank = {
+  ...historyBlank,
+  college: BLANK.notGiven,
+  career: BLANK.notGiven,
+};
+// 검정고시를 고르면 사이트가 학교 칸을 잠근다. 잠긴 칸은 알리지 않는다.
+const qualificationPending = {
+  length: 2,
+  0: "대학원 / 학교명 (1)",
+  1: "대학원 / 주전공 계열 (1)",
+};
+gsencHistory["대입 검정고시"] = {
+  ...qualification,
+  expected: {
+    highschool: { graduationTypeCode: "검정고시" },
+    graduateSchool: schools.graduateSchool,
+    pending: qualificationPending,
+  },
+  blank: { ...qualificationBlank, project: BLANK.notGiven },
+};
+ahnlabHistory["대입 검정고시와 편입학"] = {
+  ...qualification,
+  expected: {
+    highschool: { graduationTypeCode: "검정고시" },
+    graduateSchool: {
+      0: { ...schools.graduateSchool[0], entranceTypeCode: "편입" },
+    },
+    pending: qualificationPending,
+  },
+  blank: qualificationBlank,
 };
 
 const license = (licenseName, organization, registNumber, acquireDate) => ({

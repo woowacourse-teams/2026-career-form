@@ -27,10 +27,12 @@ import {
 } from "./v1-history-controls";
 import {
   V1_HISTORY_MAJOR_REASON,
+  V1_HISTORY_QUALIFICATION_REASON,
   V1_HISTORY_SCHOOL_REASON,
   v1HistorySearched,
 } from "./v1-history-write";
 import { v1ProfileMajors } from "./v1-history-majors";
+import { isQualificationEntry } from "../../policy/native-form-qualification";
 import { standardValueLabel } from "../../../profile/standard-values";
 import {
   extraBlockTitle,
@@ -254,6 +256,17 @@ function v1HistoryRows(
       continue;
     }
     if (level.group === "career") continue;
+    // v1 has no 검정고시 choice, and no card is added for such an entry.
+    if (level.group === "highschool" && list.some(isQualificationEntry))
+      rows.push({
+        ...row(
+          "v1-highschool-qualification",
+          historyLevelLabel.highschool,
+          "education.highSchool.academicProcess",
+        ),
+        reason: V1_HISTORY_QUALIFICATION_REASON,
+        failureCode: "OPTION_UNMATCHED",
+      });
     level.cards.forEach((_, index) => {
       const values = list[index]?.values;
       if (!values) return;
