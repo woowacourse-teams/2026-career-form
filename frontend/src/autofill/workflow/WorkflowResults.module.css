@@ -451,7 +451,7 @@
   background: var(--color-border);
 }
 .reviewTrack > [data-checked="true"] {
-  background: var(--color-success);
+  background: var(--color-review-done, var(--color-success));
 }
 .categories {
   display: grid;
@@ -553,7 +553,7 @@
   width: 20px;
   height: 20px;
   margin: 0;
-  accent-color: var(--color-success);
+  accent-color: var(--color-review-done, var(--color-success));
   cursor: pointer;
 }
 .sectionCheck:focus-visible {
@@ -575,7 +575,7 @@
   cursor: pointer;
 }
 .summaryCategory[data-reviewed="true"] .toggleSummary {
-  color: var(--color-success);
+  color: var(--color-review-done, var(--color-success));
 }
 .categoryLocate:focus-visible,
 .toggleSummary:focus-visible {
@@ -590,7 +590,7 @@
 }
 
 .summaryCategory[data-reviewed="true"] .categoryLocate > span {
-  color: var(--color-success);
+  color: var(--color-review-done, var(--color-success));
 }
 
 .attachedFiles {
@@ -608,5 +608,74 @@
   display: block;
   color: var(--color-text-muted);
   font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+/* With details, the count is its own bordered button: it alone expands. */
+.toggleSummary[data-detail="true"] {
+  padding: 0 10px;
+  border: 1px solid var(--color-border-strong, var(--color-border));
+  border-radius: var(--radius-control, 8px);
+  background: var(--color-surface);
+}
+.toggleSummary[data-static="true"] {
+  cursor: default;
+}
+.sectionRows {
+  display: grid;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+.sectionRows > li + li {
+  border-top: 1px solid var(--row-divider, var(--color-border));
+}
+/* Above the row-wide section target, so a row keeps its own click. */
+.sectionRow {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  width: 100%;
+  min-height: 36px;
+  padding: 8px 4px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+}
+button.sectionRow {
+  cursor: pointer;
+}
+button.sectionRow:hover:not(:disabled) {
+  background: var(--color-accent-hover, var(--color-accent-soft));
+}
+button.sectionRow:disabled {
+  color: var(--color-text-muted);
+  cursor: default;
+}
+button.sectionRow:focus-visible {
+  outline: none;
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px var(--color-action);
+}
+.sectionRowName {
+  flex: none;
+  max-width: 45%;
+  color: var(--color-text-muted);
+  overflow-wrap: anywhere;
+}
+.sectionRowValues {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  color: var(--color-text-strong);
+  text-align: right;
   overflow-wrap: anywhere;
 }

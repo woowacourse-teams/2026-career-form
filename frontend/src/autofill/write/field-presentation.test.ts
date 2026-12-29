@@ -274,3 +274,17 @@ it("keeps the relocated panel in place for the next partly covered field", () =>
   expect(panel.style.left).toBe("");
   expect(panel.style.right).toBe("");
 });
+
+it("shows a remembered field without a registry and rejects one that left the page", () => {
+  const { input } = fixture();
+  const presentation = createFieldPresentation(document);
+  expect(presentation.showElement(input)).toBe(true);
+  expect(input.style.getPropertyValue("outline")).not.toBe("");
+  presentation.clear();
+  expect(input.style.getPropertyValue("outline")).toBe("");
+  expect(input.style.backgroundColor).toBe("red");
+  input.remove();
+  expect(presentation.showElement(input)).toBe(false);
+  expect(input.style.getPropertyValue("outline")).toBe("");
+  expect(presentation.showElement(undefined)).toBe(false);
+});

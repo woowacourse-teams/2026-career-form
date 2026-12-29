@@ -1,3 +1,4 @@
+import type { ResultRecord } from "./result-summary";
 import { browser } from "wxt/browser";
 import type { LinkKind } from "../../attachments/model";
 import { localWorkflowLog } from "../debug/local-workflow";
@@ -146,8 +147,8 @@ export interface WorkflowProps {
   onResultReady?(ready: boolean): void;
   /** Starts a fresh run from the result screen; without it no button is shown. */
   onRestart?(): void;
-  /** Reports the result's field counts, for a summary the host shows. */
-  onResultCounts?(counts: { completed: number; pending: number }): void;
+  /** Reports what the result shows, for the host to keep in memory. */
+  onResultRecord?(record: ResultRecord): void;
 }
 
 export function pageHost(pageDocument: Document): string {

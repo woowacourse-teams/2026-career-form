@@ -45,17 +45,24 @@ export function createFieldPresentation(document: Document) {
     restorePanel = undefined;
   };
   const show = (registry: CandidateRegistry, id: string): boolean => {
+    const lookup = registry.lookupField(id);
+    if (
+      (lookup.status !== "ready" && lookup.status !== "blocked") ||
+      (lookup.status === "blocked" &&
+        ["hidden", "inert", "unsupported"].includes(lookup.reason))
+    ) {
+      restore?.();
+      restore = undefined;
+      return false;
+    }
+    return showElement(
+      lookup.handle.elements[0] ?? lookup.handle.customElements?.[0],
+    );
+  };
+  /** Shows a field kept from an earlier result, which has no registry left. */
+  const showElement = (element: HTMLElement | undefined): boolean => {
     restore?.();
     restore = undefined;
-    const lookup = registry.lookupField(id);
-    if (lookup.status !== "ready" && lookup.status !== "blocked") return false;
-    if (
-      lookup.status === "blocked" &&
-      ["hidden", "inert", "unsupported"].includes(lookup.reason)
-    )
-      return false;
-    const element =
-      lookup.handle.elements[0] ?? lookup.handle.customElements?.[0];
     if (
       !element ||
       element.ownerDocument !== document ||
@@ -221,5 +228,5 @@ export function createFieldPresentation(document: Document) {
     restore = presentSection(document, registry, ids, recorded, highlighted);
     return !!restore;
   };
-  return { show, showSection, clear };
+  return { show, showElement, showSection, clear };
 }

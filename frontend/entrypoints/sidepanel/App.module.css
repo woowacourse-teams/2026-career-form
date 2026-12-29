@@ -389,8 +389,16 @@
 }
 
 /* The shared workflow panel paints the page color elsewhere; white here. */
-.workflowMain > * {
+.workflowMain > *,
+.workflowMain > [data-live-result] > * {
   background: var(--color-surface);
+}
+/* The live result's wrapper adds no box, so the workflow keeps its layout. */
+.workflowMain > [data-live-result] {
+  display: contents;
+}
+.workflowMain > [data-live-result][hidden] {
+  display: none;
 }
 .workflowMain {
   background: var(--color-surface);
@@ -590,17 +598,28 @@
   opacity: 0.65;
 }
 /* A kept result is a card to open, apart from the button that runs again. */
+.resultCards {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .resultCard {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
   width: 100%;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--color-result-card-border, var(--color-border));
   border-radius: var(--radius-control, 12px);
   padding: 14px 16px;
   color: var(--color-text-strong);
-  background: var(--color-soft, var(--color-surface));
+  background: var(
+    --result-card-surface,
+    var(--color-soft, var(--color-surface))
+  );
   font-family: inherit;
   text-align: left;
   cursor: pointer;
@@ -627,6 +646,12 @@
   font-size: 13px;
   line-height: 18px;
   font-variant-numeric: tabular-nums;
+}
+.resultCompleted {
+  color: var(--color-success);
+}
+.resultPending {
+  color: var(--color-pending-count, inherit);
 }
 .resultCard svg {
   flex: none;

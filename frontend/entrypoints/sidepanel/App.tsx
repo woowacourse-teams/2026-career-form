@@ -1,3 +1,4 @@
+import { formatResultTime } from "../../src/extension/result-time";
 import {
   useEffect,
   useMemo,
@@ -51,6 +52,17 @@ import {
 } from "./PostingsGuidance";
 import { ProfileValueList } from "./ProfileValueList";
 
+/** A finished run on the panel's first screen. */
+export interface KeptResultCard {
+  run: number;
+  /** When the run finished, in epoch milliseconds. */
+  at: number;
+  completed: number;
+  pending: number;
+  /** Its result screen is still mounted, so it opens as it was left. */
+  live: boolean;
+}
+
 interface AppProps {
   track?: TrackEvent;
   repository?: ProfileRepository;
@@ -68,10 +80,12 @@ interface AppProps {
   autofillView?: ReactNode;
   /** The view stays mounted but out of sight, keeping a finished result. */
   autofillHidden?: boolean;
-  /** Present while a finished result is kept: shows it again without a new run. */
-  resumeAutofill?: () => void;
-  /** Field counts of the kept result, shown on its card. */
-  resultCounts?: { completed: number; pending: number };
+  /** Finished runs kept in memory, newest first: one card each. */
+  keptResults?: readonly KeptResultCard[];
+  /** Shows a kept run again without a new run. */
+  openResult?: (run: number) => void;
+  /** Names the view when what it shows publishes no heading of its own. */
+  autofillTitle?: string;
   returnToProfile?: () => void;
   showPostings?: boolean;
   unreadPostings?: UnreadReader;
@@ -170,8 +184,9 @@ export function App({
   sparkleUrl,
   autofillView,
   autofillHidden = false,
-  resumeAutofill,
-  resultCounts,
+  keptResults = [],
+  openResult,
+  autofillTitle,
   returnToProfile,
   showPostings = true,
   unreadPostings = unreadPostingsReader,
@@ -220,6 +235,11 @@ export function App({
   const startPending = useRef(false);
   const startButton = useRef<HTMLButtonElement>(null);
   const resumeButton = useRef<HTMLButtonElement>(null);
+  // Leaving a kept result returns focus to the card it was opened from.
+  const [lastOpened, setLastOpened] = useState<number>();
+  const focusRun = keptResults.some(({ run }) => run === lastOpened)
+    ? lastOpened
+    : keptResults[0]?.run;
   const autofillActive = Boolean(autofillView) && !autofillHidden;
   const previouslyActive = useRef(autofillActive);
 
@@ -468,10 +488,10 @@ export function App({
                 </svg>
               </button>
             )}
-            <h1 aria-label={heading.titleLabel}>
-              {heading.title ?? "자동 기입"}
+            <h1 aria-label={autofillTitle ? undefined : heading.titleLabel}>
+              {autofillTitle ?? heading.title ?? "자동 기입"}
             </h1>
-            {heading.step && (
+            {!autofillTitle && heading.step && (
               <span className={styles.stepCount}>{heading.step}</span>
             )}
           </div>
@@ -498,34 +518,54 @@ export function App({
         >
           {activeTab === "autofill" && (
             <div className={styles.autofillTab}>
-              {resumeAutofill && (
-                <button
-                  className={styles.resultCard}
-                  ref={resumeButton}
-                  type="button"
-                  aria-label="방금 결과 다시 보기"
-                  aria-describedby="panel-kept-result"
-                  onClick={resumeAutofill}
-                >
-                  <span className={styles.resultCardText}>
-                    <b>방금 결과</b>
-                    <small id="panel-kept-result">
-                      {resultCounts
-                        ? `입력 완료 ${resultCounts.completed} · 확인 필요 ${resultCounts.pending}`
-                        : "다시 볼 수 있어요"}
-                    </small>
-                  </span>
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    aria-hidden="true"
-                  >
-                    <path d="m9 6 6 6-6 6" />
-                  </svg>
-                </button>
+              {openResult && keptResults.length > 0 && (
+                <ul className={styles.resultCards} aria-label="기입 결과">
+                  {keptResults.map((kept, index) => {
+                    // The run whose result screen is still there reads 방금 결과.
+                    const title = kept.live
+                      ? "방금 결과"
+                      : `${formatResultTime(kept.at)} 결과`;
+                    const countsId = `panel-kept-result-${kept.run}`;
+                    return (
+                      <li key={kept.run}>
+                        <button
+                          className={styles.resultCard}
+                          ref={focusRun === kept.run ? resumeButton : undefined}
+                          type="button"
+                          aria-label={`${title} 다시 보기`}
+                          aria-describedby={countsId}
+                          onClick={() => {
+                            setLastOpened(kept.run);
+                            openResult(kept.run);
+                          }}
+                        >
+                          <span className={styles.resultCardText}>
+                            <b>{title}</b>
+                            <small id={countsId}>
+                              <span className={styles.resultCompleted}>
+                                입력 완료 {kept.completed}
+                              </span>
+                              {" · "}
+                              <span className={styles.resultPending}>
+                                확인 필요 {kept.pending}
+                              </span>
+                            </small>
+                          </span>
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            aria-hidden="true"
+                          >
+                            <path d="m9 6 6 6-6 6" />
+                          </svg>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
               )}
               <button
                 className={styles.startButton}
@@ -536,11 +576,11 @@ export function App({
                 onClick={() => void startAutofill()}
               >
                 {sparkleUrl && <img src={sparkleUrl} alt="" />}
-                {resumeAutofill ? "다시 자동 기입" : "자동 기입"}
+                {keptResults.length > 0 ? "다시 자동 기입" : "자동 기입"}
               </button>
               <p className={styles.resumeNote}>
-                {resumeAutofill
-                  ? "방금 결과는 이 패널을 닫으면 사라져요."
+                {keptResults.length > 0
+                  ? "결과는 이 패널을 닫으면 사라져요"
                   : "이 페이지의 입력칸을 내 프로필 값으로 채워요."}
               </p>
               {autofillFailed && (

@@ -53,6 +53,14 @@
   --color-danger-text: #b3261e !important;
   --color-danger-soft: #fdf0ef !important;
   --color-result-action-surface: #eaf6fd !important;
+  /* A confirmed section and the kept result's card: the start button's colour. */
+  --color-review-done: #1d6fa5 !important;
+  --color-result-card-border: #1d6fa5 !important;
+  --result-card-surface: transparent !important;
+  /* The count still to check. The one warm colour, asked for by the owner. */
+  --color-pending-count: #b45309 !important;
+  /* The result screen's restart button: the result tiles' background. */
+  --color-restart-surface: #eaf6fd !important;
   --color-backdrop: rgb(19 41 58 / 36%) !important;
   --radius-control: 12px !important;
   --radius-card: 20px !important;

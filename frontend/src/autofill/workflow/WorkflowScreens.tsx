@@ -20,14 +20,11 @@ import {
 } from "../review/review-plan";
 import type { ApprovedWriteResult } from "../write/executor";
 import styles from "../../autofill-demo/AutofillDemo.module.css";
-import {
-  WorkflowResults,
-  type ResultCounts,
-  type WorkflowResultsProps,
-} from "./WorkflowResults";
+import { WorkflowResults, type WorkflowResultsProps } from "./WorkflowResults";
 import type { RowSaveManual, RowSaveManualReason } from "../generic/row-save";
 import { genericItemReason } from "../generic/grade-reason-text";
 import { resultFieldLabel } from "./result-label";
+import type { ResultSummary } from "./result-summary";
 import resultStyles from "./WorkflowResults.module.css";
 import resultCss from "./WorkflowResults.module.css?inline";
 import { WorkflowLoading, type WriteProgress } from "./WorkflowLoading";
@@ -109,7 +106,7 @@ interface WorkflowScreensProps {
   onLocateAttachments?(): boolean;
   onExit(): void;
   onRestart?(): void;
-  onResultCounts?(counts: ResultCounts): void;
+  onResultSummary?(summary: ResultSummary): void;
   manualRevealedLabels?: readonly string[];
   /** Generic path only: rows the extension saved with their own save button. */
   /** Rows the extension registered with the site's row save button. */
@@ -268,7 +265,7 @@ export function WorkflowScreens({
   unsupportedKind,
   onExit,
   onRestart,
-  onResultCounts,
+  onResultSummary,
   onLocate,
   onLocateSection,
   attachments,
@@ -763,7 +760,7 @@ export function WorkflowScreens({
           attachments={attachments}
           onLocateAttachments={onLocateAttachments}
           operatedCategories={operatedCategories}
-          onCounts={onResultCounts}
+          onSummary={onResultSummary}
           {...(savedRowKeys ? { savedRowKeys } : {})}
           entryReport={entryReport}
           emptyRequired={emptyRequired}
@@ -804,7 +801,7 @@ export function WorkflowScreens({
           // The panel's title row already goes back; one action is left here.
           <div className={styles.act}>
             <button
-              className={styles.grayButton}
+              className={`${styles.grayButton} ${styles.restartButton}`}
               type="button"
               onClick={onRestart}
             >

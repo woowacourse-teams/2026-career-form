@@ -1,11 +1,21 @@
 import { useId, useState } from "react";
 import type { WorkflowResultsProps } from "./WorkflowResults";
 import type { WriteProgress } from "./progress-model";
+import {
+  entryItem,
+  sectionLabel,
+  sectionRow,
+  type SectionRow,
+} from "./completed-section-rows";
+import { useSectionDetails } from "./section-details";
+import { SectionRows } from "./SectionRows";
 import styles from "./WorkflowResults.module.css";
 
 type Props = Pick<
   WorkflowResultsProps,
   | "reviewItems"
+  | "profile"
+  | "onLocate"
   | "fieldStateFor"
   | "onLocateSection"
   | "progressIdFor"
@@ -17,6 +27,8 @@ interface SummaryCategory {
   label: string;
   targets: string[];
   count: number;
+  /** The written items, listed when the section is expanded. */
+  rows: SectionRow[];
   signature: string;
   operated?: boolean;
   /** Attached files listed in the category body (names and labels only). */
@@ -28,6 +40,7 @@ const ATTACHMENT_CATEGORY = "첨부 파일";
 function summarize({
   entries,
   reviewItems,
+  profile,
   fieldStateFor,
   progressIdFor,
   operatedCategories,
@@ -35,23 +48,20 @@ function summarize({
 }: Props): SummaryCategory[] {
   const groups = new Map<string, SummaryCategory>();
   for (const entry of entries) {
-    // Never bind an earlier scan's candidate ID to a new field.
-    const item = reviewItems.find(
-      (item) =>
-        item.candidateId === entry.candidateId &&
-        (!progressIdFor || progressIdFor(item.candidateId) === entry.id),
-    );
-    const category = entry.category.replaceAll("·", "/");
+    const item = entryItem(entry, reviewItems, progressIdFor);
+    const category = sectionLabel(entry);
     const group = groups.get(category) ?? {
       label: category,
       targets: [],
       count: 0,
+      rows: [],
       signature: "",
     };
     if (item) group.targets.push(item.candidateId);
     group.count++;
+    group.rows.push(sectionRow(entry, item, profile));
     const live = item ? fieldStateFor?.(item.candidateId) : undefined;
-    // Values are used only to invalidate a previous check, never rendered or persisted.
+    // The live value only invalidates a previous check; it is never rendered or persisted.
     group.signature += JSON.stringify([
       entry.id,
       item?.candidateId,
@@ -68,6 +78,7 @@ function summarize({
       label,
       targets: [],
       count: 0,
+      rows: [],
       signature: "operation",
     };
     group.operated = true;
@@ -78,6 +89,7 @@ function summarize({
       label: ATTACHMENT_CATEGORY,
       targets: [],
       count: attachments.length,
+      rows: [],
       // Only names and labels invalidate a check; nothing else is rendered.
       signature: JSON.stringify(
         attachments.map(({ fileName, fieldLabel }) => [fileName, fieldLabel]),
@@ -93,21 +105,45 @@ function CategorySummary({
   onConfirm,
   onLocateSection,
   onLocateAttachments,
+  onLocate,
 }: {
   category: SummaryCategory;
   confirmed: boolean;
   onConfirm(): void;
   onLocateSection?: Props["onLocateSection"];
   onLocateAttachments?: Props["onLocateAttachments"];
+  onLocate?: Props["onLocate"];
 }) {
   const contentId = useId();
-  const [collapsed, setCollapsed] = useState(false);
+  // With details the section opens only from its count button.
+  const details = useSectionDetails();
+  const [collapsed, setCollapsed] = useState(details);
   const [previousConfirmed, setPreviousConfirmed] = useState(confirmed);
   const [unavailable, setUnavailable] = useState(false);
+  const [unreachable, setUnreachable] = useState<readonly string[]>([]);
   if (previousConfirmed !== confirmed) {
     setPreviousConfirmed(confirmed);
-    setCollapsed(confirmed);
+    if (confirmed || !details) setCollapsed(confirmed);
   }
+  // In the heading with details, so it shows while the section is collapsed.
+  const notice = (unavailable || unreachable.length > 0) && (
+    <p className={styles.completedUnavailable} role="status">
+      이 구역으로 이동할 수 없어요. 지원서에서 직접 확인해 주세요.
+    </p>
+  );
+  const countLabel = confirmed
+    ? "확인 완료"
+    : category.count
+      ? `${category.count}개 ${category.files ? "첨부" : "입력"}`
+      : "선택·검색 확인";
+  const locateSection = () => {
+    if (
+      !(category.files
+        ? onLocateAttachments?.()
+        : onLocateSection?.(targets, category.label))
+    )
+      setUnavailable(true);
+  };
   const targets = category.targets;
   const canLocate =
     (category.files
@@ -131,48 +167,64 @@ function CategorySummary({
             type="button"
             className={styles.categoryLocate}
             aria-label={
-              collapsed
+              collapsed && !details
                 ? `${category.label} ${confirmed ? "확인 완료, " : ""}요약 펼치기`
                 : `${category.label} 구역 보기`
             }
-            disabled={!collapsed && !canLocate}
+            disabled={(details || !collapsed) && !canLocate}
             onClick={() => {
-              if (collapsed) setCollapsed(false);
-              else if (
-                !(category.files
-                  ? onLocateAttachments?.()
-                  : onLocateSection?.(targets, category.label))
-              )
-                setUnavailable(true);
+              if (collapsed && !details) setCollapsed(false);
+              else locateSection();
             }}
           >
             {category.label}
             <span aria-hidden="true">
-              {confirmed ? "✓" : !collapsed && canLocate ? "↗" : ""}
+              {confirmed
+                ? "✓"
+                : (details || !collapsed) && canLocate
+                  ? "↗"
+                  : ""}
             </span>
           </button>
         </h4>
-        <button
-          type="button"
-          className={styles.toggleSummary}
-          aria-label={`${category.label} 요약 ${collapsed ? "펼치기" : "접기"}`}
-          aria-expanded={!collapsed}
-          aria-controls={contentId}
-          onClick={() => setCollapsed(!collapsed)}
-        >
-          {confirmed
-            ? "확인 완료"
-            : category.count
-              ? `${category.count}개 ${category.files ? "첨부" : "입력"}`
-              : "선택·검색 확인"}{" "}
-          <span aria-hidden="true">{collapsed ? "⌄" : "⌃"}</span>
-        </button>
+        {details && category.count === 0 ? (
+          // Nothing to list, so nothing to expand.
+          <span className={styles.toggleSummary} data-static="true">
+            {countLabel}
+          </span>
+        ) : (
+          <button
+            type="button"
+            className={styles.toggleSummary}
+            data-detail={details || undefined}
+            aria-label={`${category.label} 요약 ${collapsed ? "펼치기" : "접기"}`}
+            aria-expanded={!collapsed}
+            aria-controls={contentId}
+            onClick={() => setCollapsed(!collapsed)}
+          >
+            {countLabel} <span aria-hidden="true">{collapsed ? "⌄" : "⌃"}</span>
+          </button>
+        )}
       </div>
+      {details && notice}
       <div id={contentId} hidden={collapsed}>
-        {unavailable && (
-          <p className={styles.completedUnavailable} role="status">
-            이 구역으로 이동할 수 없어요. 지원서에서 직접 확인해 주세요.
-          </p>
+        {!details && notice}
+        {details && category.rows.length > 0 && (
+          <SectionRows
+            section={category.label}
+            rows={category.rows.map((row) => ({
+              ...row,
+              locatable: !!row.candidateId && !!onLocate,
+            }))}
+            unreachable={unreachable}
+            onLocate={(rowId) => {
+              const candidateId = category.rows.find(
+                (row) => row.id === rowId,
+              )?.candidateId;
+              if (!candidateId || !onLocate?.(candidateId))
+                setUnreachable([...unreachable, rowId]);
+            }}
+          />
         )}
         {category.files && (
           <ul className={styles.attachedFiles}>
@@ -261,6 +313,7 @@ export function CompletedReview(props: Props) {
               confirmed={confirmed}
               onLocateSection={props.onLocateSection}
               onLocateAttachments={props.onLocateAttachments}
+              onLocate={props.onLocate}
               onConfirm={() =>
                 setReview({
                   snapshot,

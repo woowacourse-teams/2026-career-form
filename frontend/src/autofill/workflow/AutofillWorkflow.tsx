@@ -46,6 +46,8 @@ import {
   retainedDriverReviewResults,
 } from "./retained-drivers";
 import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { candidateElements } from "../write/outline-overlays";
+import { toResultRecord, type ResultSummary } from "./result-summary";
 import { createFieldPresentation } from "../write/field-presentation";
 import { createUnfilledPresentation } from "../write/unfilled-presentation";
 import { progressCategory, type WorkflowActivity } from "./progress-model";
@@ -239,7 +241,7 @@ function PolicyReadyWorkflow({
   hidden = false,
   onResultReady,
   onRestart,
-  onResultCounts,
+  onResultRecord,
   onRetry,
 }: WorkflowProps & { onRetry(): void }) {
   const companyId = resolveDocumentCompany(pageDocument);
@@ -1445,6 +1447,23 @@ function PolicyReadyWorkflow({
   useEffect(() => {
     onResultReady?.(stage === "result");
   }, [stage, onResultReady]);
+  const [resultSummary, setResultSummary] = useState<ResultSummary>();
+  // Read when the summary changes: a host that re-renders on each record
+  // must not be handed the same one again.
+  const reportRecord = useRef(onResultRecord);
+  useEffect(() => {
+    reportRecord.current = onResultRecord;
+  });
+  useEffect(() => {
+    if (stage !== "result" || !resultSummary) return;
+    reportRecord.current?.(
+      toResultRecord(resultSummary, (id) =>
+        visibleRegistry
+          ? candidateElements(visibleRegistry, [id])[0]
+          : undefined,
+      ),
+    );
+  }, [stage, resultSummary, visibleRegistry]);
   useEffect(() => {
     // Out of view, the page keeps no red borders; they return with the result.
     if (stage !== "result" || !visibleRegistry || hidden) {
@@ -1586,7 +1605,7 @@ function PolicyReadyWorkflow({
       }
       onExit={onExit}
       onRestart={onRestart}
-      onResultCounts={onResultCounts}
+      onResultSummary={setResultSummary}
       exitInToolbar={exitInToolbar}
       currentCategory={entryRows.progress?.section ?? currentCategory}
       entryPlan={entryRows.plan}
