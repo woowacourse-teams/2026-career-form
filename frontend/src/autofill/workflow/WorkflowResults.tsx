@@ -92,7 +92,16 @@ export function WorkflowResults({
   const summary: ResultSummary = {
     completed: completedCount,
     pending: pendingCount,
-    sections: completedSections(completed, reviewItems, profile, progressIdFor),
+    sections: [
+      // Rows the site saved are counted as entered, so the record lists them too.
+      ...savedRows.map(({ section, count }) => ({
+        label: section,
+        rows: [
+          { id: `saved:${section}`, label: `${count}줄 저장`, values: [] },
+        ],
+      })),
+      ...completedSections(completed, reviewItems, profile, progressIdFor),
+    ],
     pendingLabels: [
       ...entryIssues.map(({ entry, section }) => entry ?? section),
       ...pending.map(({ item }) => pendingResultPresentation(item).label),

@@ -107,6 +107,23 @@ describe("result colours of the extension", () => {
       ).toBeNull();
   });
 
+  it("draws a border around the count button that expands a section", () => {
+    expect(rule(results, '.toggleSummary[data-detail="true"]')).toContain(
+      "border: 1px solid var(--color-border-strong, var(--color-border))",
+    );
+  });
+
+  it("puts the restart colour on the result screen's restart button only", () => {
+    const screens = read("src/autofill/workflow/WorkflowScreens.tsx");
+    expect(screens.match(/styles\.restartButton/g)).toHaveLength(1);
+    const button = screens.slice(
+      screens.lastIndexOf("<button", screens.indexOf("styles.restartButton")),
+    );
+    expect(button.slice(0, button.indexOf("</button>"))).toContain(
+      "onClick={onRestart}",
+    );
+  });
+
   it("leaves the shared gray button as it was", () => {
     expect(rule(demo, ".grayButton")).toContain(
       "background: var(--color-soft, transparent)",

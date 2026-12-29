@@ -99,6 +99,7 @@ export function InPageProfilePanel({
       openAutofill={async () => controller.startAutofill()}
       returnToProfile={controller.showProfile}
       keptResults={keptResults}
+      autofillTitle={opened ? "기입 결과" : undefined}
       openResult={controller.openResult}
       autofillHidden={mode === "profile"}
       autofillView={

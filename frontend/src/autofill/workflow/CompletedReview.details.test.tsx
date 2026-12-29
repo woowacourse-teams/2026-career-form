@@ -98,14 +98,21 @@ it("lists one row per written item with its name and saved value", () => {
 });
 
 it("shows sensitive values as they are", () => {
-  const sensitive = [field("grade", "disability.status.grade", "합성등급")];
+  const sensitive = [
+    field("grade", "disability.status.grade", "합성등급"),
+    field("veteran", "veteran.status.number", "합성보훈번호"),
+  ];
   render(
     <SectionDetailsProvider value>
       <WorkflowResults {...props(sensitive)} />
     </SectionDetailsProvider>,
   );
-  fireEvent.click(screen.getByRole("button", { name: /요약 펼치기$/ }));
+  for (const button of screen.getAllByRole("button", {
+    name: /요약 펼치기$/,
+  }))
+    fireEvent.click(button);
   expect(screen.getByText("합성등급")).toBeVisible();
+  expect(screen.getByText("합성보훈번호")).toBeVisible();
 });
 
 it("moves to a field from its row and leaves the field's value alone", () => {
@@ -172,6 +179,7 @@ it("keeps the attached file list under the same expand button", () => {
   show({ attachments: [{ fileName: "sample.pdf", fieldLabel: "이력서" }] });
   fireEvent.click(toggle("첨부 파일"));
   expect(screen.getByText("sample.pdf")).toBeVisible();
+  expect(screen.getByText("이력서")).toBeVisible();
 });
 
 it("stays as before where section details are not enabled", () => {

@@ -84,6 +84,8 @@ interface AppProps {
   keptResults?: readonly KeptResultCard[];
   /** Shows a kept run again without a new run. */
   openResult?: (run: number) => void;
+  /** Names the view when what it shows publishes no heading of its own. */
+  autofillTitle?: string;
   returnToProfile?: () => void;
   showPostings?: boolean;
   unreadPostings?: UnreadReader;
@@ -184,6 +186,7 @@ export function App({
   autofillHidden = false,
   keptResults = [],
   openResult,
+  autofillTitle,
   returnToProfile,
   showPostings = true,
   unreadPostings = unreadPostingsReader,
@@ -232,6 +235,11 @@ export function App({
   const startPending = useRef(false);
   const startButton = useRef<HTMLButtonElement>(null);
   const resumeButton = useRef<HTMLButtonElement>(null);
+  // Leaving a kept result returns focus to the card it was opened from.
+  const [lastOpened, setLastOpened] = useState<number>();
+  const focusRun = keptResults.some(({ run }) => run === lastOpened)
+    ? lastOpened
+    : keptResults[0]?.run;
   const autofillActive = Boolean(autofillView) && !autofillHidden;
   const previouslyActive = useRef(autofillActive);
 
@@ -480,10 +488,10 @@ export function App({
                 </svg>
               </button>
             )}
-            <h1 aria-label={heading.titleLabel}>
-              {heading.title ?? "자동 기입"}
+            <h1 aria-label={autofillTitle ? undefined : heading.titleLabel}>
+              {autofillTitle ?? heading.title ?? "자동 기입"}
             </h1>
-            {heading.step && (
+            {!autofillTitle && heading.step && (
               <span className={styles.stepCount}>{heading.step}</span>
             )}
           </div>
@@ -522,11 +530,14 @@ export function App({
                       <li key={kept.run}>
                         <button
                           className={styles.resultCard}
-                          ref={index === 0 ? resumeButton : undefined}
+                          ref={focusRun === kept.run ? resumeButton : undefined}
                           type="button"
                           aria-label={`${title} 다시 보기`}
                           aria-describedby={countsId}
-                          onClick={() => openResult(kept.run)}
+                          onClick={() => {
+                            setLastOpened(kept.run);
+                            openResult(kept.run);
+                          }}
                         >
                           <span className={styles.resultCardText}>
                             <b>{title}</b>

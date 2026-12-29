@@ -8,6 +8,7 @@ import {
   type SectionRow,
 } from "./completed-section-rows";
 import { useSectionDetails } from "./section-details";
+import { SectionRows } from "./SectionRows";
 import styles from "./WorkflowResults.module.css";
 
 type Props = Pick<
@@ -209,44 +210,21 @@ function CategorySummary({
       <div id={contentId} hidden={collapsed}>
         {!details && notice}
         {details && category.rows.length > 0 && (
-          <ul
-            className={styles.sectionRows}
-            aria-label={`${category.label} 입력 항목`}
-          >
-            {category.rows.map((row) => {
-              const content = (
-                <>
-                  <span className={styles.sectionRowName}>{row.label}</span>
-                  <span className={styles.sectionRowValues}>
-                    {row.values.map((value, index) => (
-                      <span key={index}>{value}</span>
-                    ))}
-                  </span>
-                </>
-              );
-              const candidateId = row.candidateId;
-              return (
-                <li key={row.id}>
-                  {candidateId && onLocate ? (
-                    <button
-                      type="button"
-                      className={styles.sectionRow}
-                      aria-label={`${row.label} ${row.values.join(", ")} 칸 보기`}
-                      disabled={unreachable.includes(row.id)}
-                      onClick={() => {
-                        if (!onLocate(candidateId))
-                          setUnreachable([...unreachable, row.id]);
-                      }}
-                    >
-                      {content}
-                    </button>
-                  ) : (
-                    <div className={styles.sectionRow}>{content}</div>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
+          <SectionRows
+            section={category.label}
+            rows={category.rows.map((row) => ({
+              ...row,
+              locatable: !!row.candidateId && !!onLocate,
+            }))}
+            unreachable={unreachable}
+            onLocate={(rowId) => {
+              const candidateId = category.rows.find(
+                (row) => row.id === rowId,
+              )?.candidateId;
+              if (!candidateId || !onLocate?.(candidateId))
+                setUnreachable([...unreachable, rowId]);
+            }}
+          />
         )}
         {category.files && (
           <ul className={styles.attachedFiles}>

@@ -40,19 +40,21 @@ function setup(pageValue = "existing@example.test") {
   const controller = createProfilePanelController();
   const closePanel = vi.fn();
   const track = vi.fn();
-  const view = render(
+  const repository = createRepository();
+  const panel = (
     <InPageProfilePanel
       pageDocument={document}
-      repository={createRepository()}
+      repository={repository}
       apiClient={apiClient}
       controller={controller}
       closePanel={closePanel}
       openOptions={() => {}}
       logoUrl="/logo.png"
       track={track}
-    />,
+    />
   );
-  return { apiClient, controller, closePanel, view, track };
+  const view = render(panel);
+  return { apiClient, controller, closePanel, view, track, repository, panel };
 }
 const result = () =>
   screen.findByRole("tab", { name: /확인 필요/ }, { timeout: 5_000 });
@@ -260,13 +262,23 @@ it("앞선 결과는 체크 없는 기록으로 열리고 줄을 누르면 그 �
   expect(record.getByRole("heading", { level: 2 })).toHaveTextContent(
     /^\d{2}:\d{2} 결과$/,
   );
-  expect(record.getByText(/입력 완료 1/)).toBeVisible();
+  // It reads like the result screen: the two counts, then the sections.
+  expect(record.getByRole("tab", { name: "입력 완료 1개" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  expect(record.getByRole("tab", { name: "확인 필요 0개" })).toBeVisible();
   expect(record.queryByRole("checkbox")).toBeNull();
-  expect(screen.queryByRole("tab", { name: /확인 필요/ })).toBeNull();
+  // The opening card is gone, so the record holds the focus and the title.
+  expect(screen.getByRole("region", { name: "지난 기입 결과" })).toHaveFocus();
+  expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+    "기입 결과",
+  );
   expect(apiClient.analyzeFields).toHaveBeenCalledTimes(2);
 
   const input = document.querySelector<HTMLInputElement>("input")!;
   const value = input.value;
+  fireEvent.click(record.getByRole("button", { name: /요약 펼치기$/ }));
   const row = record.getByRole("button", { name: /칸 보기$/ });
   fireEvent.click(row);
   expect(input.style.getPropertyValue("outline")).not.toBe("");
@@ -276,6 +288,7 @@ it("앞선 결과는 체크 없는 기록으로 열리고 줄을 누르면 그 �
   // Back on the first screen the record leaves no mark on the page.
   back();
   await screen.findByRole("list", { name: "기입 결과" });
+  expect(cards()[0]).toHaveFocus();
   expect(input.style.getPropertyValue("outline")).toBe("");
 });
 
@@ -288,6 +301,7 @@ it("기록의 칸이 페이지에서 사라졌으면 줄을 끄고 안내한다"
     await screen.findByRole("region", { name: "지난 기입 결과" }),
   );
   document.querySelector("input")!.remove();
+  fireEvent.click(record.getByRole("button", { name: /요약 펼치기$/ }));
   const row = record.getByRole("button", { name: /칸 보기$/ });
   fireEvent.click(row);
   expect(row).toBeDisabled();
@@ -316,7 +330,7 @@ it("새 실행이 결과 없이 끝나면 앞선 결과는 기록 카드로 남�
 
 it("결과를 여러 번 쌓아도 저장소와 추적 이벤트에 남기지 않는다", async () => {
   const setItem = vi.spyOn(Storage.prototype, "setItem");
-  const { controller, track, view } = setup("");
+  const { controller, track, view, repository, panel } = setup("");
   await runAndGoBack(true);
   await runAndGoBack(false);
   fireEvent.click(earlierCard());
@@ -333,9 +347,27 @@ it("결과를 여러 번 쌓아도 저장소와 추적 이벤트에 남기지 �
   expect(JSON.parse(kept).length).toBeGreaterThan(0);
   for (const value of JSON.parse(kept) as string[])
     expect(JSON.stringify(track.mock.calls)).not.toContain(value);
+  // Names of what was entered stay out of analytics too.
+  const names = controller
+    .getSnapshot()
+    .results.flatMap(({ record }) =>
+      record.sections.flatMap(({ rows }) => rows.map(({ label }) => label)),
+    );
+  for (const name of names)
+    expect(JSON.stringify(track.mock.calls)).not.toContain(name);
   expect(setItem).not.toHaveBeenCalled();
+  expect(repository.save).not.toHaveBeenCalled();
+  expect(repository.saveLayout).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "닫기" }));
   expect(controller.getSnapshot().results).toEqual([]);
+  // Opened again, the panel shows no card.
   view.unmount();
+  const reopened = render(panel);
+  expect(screen.queryByRole("list", { name: "기입 결과" })).toBeNull();
+  expect(
+    await screen.findByRole("button", { name: "자동 기입" }),
+  ).toBeVisible();
+  reopened.unmount();
   expect(setItem).not.toHaveBeenCalled();
+  expect(repository.save).not.toHaveBeenCalled();
 });

@@ -1,7 +1,5 @@
+/* The result screen's own styles draw the rest; this only frames the record. */
 .record {
-  display: grid;
-  align-content: start;
-  gap: 12px;
   box-sizing: border-box;
   height: 100%;
   min-width: 0;
@@ -9,98 +7,24 @@
   overflow-y: auto;
   color: var(--color-text);
 }
-.title {
-  margin: 0;
-  color: var(--color-text-strong);
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 24px;
+.record:focus {
+  outline: none;
 }
-.counts,
-.notice {
-  margin: 0;
+.title {
+  margin: 0 0 12px;
+  color: var(--color-text-muted);
   font-size: 14px;
+  font-weight: 600;
   line-height: 20px;
   font-variant-numeric: tabular-nums;
 }
-.notice {
-  color: var(--color-text-muted);
-}
-.completed {
-  color: var(--color-success);
-}
-.pending {
-  color: var(--color-pending-count, inherit);
-}
-.section h3 {
-  margin: 0 0 4px;
-  color: var(--color-text-strong);
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 22px;
-}
-.section ul {
+.pendingList {
   display: grid;
+  gap: 8px;
   margin: 0;
-  padding: 0;
+  padding: 12px 4px;
   list-style: none;
-}
-.sectionName {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.sectionName:disabled {
-  cursor: default;
-}
-.row {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 12px;
-  width: 100%;
-  min-height: 36px;
-  padding: 8px 4px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--color-text);
-  font: inherit;
-  font-size: 14px;
-  text-align: left;
-}
-button.row {
-  cursor: pointer;
-}
-button.row:hover:not(:disabled) {
-  background: var(--color-accent-hover, var(--color-accent-soft));
-}
-button.row:disabled {
-  color: var(--color-text-muted);
-  cursor: default;
-}
-.sectionName:focus-visible,
-button.row:focus-visible {
-  outline: none;
-  box-shadow:
-    0 0 0 2px #fff,
-    0 0 0 4px var(--color-action);
-}
-.rowName {
-  flex: none;
-  max-width: 45%;
-  color: var(--color-text-muted);
-  overflow-wrap: anywhere;
-}
-.rowValues {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
   color: var(--color-text-strong);
-  text-align: right;
-  overflow-wrap: anywhere;
+  font-size: 14px;
+  line-height: 20px;
 }
