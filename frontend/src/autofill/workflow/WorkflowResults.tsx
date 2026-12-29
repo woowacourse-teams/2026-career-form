@@ -236,6 +236,8 @@ export function WorkflowResults({
           <CompletedReview
             entries={completed}
             reviewItems={reviewItems}
+            profile={profile}
+            onLocate={onLocate}
             fieldStateFor={fieldStateFor}
             progressIdFor={progressIdFor}
             onLocateSection={onLocateSection}

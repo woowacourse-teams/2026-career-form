@@ -187,3 +187,14 @@ it("결과가 없을 때 자동 기입 버튼 아래에 하는 일을 한 줄로
     screen.getByText("이 페이지의 입력칸을 내 프로필 값으로 채워요."),
   ).toBeVisible();
 });
+
+it("패널에서는 접힌 구역 아래에 입력한 항목을 나열한다", async () => {
+  setup("");
+  start();
+  await result();
+  fireEvent.click(screen.getByRole("tab", { name: /입력 완료/ }));
+  const toggle = await screen.findByRole("button", { name: /요약 펼치기$/ });
+  expect(toggle).toHaveAttribute("data-detail", "true");
+  fireEvent.click(toggle);
+  expect(screen.getByRole("list", { name: /입력 항목$/ })).toBeVisible();
+});

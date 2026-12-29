@@ -1,3 +1,4 @@
+import { SectionDetailsProvider } from "../autofill/workflow/section-details";
 import { useEffect, useMemo, useSyncExternalStore, useState } from "react";
 
 import { browser } from "wxt/browser";
@@ -91,27 +92,29 @@ export function InPageProfilePanel({
       autofillHidden={hidden}
       autofillView={
         !hidden || resultReady ? (
-          <AutofillOverlay
-            key={run}
-            returnInHeader
-            hidden={hidden}
-            onResultReady={controller.setResultReady}
-            onResultCounts={setResultCounts}
-            onRestart={() => {
-              // Counted like the home screen's start, which it stands in for.
-              track("autofill_start_clicked", {
-                surface: "in_page_panel",
-                page_host: window.location.hostname,
-              });
-              controller.restartAutofill();
-            }}
-            apiClient={apiClient}
-            repository={repository}
-            pageDocument={pageDocument}
-            unsupportedImageUrl={unsupportedImageUrl}
-            writingImageUrl={writingImageUrl}
-            onClose={controller.showProfile}
-          />
+          <SectionDetailsProvider value>
+            <AutofillOverlay
+              key={run}
+              returnInHeader
+              hidden={hidden}
+              onResultReady={controller.setResultReady}
+              onResultCounts={setResultCounts}
+              onRestart={() => {
+                // Counted like the home screen's start, which it stands in for.
+                track("autofill_start_clicked", {
+                  surface: "in_page_panel",
+                  page_host: window.location.hostname,
+                });
+                controller.restartAutofill();
+              }}
+              apiClient={apiClient}
+              repository={repository}
+              pageDocument={pageDocument}
+              unsupportedImageUrl={unsupportedImageUrl}
+              writingImageUrl={writingImageUrl}
+              onClose={controller.showProfile}
+            />
+          </SectionDetailsProvider>
         ) : undefined
       }
     />
