@@ -1,7 +1,12 @@
 import { useId, useState } from "react";
 import type { WorkflowResultsProps } from "./WorkflowResults";
 import type { WriteProgress } from "./progress-model";
-import { sectionRow, type SectionRow } from "./completed-section-rows";
+import {
+  entryItem,
+  sectionLabel,
+  sectionRow,
+  type SectionRow,
+} from "./completed-section-rows";
 import { useSectionDetails } from "./section-details";
 import styles from "./WorkflowResults.module.css";
 
@@ -42,13 +47,8 @@ function summarize({
 }: Props): SummaryCategory[] {
   const groups = new Map<string, SummaryCategory>();
   for (const entry of entries) {
-    // Never bind an earlier scan's candidate ID to a new field.
-    const item = reviewItems.find(
-      (item) =>
-        item.candidateId === entry.candidateId &&
-        (!progressIdFor || progressIdFor(item.candidateId) === entry.id),
-    );
-    const category = entry.category.replaceAll("·", "/");
+    const item = entryItem(entry, reviewItems, progressIdFor);
+    const category = sectionLabel(entry);
     const group = groups.get(category) ?? {
       label: category,
       targets: [],

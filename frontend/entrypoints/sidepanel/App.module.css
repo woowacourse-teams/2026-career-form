@@ -389,8 +389,16 @@
 }
 
 /* The shared workflow panel paints the page color elsewhere; white here. */
-.workflowMain > * {
+.workflowMain > *,
+.workflowMain > [data-live-result] > * {
   background: var(--color-surface);
+}
+/* The live result's wrapper adds no box, so the workflow keeps its layout. */
+.workflowMain > [data-live-result] {
+  display: contents;
+}
+.workflowMain > [data-live-result][hidden] {
+  display: none;
 }
 .workflowMain {
   background: var(--color-surface);
@@ -590,6 +598,14 @@
   opacity: 0.65;
 }
 /* A kept result is a card to open, apart from the button that runs again. */
+.resultCards {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
 .resultCard {
   display: flex;
   align-items: center;

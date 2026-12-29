@@ -298,3 +298,29 @@ it("puts the section check to the left of the title as a checkbox and keeps it w
   fireEvent.click(box);
   expect(box).not.toBeChecked();
 });
+
+it("reports what it shows to the host once, and again only when it changes", () => {
+  const onSummary = vi.fn();
+  const view = render(<WorkflowResults {...props()} onSummary={onSummary} />);
+  expect(onSummary).toHaveBeenCalledTimes(1);
+  expect(onSummary.mock.calls[0]![0]).toMatchObject({
+    completed: 3,
+    pending: 0,
+    pendingLabels: [],
+  });
+  expect(
+    onSummary.mock.calls[0]![0].sections[0].rows.map(
+      (row: { values: string[] }) => row.values,
+    ),
+  ).toEqual([["합성대학교"], ["합성전공"], ["두번째대학교"]]);
+  // A host re-rendering with a new callback is not reported to again.
+  view.rerender(<WorkflowResults {...props()} onSummary={onSummary} />);
+  expect(onSummary).toHaveBeenCalledTimes(1);
+  const updated = items.map((item) =>
+    item.candidateId === "major"
+      ? { ...item, profileValue: "변경된전공" }
+      : item,
+  );
+  view.rerender(<WorkflowResults {...props(updated)} onSummary={onSummary} />);
+  expect(onSummary).toHaveBeenCalledTimes(2);
+});

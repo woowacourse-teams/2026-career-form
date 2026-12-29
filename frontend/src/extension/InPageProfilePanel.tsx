@@ -1,5 +1,5 @@
 import { SectionDetailsProvider } from "../autofill/workflow/section-details";
-import { useEffect, useMemo, useSyncExternalStore, useState } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 
 import { browser } from "wxt/browser";
 
@@ -13,6 +13,7 @@ import type { ProfileRepository } from "../profile/profile-repository";
 import { ChromeProfileStorage } from "../storage/chrome-profile-storage";
 import { requestPanelShortcut } from "./panel-shortcut";
 import type { ProfilePanelController } from "./profile-panel-controller";
+import { ResultRecordView } from "./ResultRecordView";
 
 interface InPageProfilePanelProps {
   controller: ProfilePanelController;
@@ -48,15 +49,27 @@ export function InPageProfilePanel({
   track = trackExtensionEvent,
   readPanelShortcut = readShortcutFromBackground,
 }: InPageProfilePanelProps) {
-  const { mode, run, resultReady } = useSyncExternalStore(
+  const { mode, run, resultReady, results, recordRun } = useSyncExternalStore(
     controller.subscribe,
     controller.getSnapshot,
   );
   const hidden = mode !== "autofill";
-  const [resultCounts, setResultCounts] = useState<{
-    completed: number;
-    pending: number;
-  }>();
+  const opened =
+    mode === "record"
+      ? results.find((result) => result.run === recordRun)
+      : undefined;
+  const keptResults = useMemo(
+    () =>
+      results.map(({ run: keptRun, at, record }) => ({
+        run: keptRun,
+        at,
+        completed: record.completed,
+        pending: record.pending,
+        // Only the current run still has its result screen to show again.
+        live: resultReady && keptRun === run,
+      })),
+    [results, resultReady, run],
+  );
   const apiClient = useMemo(
     () => injectedApiClient ?? new RuntimeAnalysisApiClient(),
     [injectedApiClient],
@@ -85,36 +98,51 @@ export function InPageProfilePanel({
       }}
       openAutofill={async () => controller.startAutofill()}
       returnToProfile={controller.showProfile}
-      resumeAutofill={
-        resultReady && hidden ? controller.resumeResult : undefined
-      }
-      resultCounts={resultCounts}
-      autofillHidden={hidden}
+      keptResults={keptResults}
+      openResult={controller.openResult}
+      autofillHidden={mode === "profile"}
       autofillView={
-        !hidden || resultReady ? (
-          <SectionDetailsProvider value>
-            <AutofillOverlay
-              key={run}
-              returnInHeader
-              hidden={hidden}
-              onResultReady={controller.setResultReady}
-              onResultCounts={setResultCounts}
-              onRestart={() => {
-                // Counted like the home screen's start, which it stands in for.
-                track("autofill_start_clicked", {
-                  surface: "in_page_panel",
-                  page_host: window.location.hostname,
-                });
-                controller.restartAutofill();
-              }}
-              apiClient={apiClient}
-              repository={repository}
-              pageDocument={pageDocument}
-              unsupportedImageUrl={unsupportedImageUrl}
-              writingImageUrl={writingImageUrl}
-              onClose={controller.showProfile}
-            />
-          </SectionDetailsProvider>
+        !hidden || resultReady || opened ? (
+          <>
+            {(!hidden || resultReady) && (
+              // The workflow stays mounted behind a record, as behind the profile.
+              <div data-live-result hidden={hidden}>
+                <SectionDetailsProvider value>
+                  <AutofillOverlay
+                    key={run}
+                    returnInHeader
+                    hidden={hidden}
+                    onResultReady={controller.setResultReady}
+                    onResultRecord={(record) =>
+                      controller.recordResult(run, record, Date.now())
+                    }
+                    onRestart={() => {
+                      // Counted like the home screen's start, which it stands in for.
+                      track("autofill_start_clicked", {
+                        surface: "in_page_panel",
+                        page_host: window.location.hostname,
+                      });
+                      controller.restartAutofill();
+                    }}
+                    apiClient={apiClient}
+                    repository={repository}
+                    pageDocument={pageDocument}
+                    unsupportedImageUrl={unsupportedImageUrl}
+                    writingImageUrl={writingImageUrl}
+                    onClose={controller.showProfile}
+                  />
+                </SectionDetailsProvider>
+              </div>
+            )}
+            {opened && (
+              <ResultRecordView
+                key={opened.run}
+                at={opened.at}
+                record={opened.record}
+                pageDocument={pageDocument}
+              />
+            )}
+          </>
         ) : undefined
       }
     />

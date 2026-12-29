@@ -1,6 +1,6 @@
 import type { ReviewPlanItem } from "../review/review-plan";
 import type { ApprovedWriteResult } from "../write/executor";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import styles from "./WorkflowResults.module.css";
 import resultCss from "./WorkflowResults.module.css?inline";
 import type { Profile } from "../../profile/model";
@@ -12,6 +12,8 @@ import type {
 import type { WriteProgress } from "./progress-model";
 import { buildResultModel } from "./result-model";
 import { CompletedReview } from "./CompletedReview";
+import { completedSections } from "./completed-section-rows";
+import { summarySignature, type ResultSummary } from "./result-summary";
 import { PendingResultRow } from "./PendingResultRow";
 import { pendingResultPresentation } from "./pending-result-presentation";
 
@@ -36,15 +38,11 @@ export interface WorkflowResultsProps {
   attachments?: readonly { fileName: string; fieldLabel: string }[];
   onLocateAttachments?(): boolean;
   copyText?(value: string): Promise<void>;
-  /** Reports how many fields ended in each tab, for a summary shown elsewhere. */
-  onCounts?(counts: ResultCounts): void;
+  /** Reports what the result shows, for a summary the host keeps in memory. */
+  onSummary?(summary: ResultSummary): void;
   /** Rows added in the page's own dialogs and the entries left to the user. */
   entryReport?: EntryReport;
   emptyRequired?: readonly EmptyRequiredField[];
-}
-export interface ResultCounts {
-  completed: number;
-  pending: number;
 }
 export function WorkflowResults({
   progress,
@@ -63,7 +61,7 @@ export function WorkflowResults({
   operatedCategories,
   copyText = (value) => navigator.clipboard.writeText(value),
   savedRowKeys,
-  onCounts,
+  onSummary,
   entryReport,
   emptyRequired,
 }: WorkflowResultsProps) {
@@ -91,9 +89,25 @@ export function WorkflowResults({
     completed.length,
   );
   const pendingCount = pending.length + entryIssues.length;
+  const summary: ResultSummary = {
+    completed: completedCount,
+    pending: pendingCount,
+    sections: completedSections(completed, reviewItems, profile, progressIdFor),
+    pendingLabels: [
+      ...entryIssues.map(({ entry, section }) => entry ?? section),
+      ...pending.map(({ item }) => pendingResultPresentation(item).label),
+    ],
+  };
+  const signature = summarySignature(summary);
+  // The latest of both, read when the signature changes: a host that
+  // re-renders on each report must not be reported to again.
+  const report = useRef({ onSummary, summary });
   useEffect(() => {
-    onCounts?.({ completed: completedCount, pending: pendingCount });
-  }, [onCounts, completedCount, pendingCount]);
+    report.current = { onSummary, summary };
+  });
+  useEffect(() => {
+    report.current.onSummary?.(report.current.summary);
+  }, [signature]);
   const pendingGroups = new Map<string, typeof pending>();
   for (const entry of pending) {
     const category =

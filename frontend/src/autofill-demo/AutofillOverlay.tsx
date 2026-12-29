@@ -7,6 +7,7 @@ import type { ProfileRepository } from "../profile/profile-repository";
 import { ChromeProfileStorage } from "../storage/chrome-profile-storage";
 import { ChromeAttachmentStorage } from "../attachments/attachment-storage";
 import type { AttachmentStore } from "../attachments/model";
+import type { ResultRecord } from "../autofill/workflow/result-summary";
 import styles from "./AutofillOverlay.module.css";
 
 interface AutofillOverlayProps {
@@ -24,7 +25,8 @@ interface AutofillOverlayProps {
   onResultReady?(ready: boolean): void;
   /** Present where the host can start a fresh run from the result screen. */
   onRestart?(): void;
-  onResultCounts?(counts: { completed: number; pending: number }): void;
+  /** Reports what the result shows, for the host to keep in memory. */
+  onResultRecord?(record: ResultRecord): void;
 }
 
 export function AutofillOverlay({
@@ -40,7 +42,7 @@ export function AutofillOverlay({
   hidden = false,
   onResultReady,
   onRestart,
-  onResultCounts,
+  onResultRecord,
 }: AutofillOverlayProps) {
   const apiClient = useMemo(
     () => injectedApiClient ?? new RuntimeAnalysisApiClient(),
@@ -93,7 +95,7 @@ export function AutofillOverlay({
           hidden={hidden}
           onResultReady={onResultReady}
           onRestart={onRestart}
-          onResultCounts={onResultCounts}
+          onResultRecord={onResultRecord}
           onExit={onClose}
         />
       </div>
