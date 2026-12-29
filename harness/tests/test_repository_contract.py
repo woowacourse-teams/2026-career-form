@@ -9,12 +9,15 @@ from pathlib import Path
 
 import yaml
 
+from harness.lib.design_stages import STAGES, WORK_TYPE_SECTION, WORK_TYPES
 from harness.lib.issue_contract import REQUIRED_SECTIONS as ISSUE_SECTIONS
 from harness.lib.markdown_sections import extract_sections, extract_subsections
 from harness.lib.pr_contract import (
     REQUIRED_SECTIONS as PR_SECTIONS,
     REQUIRED_VERIFICATION_SECTIONS as PR_VERIFICATION_SECTIONS,
+    RESULT_CHECK_SECTIONS as PR_RESULT_CHECK_SECTIONS,
 )
+from harness.lib.skill_mirror import SKILL_SOURCE
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -50,6 +53,26 @@ class RepositoryContractTest(unittest.TestCase):
             }
             self.assertIn("status:planning", labels, name)
             self.assertTrue(set(ISSUE_SECTIONS).issubset(section_labels), name)
+
+    def test_issue_forms_offer_work_type_and_stage_sections(self) -> None:
+        template_root = ROOT / ".github" / "ISSUE_TEMPLATE"
+        stage_sections = [name for stage in STAGES for name in stage.sections]
+
+        for name in ("feature.yml", "bug.yml", "technical-task.yml"):
+            items = [
+                item
+                for item in self._yaml(template_root / name).get("body", [])
+                if isinstance(item, dict) and item.get("type") != "markdown"
+            ]
+            labels = [item["attributes"]["label"] for item in items]
+            work_type = items[0]
+
+            self.assertEqual(work_type["attributes"]["label"], WORK_TYPE_SECTION, name)
+            self.assertEqual(work_type["type"], "dropdown", name)
+            self.assertEqual(tuple(work_type["attributes"]["options"]), WORK_TYPES, name)
+            self.assertTrue(work_type["validations"]["required"], name)
+            self.assertEqual(labels[1:-1], stage_sections, name)
+            self.assertEqual(labels[-1], "참고 문서", name)
 
     def test_feature_form_has_no_jira_specific_input(self) -> None:
         form = self._yaml(ROOT / ".github" / "ISSUE_TEMPLATE" / "feature.yml")
@@ -91,7 +114,7 @@ class RepositoryContractTest(unittest.TestCase):
         )
         self.assertEqual(PR_SECTIONS, tuple(extract_sections(body)))
         self.assertEqual(
-            PR_VERIFICATION_SECTIONS,
+            (*PR_VERIFICATION_SECTIONS, *PR_RESULT_CHECK_SECTIONS),
             tuple(extract_subsections(body)),
         )
 
@@ -185,7 +208,26 @@ class RepositoryContractTest(unittest.TestCase):
         self.assertIn('"compileall"', verify)
         self.assertIn('"validate-shell-syntax.py"', verify)
         self.assertIn('"validate-skills.py"', verify)
+        self.assertIn('"validate-skill-mirror.py"', verify)
         self.assertIn('"validate-execpolicy.py"', verify)
+
+    def test_doctor_requires_workflow_skill_in_source_and_mirror(self) -> None:
+        doctor = (ROOT / "harness" / "scripts" / "doctor.py").read_text(
+            encoding="utf-8"
+        )
+
+        self.assertIn('".claude/skills/cf-issue-workflow/SKILL.md"', doctor)
+        self.assertIn('".agents/skills/cf-issue-workflow/SKILL.md"', doctor)
+
+    def test_skill_validators_read_the_source_folder(self) -> None:
+        for name in ("validate-skills.py", "validate-skill-routing-evals.py"):
+            with self.subTest(script=name):
+                script = (ROOT / "harness" / "scripts" / name).read_text(
+                    encoding="utf-8"
+                )
+
+                self.assertIn("ROOT / SKILL_SOURCE", script)
+                self.assertNotIn('".agents"', script)
 
     def test_verify_runs_infrastructure_contract_tests(self) -> None:
         verify = (ROOT / "harness" / "scripts" / "verify.py").read_text(
@@ -227,7 +269,7 @@ class RepositoryContractTest(unittest.TestCase):
         self.assertIn(".worktrees/", patterns)
 
     def test_llm_wiki_skill_tracks_pinned_mit_upstream(self) -> None:
-        skill = ROOT / ".agents" / "skills" / "cf-karpathy-llm-wiki"
+        skill = ROOT / SKILL_SOURCE / "cf-karpathy-llm-wiki"
         metadata = json.loads((skill / "UPSTREAM.json").read_text(encoding="utf-8"))
 
         self.assertEqual("cf-karpathy-llm-wiki", skill.name)

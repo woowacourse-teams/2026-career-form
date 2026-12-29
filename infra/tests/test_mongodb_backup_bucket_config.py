@@ -1,59 +1,58 @@
-import json
-import re
 import unittest
 from pathlib import Path
+
+import yaml
 
 from infra.tests import mongodb_backup_fakes as fakes
 
 
 ROOT = Path(__file__).resolve().parents[2]
-POLICY = ROOT / "infra/mongodb/backup-bucket-policy-statement.json"
-RULE = ROOT / "infra/mongodb/backup-lifecycle-rule.json"
+TEMPLATE = ROOT / "infra/cloudformation/career-form-base.yaml"
 BACKUP = fakes.load_script("mongodb-backup.py", "mongodb_backup_bucket_config")
-BUCKET = "techcourse-project-2026"
-PREFIX = "career-form/mongodb-backups"
+
+
+class CloudFormationLoader(yaml.SafeLoader):
+    """CloudFormation의 짧은 함수 표기(!Ref, !Sub, !GetAtt)를 값만 남겨 읽는다."""
+
+
+CloudFormationLoader.add_multi_constructor("!", lambda loader, suffix, node: node.value)
 
 
 class MongoDBBackupBucketConfigTest(unittest.TestCase):
-    def test_policy_statement_denies_backup_reads_to_everyone_except_shared_ec2_role(self):
-        statement = json.loads(POLICY.read_text())
-        self.assertEqual({"Sid", "Effect", "Principal", "Action", "Resource", "Condition"}, set(statement))
-        self.assertRegex(statement["Sid"], r"^CareerForm[A-Za-z0-9]+$")
-        self.assertEqual("Deny", statement["Effect"])
-        self.assertEqual("*", statement["Principal"])
-        self.assertEqual(["s3:GetObject", "s3:GetObjectVersion"], sorted(statement["Action"]))
-        self.assertEqual(f"arn:aws:s3:::{BUCKET}/{PREFIX}/*", statement["Resource"])
-        self.assertEqual({"ArnNotEquals": {"aws:PrincipalArn": "arn:aws:iam::<AWS_ACCOUNT_ID>:role/ec2-project"}},
-                         statement["Condition"])
+    def setUp(self) -> None:
+        template = yaml.load(TEMPLATE.read_text(encoding="utf-8"), Loader=CloudFormationLoader)
+        self.resources = template["Resources"]
+        self.bucket = self.resources["BackupBucket"]["Properties"]
+        self.prefix = BACKUP.parse_s3_uri(fakes.REMOTE)[1]
 
-    def test_policy_statement_keeps_uploads_and_other_team_paths_out_of_scope(self):
-        statement = json.loads(POLICY.read_text())
-        self.assertFalse(any(action.startswith(("s3:Put", "s3:Delete", "s3:List")) for action in statement["Action"]))
-        self.assertTrue(statement["Resource"].startswith(f"arn:aws:s3:::{BUCKET}/career-form/"))
-        self.assertNotIn("*", statement["Resource"][:-1])
+    def test_bucket_blocks_every_kind_of_public_access(self) -> None:
+        self.assertEqual(
+            {"BlockPublicAcls": True, "BlockPublicPolicy": True,
+             "IgnorePublicAcls": True, "RestrictPublicBuckets": True},
+            self.bucket["PublicAccessBlockConfiguration"],
+        )
+        self.assertNotIn("AWS::S3::BucketPolicy", {item["Type"] for item in self.resources.values()})
 
-    def test_lifecycle_rule_expires_backups_after_30_days_and_old_versions_after_one_day(self):
-        rule = json.loads(RULE.read_text())
-        self.assertEqual({
-            "ID": "career-form-mongodb-backups-expire-30d",
-            "Status": "Enabled",
-            "Filter": {"Prefix": f"{PREFIX}/"},
-            "Expiration": {"Days": 30},
-            "NoncurrentVersionExpiration": {"NoncurrentDays": 1},
-        }, rule)
+    def test_backups_expire_after_thirty_days(self) -> None:
+        rules = self.bucket["LifecycleConfiguration"]["Rules"]
+        rule = next(item for item in rules if item.get("Prefix") == f"{self.prefix}/")
+        self.assertEqual("Enabled", rule["Status"])
+        self.assertEqual(30, rule["ExpirationInDays"])
 
-    def test_bucket_files_match_backup_upload_location(self):
-        bucket, prefix = BACKUP.parse_s3_uri(fakes.REMOTE)
-        statement = json.loads(POLICY.read_text())
-        rule = json.loads(RULE.read_text())
-        self.assertEqual((BUCKET, PREFIX), (bucket, prefix))
-        self.assertEqual(f"arn:aws:s3:::{bucket}/{prefix}/*", statement["Resource"])
-        self.assertEqual(f"{prefix}/", rule["Filter"]["Prefix"])
+    def test_bucket_survives_stack_deletion(self) -> None:
+        self.assertEqual("Retain", self.resources["BackupBucket"]["DeletionPolicy"])
+        self.assertEqual("Retain", self.resources["BackupBucket"]["UpdateReplacePolicy"])
 
-    def test_files_hold_no_real_account_identifiers(self):
-        for path in (POLICY, RULE):
-            with self.subTest(path=path.name):
-                self.assertIsNone(re.search(r"\d{12}", path.read_text()))
+    def test_database_role_can_reach_the_backup_path(self) -> None:
+        role = self.resources["DbRole"]["Properties"]
+        self.assertEqual("ec2-project", role["RoleName"])
+        statements = role["Policies"][0]["PolicyDocument"]["Statement"]
+        writable = next(item for item in statements if "s3:PutObject" in item["Action"])
+        self.assertIn(f"${{BackupBucket.Arn}}/{self.prefix}/*", writable["Resource"])
+
+    def test_no_resource_embeds_an_account_number(self) -> None:
+        self.assertEqual("career-form-backups-${AWS::AccountId}", self.bucket["BucketName"])
+        self.assertNotRegex(TEMPLATE.read_text(encoding="utf-8"), r"(?<!\d)\d{12}(?!\d)")
 
 
 if __name__ == "__main__":

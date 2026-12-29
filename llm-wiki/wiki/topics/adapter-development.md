@@ -2,9 +2,9 @@
 
 > Topic: adapter-development
 > Status: Current
-> Current: [CF-509 테스트용 백엔드 응답 표본 규칙](../../raw/issues/CF-509/documents/backend-response-fixture-rule.md)
-> History: [근거 1](../../raw/issues/CF-41/documents/indexes/location-dependent-policies.md); [근거 2](../../raw/issues/CF-46/documents/adapter-development.md); [CF-94 근거](../../raw/issues/CF-94/documents/adapter-development.md); [CF-177 근거](../../raw/issues/CF-177/documents/adapter-development.md); [CF-177 step 2·3 근거](../../raw/issues/CF-177/documents/live-step23.md); [CF-177 C12·C13·시연 근거](../../raw/issues/CF-177/documents/live-c12-c13-demo.md); [CF-177 KDI·구조 미확인 근거](../../raw/issues/CF-177/documents/live-kdi-unverified.md); [CF-177 후속 보완 묶음 근거](../../raw/issues/CF-177/documents/live-followup-bundle.md); [CF-509 테스트용 백엔드 응답 표본 규칙](../../raw/issues/CF-509/documents/backend-response-fixture-rule.md)
-> Updated: 2026-11-22
+> Current: [CF-558 이름만 남은 staging과 개발 서버 기준 확인](../../raw/issues/CF-558/documents/staging-name-only.md)
+> History: [근거 1](../../raw/issues/CF-41/documents/indexes/location-dependent-policies.md); [근거 2](../../raw/issues/CF-46/documents/adapter-development.md); [CF-94 근거](../../raw/issues/CF-94/documents/adapter-development.md); [CF-177 근거](../../raw/issues/CF-177/documents/adapter-development.md); [CF-177 step 2·3 근거](../../raw/issues/CF-177/documents/live-step23.md); [CF-177 C12·C13·시연 근거](../../raw/issues/CF-177/documents/live-c12-c13-demo.md); [CF-177 KDI·구조 미확인 근거](../../raw/issues/CF-177/documents/live-kdi-unverified.md); [CF-177 후속 보완 묶음 근거](../../raw/issues/CF-177/documents/live-followup-bundle.md); [CF-509 테스트용 백엔드 응답 표본 규칙](../../raw/issues/CF-509/documents/backend-response-fixture-rule.md); [CF-558 이름만 남은 staging과 개발 서버 기준 확인](../../raw/issues/CF-558/documents/staging-name-only.md)
+> Updated: 2026-12-20
 
 ## 현재 상태
 
@@ -39,7 +39,7 @@ FE는 SK·현대의 기존 선택 우선순위를 유지하며 유일한 최상�
 
 ## Hplace와 공통 실행 정책 (CF-177)
 
-기존 회사 정책을 우선하고 공급자의 정확한 호스트·경로·자산·소유 구조로 공유 정책을 선택한다. 전용 등록/기본정보 writer와 공통 native writer의 물리 노드별 소유를 끝까지 유지한다. v4 문서가 없을 때만 유효 v3 바인딩을 사용하고 잘못된 v4나 조회 예외는 차단한다. seeder(`StartupPolicySeeder`, `HplaceFormPolicySeeder`)는 local/dev/staging/prod 모두에서 없는 문서만 insert하며, 정책을 고치면 새 버전으로만 추가하고 활성 버전 포인터는 사람이 올린다. `hplace-mrs2-v4.json`은 SHA-256을 테스트로 고정해 제자리 수정이 실패한다. DB 없이 뜨는 dev 프로필 테스트는 두 seeder를 모두 mock해야 한다.
+기존 회사 정책을 우선하고 공급자의 정확한 호스트·경로·자산·소유 구조로 공유 정책을 선택한다. 전용 등록/기본정보 writer와 공통 native writer의 물리 노드별 소유를 끝까지 유지한다. v4 문서가 없을 때만 유효 v3 바인딩을 사용하고 잘못된 v4나 조회 예외는 차단한다. seeder(`StartupPolicySeeder`, `HplaceFormPolicySeeder`)는 local, dev, prod에서 없는 문서만 insert하며(코드의 `staging` 프로필은 쓰는 서버가 없다), 정책을 고치면 새 버전으로만 추가하고 활성 버전 포인터는 사람이 올린다. `hplace-mrs2-v4.json`은 SHA-256을 테스트로 고정해 제자리 수정이 실패한다. DB 없이 뜨는 dev 프로필 테스트는 두 seeder를 모두 mock해야 한다.
 
 외곽 API schemaVersion2를 유지하면서 DB v4 sectionContracts와 BrowserPolicy v2 nativeForm을 추가했다. 이는 단순 selector 추가가 아니라 scoped fields, 연속 행 index/count, stage DAG, native driver·날짜·숫자·textarea 정착, 중첩 전공과 GPA 쌍의 실행 계약 확장이다. 행 identity와 값 결합은 로컬에 남고 wire에는 구조와 고정 표시명만 보낸다. fields는 일반 최대3, 활성 반복 native section에서는 최대8이며 완료 driver 집합의 진전이 없으면 중단한다. native 소유 driver는 stage 단위 한 pass로 모두 실행하고 실패 driver와 대상 요소가 겹치는 뒤 driver만 결과 없이 제외한다. 마지막 허용 요청에서 실행할 driver가 남으면 기입 없이 결과만 내고 `DRIVER_LIMIT_REACHED`로 보고한다. SK·현대·Greeting 등 non-native는 첫 실패 정지를 유지하며, 예산 상향과 9번째 요청은 기각했다.
 

@@ -19,7 +19,9 @@ metadata:
 
 ## 시작 전에 읽을 파일
 
-이 파일을 `.agents/skills/cf-dom-snapshot-collection/SKILL.md`에 설치한 기준이다.
+이 파일을 `.claude/skills/cf-dom-snapshot-collection/SKILL.md` 또는 사본인
+`.agents/skills/cf-dom-snapshot-collection/SKILL.md`에 둔 기준이다. 두 위치는 저장소
+루트에서 깊이가 같다.
 
 - `../../../harness/policies/dom-snapshot-fixtures.md`
 - `../../../harness/templates/dom-snapshot-review.md`

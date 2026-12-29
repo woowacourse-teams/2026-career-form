@@ -21,7 +21,7 @@
               "datasourceUid": "prometheus",
               "model": {
                 "refId": "A",
-                "expr": "max(100 * (1 - node_filesystem_avail_bytes{job=\"host\",instance=\"career-dev-staging\",mountpoint=\"/\"} / node_filesystem_size_bytes{job=\"host\",instance=\"career-dev-staging\",mountpoint=\"/\"}))",
+                "expr": "max(100 * (1 - node_filesystem_avail_bytes{deployment!=\"loadtest\",job=\"host\",instance=\"career-dev-staging\",mountpoint=\"/\"} / node_filesystem_size_bytes{deployment!=\"loadtest\",job=\"host\",instance=\"career-dev-staging\",mountpoint=\"/\"}))",
                 "instant": true,
                 "range": false,
                 "intervalMs": 30000,
@@ -78,7 +78,7 @@
               "datasourceUid": "prometheus",
               "model": {
                 "refId": "A",
-                "expr": "max(100 * (1 - node_filesystem_avail_bytes{job=\"host\",instance=\"career-prod\",mountpoint=\"/\"} / node_filesystem_size_bytes{job=\"host\",instance=\"career-prod\",mountpoint=\"/\"}))",
+                "expr": "max(100 * (1 - node_filesystem_avail_bytes{deployment!=\"loadtest\",job=\"host\",instance=\"career-prod\",mountpoint=\"/\"} / node_filesystem_size_bytes{deployment!=\"loadtest\",job=\"host\",instance=\"career-prod\",mountpoint=\"/\"}))",
                 "instant": true,
                 "range": false,
                 "intervalMs": 30000,

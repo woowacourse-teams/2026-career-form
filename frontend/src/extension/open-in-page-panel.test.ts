@@ -37,6 +37,35 @@ describe("openInPagePanel", () => {
       world: "MAIN",
     });
     expect(scripting.executeScript).toHaveBeenNthCalledWith(2, {
+      target: { tabId: 27, allFrames: true },
+      files: ["content-scripts/autofill.js"],
+    });
+    expect(tabs.sendMessage).toHaveBeenCalledTimes(2);
+  });
+
+  it("injects the content script into the top frame alone when a frame refuses it", async () => {
+    const tabs = {
+      query: vi.fn(async () => [{ id: 27 }]),
+      sendMessage: vi
+        .fn()
+        .mockRejectedValueOnce(new Error("Could not establish connection"))
+        .mockResolvedValueOnce(undefined),
+    };
+    const scripting = {
+      executeScript: vi
+        .fn()
+        .mockResolvedValueOnce(undefined)
+        .mockRejectedValueOnce(new Error("Cannot access contents of the page"))
+        .mockResolvedValueOnce(undefined),
+    };
+
+    await openInPagePanel({ tabs, scripting });
+
+    expect(scripting.executeScript).toHaveBeenNthCalledWith(2, {
+      target: { tabId: 27, allFrames: true },
+      files: ["content-scripts/autofill.js"],
+    });
+    expect(scripting.executeScript).toHaveBeenNthCalledWith(3, {
       target: { tabId: 27 },
       files: ["content-scripts/autofill.js"],
     });
@@ -91,7 +120,7 @@ describe("openInPagePanel", () => {
       world: "MAIN",
     });
     expect(scripting.executeScript).toHaveBeenLastCalledWith({
-      target: { tabId: 27 },
+      target: { tabId: 27, allFrames: true },
       files: ["content-scripts/autofill.js"],
     });
     expect(tabs.sendMessage).toHaveBeenCalledTimes(2);

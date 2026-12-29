@@ -107,10 +107,14 @@ otelcol.exporter.otlphttp "tempo" {
 otelcol.processor.filter "safe_traces" {
   error_mode = "propagate"
   traces {
-    // Health and metrics scrapes would otherwise dominate full sampling.
+    // Health checks, metrics scrapes and MongoDB handshakes would otherwise
+    // dominate full sampling.
     span = [
       "Len(links) > 0",
       `IsMatch(attributes["url.path"], "^/actuator(/|$)")`,
+      `IsMatch(attributes["http.route"], "^/actuator(/|$)")`,
+      `attributes["db.operation.name"] == "hello"`,
+      `attributes["db.operation"] == "hello"`,
     ]
     spanevent = ["true"]
   }

@@ -29,6 +29,7 @@ import {
   settleV1HistoryAdd,
   v1HistoryProfileCount,
 } from "./hplace/v1-history-collection";
+import { rememberV1HistoryProfile } from "./hplace/v1-history-majors";
 import {
   isV1HistoryHandle,
   isV1HistorySearchHandle,
@@ -52,6 +53,43 @@ import {
   settleRegistration,
   writeRegistration,
 } from "./hplace/write";
+import {
+  isLottePersonalDriver,
+  isLottePersonalHandle,
+  lottePersonalRetained,
+  lottePersonalStage,
+  prefersLotteProfileValue,
+  writeLottePersonal,
+} from "./lotte/personal-write";
+import {
+  isLotteHistoryDriver,
+  isLotteHistoryHandle,
+  lotteHistoryRetained,
+  lotteHistoryStage,
+  prefersLotteHistoryProfileValue,
+  prepareLotteHistoryDrivers,
+  writeLotteHistory,
+} from "./lotte/history-write";
+import {
+  lotteProfileCount,
+  lotteUnrecognizedSearches,
+  planLotteEntries,
+} from "./lotte/profile-rows";
+import { lotteUnfilledCollege, syncLotteNoCollege } from "./lotte/college";
+import { searchCareerlinkAddress } from "./careerlink/address";
+import { checkMilitaryConfirmation } from "./careerlink/confirmation";
+import { careerlinkPhotoHint } from "./careerlink/photo";
+import {
+  careerlinkEmptyRequired,
+  careerlinkPersonalRetained,
+  isCareerlinkPersonalDriver,
+  prepareCareerlinkPersonal,
+  writeCareerlinkPersonal,
+} from "./careerlink/personal";
+import {
+  fillCareerlinkEntries,
+  planCareerlinkEntries,
+} from "./careerlink/entries";
 import { startLocalTiming } from "../debug/local-timing";
 import { hiddenCodeAdapters } from "../policy/hidden-code";
 import { componentWorkflowAdapter } from "../policy/components/workflow";
@@ -92,7 +130,66 @@ export interface WorkflowDiagnostic {
   count: number;
 }
 
+/** A row the page did not get, or got with empty fields. */
+export interface EntryIssue {
+  section: string;
+  entry?: string;
+  reason: string;
+  /** Labels of the required fields left empty in the open dialog. */
+  missing?: string[];
+}
+
+export interface EntryPlan {
+  /** `count` is absent when only the opened dialog can tell. */
+  sections: { title: string; count?: number }[];
+  total: number;
+  /** Entries that cannot be added, known without opening a dialog. */
+  issues: EntryIssue[];
+}
+
+export interface EntryReport {
+  saved: { section: string; count: number }[];
+  issues: EntryIssue[];
+  /** Set while an entry dialog is open for the user to finish. */
+  waiting?: {
+    /** Entries left for the user, the open one included. */
+    remaining: number;
+    /** Empty required fields of the open dialog; absent when a page notice covers it. */
+    missing?: string[];
+  };
+}
+
+/** A required field of the page that is still empty, tried or not. */
+export interface EmptyRequiredField {
+  label: string;
+  element: Element;
+}
+
 export interface WorkflowAdapter {
+  /**
+   * Empty fields outside the page's own dialogs that the user still has to
+   * fill, even when no field was collected for them. Read-only.
+   */
+  emptyRequiredFields?(
+    document: Document,
+    profile: Profile,
+  ): EmptyRequiredField[];
+  /**
+   * Rows the page registers one by one in its own dialog, and entries the page
+   * has no room for. Read-only.
+   */
+  planEntries?(document: Document, profile: Profile): EntryPlan;
+  /**
+   * Adds the planned rows. Runs only after the user approved their number.
+   * Yields a report whenever the user has to finish an open dialog; asking for
+   * the next one waits, without a time limit, until that dialog is closed.
+   */
+  fillEntries?(
+    document: Document,
+    profile: Profile,
+    signal: AbortSignal,
+    onProgress: (done: number, section: string) => void,
+  ): AsyncGenerator<EntryReport, void, void>;
   // Explicit company/field policy only; never a general conflict bypass.
   prefersProfileValue?(
     handle: FieldCandidateHandle,
@@ -106,6 +203,19 @@ export interface WorkflowAdapter {
     signal: AbortSignal,
   ): Promise<boolean>;
   educationPreparationActionId?: string;
+  /**
+   * Called once per pass with every approved state driver, before any runs.
+   * A driver whose site form needs other approved values of its row in one
+   * action (a search window that adds several fields at once) reads them here.
+   * `writable` is false on a report-only pass and after the run was stopped;
+   * the adapter must not change the page then.
+   * Returns true when it made the page show fields this pass did not collect.
+   * The fields are then collected and analyzed again, once per run.
+   */
+  prepareStateDrivers?(
+    drivers: readonly { item: ReviewPlanItem; domName: string | undefined }[],
+    context: { document: Document; profile: Profile; writable: boolean },
+  ): boolean | void;
   executeStateDriver?(
     document: Document,
     handle: FieldCandidateHandle,
@@ -127,6 +237,23 @@ export interface WorkflowAdapter {
   runAddress?(
     options: import("../address/types").AddressExecutionOptions,
   ): Promise<import("../address/types").AddressResult>;
+  /** Finds the page's own address controls and searches once; undefined when nothing is to be searched. */
+  searchAddress?(
+    options: Omit<
+      import("../address/types").AddressExecutionOptions,
+      "button" | "targets"
+    >,
+  ): Promise<import("../address/types").AddressResult | undefined>;
+  /**
+   * Checks a confirmation the stored profile proves true, at most one click.
+   * Returns the box it checked; undefined when nothing was or stayed checked.
+   */
+  checkConfirmation?(
+    document: Document,
+    profile: Profile,
+    loadCurrent: () => Promise<Profile>,
+    signal: AbortSignal,
+  ): Promise<FieldCandidateHandle | undefined>;
   // The detail field must never be written without its verified search.
   addressRequiresSearch?: boolean;
   diagnosticsTitle?: string;
@@ -336,6 +463,10 @@ const hplaceWorkflowAdapter: WorkflowAdapter = {
     await settleV1ExtraAdd(document);
   },
   attachmentFieldHint: v1AttachmentFieldHint,
+  prepareStateDrivers: (_drivers, { document, profile }) => {
+    rememberV1HistoryProfile(document, profile);
+    return false;
+  },
   // A failed v1 step-2 search defers only its own field (CF-509).
   continueAfterDriverFailure: (_item, handle) =>
     isV1HistorySearchHandle(handle) || isV1ExtraSearchHandle(handle),
@@ -346,6 +477,90 @@ const hplaceWorkflowAdapter: WorkflowAdapter = {
   // The per-card major add runs in the follow-up preparation, after the
   // cards it belongs to exist.
   followUpRepeatableAction: isV1HistoryMajorAdd,
+};
+
+// Every Lotte field is a state driver: personal fields in two stages (service
+// type, then its details), history rows in two (school, certificate or test
+// name, then its major, issuer, language and score). Lotte uses
+// prepareStateDrivers because: a certificate or language test is added with the
+// approved values of its row in one search-window action, and the no-college
+// box is matched to whether the profile has a 전문대학 entry.
+const lotteWorkflowAdapter: WorkflowAdapter = {
+  ...genericWorkflowAdapter,
+  prefersProfileValue: (handle, analysis) =>
+    prefersLotteProfileValue(handle, analysis) ||
+    prefersLotteHistoryProfileValue(handle, analysis),
+  isStateDriver: (item, name) =>
+    isLottePersonalDriver(item, name) || isLotteHistoryDriver(item, name),
+  stateDriverStage: (item, handle) =>
+    lottePersonalStage(item, handle) ??
+    lotteHistoryStage(item, handle.candidate.domName),
+  prepareStateDrivers: (drivers, { document, profile, writable }) => {
+    prepareLotteHistoryDrivers(drivers);
+    return writable && syncLotteNoCollege(document, profile, drivers);
+  },
+  emptyRequiredFields: (document, profile) => [
+    ...lotteUnrecognizedSearches(document, profile),
+    ...lotteUnfilledCollege(document, profile),
+  ],
+  executeStateDriver: (
+    _document,
+    handle,
+    item,
+    signal,
+    report,
+    beforeMutation,
+  ) =>
+    (isLotteHistoryHandle(handle) ? writeLotteHistory : writeLottePersonal)(
+      handle,
+      item,
+      () => !signal.aborted,
+      beforeMutation,
+    ).then((result) => {
+      if (result === "option-unmatched") report?.("OPTION_UNMATCHED");
+      return result === "written";
+    }),
+  settleStateDriver: async (_document, handle, _report, context) =>
+    !!context &&
+    (lottePersonalRetained(handle, context.item) ||
+      lotteHistoryRetained(handle, context.item)),
+  // One unmatched field leaves the rest of its stage to run.
+  continueAfterDriverFailure: (_item, handle) =>
+    isLottePersonalHandle(handle) || isLotteHistoryHandle(handle),
+  // One row per profile entry of the group (대학교 rows skip 전문대학 entries),
+  // up to the rows the page takes; the entries left over are only reported.
+  repeatableProfileCount: (actionDomId, profile) =>
+    lotteProfileCount(actionDomId, profile),
+  planEntries: planLotteEntries,
+};
+
+// Every careerlink basic field is a state driver of one stage; its education,
+// language, certificate and career rows are registered in the page's dialogs.
+const careerlinkWorkflowAdapter: WorkflowAdapter = {
+  ...genericWorkflowAdapter,
+  isStateDriver: (_item, name) =>
+    name?.startsWith("careerlink.personal.") === true,
+  stateDriverStage: (item, handle) =>
+    isCareerlinkPersonalDriver(handle, item) ? 1 : undefined,
+  prepareStateDrivers: (_drivers, { document, profile }) =>
+    prepareCareerlinkPersonal(document, profile),
+  executeStateDriver: (
+    _document,
+    handle,
+    item,
+    signal,
+    _report,
+    beforeMutation,
+  ) => writeCareerlinkPersonal(handle, item, signal, beforeMutation),
+  settleStateDriver: async (_document, handle, _report, context) =>
+    !!context && careerlinkPersonalRetained(handle, context.item),
+  continueAfterDriverFailure: () => true,
+  searchAddress: searchCareerlinkAddress,
+  checkConfirmation: checkMilitaryConfirmation,
+  emptyRequiredFields: careerlinkEmptyRequired,
+  attachmentFieldHint: careerlinkPhotoHint,
+  planEntries: planCareerlinkEntries,
+  fillEntries: fillCareerlinkEntries,
 };
 
 function resolveWorkflowAdapter(source: string | Document): WorkflowAdapter {
@@ -391,6 +606,10 @@ function resolveWorkflowAdapter(source: string | Document): WorkflowAdapter {
   ) {
     case "hplace":
       return hplaceWorkflowAdapter;
+    case "lotte":
+      return lotteWorkflowAdapter;
+    case "careerlink":
+      return careerlinkWorkflowAdapter;
     case "components":
       return typeof source === "string"
         ? genericWorkflowAdapter

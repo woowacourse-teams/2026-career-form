@@ -3,6 +3,7 @@ import unittest
 from pathlib import Path
 
 from harness.lib.skill_inventory import validate_skill_inventory
+from harness.lib.skill_mirror import SKILL_SOURCE
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -10,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 class SkillInventoryTest(unittest.TestCase):
     def test_accepts_vendored_project_skills(self) -> None:
-        result = validate_skill_inventory(ROOT / ".agents" / "skills")
+        result = validate_skill_inventory(ROOT / SKILL_SOURCE)
 
         self.assertTrue(result.is_valid, result.errors)
 
@@ -95,6 +96,24 @@ class SkillInventoryTest(unittest.TestCase):
             result = validate_skill_inventory(root)
 
         self.assertTrue(result.is_valid, result.errors)
+
+    def test_accepts_repository_owned_design_stage_skills(self) -> None:
+        for name in ("cf-design-stages", "cf-design-stage-review"):
+            with tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                skill = root / name
+                skill.mkdir()
+                (skill / "SKILL.md").write_text(
+                    "---\n"
+                    f"name: {name}\n"
+                    "description: 설계 단계를 작성하거나 검토한다.\n"
+                    "---\n",
+                    encoding="utf-8",
+                )
+
+                result = validate_skill_inventory(root)
+
+            self.assertTrue(result.is_valid, (name, result.errors))
 
     def test_accepts_repository_owned_live_autofill_evaluation_skill(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

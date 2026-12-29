@@ -180,10 +180,11 @@ export function fieldBlockReason(input: HTMLInputElement): string | undefined {
 /**
  * A site adapter's reading of a file input it owns whose kind the generic
  * walk cannot reach: its kind and display label; undefined for other inputs.
+ * `hidden` accepts an input whose upload area the adapter found on the page.
  */
 export type AttachmentFieldHint = (
   input: HTMLInputElement,
-) => { kind: AttachmentKind; label: string } | undefined;
+) => { kind: AttachmentKind; label: string; hidden?: true } | undefined;
 
 export function findAttachmentFields(
   root: Document,
@@ -193,7 +194,8 @@ export function findAttachmentFields(
   for (const element of root.querySelectorAll<HTMLInputElement>(
     "input[type='file' i]",
   )) {
-    if (!isTargetable(element)) continue;
+    const hinted = hint?.(element);
+    if (!hinted?.hidden && !isTargetable(element)) continue;
     const name = element.getAttribute("name");
     const label = labelOf(element);
     const groups = ownGroups(element);
@@ -203,7 +205,6 @@ export function findAttachmentFields(
     // then the nearest enclosing text, and only then name/id (NHN names a
     // per-project file input "portfolio"). Reading the nearest group first
     // keeps a row's file away from a later section's title.
-    const hinted = hint?.(element);
     let classification: Classification = hinted
       ? { result: "kind", kind: hinted.kind }
       : classify(label ?? "");

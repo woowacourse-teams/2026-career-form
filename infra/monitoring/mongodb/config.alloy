@@ -23,7 +23,7 @@ prometheus.relabel "mongodb" {
   forward_to = [prometheus.remote_write.central.receiver]
   rule {
     source_labels = ["__name__"]
-    regex = "mongodb_up|mongodb_ss_connections|mongodb_ss_opcounters|mongodb_ss_uptime|mongodb_ss_wt_cache_(bytes_currently_in_the_cache|maximum_bytes_configured|tracked_dirty_bytes_in_the_cache|modified_pages_evicted|unmodified_pages_evicted)|mongodb_dbstats_(dataSize|indexSize|storageSize|collections|indexes)"
+    regex = "up|mongodb_up|mongodb_ss_connections|mongodb_ss_opcounters|mongodb_ss_uptime|mongodb_ss_wt_cache_(bytes_currently_in_the_cache|maximum_bytes_configured|tracked_dirty_bytes_in_the_cache|modified_pages_evicted|unmodified_pages_evicted)|mongodb_dbstats_(dataSize|indexSize|storageSize|collections|indexes)"
     action = "keep"
   }
   rule {
@@ -39,12 +39,6 @@ prometheus.relabel "mongodb" {
     regex = sys.env("MONGODB_DEV_DATABASE")
     target_label = "env"
     replacement = "dev"
-  }
-  rule {
-    source_labels = ["database"]
-    regex = sys.env("MONGODB_STAGING_DATABASE")
-    target_label = "env"
-    replacement = "staging"
   }
   rule {
     source_labels = ["database"]
@@ -163,7 +157,7 @@ loki.process "safe_mongo" {
   }
   stage.template {
     source = "env"
-    template = "{{ if eq .database \"" + sys.env("MONGODB_DEV_DATABASE") + "\" }}dev{{ else if eq .database \"" + sys.env("MONGODB_STAGING_DATABASE") + "\" }}staging{{ else if eq .database \"" + sys.env("MONGODB_PROD_DATABASE") + "\" }}prod{{ else }}shared{{ end }}"
+    template = "{{ if eq .database \"" + sys.env("MONGODB_DEV_DATABASE") + "\" }}dev{{ else if eq .database \"" + sys.env("MONGODB_PROD_DATABASE") + "\" }}prod{{ else }}shared{{ end }}"
   }
   stage.template {
     source = "safe_line"

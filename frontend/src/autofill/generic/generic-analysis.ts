@@ -294,6 +294,25 @@ function isSingleRow(section: GenericSection<SegmentField>): boolean {
   );
 }
 
+/**
+ * Same-shaped sections of different blocks differ only in the block heading.
+ * Unreadable fields add nothing here; the section's own local processing reads
+ * them again inside its failure isolation and blocks only it.
+ */
+function sectionHeadingsOf(
+  section: GenericSection<SegmentField>,
+): string[][] | undefined {
+  try {
+    return section.fields.map(({ candidate }) =>
+      (candidate.semanticContext?.labels ?? [])
+        .filter(({ source }) => source === "section-heading")
+        .map(({ text }) => text.replace(/\d+/g, "#")),
+    );
+  } catch {
+    return undefined;
+  }
+}
+
 /** Structure and field state only; equal keys share one analysis result. */
 function cacheKey(section: GenericSection<SegmentField>): string {
   return JSON.stringify([
@@ -309,6 +328,7 @@ function cacheKey(section: GenericSection<SegmentField>): string {
       containerId,
     ]),
     section.fields.map(({ structureStage }) => structureStage),
+    sectionHeadingsOf(section),
   ]);
 }
 

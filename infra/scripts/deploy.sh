@@ -31,7 +31,7 @@ fi
 IMAGE_REPOSITORY="${BASH_REMATCH[1]}"
 
 case "$DEPLOY_ENVIRONMENT:$SPRING_PROFILES_ACTIVE" in
-  development:dev | staging:staging | production:prod) ;;
+  development:dev | production:prod) ;;
   *) fail "deployment environment and Spring profile do not match" ;;
 esac
 

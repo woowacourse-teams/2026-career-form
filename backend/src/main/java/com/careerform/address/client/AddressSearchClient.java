@@ -55,8 +55,7 @@ public final class AddressSearchClient {
         this.baseUrl = baseUrl;
         this.timeoutMs = timeoutMs;
         this.metrics = metrics.getIfAvailable();
-        this.http = HttpClient.newBuilder().connectTimeout(Duration.ofMillis(timeoutMs))
-            .followRedirects(HttpClient.Redirect.NEVER).build();
+        this.http = HttpClient.newBuilder().connectTimeout(Duration.ofMillis(timeoutMs)).build();
     }
 
     public AddressSearchResponse search(String query, int page) {

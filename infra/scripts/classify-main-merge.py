@@ -45,13 +45,16 @@ def nested_string(
     return result
 
 
-def classify(event_value: object, pulls_value: object) -> dict[str, str]:
+def classify(
+    event_value: object, pulls_value: object, commit: str | None = None
+) -> dict[str, str]:
     event = require_mapping(event_value, "event")
     if event.get("ref") != "refs/heads/main":
-        abort("event must be a main branch push")
-    after = event.get("after")
+        abort("event must be a main branch push or manual run")
+    # 손으로 실행한 이벤트에는 after가 없어 실행한 커밋을 쓴다.
+    after = event.get("after", commit)
     if not isinstance(after, str) or SHA_PATTERN.fullmatch(after) is None:
-        abort("invalid event.after commit SHA")
+        abort("invalid main commit SHA")
     if not isinstance(pulls_value, list):
         abort("invalid associated pull requests list")
 
@@ -90,9 +93,12 @@ def classify(event_value: object, pulls_value: object) -> dict[str, str]:
 
 
 def main() -> int:
-    if len(sys.argv) != 3:
-        abort("usage: classify-main-merge.py <event-json> <associated-prs-json>")
-    result = classify(read_json(sys.argv[1]), read_json(sys.argv[2]))
+    if len(sys.argv) not in (3, 4):
+        abort(
+            "usage: classify-main-merge.py <event-json> <associated-prs-json> [commit]"
+        )
+    commit = sys.argv[3] if len(sys.argv) == 4 else None
+    result = classify(read_json(sys.argv[1]), read_json(sys.argv[2]), commit)
     print(json.dumps(result, ensure_ascii=False, sort_keys=True))
     return 0
 

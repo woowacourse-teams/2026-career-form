@@ -7,7 +7,13 @@ import {
   type SetStateAction,
 } from "react";
 import type { AddressResult } from "../address/types";
-import type { WorkflowAdapter, WorkflowDiagnostic } from "../adapters/workflow";
+import type {
+  EntryPlan,
+  EmptyRequiredField,
+  EntryReport,
+  WorkflowAdapter,
+  WorkflowDiagnostic,
+} from "../adapters/workflow";
 import {
   reviewItemsForDisplay,
   type ReviewPlanItem,
@@ -18,6 +24,7 @@ import { WorkflowResults, type WorkflowResultsProps } from "./WorkflowResults";
 import type { RowSaveManual, RowSaveManualReason } from "../generic/row-save";
 import { genericItemReason } from "../generic/grade-reason-text";
 import { resultFieldLabel } from "./result-label";
+import type { ResultSummary } from "./result-summary";
 import resultStyles from "./WorkflowResults.module.css";
 import resultCss from "./WorkflowResults.module.css?inline";
 import { WorkflowLoading, type WriteProgress } from "./WorkflowLoading";
@@ -59,7 +66,6 @@ interface WorkflowScreensProps {
   fieldStateFor?: WorkflowResultsProps["fieldStateFor"];
   profile?: Profile;
   optionsFor?(candidateId: string): readonly string[];
-  onOpenProfile?(): void;
   currentCategory?: string;
   analysisSummary?: {
     mode: "ADAPTER" | "GENERIC";
@@ -99,6 +105,8 @@ interface WorkflowScreensProps {
   attachments?: readonly { fileName: string; fieldLabel: string }[];
   onLocateAttachments?(): boolean;
   onExit(): void;
+  onRestart?(): void;
+  onResultSummary?(summary: ResultSummary): void;
   manualRevealedLabels?: readonly string[];
   /** Generic path only: rows the extension saved with their own save button. */
   /** Rows the extension registered with the site's row save button. */
@@ -108,6 +116,12 @@ interface WorkflowScreensProps {
     manual: readonly RowSaveManual[];
     stopped: readonly string[];
   };
+  /** Rows waiting for the user's approval (stage "entry-review"). */
+  entryPlan?: EntryPlan;
+  entryReport?: EntryReport;
+  emptyRequired?: readonly EmptyRequiredField[];
+  fillEntryRows?(): Promise<void>;
+  declineEntryRows?(): void;
 }
 
 const ROW_SAVE_REASON: Record<RowSaveManualReason, string> = {
@@ -123,6 +137,7 @@ function stageHeading(stage: Stage, interrupted: boolean): PanelHeading {
     return { title: "입력 항목 준비", step: "1 / 2" };
   if (stage === "review")
     return { title: "기입 확인", titleLabel: "자동 기입 확인", step: "2 / 2" };
+  if (stage === "entry-review") return { title: "기입 확인", step: "2 / 2" };
   if (stage === "writing") return { title: "기입 중", step: "2 / 2" };
   if (stage === "result" || interrupted) return { title: "기입 결과" };
   return {};
@@ -230,7 +245,6 @@ export function WorkflowScreens({
   fieldStateFor,
   profile,
   optionsFor,
-  onOpenProfile,
   stage,
   preparationItems,
   warnings,
@@ -250,6 +264,8 @@ export function WorkflowScreens({
   writingImageUrl,
   unsupportedKind,
   onExit,
+  onRestart,
+  onResultSummary,
   onLocate,
   onLocateSection,
   attachments,
@@ -259,6 +275,11 @@ export function WorkflowScreens({
   manualRevealedLabels = [],
   rowSave,
   savedRowKeys,
+  entryPlan,
+  entryReport,
+  emptyRequired,
+  fillEntryRows,
+  declineEntryRows,
   attachmentSection,
 }: WorkflowScreensProps) {
   const reviewTabsId = useId();
@@ -660,6 +681,48 @@ export function WorkflowScreens({
     );
   }
 
+  if (stage === "entry-review" && entryPlan) {
+    return (
+      <div className={styles.screen}>
+        <style>{resultCss}</style>
+        {!inPanel && <Header step="2 / 2" title="기입 확인" />}
+        <p className={styles.lead}>
+          항목마다 입력 창을 열어 채우고 저장하기를 눌러요.
+        </p>
+        <div role="list" aria-label="추가할 줄">
+          {entryPlan.sections.map(({ title, count }) => (
+            <div role="listitem" className={resultStyles.row} key={title}>
+              <div className={resultStyles.heading} data-has-values="true">
+                <span>{title}</span>
+                <strong>
+                  {count === undefined ? "선택지에 있는 자격만" : `${count}줄`}
+                </strong>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className={styles.act}>
+          <button
+            className={styles.primary}
+            type="button"
+            onClick={() => void fillEntryRows?.()}
+          >
+            {entryPlan.total > 0
+              ? `${entryPlan.total}줄 기입하기`
+              : "줄 기입하기"}
+          </button>
+          <button
+            className={styles.grayButton}
+            type="button"
+            onClick={declineEntryRows}
+          >
+            줄 추가하지 않기
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   if (stage === "result" || interrupted) {
     return (
       <div className={`${styles.screen} ${styles.resultScreen}`}>
@@ -670,6 +733,17 @@ export function WorkflowScreens({
             detail={exceptionDetail}
             developerMode={developerMode}
           />
+        )}
+        {entryReport?.waiting && (
+          <div role="status" aria-label="이어서 채울 항목">
+            <strong>막힌 항목 {entryReport.waiting.remaining}개 남음</strong>
+            <p className={styles.lead}>
+              {entryReport.waiting.missing?.length
+                ? `빈 필수 칸: ${entryReport.waiting.missing.join(", ")}`
+                : "열린 창을 확인해 주세요."}
+            </p>
+            <p className={styles.lead}>저장하거나 닫으면 다음 항목이 열려요.</p>
+          </div>
         )}
         <WorkflowResults
           wasWritten={wasWritten}
@@ -686,9 +760,10 @@ export function WorkflowScreens({
           attachments={attachments}
           onLocateAttachments={onLocateAttachments}
           operatedCategories={operatedCategories}
-          profileGroupsVisible={analysisSummary?.mode === "GENERIC"}
-          onOpenProfile={onOpenProfile}
+          onSummary={onResultSummary}
           {...(savedRowKeys ? { savedRowKeys } : {})}
+          entryReport={entryReport}
+          emptyRequired={emptyRequired}
         />
         {attachmentSection}
         {manualRevealedLabels.length > 0 && (
@@ -722,17 +797,30 @@ export function WorkflowScreens({
             <p>주소 직접 확인 필요: {addressResult.reason}</p>
           </details>
         )}
-        {(inPanel || !exitInToolbar) && (
+        {inPanel && onRestart ? (
+          // The panel's title row already goes back; one action is left here.
           <div className={styles.act}>
             <button
-              className={styles.grayButton}
+              className={`${styles.grayButton} ${styles.restartButton}`}
               type="button"
-              aria-label={inPanel ? undefined : "수동 복사로 돌아가기"}
-              onClick={onExit}
+              onClick={onRestart}
             >
-              돌아가기
+              다시 자동 기입
             </button>
           </div>
+        ) : (
+          (inPanel || !exitInToolbar) && (
+            <div className={styles.act}>
+              <button
+                className={styles.grayButton}
+                type="button"
+                aria-label={inPanel ? undefined : "수동 복사로 돌아가기"}
+                onClick={onExit}
+              >
+                돌아가기
+              </button>
+            </div>
+          )
         )}
       </div>
     );

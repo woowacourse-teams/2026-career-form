@@ -348,12 +348,20 @@ function lookupValue(
           ?.map((word) => binding.optionMap[word])
           .find((option): option is string => Boolean(option))
       : undefined;
+  // A typed 만기전역 means the 만기제대 a site offers. A site map that lists
+  // 전역 spellings itself has already decided what each one means.
+  const dischargeAlias =
+    binding.profileFieldKey === "military.military.dischargeType" &&
+    !Object.keys(binding.optionMap).some((label) => label.endsWith("전역"))
+      ? binding.optionMap[source.value.trim().replace(/전역$/, "제대")]
+      : undefined;
   const value =
     binding.optionMap[source.value] ??
     binding.optionMap[standardValueLabel(source.value) ?? ""] ??
     (genderAlias ? binding.optionMap[genderAlias] : undefined) ??
     relationAlias ??
-    employmentAlias;
+    employmentAlias ??
+    dischargeAlias;
   return value
     ? {
         status: "resolved",

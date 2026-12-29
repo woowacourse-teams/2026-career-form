@@ -46,7 +46,7 @@ function app(database, size) {
 }
 app('synthetic_prod', 20);
 app('synthetic_dev', 5);
-app('synthetic_staging', 3);
+app('synthetic_unlisted', 3);
 const dev = db.getSiblingDB('synthetic_dev');
 EVALUATION.forEach((name, index) => { for (let item = 0; item <= index; item += 1) { dev.getCollection(name).insertOne({item: item}); } });
 db.getSiblingDB('admin').createUser({user: 'synthetic-backup', pwd: 'synthetic-backup-password', roles: ['backup', 'readAnyDatabase']});
@@ -166,7 +166,7 @@ class MongoDBBackupRuntimeTest(unittest.TestCase):
         self.assertEqual(sorted(APP), sorted(manifest["targets"]["prod"]["collections"]))
         self.assertEqual(sorted(EVALUATION), sorted(manifest["targets"]["dev"]["collections"]))
         self.assertEqual(sorted(APP), manifest["targets"]["dev"]["excluded_collections"])
-        self.assertNotIn("synthetic_staging", (self.run_dir / "manifest.json").read_text())
+        self.assertNotIn("synthetic_unlisted", (self.run_dir / "manifest.json").read_text())
         prod = manifest["targets"]["prod"]
         self.assertEqual(20, prod["collections"]["job_postings"]["documents"])
         self.assertEqual(40, prod["collections"]["quality_records"]["documents"])
@@ -176,7 +176,7 @@ class MongoDBBackupRuntimeTest(unittest.TestCase):
             {"companyKey": "synthetic-b", "activePolicyVersion": 8, "policyExists": True}],
             "push_subscriptions": 20, "permanent_quality_records": 20, "stable": True}, prod["checks"])
         self.assertEqual("100.17.0", manifest["tools"]["mongodump"])
-        uploaded = sorted(path.name for path in (self.fakebin / "bucket/techcourse-project-2026/career-form/mongodb-backups"
+        uploaded = sorted(path.name for path in (self.fakebin / "bucket/career-form-backups-example/career-form/mongodb-backups"
                                                  / self.run_dir.name).iterdir())
         self.assertEqual(["dev.archive.gz.age", "manifest.json.age", "prod.archive.gz.age"], uploaded)
         metrics = fakes.parse_metrics((self.state / "mongodb-backup.prom").read_text())
@@ -206,7 +206,7 @@ class MongoDBBackupRuntimeTest(unittest.TestCase):
                                   ".databases.map((d) => d.name).sort(), dev: db.getSiblingDB('synthetic_dev')"
                                   ".getCollectionNames().sort()})"], capture_output=True, text=True, check=True)
         restored = json.loads(listing.stdout.strip().splitlines()[-1])
-        self.assertNotIn("synthetic_staging", restored["databases"])
+        self.assertNotIn("synthetic_unlisted", restored["databases"])
         self.assertIn("synthetic_prod", restored["databases"])
         self.assertEqual(sorted(EVALUATION), restored["dev"])
         sys.stderr.write("\n" + result.stdout[:result.stdout.index("{")])

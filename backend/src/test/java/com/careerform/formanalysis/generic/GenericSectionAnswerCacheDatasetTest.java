@@ -9,7 +9,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.Semaphore;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.DisplayName;
@@ -17,11 +16,11 @@ import org.junit.jupiter.api.Test;
 
 import com.careerform.evaluation.service.DatasetLoader;
 import com.careerform.evaluation.domain.CallKind;
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
-import com.careerform.formanalysis.application.port.model.ChoiceModel;
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolvers;
-import com.careerform.formanalysis.infrastructure.ai.SectionAnswerCache;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
+import com.careerform.ai.model.ChoiceModel;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzers;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceAnswerCache;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceAnalysisConfiguration;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest;
 import com.github.benmanes.caffeine.cache.Ticker;
 
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -47,12 +46,12 @@ class GenericSectionAnswerCacheDatasetTest {
         var registry = new SimpleMeterRegistry();
         var countedWithout = new CountingModel();
         var countedWith = new CountingModel();
-        var without = ChoiceFieldResolvers.of(countedWithout, FIELDS, CATEGORIES, 1, FIELD_BATCH_SIZE, 10, 8000);
-        var with = ChoiceFieldResolvers.of(countedWith, FIELDS, CATEGORIES, 1, FIELD_BATCH_SIZE, new Semaphore(10), 8000,
-            new SectionAnswerCache(true, 5000, Duration.ofDays(7), registry, Ticker.systemTicker()));
+        var without = ChoiceFieldAnalyzers.of(countedWithout, FIELDS, CATEGORIES, 1, FIELD_BATCH_SIZE);
+        var with = ChoiceFieldAnalyzers.of(countedWith, FIELDS, CATEGORIES, 1, FIELD_BATCH_SIZE,
+            new ChoiceAnswerCache(true, 5000, Duration.ofDays(7), registry, ChoiceAnalysisConfiguration.SECTION_CACHE_METRIC, Ticker.systemTicker()));
 
-        var hit = registry.counter(SectionAnswerCache.METRIC, "outcome", "hit");
-        var miss = registry.counter(SectionAnswerCache.METRIC, "outcome", "miss");
+        var hit = registry.counter(ChoiceAnalysisConfiguration.SECTION_CACHE_METRIC, "outcome", "hit");
+        var miss = registry.counter(ChoiceAnalysisConfiguration.SECTION_CACHE_METRIC, "outcome", "miss");
         List<String> hitsPerSections = new ArrayList<>();
         for (GenericFieldsRequest request : requests) {
             int hitsBefore = (int) hit.count();
@@ -88,11 +87,11 @@ class GenericSectionAnswerCacheDatasetTest {
         }
 
         @Override
-        public Map<String, Judgement> answer(Object state, Map<String, Question> questions) {
+        public Answers answer(Object state, Map<String, Question> questions) {
             calls.incrementAndGet();
             Map<String, Judgement> result = new LinkedHashMap<>();
             questions.keySet().forEach(id -> result.put(id, new Judgement(ABSTAIN, 0.5, Map.of())));
-            return result;
+            return Answers.of(provider(), result);
         }
 
         @Override

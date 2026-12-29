@@ -29,10 +29,10 @@ import com.careerform.evaluation.service.EndpointPolicy;
 import com.careerform.evaluation.repository.InMemoryProviderRegistrationStore;
 import com.careerform.evaluation.service.ProviderKeys;
 import com.careerform.evaluation.service.ProviderRegistry;
-import com.careerform.formanalysis.infrastructure.ai.openai.client.OpenAiChoiceModel;
+import com.careerform.ai.openai.OpenAiChoiceModel;
+import com.careerform.ai.openai.OpenAiTransport;
 import com.careerform.quality.filter.QualityApiFilters;
 import com.careerform.quality.service.QualityAccess;
-import com.careerform.quality.filter.QualityApiFilter;
 import com.careerform.quality.domain.QualitySession;
 import com.careerform.quality.repository.QualitySessionStore;
 
@@ -60,7 +60,10 @@ class ProviderRegistrationApiTest {
     private final ProviderRegistry registry = new ProviderRegistry(new InMemoryProviderRegistrationStore(),
         new EndpointPolicy(KEYS, false, host -> List.of(InetAddress.getByName(
             Map.of("api.deepseek.com", "8.8.8.8", "evil.example.com", "9.9.9.9").get(host)))),
-        KEYS, Clock.fixed(NOW, ZoneOffset.UTC), (endpoint, key, timeout) -> body -> new OpenAiChoiceModel.Reply(500, "{}"));
+        KEYS, Clock.fixed(NOW, ZoneOffset.UTC), (endpoint, key, timeout) -> body -> OpenAiTransport.Reply.of(500, "{}"),
+        com.careerform.ai.observation.ModelCallObserver.NONE,
+        io.github.resilience4j.retry.Retry.of("evaluation", io.github.resilience4j.retry.RetryConfig.custom()
+            .maxAttempts(3).retryOnException(failure -> false).build()));
     private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new ProviderRegistrationController(registry))
         .addFilters(QualityApiFilters.of(access)).build();
 

@@ -17,8 +17,13 @@ import {
   rawNativeName,
   type NativeOwnership,
 } from "./native-form-collection";
+import {
+  locksSchoolFields,
+  nativeOptionCode,
+} from "./native-form-qualification";
 import { text, visible } from "./primitives";
 import { observedGradeLabel } from "./exam-grade-alias";
+import { languageExamTitle } from "./exam-language-title";
 import { searchNodes, searchTuple } from "./native-form-search-dom";
 import type { NativeField } from "./native-form-contract";
 import type { FailureReporter, WriteFailureCode } from "../write/failure";
@@ -61,6 +66,7 @@ function peerControl(o: NativeOwnership, name: string) {
 export function nativeTarget(
   handle: FieldCandidateHandle,
   value: string,
+  language?: string,
 ): string | undefined {
   const o = currentNativeOwner(handle),
     el = handle.elements[0];
@@ -68,6 +74,10 @@ export function nativeTarget(
   if (!nativeUnitMatches(el, o.row, o.field.unit)) return;
   const f = o.field;
   if (f.gpa) return nativeGpaTarget(handle, value);
+  if (f.search?.kind === "EXAM") {
+    const nodes = searchNodes(o.row, f, o.index);
+    return languageExamTitle(value, language, nodes ? [nodes.name.value] : []);
+  }
   if (f.type === "select" && f.dynamicOptions?.codeFormat === "OBSERVED")
     return observedGradeLabel(
       value,
@@ -226,7 +236,7 @@ function selectedOption(
         !/^0+$/.test(observed[0].code)
       : /^[1-9][0-9]{0,11}$/.test(observed[0].code))
       ? observed[0].code
-      : o.field.options?.[label];
+      : nativeOptionCode(o.field, label);
   if (!code) return;
   const options = choiceOptions(handle).filter(
     (e) => choiceLabel(e) === label || e.value === code,
@@ -305,6 +315,7 @@ export function nativeValueMatches(
 export function nativeRetainedValueMatches(
   handle: FieldCandidateHandle,
   expected: string,
+  language?: string,
 ): boolean {
   const o = currentNativeOwner(handle),
     el = handle.elements[0];
@@ -314,7 +325,7 @@ export function nativeRetainedValueMatches(
     if (!nodes) return false;
     const [name, code, display] = searchTuple(nodes);
     return (
-      name === expected &&
+      name === languageExamTitle(expected, language, [name]) &&
       display === name &&
       /^[A-Za-z0-9_-]{1,64}$/.test(code) &&
       !/^0+$/.test(code)
@@ -452,6 +463,7 @@ export async function settleNativeDriver(
     return false;
   };
   if (!o || !driver || !nativeValueMatches(handle, item)) return failed();
+  const locks = locksSchoolFields(o.field, item.profileValue);
   const ready = () =>
     !signal.aborted &&
     current?.() !== false &&
@@ -461,14 +473,15 @@ export async function settleNativeDriver(
       .every((r) => {
         const f = o.section.fields.find((f) => f.name === r.field)!;
         const found = nativeFieldControls(o, f);
+        const state = locks ? "disabled" : r.state;
         if (found.length === 0 && !driverControls.get(handle)?.has(r.field))
           return true;
         return (
           found.length > 0 &&
           (f.type === "radio" || found.length === 1) &&
-          (r.state !== "enabled" || searchTupleEnabled(o, f)) &&
+          (state !== "enabled" || searchTupleEnabled(o, f)) &&
           found.every((e) =>
-            r.state === "enabled"
+            state === "enabled"
               ? visible(e) && !("readOnly" in e && e.readOnly)
               : e.matches(":disabled") || !visible(e, true),
           )

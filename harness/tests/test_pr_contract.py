@@ -1,7 +1,12 @@
 import unittest
 
-from harness.lib.pr_contract import validate_pr
-from harness.tests.pr_fixtures import VALID_PR_BODY, VALID_VERIFICATION_RECORD
+from harness.lib.design_stages import LEGACY_CONTRACT_MAX_ISSUE_NUMBER
+from harness.lib.pr_contract import RESULT_CHECK_SECTIONS, validate_pr
+from harness.tests.pr_fixtures import (
+    RESULT_CHECK_PR_BODY,
+    VALID_PR_BODY,
+    VALID_VERIFICATION_RECORD,
+)
 
 
 class PullRequestContractTest(unittest.TestCase):
@@ -581,6 +586,64 @@ class PullRequestContractTest(unittest.TestCase):
         )
 
         self.assertIn("작업명은 한다로 끝낼 수 없습니다", result.errors)
+
+
+class ResultCheckRecordTest(unittest.TestCase):
+    TITLE = "[BE] 지원 이력 조회 API 추가"
+
+    def _validate(self, body: str, *, number: int = 900):
+        return validate_pr(
+            {
+                "title": self.TITLE,
+                "body": body,
+                "head": {"ref": f"CF-{number}"},
+                "base": {"ref": "develop"},
+            }
+        )
+
+    def test_names_three_result_check_sections(self) -> None:
+        self.assertEqual(
+            ("인수 조건별 근거", "LLD와 달라진 점", "배포 전 정할 것"),
+            RESULT_CHECK_SECTIONS,
+        )
+
+    def test_accepts_pr_with_result_check_record(self) -> None:
+        result = self._validate(RESULT_CHECK_PR_BODY)
+
+        self.assertTrue(result.is_valid, result.errors)
+
+    def test_rejects_new_issue_pr_without_result_check_record(self) -> None:
+        result = self._validate(VALID_PR_BODY.replace("Closes #123", "Closes #900"))
+
+        for name in RESULT_CHECK_SECTIONS:
+            self.assertIn(f"PR 검증 기록이 없습니다: {name}", result.errors)
+
+    def test_rejects_empty_result_check_section(self) -> None:
+        body = RESULT_CHECK_PR_BODY.replace("### LLD와 달라진 점\n- 없음", "### LLD와 달라진 점")
+
+        result = self._validate(body)
+
+        self.assertEqual(("PR 검증 기록이 없습니다: LLD와 달라진 점",), result.errors)
+
+    def test_legacy_issue_pr_keeps_two_verification_sections(self) -> None:
+        number = LEGACY_CONTRACT_MAX_ISSUE_NUMBER
+        body = VALID_PR_BODY.replace("Closes #123", f"Closes #{number}")
+
+        self.assertTrue(self._validate(body, number=number).is_valid)
+        first_new = VALID_PR_BODY.replace("Closes #123", f"Closes #{number + 1}")
+        self.assertFalse(self._validate(first_new, number=number + 1).is_valid)
+
+    def test_system_pr_needs_no_result_check_record(self) -> None:
+        result = validate_pr(
+            {
+                "title": "[Release] 프로덕션 배포",
+                "body": VALID_PR_BODY.replace("\nCloses #123\n", "\n"),
+                "head": {"ref": "release/9.9.9"},
+                "base": {"ref": "main"},
+            }
+        )
+
+        self.assertTrue(result.is_valid, result.errors)
 
 
 if __name__ == "__main__":

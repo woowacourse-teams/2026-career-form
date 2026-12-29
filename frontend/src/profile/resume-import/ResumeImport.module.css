@@ -18,8 +18,9 @@
   border-radius: 8px;
   color: var(--color-on-brand);
   background: var(--color-brand);
+  box-shadow: var(--shadow-button-primary, none);
   font-size: 11px;
-  font-weight: 700;
+  font-weight: var(--weight-button, 700);
   letter-spacing: 0;
 }
 .fileName {
@@ -38,61 +39,6 @@
   color: var(--color-text-muted);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
-}
-.sourceList {
-  display: grid;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-card);
-  list-style: none;
-}
-.sourceList li + li {
-  border-top: 1px solid var(--color-border);
-}
-.sourceItem {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 56px;
-  padding: 8px 15px;
-  border: 0;
-  color: inherit;
-  background: var(--color-surface);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.sourceItem:hover:not(:disabled) {
-  background: var(--color-accent-hover);
-}
-.sourceItem:disabled {
-  cursor: default;
-}
-.sourceItem b {
-  display: block;
-  color: var(--color-text-strong);
-  font-size: 14px;
-  font-weight: 600;
-}
-.sourceItem small {
-  color: var(--color-text-muted);
-  font-size: 14px;
-}
-.sourceItem .sourceNote {
-  display: block;
-  font-size: 13px;
-}
-.sourceItem:disabled b,
-.sourceItem:disabled small {
-  color: var(--color-text-subtle);
-}
-.chevron {
-  color: var(--color-text-muted);
-  font-size: 18px;
 }
 .steps {
   display: grid;
@@ -228,7 +174,7 @@ li[data-state="now"] .dot {
   min-height: 36px;
   padding: 8px 15px;
   border: 0;
-  border-radius: 980px;
+  border-radius: var(--radius-pill, 980px);
   color: var(--color-text-strong);
   background: var(--color-surface-muted);
   font: inherit;

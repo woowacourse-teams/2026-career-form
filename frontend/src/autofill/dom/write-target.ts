@@ -116,6 +116,23 @@ export function correspondingControls(
   return matches;
 }
 
+/**
+ * Drawn on the page. Unlike the write rule below it accepts aria-hidden, which
+ * a site also sets on the whole page behind its own open dialog.
+ */
+export function isDisplayed(element: Element): boolean {
+  if (element.closest("[hidden], [inert]")) return false;
+  for (
+    let node: Element | null = element;
+    node;
+    node = node.parentElement
+  ) {
+    const { display, visibility } = displayState(node);
+    if (display === "none" || visibility === "hidden") return false;
+  }
+  return true;
+}
+
 /** The same visibility rule used by collection, without site-specific cases. */
 export function isVisibleWriteElement(element: HTMLElement): boolean {
   if (
@@ -170,6 +187,18 @@ export function primaryWriteElement(
   const visibleEnabled = handle.elements.filter(isVisibleEnabledElement);
   return visibleEnabled.find(isWritableWriteElement) ?? visibleEnabled[0];
 }
+
+/** The element results are kept by: one per field, even when fields share a button. */
+export const fieldElement = (
+  handle: FieldCandidateHandle | undefined,
+): HTMLElement | undefined =>
+  handle?.ownElement ?? handle?.elements[0] ?? handle?.customElements?.[0];
+
+/** Every element of one field, without the ones it shares with other fields. */
+export const fieldElements = (handle: FieldCandidateHandle): HTMLElement[] =>
+  handle.ownElement
+    ? [handle.ownElement]
+    : [...handle.elements, ...(handle.customElements ?? [])];
 
 /** Whether the group owns any visible native control at all. */
 export function hasVisibleWriteElement(handle: FieldCandidateHandle): boolean {

@@ -10,7 +10,7 @@ class MongoDBMonitoringConfigTest(unittest.TestCase):
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         valid = {"HOST_INSTANCE": "career-db", "MONITORING_PRIVATE_IP": "10.0.0.10",
-            "MONGODB_DEV_DATABASE": "sample_dev", "MONGODB_STAGING_DATABASE": "sample_staging", "MONGODB_PROD_DATABASE": "sample_prod"}
+            "MONGODB_DEV_DATABASE": "sample_dev", "MONGODB_PROD_DATABASE": "sample_prod"}
         self.assertEqual([], module.validate_environment(valid))
         self.assertTrue(module.validate_environment({**valid, "MONGODB_PROD_DATABASE": "sample_dev"}))
         self.assertTrue(module.validate_environment({**valid, "MONGODB_PROD_DATABASE": '{{.Value}}'}))

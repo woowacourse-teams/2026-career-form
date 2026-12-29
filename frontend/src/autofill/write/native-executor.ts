@@ -286,7 +286,11 @@ function validMonthInput(input: HTMLInputElement, value: string): boolean {
   );
 }
 
-function validNumberInput(input: HTMLInputElement, value: string): boolean {
+function validNumberInput(
+  input: HTMLInputElement,
+  value: string,
+  anyStepWhenAbsent: boolean,
+): boolean {
   if (!/^[+-]?(?:\d+|\d*\.\d+)(?:e[+-]?\d+)?$/i.test(value)) return false;
   const numeric = Number(value),
     min = input.min === "" ? undefined : Number(input.min),
@@ -297,7 +301,10 @@ function validNumberInput(input: HTMLInputElement, value: string): boolean {
     (Number.isFinite(max) && numeric > max!)
   )
     return false;
-  const step = input.step === "any" ? undefined : Number(input.step || "1");
+  const step =
+    input.step === "any" || (anyStepWhenAbsent && !input.hasAttribute("step"))
+      ? undefined
+      : Number(input.step || "1");
   return (
     step === undefined ||
     (Number.isFinite(step) &&
@@ -320,7 +327,9 @@ function validTextValue(
     return false;
   if (element.type === "date") return validDateInput(element, value);
   if (element.type === "month") return validMonthInput(element, value);
-  return element.type !== "number" || validNumberInput(element, value);
+  // A generic number box without a step takes the stored decimal (user
+  // decision 2026-12-21); an explicit step and the static path keep the check.
+  return element.type !== "number" || validNumberInput(element, value, strict);
 }
 
 const EMAIL_VALUE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

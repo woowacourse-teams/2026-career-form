@@ -14,8 +14,9 @@
  * data-dates and option counts only). No values are copied; tenant Sn codes
  * and exam/grade codes are virtual (900001~).
  *
- * Tenants: with foreign-language ability rows (abl/careerhyundai-type, 22
- * fields plus an unsupported award subject) and without (gsenc-type, 18).
+ * The tenant has foreign-language ability rows (abl/careerhyundai-type, 22
+ * fields plus an unsupported award subject). The saved-site replay
+ * (scripts/live-qa/replay) covers the gsenc-type without them.
  */
 import { cleanup, fireEvent, screen, within } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
@@ -91,22 +92,13 @@ const AWARD =
 const subject = (code: string, wrap: string, type: string, row: string) =>
   `<div class="subject" data-wrap="${wrap}" data-code="${code}" data-type="${type}">${row}</div>`;
 
-interface Tenant {
-  name: string;
-  foreignAbility: boolean;
-}
-const TENANTS: readonly Tenant[] = [
-  { name: "with ability rows (careerhyundai/abl-type)", foreignAbility: true },
-  { name: "without ability rows (gsenc-type)", foreignAbility: false },
-];
-
 const BUILDERS: Record<string, (i: number) => string> = {
   languageExam: examRow,
   languageSkill: skillRow,
   license: licenseRow,
 };
 
-function mountStep3(tenant: Tenant): ExecutionPolicy {
+function mountStep3(): ExecutionPolicy {
   setHplacePage(
     "https://synthetic.recruiter.im/mrs2/applicant/resume/writeResume",
   );
@@ -117,7 +109,7 @@ function mountStep3(tenant: Tenant): ExecutionPolicy {
     seed.executionPolicy.browserPolicy.nativeForm.assetPaths
       .map((src) => `<script src="${src}"></script>`)
       .join("") +
-    `<form id="frm"><div id="wrapResume"><section class="writeResume" data-code="18">${subject("165", "foreignExam", "languageExam", examRow(0))}${tenant.foreignAbility ? subject("166", "foreignAbility", "languageSkill", skillRow(0)) : ""}${subject("168", "license", "license", licenseRow(0))}${tenant.foreignAbility ? AWARD : ""}</section><button type="submit">다음</button><button type="submit">임시저장</button></div></form>`;
+    `<form id="frm"><div id="wrapResume"><section class="writeResume" data-code="18">${subject("165", "foreignExam", "languageExam", examRow(0))}${subject("166", "foreignAbility", "languageSkill", skillRow(0))}${subject("168", "license", "license", licenseRow(0))}${AWARD}</section><button type="submit">다음</button><button type="submit">임시저장</button></div></form>`;
   // The site appends a fresh row of the clicked row's kind (W:609 fn.add).
   for (const wrap of document.querySelectorAll<HTMLElement>(
     "section[data-code='18'] > .subject",
@@ -241,7 +233,7 @@ function step3Profile(): Profile {
   return profile;
 }
 
-function expectedValues(tenant: Tenant): Record<string, string> {
+function expectedValues(): Record<string, string> {
   return {
     "languageExam[0].languageExamName": "OPIc(영어)",
     "languageExam[0].registNumber": "SYN-EXAM-0001",
@@ -252,19 +244,15 @@ function expectedValues(tenant: Tenant): Record<string, string> {
     "languageExam[1].registNumber": "SYN-EXAM-0002",
     "languageExam[1].gradeCode": "5급",
     "languageExam[1].examDate": "",
-    ...(tenant.foreignAbility
-      ? {
-          "languageSkill[0].languageCode": "영어",
-          "languageSkill[0].speakingLevelCodeSn": "Advanced",
-          "languageSkill[0].writingLevelCodeSn": "",
-          "languageSkill[0].readingLevelCodeSn": "",
-          "languageSkill[1].languageCode": "일본어",
-          "languageSkill[1].speakingLevelCodeSn": "Intermediate",
-          "languageSkill[1].writingLevelCodeSn": "",
-          "languageSkill[1].readingLevelCodeSn": "",
-          "award[0].awardName": "",
-        }
-      : {}),
+    "languageSkill[0].languageCode": "영어",
+    "languageSkill[0].speakingLevelCodeSn": "Advanced",
+    "languageSkill[0].writingLevelCodeSn": "",
+    "languageSkill[0].readingLevelCodeSn": "",
+    "languageSkill[1].languageCode": "일본어",
+    "languageSkill[1].speakingLevelCodeSn": "Intermediate",
+    "languageSkill[1].writingLevelCodeSn": "",
+    "languageSkill[1].readingLevelCodeSn": "",
+    "award[0].awardName": "",
     ...Object.fromEntries(
       ["A", "B", "C"].flatMap((suffix, i) => [
         [`license[${i}].licenseName`, `가상자격증 ${suffix}`],
@@ -308,49 +296,45 @@ function pendingRows(): string[] {
   );
 }
 
-it.each(TENANTS)(
-  "fills step 3 like the live tenant $name with nothing left to review",
-  async (tenant) => {
-    const policy = mountStep3(tenant);
-    const { counters } = renderNativeWorkflow({
-      policy,
-      profile: step3Profile(),
-      searchResponder: step3Responder(),
+it("fills step 3 like a live tenant with ability rows and nothing left to review", async () => {
+  const policy = mountStep3();
+  const { counters } = renderNativeWorkflow({
+    policy,
+    profile: step3Profile(),
+    searchResponder: step3Responder(),
+  });
+
+  await screen.findByText("자동 기입을 마쳤어요", {}, { timeout: 150000 });
+
+  expect.soft(pendingRows()).toEqual([]);
+  const expected = expectedValues();
+  expect
+    .soft(Object.fromEntries(Object.keys(expected).map((n) => [n, shown(n)])))
+    .toEqual(expected);
+  for (const name of Object.keys(expected).filter((n) =>
+    /(licenseName|languageExamName)$/.test(n),
+  ))
+    expect(shown(name.replace(/Name$/, "Code")), `${name} code`).toMatch(
+      /^9\d{5}$/,
+    );
+
+  const rows = (loop: string) =>
+    document.querySelectorAll(`[data-loop="${loop}"]`).length;
+  expect
+    .soft({
+      languageExam: rows("languageExam"),
+      languageSkill: rows("languageSkill"),
+      license: rows("license"),
+    })
+    .toEqual({
+      languageExam: 2,
+      languageSkill: 2,
+      license: 3,
     });
 
-    await screen.findByText("자동 기입을 마쳤어요", {}, { timeout: 150000 });
-
-    expect.soft(pendingRows()).toEqual([]);
-    const expected = expectedValues(tenant);
-    expect
-      .soft(Object.fromEntries(Object.keys(expected).map((n) => [n, shown(n)])))
-      .toEqual(expected);
-    for (const name of Object.keys(expected).filter((n) =>
-      /(licenseName|languageExamName)$/.test(n),
-    ))
-      expect(shown(name.replace(/Name$/, "Code")), `${name} code`).toMatch(
-        /^9\d{5}$/,
-      );
-
-    const rows = (loop: string) =>
-      document.querySelectorAll(`[data-loop="${loop}"]`).length;
-    expect
-      .soft({
-        languageExam: rows("languageExam"),
-        languageSkill: rows("languageSkill"),
-        license: rows("license"),
-      })
-      .toEqual({
-        languageExam: 2,
-        languageSkill: tenant.foreignAbility ? 2 : 0,
-        license: 3,
-      });
-
-    expect(counters.forbidden).toBe(0);
-    // Each site search runs once (2 exams + 3 licenses).
-    expect(counters.keypresses).toBe(5);
-    // Native analysis budget (K17); live 2026-10-20 used 2 fields requests.
-    expect(counters.requests).toBeLessThanOrEqual(8);
-  },
-  120_000,
-);
+  expect(counters.forbidden).toBe(0);
+  // Each site search runs once (2 exams + 3 licenses).
+  expect(counters.keypresses).toBe(5);
+  // Native analysis budget (K17); live 2026-10-20 used 2 fields requests.
+  expect(counters.requests).toBeLessThanOrEqual(8);
+}, 120_000);

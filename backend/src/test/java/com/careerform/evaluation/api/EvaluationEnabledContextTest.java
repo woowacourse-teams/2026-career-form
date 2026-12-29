@@ -33,9 +33,9 @@ import com.careerform.evaluation.repository.ScoringStore;
 import com.careerform.evaluation.service.ServiceProductCallGateway;
 import com.careerform.evaluation.domain.CallTarget;
 import com.careerform.evaluation.service.EvaluationProviders;
-import com.careerform.formanalysis.application.port.model.ChoiceModel;
+import com.careerform.ai.model.ChoiceModel;
 import com.careerform.evaluation.domain.CallKind;
-import com.careerform.formanalysis.infrastructure.persistence.mongo.FormAnalysisCompanyMongoRepository;
+import com.careerform.formanalysis.policy.infrastructure.mongo.FormAnalysisCompanyMongoRepository;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -87,12 +87,12 @@ class EvaluationEnabledContextTest {
         ChoiceModel fake = new ChoiceModel() {
             @Override public String provider() { return "fake"; }
             @Override public String model() { return "fake-1"; }
-            @Override public Map<String, Judgement> answer(Object state, Map<String, Question> questions) {
+            @Override public Answers answer(Object state, Map<String, Question> questions) {
                 questionCounts.add(questions.size());
                 questions.values().forEach(question -> criteriaCounts.add(question.criteria().size()));
                 Map<String, Judgement> result = new java.util.LinkedHashMap<>();
                 questions.keySet().forEach(id -> result.put(id, new Judgement(ChoiceModel.ABSTAIN, 0.5, Map.of())));
-                return result;
+                return Answers.of(provider(), result);
             }
             @Override public Map<String, String> choose(Object state, Map<String, Question> questions) {
                 return Map.of();
@@ -126,11 +126,11 @@ class EvaluationEnabledContextTest {
         ChoiceModel fake = new ChoiceModel() {
             @Override public String provider() { return "fake"; }
             @Override public String model() { return "fake-1"; }
-            @Override public Map<String, Judgement> answer(Object state, Map<String, Question> questions) {
+            @Override public Answers answer(Object state, Map<String, Question> questions) {
                 asked.add("answer");
                 Map<String, Judgement> result = new java.util.LinkedHashMap<>();
                 questions.keySet().forEach(id -> result.put(id, new Judgement(ChoiceModel.ABSTAIN, 0.5, Map.of())));
-                return result;
+                return Answers.of(provider(), result);
             }
             @Override public Map<String, String> choose(Object state, Map<String, Question> questions) {
                 asked.add("choose");

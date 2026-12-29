@@ -2,9 +2,9 @@
 
 > Topic: adapter-field-inventory
 > Status: Current
-> Current: [CF-510 Hplace v1 두 번째 테넌트 현황](../../raw/issues/CF-510/documents/hplace-v1-second-tenant.md)
-> History: [근거 1](../../raw/issues/CF-41/documents/indexes/location-dependent-policies.md); [근거 2](../../raw/issues/CF-46/documents/adapter-field-inventory.md); [CF-83 근거](../../raw/issues/CF-83/documents/adapter-field-inventory.md); [CF-86 근거](../../raw/issues/CF-86/documents/adapter-field-inventory.md); [CF-94 근거](../../raw/issues/CF-94/documents/adapter-field-inventory.md); [CF-160 근거](../../raw/issues/CF-160/documents/adapter-field-inventory.md); [CF-168 근거](../../raw/issues/CF-168/documents/adapter-field-inventory.md); [CF-169 근거](../../raw/issues/CF-169/documents/adapter-field-inventory.md); [CF-177 근거](../../raw/issues/CF-177/documents/adapter-field-inventory.md); [CF-177 step 2·3 근거](../../raw/issues/CF-177/documents/live-step23.md); [CF-177 C12·C13·시연 근거](../../raw/issues/CF-177/documents/live-c12-c13-demo.md); [CF-177 KDI·구조 미확인 근거](../../raw/issues/CF-177/documents/live-kdi-unverified.md); [CF-177 후속 보완 묶음 근거](../../raw/issues/CF-177/documents/live-followup-bundle.md); [CF-335 현대 v25 경력 날짜·종료사유·자격 등급 지원 현황](../../raw/issues/CF-335/documents/hyundai-v25-field-inventory.md); [CF-346 Greeting v19 직접 입력 지원 범위](../../raw/issues/CF-346/documents/greeting-v19-field-inventory.md); [CF-368 Greeting 고교·대학 학교명 확정 범위](../../raw/issues/CF-368/documents/greeting-school-name-field-inventory.md); [CF-505 Hplace v1 1단계 필드 현황](../../raw/issues/CF-505/documents/hplace-v1-field-inventory.md); [CF-507 Hplace v1 1단계 현주소·사진 필드 현황](../../raw/issues/CF-507/documents/hplace-v1-address-photo-field-inventory.md); [CF-509 Hplace v1 2단계 필드 현황](../../raw/issues/CF-509/documents/hplace-v1-step2-field-inventory.md); [CF-510 Hplace v1 3단계 필드 현황](../../raw/issues/CF-510/documents/hplace-v1-step3-field-inventory.md); [CF-510 Hplace v1 두 번째 테넌트 현황](../../raw/issues/CF-510/documents/hplace-v1-second-tenant.md)
-> Updated: 2026-11-23
+> Current: [CF-572 커리어링크 필드 현황 (누락 칸 보완 뒤)](../../raw/issues/CF-572/documents/careerlink-field-inventory.md)
+> History: [근거 1](../../raw/issues/CF-41/documents/indexes/location-dependent-policies.md); [근거 2](../../raw/issues/CF-46/documents/adapter-field-inventory.md); [CF-83 근거](../../raw/issues/CF-83/documents/adapter-field-inventory.md); [CF-86 근거](../../raw/issues/CF-86/documents/adapter-field-inventory.md); [CF-94 근거](../../raw/issues/CF-94/documents/adapter-field-inventory.md); [CF-160 근거](../../raw/issues/CF-160/documents/adapter-field-inventory.md); [CF-168 근거](../../raw/issues/CF-168/documents/adapter-field-inventory.md); [CF-169 근거](../../raw/issues/CF-169/documents/adapter-field-inventory.md); [CF-177 근거](../../raw/issues/CF-177/documents/adapter-field-inventory.md); [CF-177 step 2·3 근거](../../raw/issues/CF-177/documents/live-step23.md); [CF-177 C12·C13·시연 근거](../../raw/issues/CF-177/documents/live-c12-c13-demo.md); [CF-177 KDI·구조 미확인 근거](../../raw/issues/CF-177/documents/live-kdi-unverified.md); [CF-177 후속 보완 묶음 근거](../../raw/issues/CF-177/documents/live-followup-bundle.md); [CF-335 현대 v25 경력 날짜·종료사유·자격 등급 지원 현황](../../raw/issues/CF-335/documents/hyundai-v25-field-inventory.md); [CF-346 Greeting v19 직접 입력 지원 범위](../../raw/issues/CF-346/documents/greeting-v19-field-inventory.md); [CF-368 Greeting 고교·대학 학교명 확정 범위](../../raw/issues/CF-368/documents/greeting-school-name-field-inventory.md); [CF-505 Hplace v1 1단계 필드 현황](../../raw/issues/CF-505/documents/hplace-v1-field-inventory.md); [CF-507 Hplace v1 1단계 현주소·사진 필드 현황](../../raw/issues/CF-507/documents/hplace-v1-address-photo-field-inventory.md); [CF-509 Hplace v1 2단계 필드 현황](../../raw/issues/CF-509/documents/hplace-v1-step2-field-inventory.md); [CF-510 Hplace v1 3단계 필드 현황](../../raw/issues/CF-510/documents/hplace-v1-step3-field-inventory.md); [CF-510 Hplace v1 두 번째 테넌트 현황](../../raw/issues/CF-510/documents/hplace-v1-second-tenant.md); [CF-549 근거](../../raw/issues/CF-549/documents/lotte-field-inventory.md); [CF-570 근거](../../raw/issues/CF-570/documents/careerlink-field-inventory.md); [CF-572 근거](../../raw/issues/CF-572/documents/careerlink-field-inventory.md)
+> Updated: 2026-12-24
 
 ## 현재 상태
 
@@ -17,6 +17,40 @@ SK 검색은 입력별 widget의 새 검색 완료와 유일한 label/value를 �
 CF-82는 표준 ID 어학 값을 현재 페이지의 정확히 하나인 메뉴 후보에만 연결한다. 현대는 visible `data-code` 버튼과 선택 뒤 hidden code를, SK는 visible nonzero autocomplete ID와 명시적 별칭을 사용한다. 0개·복수 후보와 자유 텍스트는 자동 선택하지 않는다. 상세 근거는 [CF-82 보완](../../raw/issues/CF-82/documents/adapter/live-option-selection.md)을 따른다.
 
 CF-169는 현대 어학 언어·시험과 SK 어학 언어 상태 드라이버의 실패를 같은 행으로 격리하고 현대 국적과 SK 우대 여부 드라이버는 근거가 없어 제외한다([근거](../../raw/issues/CF-169/documents/adapter-field-inventory.md)).
+
+## 커리어링크 (CF-572, 2026-12-23)
+
+| 구역 | 기입 칸 | 쓰지 않는 칸 | 검증 상태 |
+|---|---|---|---|
+| 지원정보 | 희망 연봉, 직전 연봉 | 지원 직무, 지원 경로, 입사가능일 | 회귀 테스트, 실제 화면 코드 1곳 |
+| 기본정보 | 영문·한문 이름, 생년월일, 성별, 우편번호, 기본주소, 상세주소, 국적, 긴급 연락처 번호와 국가번호, 확장에 등록한 증명사진 | 긴급 연락처의 관계 | 회귀 테스트, 실제 화면 코드 4곳 |
+| 병역 | 병역 구분, 군별, 계급, 병과, 입대·전역날짜, 전역사유, 면제 사유, 조건이 맞을 때 병역 확인 체크 | 미필·복무중이거나 문구가 다른 병역 확인 체크 | 회귀 테스트, 실제 화면 코드 4곳(면제는 2곳) |
+| 장애·보훈 | 대상일 때만 체크, 장애 정도·유형·번호, 보훈 관계·번호 | 증명서, 보훈 가점 비율 | 회귀 테스트, 실제 화면 코드 2곳 |
+| 학력 | #570과 같음, 글자 칸으로 된 복수·부전공, 국외 대학원의 국가, 의약학계열은 의학계열로(CF-637) | 후보가 여럿인 전공은 막힌 항목 | 회귀 테스트, 실제 화면 코드 4곳(국외는 테스트만) |
+| 어학 | #570과 같음 | 외부 조회 시험은 마지막에 엶 | 회귀 테스트, 실제 화면 코드 4곳 |
+| 자격 | #570과 같음, 괄호 안팎이 바뀐 이름 | 목록에 없는 자격은 막힌 항목 | 회귀 테스트, 실제 화면 코드 4곳 |
+| 경력 | #570과 같음 | 연봉, 소재지, 업무구분, 업종은 막힌 항목 | 회귀 테스트, 실제 화면 코드 4곳 |
+| 경험·활동 | 기관명, 기간, 역할, 내용(프로필의 프로젝트) | 활동 구분(막힌 항목) | 회귀 테스트, 실제 화면 코드 2곳 |
+| 외국어 활용 | 언어, 1~5 숫자로 적은 회화 수준 | 작문·독해 수준(막힌 항목) | 회귀 테스트, 실제 화면 코드 1곳 |
+
+실제 화면 코드 검증은 가짜 서버로 했고 실제 지원서에는 저장하지 않았다. 검정고시와 국외 학교는 회귀 테스트로만 확인했다. 근거는 [CF-572 커리어링크 필드 현황](../../raw/issues/CF-572/documents/careerlink-field-inventory.md)을 따른다.
+
+## 롯데그룹 통합 채용 (CF-549, 2026-12-16)
+
+| 단계·묶음 | 기입 칸 | 검증 상태 |
+|---|---|---|
+| 개인정보(공고에 있는 칸만) | 영문이름, 국적, 보훈(비대상), 장애, 병역여부(병역구분이 없으면 미필·면제만, 상근예비역은 고르지 않음), 병역 하위 칸(병과 "-병" 별칭) | 회귀 테스트, 실화면 기입, 미필·면제는 저장본 확인(CF-635) |
+| 이력사항 최종학력 | 고등학교·전문학사·학사·석사·박사(석박사통합은 고르지 않음) | 회귀 테스트, 학사·석사·박사 실화면 기입, 고등학교·전문학사는 저장본 선택지 확인(CF-635) |
+| 이력사항 고등학교 | 학교명(검색 창), 졸업년월, 소재지 | 회귀 테스트, 실화면 3칸 기입 |
+| 이력사항 대학교(3행) | 학교명·주전공·복수전공·부전공(검색 창 정확 일치, 추가된 행 포함. 복수전공·부전공은 저장본 확인, CF-635), 재학기간, 입학·졸업여부, 학점, 기준만점, 이수학점. 프로필 전문대학 항목은 넣지 않음 | 회귀 테스트, 실화면 7칸 기입 |
+| 이력사항 대학원 석사·박사 | 학교명·전공(검색 창), 재학기간, 입학·졸업여부, 학점, 기준만점, 논문제목·내용(최종학력이 석사·박사일 때 보임) | 회귀 테스트, 실화면 각 10칸 기입 |
+| 이력사항 어학·자격(각 3행) | 언어·시험명·점수(목록 등급의 줄임말(전체 이름) 표기 허용)·취득일, 자격명·발행기관(함께 선택, 괄호 순서·옛 기관명 허용)·취득일·등록번호 | 회귀 테스트, 실화면 기입 |
+| 이력사항 전문대학 | 학교명·전공(검색 창), 재학기간, 입학·졸업여부, 학점, 기준만점, 이수학점. 프로필에 전문대학 항목이 없으면 해당없음(확인 필요 아님). 항목이 있으면 사이트가 켜 둔 해당없음을 끄고 기입하며, 기입하지 못하면 확인 필요 | 회귀 테스트, 실화면 9칸 기입·체크 확인, 해당없음 끄기는 저장본 확인(CF-581) |
+| 이력사항 경력·프로젝트(각 10행) | 회사명·재직여부·근무년월·이직사유·고용형태·부서·수행업무, 프로젝트명·주요내용·주관기관·수행기간·담당업무 | 회귀 테스트, 실화면 합성 항목 기입 |
+| 이력사항 희망연봉·희망직급 | 희망연봉(사이트 기본값 0은 빈 칸), 희망직급(목록과 글자가 같을 때만) | 회귀 테스트, 저장본 확인(CF-635) |
+| 이력사항 수상·사회활동 | 프로필 키 없음(항목을 켜지 않음) | - |
+
+행이 여러 개인 묶음은 프로필 순서로 최대 행 수까지 기입하고, 남은 항목은 최대 개수라는 이유와 함께 확인 필요에 적는다(CF-582, 회귀 테스트). 최종직위, 아르바이트·기타 고용형태, 보훈 가점 비율은 같은 뜻의 칸·선택지가 없어 쓰지 않는다. 대학원 이수학점·논문 첨부와 해외 학교는 쓰지 않는다. 근거는 [CF-549 롯데그룹 통합 채용 필드 현황](../../raw/issues/CF-549/documents/lotte-field-inventory.md)을 따른다.
 
 ## 현대 v25 경력 날짜·종료사유·자격 등급 (2026-10-24)
 
@@ -227,14 +261,14 @@ BE 정적 규칙과 FE 수집·반복행 준비·검색·날짜·선택 실행�
 | `contact.contact.emergencyPhoneNumber` — 비상연락처 | 구현 / 정책 키: `hplace.detail.emergencyPhone` | step1; 현재 활성 제어와 정확 옵션·소유·기존 값·프로필 재확인 |
 | `contact.contact.residenceCountry` — 거주 국가 | 미지원 사유: 구조 미확인 | 거주 국가 제어/정적 매핑 미확인; 국적 또는 주소 국가로 추정 금지 |
 | `contact.contact.postalCode` — 우편번호 | 구현 / 정책 키: `hplace.mrs2.currentAddress.zipCode` | step1/13 currentAddress만; 3값 staged 확정/receipt, hidden zip·readonly base 직접 쓰기 없음; 기존 일치 주소의 상세만 legacy 허용 |
-| `contact.contact.addressLine1` — 기본주소 | 구현 / 정책 키: `hplace.mrs2.currentAddress.address` | step1/13 currentAddress만; 3값 staged 확정/receipt, hidden zip·readonly base 직접 쓰기 없음; 기존 일치 주소의 상세만 legacy 허용 |
+| `contact.contact.addressLine1` — 기본주소 | 구현 / 정책 키: `hplace.mrs2.currentAddress.address` | step1/13 currentAddress만; 3값 staged 확정/receipt, hidden zip·readonly base 직접 쓰기 없음; 기존 일치 주소의 상세만 legacy 허용; 끝의 괄호 부분(법정동)은 떼고 검색·비교(CF-606) |
 | `contact.contact.addressLine2` — 상세주소 | 구현 / 정책 키: `hplace.mrs2.currentAddress.detailAddress`, `hplace.detail.detailAddress` | step1/13 currentAddress만; 3값 staged 확정/receipt, hidden zip·readonly base 직접 쓰기 없음; 기존 일치 주소의 상세만 legacy 허용 |
 
 #### 학력 (54키)
 
 | 대상 | 현재 구현·검증 | 제한 |
 | --- | --- | --- |
-| `education.highSchool.academicProcess` — 학업과정 | 미지원 사유: 의미 불일치 | 검정고시 학업과정을 graduationTypeCode/고교 계열로 대체하지 않음; 현 정책은 completionStatus만 연결; `대입 검정고시` 프로필은 고교 섹션 전체 입력 불가, 08 선택지를 정책에 넣지 않고 `01 졸업`을 체크하지 않음(전용 binding은 실화면 검증 뒤 별도 후보, H4) |
+| `education.highSchool.academicProcess` — 학업과정 | 구현(간접) | `대입 검정고시`이면 확장이 졸업구분의 `검정고시`(08)를 고르고 `졸업`은 고르지 않음. 고교의 나머지 칸은 사용자 처리. 정책에는 08 선택지가 없어 화면 단추의 이름과 값이 모두 맞을 때만 고름(CF-631) |
 | `education.highSchool.qualificationPassDate` — 합격일자 | 미지원 사유: 의미 불일치 | 검정고시 합격일과 일반 졸업일의 동일 의미 계약 없음 |
 | `education.highSchool.schoolName` — 학교명 | 구현 / 정책 키: `hplace.mrs2.highschool.academyName` | step2/140·141·142; 기존 학교 전체 보호, 학교 검색 tuple/학위·옵션·섹션별 YM/YMD 기간 검증 |
 | `education.highSchool.attendanceType` — 주·야간 | 구현 / 정책 키: `hplace.mrs2.highschool.dayOrNight` | step2/140·141·142; 기존 학교 전체 보호, 학교 검색 tuple/학위·옵션·섹션별 YM/YMD 기간 검증; 표준값 `attendance:day`/`attendance:night`는 정책 `normalizations`로 `주간`/`야간`에 대응 |
@@ -293,8 +327,8 @@ BE 정적 규칙과 FE 수집·반복행 준비·검색·날짜·선택 실행�
 
 | 대상 | 현재 구현·검증 | 제한 |
 | --- | --- | --- |
-| `languages.languageTest.language` — 외국어 | 미지원 사유: 화면 없음 확인 | 두 테넌트 step3 공인시험 행에 독립 언어 선택 제어가 관측되지 않음; 시험명에서 추정하지 않음 |
-| `languages.languageTest.testName` — 시험명 | 구현 / 정책 키: `hplace.mrs2.foreignExam.languageExamName` | step3/165 비인증만; YBM/EXAM_CODE 사용자 처리, detail 재수집; 등급-only 또는 점수-only |
+| `languages.languageTest.language` — 외국어 | 미지원 사유: 화면 없음 확인 | 두 테넌트 step3 공인시험 행에 독립 언어 선택 제어가 관측되지 않음; 시험명에서 추정하지 않음; 언어가 붙은 시험명을 고르는 근거로만 사용 |
+| `languages.languageTest.testName` — 시험명 | 구현 / 정책 키: `hplace.mrs2.foreignExam.languageExamName` | step3/165 비인증만; YBM/EXAM_CODE 사용자 처리, detail 재수집; 등급-only 또는 점수-only; 같은 이름이 없으면 프로필 언어를 붙인 `시험명(언어)`가 정확히 하나일 때만 선택, 저장된 행 비교와 결과 확인이 같은 규칙 |
 | `languages.languageTest.registrationNo` — 등록번호 | 구현 / 정책 키: `hplace.mrs2.foreignExam.registNumber` | step3/165 비인증만; YBM/EXAM_CODE 사용자 처리, detail 재수집; 등급-only 또는 점수-only |
 | `languages.languageTest.acquisitionDate` — 취득일 | 미지원 사유: 의미 불일치 | 취득일과 languageExam.examDate(응시일)의 의미가 다름 |
 | `languages.languageTest.grade` — 등급·점수 | 구현 / 정책 키: `hplace.mrs2.foreignExam.gradeCode`, `hplace.mrs2.foreignExam.score` | step3/165 비인증만; YBM/EXAM_CODE 사용자 처리, detail 재수집; 등급-only 또는 점수-only; 같은 옵션이 없고 전체 표기 옵션이 정확히 하나일 때만 닫힌 ACTFL 약어 표(NL·NM·NH·IL·IM·IM1–3·IH·AL·AM·AH)로 확장, 기입·행 배정·결과 확인이 같은 규칙 |
@@ -321,7 +355,7 @@ BE 정적 규칙과 FE 수집·반복행 준비·검색·날짜·선택 실행�
 | `careers.career.employmentType` — 고용형태 | 구현 / 정책 키: `hplace.mrs2.career.careerCriteriaCodeSn` | step2/153; 기존 엔티티 전체 보호, 정확 신원 소비 후 빈 행만 배정; 날짜 YMD; 선택지 카탈로그는 테넌트마다 다름(careerhyundai 7개 라벨, 아르바이트·기타 없음; 이전 GS리테일·한국타이어 관측형 9개). 활성 옵션에 프로필 라벨이 없으면 경력 행을 추가하지 않고 `OPTION_UNMATCHED` 1회 보고 |
 | `careers.career.startDate` — 입사일 | 구현 / 정책 키: `hplace.mrs2.career.entranceDate` | step2/153; 기존 엔티티 전체 보호, 정확 신원 소비 후 빈 행만 배정; 날짜 YMD |
 | `careers.career.endDate` — 퇴사일 | 구현 / 정책 키: `hplace.mrs2.career.leavingDate` | step2/153; 기존 엔티티 전체 보호, 정확 신원 소비 후 빈 행만 배정; 날짜 YMD |
-| `careers.career.employmentStatus` — 재직 여부 | 구현 / 정책 키: `hplace.mrs2.career.workingStatusCode` | step2/153; 기존 엔티티 전체 보호, 정확 신원 소비 후 빈 행만 배정; 날짜 YMD |
+| `careers.career.employmentStatus` — 재직 여부 | 구현 / 정책 키: `hplace.mrs2.career.workingStatusCode` | step2/153; 기존 엔티티 전체 보호, 정확 신원 소비 후 빈 행만 배정; 날짜 YMD; 화면 라벨과 뜻으로 비교(`퇴직` → `퇴사`)하고 같은 뜻이 없거나 둘 이상이면 고르지 않음 |
 | `careers.career.department` — 근무부서 | 구현 / 정책 키: `hplace.mrs2.career.department` | step2/153; 기존 엔티티 전체 보호, 정확 신원 소비 후 빈 행만 배정; 날짜 YMD |
 | `careers.career.position` — 최종직위 | 구현 / 정책 키: `hplace.mrs2.career.position` | step2/153; 기존 엔티티 전체 보호, 정확 신원 소비 후 빈 행만 배정; 날짜 YMD |
 | `careers.career.responsibilities` — 담당업무 | 구현 / 정책 키: `hplace.mrs2.career.assignedTask` | step2/153; 기존 엔티티 전체 보호, 정확 신원 소비 후 빈 행만 배정; 날짜 YMD |
@@ -359,12 +393,12 @@ BE 정적 규칙과 FE 수집·반복행 준비·검색·날짜·선택 실행�
 | --- | --- | --- |
 | `military.military.militaryStatus` — 병역 상태 | 구현 / 정책 키: `hplace.detail.militaryStatus` | step1; 현재 활성 제어와 정확 옵션·소유·기존 값·프로필 재확인 |
 | `military.military.militaryType` — 병역구분 | 미지원 사유: 의미 불일치 | 현역병/상근예비역 등과 militaryTypeCode의 군필/면제 상태를 혼용하지 않음 |
-| `military.military.militaryBranch` — 군별 | 구현 / 정책 키: `hplace.mrs2.basic.militaryBranchCode` | step1; 현재 활성 제어와 정확 옵션·소유·기존 값·프로필 재확인 |
+| `military.military.militaryBranch` — 군별 | 구현 / 정책 키: `hplace.mrs2.basic.militaryBranchCode` | step1; 현재 활성 제어와 정확 옵션·소유·기존 값·프로필 재확인; 프로필과 이름이 다른 네 가지는 규칙이 바꾼 이름으로 찾음(CF-613) |
 | `military.military.militarySpecialty` — 병과 | 구현 / 정책 키: `hplace.mrs2.basic.militaryRole` | step1; 현재 활성 제어와 정확 옵션·소유·기존 값·프로필 재확인 |
 | `military.military.militaryRank` — 계급 | 구현 / 정책 키: `hplace.detail.militaryRank` | step1; 현재 활성 제어와 정확 옵션·소유·기존 값·프로필 재확인 |
 | `military.military.serviceStartDate` — 복무 시작일 | 구현 / 정책 키: `hplace.detail.serviceStartDate` | step1; 현재 활성 제어와 정확 옵션·소유·기존 값·프로필 재확인 |
 | `military.military.serviceEndDate` — 복무 종료일 | 구현 / 정책 키: `hplace.detail.serviceEndDate` | step1; 현재 활성 제어와 정확 옵션·소유·기존 값·프로필 재확인 |
-| `military.military.dischargeType` — 전역구분 | 구현 / 정책 키: `hplace.detail.dischargeType` | step1; 현재 활성 제어와 정확 옵션·소유·기존 값·프로필 재확인 |
+| `military.military.dischargeType` — 전역구분 | 구현 / 정책 키: `hplace.detail.dischargeType` | step1; 현재 활성 제어와 정확 옵션·소유·기존 값·프로필 재확인. `전역` 표기는 같은 말의 `제대` 선택지로 이음(CF-605) |
 | `military.military.exemptionReason` — 면제·비대상 사유 | 구현 / 정책 키: `hplace.detail.exemptionReason` | step1; 현재 활성 제어와 정확 옵션·소유·기존 값·프로필 재확인 |
 
 #### 보훈 (4키)
@@ -448,7 +482,7 @@ BE 정적 규칙과 FE 수집·반복행 준비·검색·날짜·선택 실행�
 | 취미·특기·긴급연락처 관계 | 미지원 사유: 프로필 키 없음 | legacy 조사 후보; 기존 연락처 값으로 의미 추정 금지 |
 | 주민등록상·가족·부모 주소/상동 | 미지원 사유: 명시 제외 | 현주소 전용 계약; copy/reset 실행 없음 |
 | 사진·성적증명서/기타 첨부 | 미지원 사유: 사용자 처리(인증·파일) | 사용자가 파일 처리; 한국타이어 required 파일 관측 |
-| YBM 인증 시험·직접등록 조건 변형 | 미지원 사유: 사용자 처리(인증·파일) | EXAM_CODE/인증 상태 선택 금지; 2년 이상 직접등록 의미를 취득일로 추정 금지 |
+| YBM 인증 시험·직접등록 조건 변형 | 미지원 사유: 사용자 처리(인증·파일) | EXAM_CODE/인증 상태 선택 금지, `EXAM_CERTIFICATION_REQUIRED`로 직접 선택 안내; 2년 이상 직접등록 의미를 취득일로 추정 금지 |
 | 자기소개서·역량/추가질문·experienceBuilder | 미지원 사유: 명시 제외 | 질문별 답변 생성·범용 바인딩 제외; required라도 자동완료로 간주하지 않음 |
 
 ### 집계와 검증 한계
@@ -467,16 +501,17 @@ BE 정적 규칙과 FE 수집·반복행 준비·검색·날짜·선택 실행�
 
 ## Hplace v1 지원자 앱 1단계 현황 (CF-505, 2026-11-21)
 
-위의 Hplace 공통 정책 현황은 MRS2 화면의 것이며 그대로 유지한다. 그 표의 "v1/JOBDA 입력은 구조 미확인"은 v1 1단계의 아래 19칸에 한해 이 절로 바뀐다. v1 2단계와 3단계는 아래 각 절을 따르고, v1 4단계 이후와 JOBDA는 계속 구조 미확인이다. 전체 표와 다루지 않는 칸의 분류는 [CF-505 근거](../../raw/issues/CF-505/documents/hplace-v1-field-inventory.md)를 따른다.
+위의 Hplace 공통 정책 현황은 MRS2 화면의 것이며 그대로 유지한다. 그 표의 "v1/JOBDA 입력은 구조 미확인"은 v1 1단계의 아래 20칸에 한해 이 절로 바뀐다. v1 2단계와 3단계는 아래 각 절을 따르고, v1 4단계 이후와 JOBDA는 계속 구조 미확인이다. 전체 표와 다루지 않는 칸의 분류는 [CF-505 근거](../../raw/issues/CF-505/documents/hplace-v1-field-inventory.md)를 따른다.
 
 | 범주 | 구현 키 (`hplace.v1.<key>`) | 조건 |
 | --- | --- | --- |
 | 기본 인적사항 | `englishName.familyFirst`, `birthday`, `gender`, `nationality` | 영문이름은 성 이름 순서, 국적은 대한민국만 |
-| 연락처 | `emergencyPhone` | 실화면 기입 미확인 |
-| 병역 | `militaryStatus`, `serviceStartDate`, `serviceEndDate`, `militarySpecialty`, `militaryRank`, `dischargeType`, `militaryBranch` | 상태 선택 뒤 열린 칸만 |
-| 장애 | `disabilityStatus`, `disabilityRegistrationNumber`, `disabilityGrade`, `disabilityType` | 대상일 때만 하위 칸 |
+| 연락처 | `emergencyPhone` | 저장본 두 회사에서 기입 확인(CF-610) |
+| 병역 | `militaryStatus`, `serviceStartDate`, `serviceEndDate`, `militarySpecialty`, `militaryRank`, `dischargeType`, `militaryBranch`, `exemptionReason` | 상태 선택 뒤 열린 칸만. 면제사유는 면제일 때만, 최대 100자(CF-610). 전역구분의 `전역` 표기는 같은 말의 `제대` 선택지로 이음(CF-605) |
+| 장애 | `disabilityStatus`, `disabilityRegistrationNumber`, `disabilityGrade`, `disabilityType` | 대상일 때만 하위 칸. 유형의 일반 이름 네 가지는 확장이 사이트 이름으로 이음(CF-620) |
 | 보훈 | `veteranStatus`, `veteranNumber`, `veteranRelation` | 대상일 때만 하위 칸 |
 | 현주소 (CF-507) | `postalCode`, `addressLine1`, `addressLine2` | 잠긴 칸. `주소입력` 창에서 도로명이 일치하는 결과가 한 줄일 때만 기입. 도로명은 끝의 괄호 부분을 떼고, 우편번호·상세주소는 정확히 비교. 기존 값은 같으면 유지, 다르면 충돌 |
+| 연봉·희망직급 (CF-620) | `desiredSalary`, `previousSalary`, `desiredPosition` | 일부 회사에만 있음. 연봉은 만원 단위 숫자만. 저장본 현대글로비스에서 기입 확인 |
 
 사진은 공용 첨부 기능이 파일을 넣은 뒤 `사진 등록` 창에서 자르기 그림이 준비되면 `저장`을 한 번 누른다. 사진 카드의 파일 칸이 사라지면 성공, 그대로면 실패로 보고한다(CF-507). 현주소와 사진의 근거는 [CF-507 Hplace v1 1단계 현주소·사진 필드 현황](../../raw/issues/CF-507/documents/hplace-v1-address-photo-field-inventory.md)를 따른다.
 
@@ -489,9 +524,9 @@ v1 2단계(`step=2`, 학력 및 연구/경력)는 카드가 0장이어도 지원
 | 카드 (`<group>`) | 구현 키 (`<field>`) | 조건 |
 | --- | --- | --- |
 | 고등학교 (`highschool`) | `graduationTypeCode`, `academyName`, `locationCode`, `dayOrNight`, `entranceDate`, `graduationDate` | 카드 1장. 대입 검정고시 항목은 추가하지 않음. 소재지는 국내 시도만 |
-| 대학교 (`college`) | `degreeTypeCode`, `academyName`, `entranceDate`, `graduationDate`, `graduationTypeCode`, `entranceTypeCode`, `score`, `perfectScore`, `major0.majorName` | 학위는 학사·전문학사. 평점과 만점기준은 둘 다 써질 때만. 전공 줄은 전공명이 있을 때 1줄 |
-| 대학원 (`graduateSchool`) | 대학교와 같은 9칸 | 학위는 석사·박사. 입학구분은 같은 이름으로 대응 |
-| 직장경력 (`career`) | `employmentType`, `workingStatus`, `entranceDate`, `leavingDate`, `company`, `department`, `position`, `assignedTask` | 퇴사일은 퇴사를 고른 뒤 다음 분석에서. 회사명 추천은 고르지 않음 |
+| 대학교 (`college`) | `degreeTypeCode`, `academyName`, `locationCode`, `entranceDate`, `graduationDate`, `graduationTypeCode`, `entranceTypeCode`, `score`, `perfectScore`, `major0.majorName` | 학위는 학사·전문학사. 평점과 만점기준은 둘 다 써질 때만. 전공 줄은 전공명이 있을 때 전공 수만큼(최대 3줄)이고 줄마다 `major<0~2>.majorName`, `majorTypeCode`(복수전공·부전공 줄), `majorCategoryCode`(`기타`만), `dayOrNight`(CF-628). 소재지는 학교를 고른 뒤, 국내 시도만(CF-602) |
+| 대학원 (`graduateSchool`) | 대학교와 같은 10칸과 전공 줄 | 학위는 석사·박사. 입학구분은 같은 이름과 신입학·편입학으로 대응(CF-628) |
+| 직장경력 (`career`) | `employmentType`, `workingStatus`, `entranceDate`, `leavingDate`, `company`, `department`, `position`, `assignedTask`, `retirementReason` | 퇴사일은 퇴사를 고른 뒤 다음 분석에서. 퇴직사유는 퇴사일 때만, 최대 100자(CF-602). 회사명은 안내 문구와 관계없이 `회사명` 줄의 입력 하나에 씀. 입력이 없거나 둘 이상이면 입력 못함(CF-594). 회사명 추천은 고르지 않음 |
 
 - 학교명·전공명은 검색 칸이다. 정확히 일치하는 줄이 하나일 때만 고르고, 없거나 여럿이면 확인 필요로 남긴다.
 - 날짜는 첫 번째 테넌트에서 연.월.일 전체만 넣는다. 미래 졸업일은 졸업구분과 관계없이 6년 이내면 넣는다(CF-510에서 바뀜, 아래 두 번째 테넌트 절). 월 단위만 남기는 테넌트는 아래 두 번째 테넌트 절을 따른다(CF-510).
@@ -506,7 +541,7 @@ v1 2단계(`step=2`, 학력 및 연구/경력)는 카드가 0장이어도 지원
 | 경력기술서 | `hplace.v1.careerDescription.add` | 프로필에 `resume` 종류 파일이나 링크가 있고 행에 항목이 없을 때 `추가하기` 1번. 파일과 URL은 공용 첨부 구역이 처리 |
 | 포트폴리오 | `hplace.v1.portfolio.add` | 프로필에 `portfolio` 종류 파일이나 링크가 있고 행에 항목이 없을 때 `추가하기` 1번. 파일과 URL은 공용 첨부 구역이 처리 |
 
-졸업증명서 첨부, 계열·학과계열, 기간 버튼, 이수학점, 전공 평점·석차·전체인원, 두 번째 이후 전공, 대학교·대학원 소재지 쓰기, 카드 이동·삭제는 다루지 않는다.
+졸업증명서 첨부, 계열·학과계열, 기간 버튼, 이수학점, 전공 평점·석차·전체인원, 카드 이동·삭제는 다루지 않는다.
 
 ## Hplace v1 지원자 앱 3단계 현황 (CF-510, 2026-11-22)
 
@@ -530,7 +565,7 @@ v1 3단계(`step=3`, 어학/자격/기타)는 처음에 입력 칸이 없고 블
 | 2단계 입학일·졸업일 | 페이지가 `YYYY.MM`만 남김. 같은 연월이면 유지. 월까지만 있는 프로필 날짜는 `YYYY.MM`으로 씀 |
 | 2단계 학교명·전공명 | review-key가 없어 검색 목록이 행 밖에 붙음. 선택 값은 유일한 글자 잎으로 읽음 |
 | 2단계 카드 종류 | 구역의 추가 컨트롤 이름으로 정함(`고등학교 *` 허용). 대학교·대학원 행이 같을 수 있음 |
-| 2단계 직장경력 `퇴직사유` | 측정하지 않은 행. 입력 불가(화면 구조 확인 불가) |
+| 2단계 직장경력 `퇴직사유` | 저장본에서 구조를 확인하고 기입(CF-602). 프로필에 항목이 없는 `연봉`, `업무요약 및 성과`는 결과 화면에 알림 |
 | 2단계 이미 있는 빈 카드 | 프로필 항목 수에 세고 채움 |
 | 2단계 첨부 항목 | 경력기술서는 파일+URL, 포트폴리오는 파일만. 결과 화면 자동 업로드 뒤 포트폴리오 항목이 사라질 수 있음 |
 | 3단계 자격증 | 4칸 실화면 기입. 취득일은 `YYYY.MM`으로 남음. 자격증명 결과 판독 확인 필요 1건 |

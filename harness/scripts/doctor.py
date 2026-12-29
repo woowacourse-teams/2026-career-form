@@ -19,6 +19,7 @@ REQUIRED_PATHS = (
     ".githooks/commit-msg",
     ".githooks/pre-commit",
     ".githooks/pre-push",
+    ".claude/skills/cf-issue-workflow/SKILL.md",
     ".agents/skills/cf-issue-workflow/SKILL.md",
 )
 

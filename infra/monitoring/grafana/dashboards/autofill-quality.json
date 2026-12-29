@@ -21,13 +21,13 @@
         "label": "환경",
         "type": "datasource",
         "query": "yesoreyeram-infinity-datasource",
-        "regex": "/^Quality (dev|staging|prod)$/",
+        "regex": "/^Quality (dev|prod)$/",
         "current": {
           "text": "Quality prod",
           "value": "quality-prod"
         },
         "refresh": 1,
-        "description": "집계할 실행 환경을 고릅니다. 개발(dev), 스테이징(staging), 운영(prod)."
+        "description": "집계할 실행 환경을 고릅니다. 개발(dev), 운영(prod)."
       },
       {
         "name": "route",

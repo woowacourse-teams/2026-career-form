@@ -75,11 +75,14 @@ TDA를 선호한다. 객체의 값을 꺼내 밖에서 판단하거나 가공하
 
 - 일반 모듈은 `controller`, `service`, `domain`, `repository`, `client`, `config`, `dto`, `exception` 중
   필요한 것으로 나눈다. 의존은 controller → service → repository·client 한 방향이다.
-- `formanalysis`는 `api`, `application`, `domain`, `infrastructure`, `config`, `exception` 구조다.
-  - `api`: `controller`, `dto`, `filter`
-  - `application`: `service`, `validator`, `mapper`, `routing`, `policyresolver`, `correction`, `port`
-  - `domain`: 업무 규칙, `companypolicy`, `masking`
-  - `infrastructure`: `ai/<공급자>/{client,resolver}`, `dns`, `persistence/mongo`
+- `formanalysis`는 기능별 패키지로 나누고, 기능 안에서 `api`, `application`, `domain`, `infrastructure`로 나눈다.
+  - 기능: `adapter/{field,preparation}`(회사 정책 경로), `generic/{section,field,interaction}`(범용 경로),
+    `policy`(회사 정책 조회·라우팅·저장), `ai`(모델 호출), `common`(여러 기능이 함께 쓰는 판정 어휘와 예외)
+  - `api`: `controller`, `dto/request`, `dto/response`, `filter`
+  - `application`: `service`, `validator`, `mapper`, `resolver`, `routing`, `port`
+  - `domain`: 업무 규칙과 판정 어휘(`common/domain`의 `binding`, `decision`, `match`). 바깥 계층을 보지 않는다.
+  - `infrastructure`: `config`, `dns`, `mongo`
+  - `ai`: `analyzer`(형식별 분석기), `model`(모델 포트), `provider/<공급자>/client`, `config`(공급자 선택)
 - `dto`는 `request`와 `response`로 나눈다. 서블릿 필터는 `filter` 패키지에 둔다.
 - 새 순환 의존을 만들지 않는다. `domain`은 서비스, 저장소, 컨트롤러를 보지 않는다.
 - AI 호출처럼 구현이 둘 이상이거나 테스트에서 바꿔 끼우는 외부 연결은 인터페이스를 둔다.
@@ -95,21 +98,24 @@ TDA를 선호한다. 객체의 값을 꺼내 밖에서 판단하거나 가공하
 - 구조 변경과 동작 변경을 한 커밋에 섞지 않는다. 응답이 바뀌면 PR에 적는다.
 - 판정 로직이나 AI 요청을 만드는 코드를 옮기면, 이전 코드와 새 코드에 같은 입력을 넣어 비교한다.
 - AI 지시문과 선택지 문구는 리팩토링에서 바꾸지 않는다(평가의 프롬프트 버전이 달라진다).
-- **저장 데이터에 클래스 전체 이름(`_class`)이 남는 타입은 이름과 패키지를 바꾸지 않는다.**
-  - `formanalysis.application.port.FieldMappingResolver`와 중첩 `*Binding`
-  - `formanalysis.infrastructure.persistence.mongo`의 정책·회사 문서
+- **저장 데이터에 클래스 전체 이름(`_class`)이 남는 타입은 저장된 이름을 바꾸지 않는다.**
+  - 정책 저장소 타입은 옮길 수 있다. 대신 `policy/infrastructure/config/MongoPolicyMappingConfiguration`의
+    `STORED_TYPE_ALIASES`에 옛 `_class` 이름을 별칭으로 등록해, 기존 문서를 읽고 같은 이름으로 쓰게 한다.
+    - 대상: `common/domain/binding`의 `DirectBinding`, `DerivedBinding`, `LookupBinding`, `ButtonOptionBinding`과
+      `policy/infrastructure/mongo`의 `FormAnalysisCompanyDocument`, `FormAnalysisPolicyDocument`
+    - 별칭 값은 데이터에 이미 저장된 이름이므로 패키지를 옮겨도 바꾸지 않는다. 일괄 치환 도구가 문자열 안의
+      옛 이름까지 바꾸지 않았는지 확인한다.
+    - 새로 옮긴 저장 타입은 별칭을 추가하고 `MongoPolicyMappingConfigurationTest`에 옛 이름으로 읽고 쓰는 경우를 넣는다.
   - `quality`의 `QualityRecord.payload`에 담기는 타입(`QualityCollectionService`, `QualityDailyAggregate`,
-    `QualityDailyBatch`, `QualityRegistry`의 중첩 타입)
+    `QualityDailyBatch`, `QualityRegistry`의 중첩 타입)은 별칭이 없으므로 이름과 패키지를 바꾸지 않는다.
 - 클래스나 패키지를 옮기면 문자열로 가리키는 곳을 함께 확인한다.
-  - `backend/otel/agent.properties`, `META-INF/spring.factories`
-  - `FormAnalysisExceptionHandler`의 `basePackages`
-  - `AnalysisProviderConfiguration`의 공급자 패키지 검사(`.ai.<공급자>.`)
-  - `src/main/resources/policies/*.json`, `backend/scripts/*.mjs`
+  - `backend/otel/agent.properties`, `META-INF/spring.factories`, `infra/tests/test_tracing.py`
+  - `src/main/resources/policies/*.json`, `backend/scripts/*.mjs`, `backend/README.md`의 패키지 구조
 
 ## 알려진 예외 (새 지적으로 올리지 않는다)
 
 - `domain`과 `application`이 `api.dto`의 요청 타입을 받는다.
-- `application`의 일부가 `config.AnalysisProviderSelection`과 `infrastructure.ai`의 타입을 본다.
+- `generic/interaction`의 `InteractionDecisionService`가 `ai.config.AnalysisProviderSelection`을 본다.
 - 테스트 코드의 기존 `var`.
 - 로그 수집 설정을 지키려고 다른 클래스의 로거 이름을 쓰는 곳.
 

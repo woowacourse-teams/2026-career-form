@@ -1,7 +1,6 @@
 package com.careerform.quality.client;
 
 import java.io.InputStream;
-
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -49,7 +48,7 @@ public final class QualityDiscord {
         }
         URI endpoint = URI.create(uri.toASCIIString() + "?wait=true");
         HttpClient client =
-            HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).followRedirects(HttpClient.Redirect.NEVER).build();
+            HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
         this.transport = body -> {
             HttpRequest request =
                 HttpRequest.newBuilder(endpoint).timeout(Duration.ofSeconds(10)).header("Content-Type", "application/json")

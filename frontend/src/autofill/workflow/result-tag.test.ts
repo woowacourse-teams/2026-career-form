@@ -14,6 +14,7 @@ it.each([
 it.each([
   ["SEARCH_AMBIGUOUS", "직접 선택"],
   ["SEARCH_UNCONFIRMED", "직접 선택"],
+  ["EXAM_CERTIFICATION_REQUIRED", "직접 선택"],
   ["OPTION_UNMATCHED", "값 다름"],
   ["SEARCH_SELECTION_UNVERIFIED", "확인 필요"],
   ["FIELD_DISABLED", "입력 못함"],

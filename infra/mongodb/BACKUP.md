@@ -8,12 +8,12 @@ DB 호스트의 MongoDB(standalone 컨테이너 하나, `infra/mongodb/compose.y
 |---|---|
 | 주기 | 매일 04, 10, 16, 22시(Asia/Seoul). `mongodb-backup.timer`가 `Persistent=true`로 깨워, 꺼져 있던 동안 놓친 회차는 켜진 뒤 바로 한 번 돈다 |
 | 호스트 위치 | `/var/lib/career-form/mongodb-backups/<UTC 시각>/`(0700). 파일은 `prod.archive.gz.age`, `dev.archive.gz.age`, `manifest.json`, `manifest.json.age`(모두 0600) |
-| 원격 위치 | 공용 버킷 `s3://techcourse-project-2026/career-form/mongodb-backups/<UTC 시각>/`. 암호화한 세 파일만 올리고 평문 `manifest.json`은 호스트에만 둔다 |
+| 원격 위치 | 팀 버킷 `s3://career-form-backups-<AWS 계정 번호>/career-form/mongodb-backups/<UTC 시각>/`. 암호화한 세 파일만 올리고 평문 `manifest.json`은 호스트에만 둔다 |
 | 호스트 보관 | 7일. 성공한 실행 뒤에 백업 루트 바로 아래의 시각 형식 폴더만 지우고, 마지막 성공 실행은 남긴다 |
-| 원격 보관 | 30일. 수명 주기 규칙이 현재 버전을 30일 뒤 만료하고 이전 버전은 1일 뒤 지운다. 스크립트는 원격 파일을 지우지 않는다 |
+| 원격 보관 | 30일. 버킷의 수명 주기 규칙이 지운다. 버전 관리를 켜지 않아 지운 파일은 남지 않는다. 스크립트는 원격 파일을 지우지 않는다 |
 | 결과 지표 | `/var/lib/career-form/mongodb-observation/mongodb-backup.prom`의 `career_mongo_backup_*`. Grafana `Career Form MongoDB` 대시보드의 "MongoDB 백업 상태" 패널과 `rules-mongodb-backup.json` 알림 |
 
-한 회차 덤프는 몇 초 걸린다. 2026-11-07 세 DB 데이터는 합계 약 61MB(압축 저장 약 19MB)였고, 덤프 파일은 회차당 약 9~13MB로 추정한다. 호스트 7일 보관분은 기존 데이터 디스크 알림과 DB별 용량 패널로 본다.
+한 회차는 업로드까지 20초 안팎이고, 올라가는 파일은 2026-12-18 기준 합계 약 2.4MB다. 호스트 7일 보관분은 기존 데이터 디스크 알림과 DB별 용량 패널로 본다.
 
 ## 백업 범위와 이유
 
@@ -21,7 +21,6 @@ DB 호스트의 MongoDB(standalone 컨테이너 하나, `infra/mongodb/compose.y
 |---|---|---|
 | prod(`career_form_production`) | DB 전체 | 팀이 등록한 공고, 사람이 확인·선정한 품질 기록, 사용자 기기에서만 다시 얻는 푸시 구독과 발송 이력이 seed로 되살릴 수 있는 데이터와 같은 컬렉션, 같은 ID 참조 안에 섞여 있어 골라 담을 수 없다 |
 | dev(`career_form_development`) | `evaluation_`으로 시작하는 컬렉션만 | 저장소에 없는 평가 실행·점수·메모다. 다시 만들려면 모델 호출 비용이 들고 결과도 같지 않다. 나머지 dev 컬렉션은 재배포 seed와 재등록으로 다시 만든다 |
-| staging(`career_form_staging`) | 담지 않음 | 다시 만들 수 있는 시험 데이터뿐이다. 설정 키도 없다 |
 
 dev는 덤프 직전에 컬렉션 목록을 읽어 `evaluation_`이 아닌 컬렉션을 `--excludeCollection`으로 뺀다. 목록을 읽은 뒤 생긴 평가 외 컬렉션이 덤프 보고에 나오면 그 회차는 실패로 끝난다. dev에 평가 외의 지킬 데이터가 생기면 `evaluation_` 접두사를 따르거나 범위를 다시 정한다.
 
@@ -59,16 +58,17 @@ db.getSiblingDB("admin").createUser({
 | 백업 계정 비밀번호 | 덤프 | DB 호스트 `/etc/career-form/mongodb-backup.env`(0600)에만 둔다. 잃으면 root 계정으로 비밀번호를 다시 정하고 이 파일을 고친다 | picetea44 |
 | root 계정 비밀번호 | 복구 뒤 계정 재생성, 운영 접속 | DB 호스트 `/etc/career-form/mongodb.env`(0600) | 기존 운영 담당 |
 | 모니터링 계정 URI | 복구 뒤 계정 재생성 | DB 호스트 `/etc/career-form-monitoring-db/secrets/mongodb-uri` | 기존 운영 담당 |
+| 앱 계정 비밀번호 | 복구 뒤 계정 재생성 | GitHub Environment `production`, `development`의 `SPRING_MONGODB_URI` 안. GitHub은 저장한 값을 다시 보여 주지 않으므로, 따로 보관한 값이 없으면 새로 정하고 이 시크릿도 바꾼다 | 기존 운영 담당 |
 | VAPID 키 | 푸시 발송 서명 | GitHub Environment 시크릿(`infra/WEB_PUSH_VAPID.md`). DB에 없다 | 기존 운영 담당 |
 
 ## 호스트 설치
 
-사람이 DB 호스트(Ubuntu 24.04 arm64)에서 한다. 공용 버킷 설정과 역할 연결(다음 절)을 먼저 끝낸다.
+사람이 DB 호스트(Ubuntu 24.04 arm64)에서 한다. 서버를 처음부터 다시 만들 때는 [서버를 다시 만드는 순서](../REBUILD.md)의 "DB 서버"를 먼저 따른다. 버킷과 역할(다음 절)이 있어야 한다.
 
 1. 도구를 설치한다. `sudo env NEEDRESTART_SUSPEND=1 apt-get install -y age unzip`(설치 중 서비스 자동 재시작을 막는다), AWS CLI v2는 AWS 공식 설치 파일(arm64)로 설치한다.
 2. age 키 쌍은 DB 호스트 밖에서 만든다. `age-keygen -o mongodb-backup-identity.txt`로 만들고 `age-keygen -y mongodb-backup-identity.txt > mongodb-backup-recipients.txt`로 공개키를 뽑는다. identity는 팀 비밀 저장소에 넣은 뒤 로컬 사본을 지운다. 공개키 파일만 호스트로 옮긴다.
 3. 위 "계정과 권한"의 명령으로 백업 계정을 만든다.
-4. 파일과 폴더를 둔다. 스크립트 둘과 단위 둘은 작업 PC의 저장소에서 `scp`로 호스트에 올리고, 아래 명령의 저장소 경로는 올린 위치로 바꿔 읽는다.
+4. 파일과 폴더를 둔다. 명령은 서버에 받아 둔 저장소 폴더(`/opt/career-form/source`, 받는 방법은 "서버를 다시 만드는 순서"의 "먼저 할 일")에서 실행한다.
 
    ```bash
    sudo install -d -m 0755 /opt/career-form/mongodb-backup
@@ -88,7 +88,7 @@ db.getSiblingDB("admin").createUser({
    MONGODB_BACKUP_DEV_DATABASE=career_form_development
    MONGODB_BACKUP_RECIPIENTS_FILE=/etc/career-form/mongodb-backup-recipients.txt
    MONGODB_BACKUP_ROOT=/var/lib/career-form/mongodb-backups
-   MONGODB_BACKUP_S3_URI=s3://techcourse-project-2026/career-form/mongodb-backups
+   MONGODB_BACKUP_S3_URI=s3://career-form-backups-<AWS 계정 번호>/career-form/mongodb-backups
    MONGODB_BACKUP_S3_REGION=ap-northeast-2
    MONGODB_BACKUP_RETENTION_DAYS=7
    MONGODB_STATE_DIR=/var/lib/career-form/mongodb-observation
@@ -111,40 +111,45 @@ db.getSiblingDB("admin").createUser({
 
    ```bash
    sudo ls -l /var/lib/career-form/mongodb-backups/
-   sudo aws s3 ls s3://techcourse-project-2026/career-form/mongodb-backups/ --region ap-northeast-2
-   curl -s -o /dev/null -w '%{http_code}\n' https://techcourse-project-2026.s3.ap-northeast-2.amazonaws.com/career-form/mongodb-backups/<UTC 시각>/manifest.json.age
+   sudo aws s3 ls s3://career-form-backups-<AWS 계정 번호>/career-form/mongodb-backups/ --region ap-northeast-2
+   curl -s -o /dev/null -w '%{http_code}\n' https://career-form-backups-<AWS 계정 번호>.s3.ap-northeast-2.amazonaws.com/career-form/mongodb-backups/<UTC 시각>/manifest.json.age
    ```
 
    마지막 익명 요청은 403이어야 한다. Grafana 패널에서 마지막 성공 시각, 첫 실행 소요 시간, 파일 크기를 보고, 업무 시간 회차의 DB 명령 P95가 크게 늘지 않았는지 본다.
 
-적용 상태: 2026-11-10에 1~7을 적용했다. 첫 실행은 11:57 KST에 성공했고(20.4초, prod 1.27MB, dev 83KB, 익명 요청 403), timer는 11:59 KST에 켰다. 알림 규칙과 대시보드 패널은 12:00 KST에 모니터링 서버에 반영했다. 14:05 KST에는 기준을 60초로 낮춘 시험 규칙으로 알림이 팀 Discord에 도착하는 것을 확인하고 시험 규칙을 지웠다. 누가 무엇을 했는지는 PR #443의 "호스트 설치와 Grafana 반영 기록" 댓글에 있다.
+지금 서버: 2026-12-18에 1~6을 적용했고 타이머는 그날 저녁부터 돈다. 아래 두 문단은 2026-12-19까지 쓰던 옛 DB 서버의 기록이다.
 
-8단계 확인(2026-11-11): 사람 손을 대지 않은 자동 실행이 11-10 16:00과 22:00, 11-11 04:00과 10:00 KST에 네 번 모두 성공했다. 소요는 20.1~21.5초였고, 회차마다 호스트에 실행 폴더가 생기고 원격에 암호화 파일 3개(합계 약 1.36MB)가 올라갔다. 네 회차의 manifest와 22:00 회차의 prod archive는 익명 요청에 403을 돌려줬다. 실행 전 10분과 실행 뒤 5분의 prod DB 명령 P95는 네 회차 모두 7ms 아래였고 크게 늘지 않았다.
+옛 서버 적용 기록: 2026-11-10에 1~7을 적용했다. 첫 실행은 11:57 KST에 성공했고(20.4초, prod 1.27MB, dev 83KB, 익명 요청 403), timer는 11:59 KST에 켰다. 알림 규칙과 대시보드 패널은 12:00 KST에 모니터링 서버에 반영했다. 14:05 KST에는 기준을 60초로 낮춘 시험 규칙으로 알림이 팀 Discord에 도착하는 것을 확인하고 시험 규칙을 지웠다. 누가 무엇을 했는지는 PR #443의 "호스트 설치와 Grafana 반영 기록" 댓글에 있다.
+
+옛 서버 8단계 확인(2026-11-11): 사람 손을 대지 않은 자동 실행이 11-10 16:00과 22:00, 11-11 04:00과 10:00 KST에 네 번 모두 성공했다. 소요는 20.1~21.5초였고, 회차마다 호스트에 실행 폴더가 생기고 원격에 암호화 파일 3개(합계 약 1.36MB)가 올라갔다. 네 회차의 manifest와 22:00 회차의 prod archive는 익명 요청에 403을 돌려줬다. 실행 전 10분과 실행 뒤 5분의 prod DB 명령 P95는 네 회차 모두 7ms 아래였고 크게 늘지 않았다.
 
 재부팅 직후의 따라잡기 실행은 운영 컨테이너가 healthy가 될 때까지 최대 2분 기다린 뒤 덤프한다. 그 안에 healthy가 되지 않으면 그 회차는 `inspect` 단계 실패로 남는다.
 
-## 공용 버킷과 역할 설정
+## 버킷과 역할
 
-우테코 공용 AWS 계정에서는 팀 전용 버킷과 IAM 역할을 만들지 않는다. 공용 버킷 `techcourse-project-2026`의 팀 경로와 공용 역할 `ec2-project`를 쓰고, 다른 팀이 하듯 우리 경로에 정책 문 하나와 수명 주기 규칙 하나를 더한다. 이 버킷은 객체 공개 읽기가 허용돼 있고 모든 팀 EC2가 같은 역할을 쓰므로, 원격에는 암호화한 파일만 둔다.
+버킷 `career-form-backups-<AWS 계정 번호>`와 DB 서버 역할 `ec2-project`는 CloudFormation 스택 `career-form-base`가 만든다. 정의는 [템플릿](../cloudformation/career-form-base.yaml)에 있고, 콘솔에서 직접 고치지 않는다. 바꿀 때는 템플릿을 고쳐 스택에 반영한다.
 
-1. S3 콘솔 → `techcourse-project-2026` → 권한 → 버킷 정책 → 편집. 바꾸기 전 정책 JSON 전체를 공개되지 않는 곳에 날짜를 붙여 보관한다. Issue, PR, 저장소에는 올리지 않는다.
-2. `Statement` 배열 끝에 `infra/mongodb/backup-bucket-policy-statement.json`을 붙이고, `<AWS_ACCOUNT_ID>`를 같은 정책의 다른 문에 적힌 12자리 계정 ID로 바꾼다. 다른 문은 고치지 않는다. 저장한 뒤 다시 열어 문이 하나만 늘었고 Sid `CareerFormMongoBackupDenyRead`가 있는지 본다. 자리표시자를 그대로 두면 `ec2-project`도 읽기가 막혀 업로드 뒤 크기 확인이 실패하고, 마지막 시도 실패 알림이 간다.
-3. 관리 → 수명 주기 규칙 생성. 이름 `career-form-mongodb-backups-expire-30d`, 접두사 `career-form/mongodb-backups/`, 현재 버전 만료 30일, 이전 버전 영구 삭제 1일. 값은 `infra/mongodb/backup-lifecycle-rule.json`과 같아야 한다. 다른 규칙은 고치지 않는다. 만료로 생긴 삭제 마커는 남지만 비용이 거의 없다.
-4. EC2 콘솔 → `career-form-db` → 작업 → 인스턴스 설정 → 인스턴스 메타데이터 옵션 수정에서 IMDSv2를 "필수"로 바꾼다. 역할을 붙이기 전에 한다. 응답 홉 제한은 기본값 2로 둔다(2026-11-10 결정, 혹시 모를 기존 연결을 깨지 않으려는 선택). 홉 제한 2에서는 Docker 브리지 네트워크의 컨테이너도 IMDSv2로 `ec2-project` 자격 증명을 받을 수 있다. 줄이려면 홉 제한을 1로 낮춘다. AWS 호출은 호스트의 AWS CLI만 하므로 낮춰도 백업은 그대로 돈다.
-5. 같은 인스턴스에서 작업 → 보안 → IAM 역할 수정 → `ec2-project`.
-6. 저장이나 연결이 권한 문제로 거부되면 Slack `#8기-기술-검토`에 요청한다.
+| 항목 | 값 |
+|---|---|
+| 공개 차단 | 4개 항목 모두 켬. 공개 정책이나 ACL을 붙일 수 없다 |
+| 암호화 | 버킷 기본 암호화(AES256). 파일은 그 전에 age로도 암호화한다 |
+| 만료 | `career-form/mongodb-backups/` 30일, `migration/` 3일(서버를 옮길 때 쓴 경로) |
+| 읽고 쓰는 역할 | `ec2-project`. 위 두 경로의 파일만 다룬다 |
+| 스택을 지울 때 | 버킷은 남는다(`Retain`) |
 
-적용 상태: 2026-11-10에 1~5를 적용했다. 적용 전후 값과 확인 결과는 PR #443의 "AWS 콘솔 적용 기록" 댓글에 있다.
+확인 방법:
 
-되돌리기:
+```bash
+aws cloudformation detect-stack-drift --stack-name career-form-base --region ap-northeast-2
+aws cloudformation describe-stacks --stack-name career-form-base --region ap-northeast-2 \
+  --query 'Stacks[0].DriftInformation.StackDriftStatus' --output text
+```
 
-- 정책 문: 버킷 정책 편집에서 Sid `CareerFormMongoBackupDenyRead` 문만 지우고, 보관한 원본과 나머지가 같은지 비교한다.
-- 수명 주기 규칙: 규칙을 비활성화하거나 지운다. 삭제 권한이 없으면 비활성화로 충분하다.
-- 역할: IAM 역할 수정에서 "IAM 역할 없음"을 고른다.
-- 메타데이터 옵션: IMDSv2를 "선택 사항"으로 돌린다.
-- 백업 중지: `sudo systemctl disable --now mongodb-backup.timer`. 이미 올린 원격 객체는 30일 뒤 만료되고, 더 빨리 지워야 하면 운영진에 요청한다.
+첫 명령이 끝나고 잠시 뒤 두 번째 명령이 `IN_SYNC`를 돌려줘야 한다. 로그인하지 않은 요청이 막히는지는 "호스트 설치" 8단계의 마지막 명령으로 본다.
 
-원격 백업본은 `ec2-project`가 붙은 EC2에서만 받을 수 있다. DB 호스트를 잃었으면 같은 역할을 붙인 새 EC2에서 받는다.
+백업을 멈추려면 `sudo systemctl disable --now mongodb-backup.timer`를 실행한다. 이미 올린 파일은 30일 뒤 지워진다.
+
+원격 백업본은 `ec2-project`가 붙은 EC2와 AWS 계정 관리자만 받을 수 있다. DB 호스트를 잃었으면 같은 역할을 붙인 새 EC2에서 받는다.
 
 ## 복구가 필요한 상황
 
@@ -154,13 +159,13 @@ db.getSiblingDB("admin").createUser({
 | 잘못된 수동 작업이나 코드 변경으로 일부 문서가 바뀌거나 지워짐 | 운영 DB 전체를 되돌리면 그 뒤의 쓰기를 잃는다. 사람이 정한다 | 최신 백업을 리허설로 임시 컨테이너에 복원해 차이를 확인한다. 컬렉션 단위 부분 복구 도구는 없다 |
 | dev 평가 기록만 잃음 | dev 대상만 다룬다 | 임시 컨테이너에 복원해 확인한 뒤, 사람이 `mongorestore --nsInclude 'career_form_development.evaluation_*'`로 빠진 문서만 다시 넣을지 정한다. `--drop`은 쓰지 않는다 |
 | 데이터 폴더나 볼륨 손상, 디스크 고장, 볼륨 삭제 | 전체 복구 | 아래 "운영 복구 절차" |
-| DB 호스트를 잃음 | 전체 복구 | 새 호스트를 부트스트랩하고 `ec2-project`를 붙인 뒤 원격 백업본으로 "운영 복구 절차" |
+| DB 호스트를 잃음 | 전체 복구 | [서버를 다시 만드는 순서](../REBUILD.md)의 "DB 서버"로 새 호스트를 만든 뒤 원격 백업본으로 "운영 복구 절차" |
 
 ## 운영 복구 절차
 
 판단과 실행은 사람이 한다. 기존 데이터 폴더는 지우지 않는다.
 
-1. 복구를 정하고 팀에 알린다. 세 환경 백엔드를 멈춰 복구 중의 쓰기를 막는다.
+1. 복구를 정하고 팀에 알린다. 운영과 개발 백엔드를 멈춰 복구 중의 쓰기를 막는다.
 2. 마지막 성공 실행을 고른다(Grafana 패널, 호스트 폴더 목록, 원격 목록).
 3. 리허설 스크립트로 운영 데이터 폴더와 같은 파일시스템의 새 폴더에 복원하고 정합을 확인한다. 결과가 `success`여야 다음으로 간다.
 
@@ -170,6 +175,8 @@ db.getSiblingDB("admin").createUser({
      --identity /root/mongodb-backup-identity.txt \
      --work-dir /var/lib/career-form/restore-<KST 시각> --memory 384m
    ```
+
+   호스트에 남은 백업이 없으면 `--source`에 원격 주소(`s3://career-form-backups-<AWS 계정 번호>/career-form/mongodb-backups/<UTC 시각>`)를 준다.
 
 4. 운영 컨테이너를 멈추고 기존 폴더는 이름만 바꿔 보존한 뒤, 검증한 데이터 폴더를 그 자리로 옮긴다. 리허설 컨테이너는 스크립트가 끝에서 이미 멈춰 둔다.
 
@@ -190,7 +197,22 @@ db.getSiblingDB("admin").createUser({
    db.getSiblingDB("admin").createUser({ user: "career_form_admin", pwd: passwordPrompt(), roles: ["root"] })
    ```
 
-   그다음 위 "계정과 권한"의 명령으로 root 접속해 모니터링 계정과 백업 계정을 이전 비밀번호 그대로 다시 만든다. 비밀번호는 각각 모니터링 URI 파일과 백업 env 파일에 있다. 모니터링 계정에는 admin의 `clusterMonitor`와 local의 `read`를 준다(`infra/monitoring/mongodb/README.md`). 백업 계정은 위 "계정과 권한"대로 만든다. 끝나면 healthcheck가 healthy가 되는지 본다.
+   그다음 위 "계정과 권한"의 명령으로 root 접속해 모니터링 계정과 백업 계정을 이전 비밀번호 그대로 다시 만든다. 비밀번호는 각각 모니터링 URI 파일과 백업 env 파일에 있다. 모니터링 계정에는 admin의 `clusterMonitor`와 local의 `read`를 준다(`infra/monitoring/mongodb/README.md`). 백업 계정은 위 "계정과 권한"대로 만든다.
+
+   앱 계정도 다시 만든다. 계정은 자기 DB 안에 있고 그 DB만 읽고 쓴다. 비밀번호는 `SPRING_MONGODB_URI`에 든 값과 같아야 한다.
+
+   ```javascript
+   db.getSiblingDB("career_form_production").createUser({
+     user: "career_form_production", pwd: passwordPrompt(),
+     roles: [{ role: "readWrite", db: "career_form_production" }]
+   })
+   db.getSiblingDB("career_form_development").createUser({
+     user: "career_form_development", pwd: passwordPrompt(),
+     roles: [{ role: "readWrite", db: "career_form_development" }]
+   })
+   ```
+
+   끝나면 healthcheck가 healthy가 되는지 본다.
 6. 백엔드를 다시 띄우고 API 상태, 공고 목록, 관리 화면, 발송 로그를 확인한다.
 7. `sudo systemctl start mongodb-backup.service`로 복구 직후의 기준 백업을 남긴다.
 8. 보존한 이전 폴더와 리허설 작업 폴더(`--teardown`)는 원인 확인이 끝난 뒤 사람이 정리한다.
@@ -210,8 +232,8 @@ db.getSiblingDB("admin").createUser({
 
 DB 호스트에서 리허설할 때:
 
-- 임시 mongod가 운영 mongod와 메모리, 디스크를 나눠 쓴다. DB 호스트는 t4g.micro라 메모리가 906MB이고 평소 available은 380~480MB다. `free -m`의 available이 400MB 이상일 때 `--memory 384m`으로 띄운다. 모자라면 `ec2-project`를 붙인 임시 EC2에서 원격 백업본으로 한다.
-- `--memory`는 임시 컨테이너의 상한이고 swap을 쓰지 못하게 고정한다. 상한 안에서 mongod와 `mongorestore`가 함께 돌고, 넘으면 임시 컨테이너 안의 프로세스만 종료된다. 256m에서는 `mongorestore`가 상한에 걸려 restore 단계가 실패했고 384m에서 성공했다(2026-11-10). 384m로 돌린 약 14초 동안 호스트의 available은 439MB에서 185MB까지 내려갔다.
+- 임시 mongod가 운영 mongod와 메모리, 디스크를 나눠 쓴다. DB 호스트는 t4g.small(메모리 2GB)이다. `free -m`의 available이 400MB 이상일 때 `--memory 384m`으로 띄운다. 모자라면 `ec2-project`를 붙인 임시 EC2에서 원격 백업본으로 한다.
+- `--memory`는 임시 컨테이너의 상한이고 swap을 쓰지 못하게 고정한다. 상한 안에서 mongod와 `mongorestore`가 함께 돌고, 넘으면 임시 컨테이너 안의 프로세스만 종료된다. 256m에서는 `mongorestore`가 상한에 걸려 restore 단계가 실패했고 384m에서 성공했다(2026-11-10). 메모리가 906MB이던 옛 서버에서 384m로 돌린 약 14초 동안 호스트의 available은 439MB에서 185MB까지 내려갔다.
 - 백업 회차(04, 10, 16, 22시)와 부하 시험을 피하고 Grafana 가용 메모리 알림을 본다.
 - identity는 팀 비밀 저장소에서 `/root` 아래로 0600으로 잠시 가져오고, 끝나면 `shred -u`로 지운다.
 - 호스트 커널이 6.19 이상이면 고정 이미지 mongod가 기동을 거부한다(SERVER-121912). 리허설은 `--kernel-compat`로 glibc rseq를 켜 띄울 수 있다. 할당기 성능은 떨어지지만 확인에는 충분하다. 운영 mongod도 같은 영향을 받으므로 커널을 올리기 전에 `uname -r`과 MongoDB의 수정 버전을 확인한다.
@@ -224,13 +246,14 @@ DB 호스트에서 리허설할 때:
 | 측정 | 일시 | 데이터 | 받기 | 기동 | 복원 | 확인 | 합계 |
 |---|---|---|---|---|---|---|---|
 | 합성 리허설(AI, 로컬 Docker, 고정 이미지 8.0.26) | 2026-11-09 | 합성 DB 세 개 중 prod 126건, dev 평가 컬렉션 28건 | 0.008초 | 1.53초 | 0.379초 | 1.235초 | 3.152초 |
-| 운영 리허설(DB 호스트, picetea44의 지시로 AI가 실행) | 2026-11-10 12:24 KST | 같은 날 11:57 KST 운영 백업본. prod 684건, dev 평가 컬렉션 373건 | 0.045초 | 3.15초 | 3.008초 | 7.253초 | 13.456초 |
+| 운영 리허설(옛 DB 호스트, picetea44의 지시로 AI가 실행) | 2026-11-10 12:24 KST | 같은 날 11:57 KST 운영 백업본. prod 684건, dev 평가 컬렉션 373건 | 0.045초 | 3.15초 | 3.008초 | 7.253초 | 13.456초 |
+| 서버 이전 리허설(지금 DB 호스트, picetea44의 지시로 AI가 실행) | 2026-12-18 KST | 같은 날 16시 옛 서버 백업본. 확인 38건 모두 통과(prod 23, dev 15) | 기록 없음 | 기록 없음 | 기록 없음 | 기록 없음 | 7.7초 |
 
 합성 리허설은 `RUN_MONGODB_INTEGRATION=1 .venv/bin/python -m unittest infra.tests.test_mongodb_backup_runtime`의 결과다. 로컬 Docker 커널이 6.19 이상이라 `--kernel-compat`를 썼다.
 
 ## 복구 기록 양식
 
-운영 백업본으로 한 복구 리허설을 여기에 적는다. `report.json`의 값을 옮긴다.
+운영 백업본으로 한 복구 리허설을 여기에 적는다. `report.json`의 값을 옮긴다. 아래는 옛 DB 서버에서 한 기록이다.
 
 | 항목 | 값 |
 |---|---|

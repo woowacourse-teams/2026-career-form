@@ -1322,3 +1322,280 @@
 - [배포 Runbook](topics/deployment-runbook.md)의 Current를 CF-527 payload로 바꾸고 재시작 정책 절을 추가했다.
 - [앱 서버 접속과 OS 보안 업데이트](topics/app-host-maintenance.md)의 Current를 CF-527 payload로 바꾸고, CF-526의 재부팅 뒤 백엔드 수동 기동 서술을 CF-527 정책에 맞게 바꿨다.
 - 호스트 주소, 계정, 시크릿, 대화 전문은 저장하지 않았다.
+
+## [2026-12-05] ingest | CF-530 formanalysis 기능별 구조와 AI 호출 계층
+
+- Approval-Digest: af046c3fe1663fb546e4a3a054cfe9ca4b68c2f3f92178ca7cc5727cb6d8fd32
+- Source-Revision: e33ffaba
+- 사람이 승인한 후보 5개를 [CF-530 bundle](../raw/issues/CF-530/manifest.md)에 기록했다. 저장 타입 `_class` 별칭 이동, 기능별 패키지 구조, 정적 경로 AI 제거, Spring AI 사용 범위, 키 순서를 무시한 요청 본문 비교다.
+- [백엔드 패키지 구조와 책임 경계](topics/backend-package-structure.md)와 [지원서 분석 API](topics/application-form-analysis-api.md)의 Current를 CF-530으로 바꾸고 [AI 호출 계층과 공급자 요청 본문 비교](topics/ai-provider-call-layer.md) topic을 새로 만들었다.
+- 대화 전문, 지원 정보, 계정, 시크릿은 저장하지 않았다.
+
+## [2026-12-07] ingest | CF-537 AI 호출 모듈과 자동 구성 스타터
+
+- Approval-Digest: fc178691040e0de1b59801008aa0c0be6cc650b76984b56e06c80a5cc8d9aa2a
+- Source-Revision: e129bcbc
+- 사람이 승인한 후보 8개를 [CF-537 bundle](../raw/issues/CF-537/manifest.md)에 기록했다. 모듈 경계와 스위치, Gradle 구성, 공식 한도만 상수로 두기, `ModelCall` 기록 순서, 429 재시도 방식, 개발 배포 지문, 로컬 compose 버전 조건이다.
+- [AI 호출 계층과 공급자 요청 본문 비교](topics/ai-provider-call-layer.md), [백엔드 패키지 구조와 책임 경계](topics/backend-package-structure.md), [배포 Runbook](topics/deployment-runbook.md), [로컬 검증 환경 주의점](topics/verification-environment.md)의 Current를 CF-537로 바꾸고 해당 서술을 더했다.
+- 대화 전문, 지원 정보, 계정, 시크릿은 저장하지 않았다.
+
+## [2026-12-09] ingest | CF-542 스킬 정본과 사본
+
+- Approval-Digest: 2c0d33ccd7ce1839d0cdc4733bf1df628a13a12d6ef7a10b3181cbfc00de7df4
+- Source-Revision: 24b4c76
+- 사람이 승인한 후보 2개를 [CF-542 bundle](../raw/issues/CF-542/manifest.md)에 기록했다. 스킬 정본 위치와 사본 동기화 ADR, 그리고 새 topic이다.
+- [스킬 정본과 사본](topics/skill-source-and-mirror.md) topic을 신설하고 [저장소 스킬](topics/repository-skills.md)의 관련 지식에 연결했다.
+- 대화 전문, 지원 정보, 계정, 시크릿은 저장하지 않았다.
+
+## [2026-12-10] ingest | CF-544 작업 유형별 설계 단계와 결과 확인
+
+- Approval-Digest: 3dce6a96ee7c6754d9c074e4b31d355085d870cebd6e64582519c029cd6b986e
+- Source-Revision: 22ebc9c
+- 사람이 승인한 후보 8개를 [CF-544 bundle](../raw/issues/CF-544/manifest.md)에 기록했다. 작업 유형별 설계 단계와 두 번의 확정 ADR, 단계 표와 검토 질문의 확정본 위치와 출처, 해당 없음 규칙, schema 4 체크포인트와 결과 확인, PR 결과 기록, 기존 작업 보호다.
+- [작업 유형별 설계 단계](topics/design-stages-by-work-type.md)와 [설계 단계 계약](topics/design-stage-contract.md) topic을 신설하고, [Issue 개발 흐름](topics/issue-development-workflow.md)의 Current를 CF-544로 바꿨다.
+- 대화 전문, 학습 자료 원문, 지원 정보, 계정, 시크릿은 저장하지 않았다.
+
+## [2026-12-11] ingest | CF-547 확장 화면 시각 체계 통일과 UX 개선
+
+- Approval-Digest: c9f15b25642fef62e93ab246d12126ca6c3a431e4cf2f9410a720511c7b98d8a
+- Source-Revision: c1040b6
+- 사람이 승인한 후보 7개를 [CF-547 bundle](../raw/issues/CF-547/manifest.md)에 기록했다. 확장 시각 체계와 fallback 규칙, 결과 다시 보기 방식, 값 없는 칸 묶음 제거, 이력서 가져오기 진입점, 온보딩 privacy 단계 계측, 사람 요청에 따른 draft 생성, 프런트엔드 검증 주의점이다.
+- [확장 프로그램 프로필·지원서 패널 UI](topics/extension-ui.md), [범용 결과 화면 분류](topics/generic-result-classification.md), [이력서 파일로 프로필 가져오기](topics/resume-file-import.md), [선택적 이용 계측](topics/usage-analytics.md), [Issue 개발 흐름](topics/issue-development-workflow.md), [로컬 검증 환경 주의점](topics/verification-environment.md)의 Current를 CF-547로 바꿨다.
+- 대화 전문, 지원 정보, 계정, 시크릿은 저장하지 않았다.
+
+## [2026-12-12] ingest | CF-547 화면 확인 뒤 바뀐 배치 반영
+
+- Approval-Digest: f06b92e3bb543937e570261b1229b959e3957c30bc7d0b9c5815110d075a31ed
+- Source-Revision: 43c7609
+- 사람이 다시 승인한 후보 11개로 [CF-547 bundle](../raw/issues/CF-547/manifest.md)을 고쳤다. 병합 전 raw이므로 같은 문서를 고쳤다. 바탕을 중립 회색으로 바꾼 것, 패널 버튼과 방금 결과 카드, 온보딩 한 카드 배치와 알림 안내 자동 넘김, 프로필 관리의 가져오기·백업 카드와 이름, 패널 안 그림의 주소 규칙을 더했다.
+- [확장 프로그램 프로필·지원서 패널 UI](topics/extension-ui.md)와 [이력서 파일로 프로필 가져오기](topics/resume-file-import.md)의 현재 상태를 맞췄다.
+- 대화 전문, 지원 정보, 계정, 시크릿은 저장하지 않았다.
+
+## [2026-12-14] ingest | CF-552 답 캐시의 소유 위치
+
+- Approval-Digest: 905b392c485906081c6adb10b32a0ec69729575a73fad2f96ac5054e85c0b3ab
+- Source-Revision: f5efcce4
+- 사람이 승인한 후보 1개를 [CF-552 bundle](../raw/issues/CF-552/manifest.md)에 기록했다. 모듈의 호출 정책에는 앱이 존재를 몰라도 되는 호출의 뒷일만 두고, 답 캐시는 앱의 분석기 패키지에 둔다.
+- [AI 호출 계층과 공급자 요청 본문 비교](topics/ai-provider-call-layer.md)의 현재 상태를 맞췄다.
+- 대화 전문, 지원 정보, 계정, 시크릿은 저장하지 않았다.
+
+## [2026-12-15] ingest | CF-554 정책 문서 확정본과 운영자 연락처
+
+- Approval-Digest: 68db4e30fe16a1a90d1eca96b6d62ee1ba3c72e1bf8899b7c1ad8c9f08debe82
+- Source-Revision: 1ac84a4c
+- 사람이 승인한 후보 3개를 [CF-554 bundle](../raw/issues/CF-554/manifest.md)에 기록했다. 정책 문서는 2026-12-15 시행 확정본이고, 방침은 코드의 실제 처리 내역과 함께 고치며, 링크 미리보기는 홈 HTML과 고정 경로 이미지로 둔다.
+- [랜딩,온보딩 웹 페이지](topics/landing-onboarding.md)의 Current를 CF-554로 바꾸고 CF-479를 History에 남겼으며 색인을 갱신했다.
+
+## [2026-12-15] ingest | CF-549 롯데그룹 통합 채용 정적 어댑터
+
+- Approval-Digest: 96f1ad93588cf1da73ae75f1cbef0e909c71fe31ef688c101e62687cbe054c8e
+- Source-Revision: 0d24dea
+- 에이전트가 사람의 상시 지시에 따라 자동 승인한 후보 8개를 [CF-549 bundle](../raw/issues/CF-549/manifest.md)에 기록했다. 회사 전용 모듈 구조, 개인정보·경력·프로젝트·대학교·어학·자격 기입 범위, 검색 창 정확 일치, 롯데 전용 선택 훅, 미구현 범위, 실화면 검증 상태, 테스트용 백엔드 응답이다.
+- [롯데 어댑터](topics/adapter-lotte.md)를 새로 만들고 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 Current를 CF-549로 바꿨다.
+- 대화 전문, 지원 정보, 계정, 시크릿은 저장하지 않았다.
+
+## [2026-12-20] ingest | CF-559 같은 출처 frame 안 지원서 범용 자동 기입
+
+- Approval-Digest: 9de99a2f9bc8dc2f9cc5616bae32a7782e5d19066d32a16090424a274b16d186
+- Source-Revision: 9dcc75e
+- 에이전트가 사람의 상시 지시에 따라 자동 승인한 후보 3개를 [CF-559 bundle](../raw/issues/CF-559/manifest.md)에 기록했다. frame 실행 위치 ADR, realm 차이의 instanceof 위험, frameset 최상위 UI 비표시다.
+- [범용 frame 안 지원서 자동 기입](topics/generic-frame-scoped-autofill.md)을 새로 만들었다.
+- 대화 전문, 지원 정보, 계정, URL, 시크릿은 저장하지 않았다.
+## [2026-12-16] ingest | CF-551 명시적 폴백과 서킷 브레이커
+
+- Approval-Digest: ec090f98063d3ddd16fd69098f6b91ccd701078575b67b99a63d1490df9a7abc
+- Source-Revision: 8f84c533
+- 사람이 승인한 후보 4개를 [CF-551 bundle](../raw/issues/CF-551/manifest.md)에 기록했다. JEV 장애 때의 명시적 폴백 조건, 공통 실패 분류와 서킷, `careerform-ai` 모듈 합치기, 배포 변수로 값을 바꾸는 방법이다. ADR은 CF-222의 "다른 공급자로 대체하지 않는다"를 바꾼다.
+- [AI 호출 계층과 공급자 요청 본문 비교](topics/ai-provider-call-layer.md), [백엔드 패키지 구조와 책임 경계](topics/backend-package-structure.md), [배포 Runbook](topics/deployment-runbook.md), [범용 분석 provider의 JEV 단일화](topics/jev-single-analysis-provider.md)의 Current를 CF-551로 바꾸고 색인을 갱신했다.
+- 대화 전문, 지원 정보, 계정, 시크릿은 저장하지 않았다.
+
+## [2026-12-20] ingest | CF-558 스테이징 없는 배포 흐름과 새 서버 구성
+
+- Approval-Digest: d5d83bd70b563fab75d90c1e870fc51d798eac4a7923eb69694e985e8bfd5ef8
+- Source-Revision: 2088fa80
+- 사람이 승인한 후보 10개를 [CF-558 bundle](../raw/issues/CF-558/manifest.md)에 기록했다. 스테이징 서버 없이 release 브랜치로 내보내는 결정(ADR 558), 손 실행과 동기화 PR 조건, 새 AWS 계정의 서버 4대, MongoDB 백업 버킷과 커널 조건, 서버 설정 비교 명령, Grafana 규칙 삭제 방법이다.
+- [배포 Runbook](topics/deployment-runbook.md), [CI/CD 설정](topics/cicd-setup.md), [앱 서버 접속과 OS 보안 업데이트](topics/app-host-maintenance.md), [서버 HTTPS 도메인과 인증서](topics/https-domains.md), [MongoDB 백업과 복구](topics/mongodb-backup-recovery.md), [공용 모니터링 시스템](topics/monitoring-system.md)의 현재 상태를 새 구성으로 바꿨다.
+- [회사 어댑터 개발](topics/adapter-development.md), [확장 품질 보고의 fetch 호출 문맥](topics/extension-fetch-context.md), [확장 프로그램 릴리스](topics/extension-release.md), [공고 알림 발송 시험](topics/push-dispatch-load-test.md), [이력서 글자 프로필 초안 API](topics/resume-profile-import.md)에서 스테이징 서버를 가리키던 부분을 바꿨다.
+- AWS 계정 번호, 서버의 공인 주소, 시크릿, 대화 전문은 저장하지 않았다.
+
+## [2026-12-21] ingest | CF-564 고정 반복 줄 인식
+
+- Approval-Digest: 2df291f4e8926838afb9c61fd00f5d33ce8f8eafd0b8b2e206ddcfec0425bcfd
+- Source-Revision: 9fb4bef7
+- 에이전트가 사람의 상시 지시(2026-11-19)에 따라 자동 승인한 후보 7개를 [CF-564 bundle](../raw/issues/CF-564/manifest.md)에 기록했다. 추가 버튼 없는 고정 반복 줄의 원인과 묶는 조건, 여러 표에 붙은 같은 항목의 선택지 일치 판정, 쓰지 않은 대안, 한계, 저장본 실측, 로컬 전체 테스트의 부하성 실패 기록이다.
+- [범용 고정 반복 줄 인식과 여러 표 충돌 판정](topics/generic-fixed-repeat-rows.md)를 새로 만들고 색인에 더했다.
+## [2026-12-21] ingest | CF-561 영역 분류 토큰 한도 분할 재질문
+
+- Approval-Digest: 421760127995a1a31ba3878cb6274758d5ba9178c17f2a25ffa6b0039192213b
+- Source-Revision: efdd8bce
+- 에이전트가 사람의 상시 지시(2026-11-19)에 따라 자동 승인한 후보 5개를 [CF-561 bundle](../raw/issues/CF-561/manifest.md)에 기록했다. 영역 분류가 토큰 한도를 넘으면 질문을 반씩 나눠 다시 묻는 결정, 원인, 쓰지 않은 대안, 수정 전후 실측, 화면 결과로 확인할 교훈이다.
+- [범용 영역 분류의 토큰 한도 분할 재질문](topics/generic-section-classification-token-limit.md)를 새로 만들고 색인에 더했다.
+- 대화 전문, 지원 정보, 계정, 사이트 이름, 화면 원문, 선택자, 시크릿은 저장하지 않았다.
+
+## [2026-12-21] ingest | CF-566 묶음 제목 문맥과 묶음 단위 판정
+
+- Approval-Digest: d9759dfbec13f782038a1be78b8d9cba883f39e8d27c23342a42e6ebae44c0f9
+- Source-Revision: e789089c
+- 에이전트가 사람의 상시 지시(2026-11-19)에 따라 자동 승인한 후보 11개를 [CF-566 bundle](../raw/issues/CF-566/manifest.md)에 기록했다. 바깥 묶음 제목 문맥, 묶음 제목을 담은 캐시 키, 식별 칸 우선의 묶음 단위 배정, 연·월 날짜 대상, step 없는 숫자 칸의 소수 입력(사용자 결정), 요청 변화 범위, 저장본 실측, 쓰지 않은 대안, 검증 교훈이다.
+- [범용 바깥 묶음 제목 문맥과 묶음 단위 항목 배정](topics/generic-block-heading-context.md)를 새로 만들었다. [고정 반복 줄 인식과 여러 표 충돌 판정](topics/generic-fixed-repeat-rows.md)의 Current를 CF-566으로 바꾸고 "단계별 고정 학력 묶음은 여전히 막힌다"는 한계를 고쳤다.
+- 대화 전문, 지원 정보, 계정, 사이트 이름, 화면 원문, 선택자, 시크릿은 저장하지 않았다.
+
+## [2026-12-22] ingest | CF-568 나뉜 묶음의 줄 추가 판정
+
+- Approval-Digest: b54224e843f60b57c558f6d57c46bb0150fe9e26afa3bac33c4746fce7c7422a
+- Source-Revision: 3e6e0d7b
+- 에이전트가 사람의 상시 지시(2026-11-19)에 따라 자동 승인한 후보 8개를 [CF-568 bundle](../raw/issues/CF-568/manifest.md)에 기록했다. 나뉜 반복 단위가 줄 후보가 되지 못한 원인, 묶음 단위로 합치는 조건, 첫 줄 추가 버튼, 넣지 못한 항목의 확인 필요 표시와 한계, 저장본 실측, 단계 라디오 연결의 불안정, 쓰지 않은 대안, 검증 방법이다.
+- [구조 반복 실행과 학력 행 격리](topics/generic-structure-loop.md), [결과 화면 분류](topics/generic-result-classification.md), [바깥 묶음 제목 문맥](topics/generic-block-heading-context.md), [고정 반복 줄 인식](topics/generic-fixed-repeat-rows.md)의 Current를 CF-568로 바꿨다. 뒤의 두 문서에는 CF-566 입력 결과가 단계 라디오 연결에 달려 있다는 한계를 더했다.
+- 대화 전문, 지원 정보, 계정, 사이트 이름, 화면 원문, 선택자, 시크릿은 저장하지 않았다.
+
+## [2026-12-22] ingest | CF-570 커리어링크 플랫폼 정적 어댑터
+
+- Approval-Digest: 7fc29832aafb434c9ff9f32612c2f1a9eb8fa58cc8f444226561e1fe4671fca2
+- Source-Revision: 8c4b2c75
+- 에이전트가 사람의 상시 지시(2026-11-19)에 따라 자동 승인한 후보 11개를 [CF-570 bundle](../raw/issues/CF-570/manifest.md)에 기록했다. 플랫폼 판별과 호환 규칙, 입력 창 저장과 줄 승인, 이어서 채우기, 검색 목록과 자격 이름 규칙, 한계, 실측 방법과 교훈이다.
+- [커리어링크 어댑터](topics/adapter-careerlink.md)를 새로 만들고 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 Current를 CF-570으로 바꿨다.
+- 대화 전문, 지원 정보, 계정, 회사 이름, 화면 원문, 선택자, 시크릿은 저장하지 않았다.
+
+## [2026-12-23] ingest | CF-572 커리어링크 누락 칸과 막힌 항목 처리
+
+- Approval-Digest: c74bad5825a585712351ffc4b9f064864be0ae863c5585f744b59fced2dbf714
+- Source-Revision: 7240d165
+- 에이전트가 사람의 상시 지시(2026-11-19)에 따라 자동 승인한 후보 11개를 [CF-572 bundle](../raw/issues/CF-572/manifest.md)에 기록했다. 완료 판단 기준, 병역과 주소, 막힌 항목 미루기, 외부 조회 시험, 자격 이름, 잠긴 값, 못 채우는 칸, 테스트 화면의 한계, 사진, 병역 확인 체크다.
+- [커리어링크 어댑터](topics/adapter-careerlink.md)와 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 Current를 CF-572로 바꿨다.
+- 대화 전문, 지원 정보, 계정, 회사 이름, 화면 원문, 선택자, 시크릿은 저장하지 않았다.
+
+## [2026-12-23] ingest | CF-573 자동 기입 변경의 화면 증거
+
+- Approval-Digest: 72d9452331d1760ee3297cf2d995399c4f723c9ed6c6bb4343582f1776a9d339
+- Source-Revision: b787ff90
+- 에이전트가 사람의 상시 지시(2026-11-19)에 따라 자동 승인한 후보 3개를 [CF-573 bundle](../raw/issues/CF-573/manifest.md)에 기록했다.
+- [Issue 개발 흐름](topics/issue-development-workflow.md)의 Current를 CF-573으로 바꿨다.
+- 대화 전문, 지원 정보, 계정, 회사 이름, 시크릿은 저장하지 않았다.
+
+## [2026-12-23] ingest | CF-585 저장한 지원서 화면으로 하는 자동 기입 검사
+
+- Approval-Digest: a60482731ae3809ea95e93ba0d5d5a658e37417665e6516136830cea18d19545
+- Source-Revision: 380d15b4
+- 에이전트가 사람의 상시 지시(2026-11-19)에 따라 자동 승인한 후보 3개를 [CF-585 bundle](../raw/issues/CF-585/manifest.md)에 기록했다.
+- [프론트 브라우저 테스트](topics/frontend-browser-testing.md)의 Current를 CF-585로 바꿨다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
+
+## [2026-12-24] ingest | CF-591 에이치닷 새 방식 이력 통합 테스트의 저장본 검사 교체
+
+- Approval-Digest: cef26b190fb0d07658bdb8b2793f9b6985e43bb958acd1e5b23d3c3e726fc4d0
+- Source-Revision: 478b9c24
+- 에이전트가 사람의 상시 지시(2026-11-19)에 따라 자동 승인한 후보 4개를 [CF-591 bundle](../raw/issues/CF-591/manifest.md)에 기록했다.
+- [프론트 브라우저 테스트](topics/frontend-browser-testing.md)의 Current를 CF-591로 바꿨다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
+
+## [2026-12-24] ingest | CF-594 에이치닷 새 방식 회사명 칸을 줄로 찾기
+
+- Approval-Digest: 814a32300c2ac7fdefe3e9761cba75a3f02d0de85f593106eb722c7b7d6323a3
+- Source-Revision: 9c583af
+- 에이전트가 사람의 상시 지시(2026-11-19)와 이번 작업 지시에 따라 자동 승인한 후보 4개를 [CF-594 bundle](../raw/issues/CF-594/manifest.md)에 기록했다.
+- [Hplace 공통 어댑터](topics/adapter-hplace.md)의 Current를 CF-594로 바꾸고 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 직장경력 조건을 고쳤다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
+
+## [2026-12-24] ingest | CF-599 커리어링크 통합 테스트의 저장본 검사 교체
+
+- Approval-Digest: 6b29d19cf7ee4212edb445b3f8c3086b66c50ce5e178e2df5d7ed69f73414b2b
+- Source-Revision: 07eb13d
+- 에이전트가 이번 작업 지시(지식 후보는 사람 승인 없이 에이전트가 정해 기록)에 따라 정한 후보 6개를 [CF-599 bundle](../raw/issues/CF-599/manifest.md)에 기록했다. 사람이 승인하거나 검토하지는 않았다.
+- [프론트 브라우저 테스트](topics/frontend-browser-testing.md)와 [커리어링크 어댑터](topics/adapter-careerlink.md)의 Current를 CF-599로 바꿨다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
+
+## [2026-12-24] ingest | CF-605 에이치닷 전역구분의 전역과 제대 표기 연결
+
+- Approval-Digest: 1351e29e05ef5750889e1c59d574afbc202a0534f56eed0a8ad6f0b7a27fb2f9
+- Source-Revision: 503a1455
+- 에이전트가 사람의 상시 지시(2026-11-19)에 따라 자동 승인한 후보 4개를 [CF-605 bundle](../raw/issues/CF-605/manifest.md)에 기록했다.
+- [Hplace 공통 어댑터](topics/adapter-hplace.md)의 Current를 CF-605로 바꾸고 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 전역구분 조건을 고쳤다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
+
+## [2026-12-24] ingest | CF-606 에이치닷 옛 방식 현주소의 법정동 괄호
+
+- Approval-Digest: 2fd6a8dfcba8fb14ab8e2ac1a8cdbd74e31d4939cbe3b0201f6d912c21d39d42
+- Source-Revision: b507bf57
+- 에이전트가 사람의 상시 지시(2026-11-19)에 따라 자동 승인한 후보 4개를 [CF-606 bundle](../raw/issues/CF-606/manifest.md)에 기록했다.
+- [Hplace 공통 어댑터](topics/adapter-hplace.md)의 Current를 CF-606로 바꾸고 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 기본주소 조건을 고쳤다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
+
+## [2026-12-24] ingest | CF-600 에이치닷 새 방식 기본정보 테스트의 저장본 검사 교체
+
+- Approval-Digest: e2de0ed348af6d947eb3db62a426652a114c781386a6140eaca9e5821a011828
+- Source-Revision: e034f76
+- 에이전트가 이번 작업 지시(지식 후보는 사람 승인 없이 에이전트가 정해 기록)에 따라 정한 후보 8개를 [CF-600 bundle](../raw/issues/CF-600/manifest.md)에 기록했다. 사람이 승인하거나 검토하지는 않았다.
+- [프론트 브라우저 테스트](topics/frontend-browser-testing.md)와 [Hplace 공통 어댑터](topics/adapter-hplace.md)의 Current를 CF-600으로 바꿨다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
+
+## [2026-12-24] ingest | CF-610 에이치닷 새 방식 1단계의 회사별 화면 차이와 면제사유
+
+- Approval-Digest: ec5c2d0b33727631a32a612f9aa598ddc431439fd35697d7d4a487562c26e200
+- Source-Revision: d77d6d5b
+- 사용자가 지식 후보의 판단을 에이전트에 맡겨, 에이전트가 정한 후보 5개를 [CF-610 bundle](../raw/issues/CF-610/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
+- [Hplace 공통 어댑터](topics/adapter-hplace.md)의 Current를 CF-610으로 바꾸고 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 v1 1단계 표에 면제사유를 더했다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
+
+## [2026-12-24] ingest | CF-613 정적 회사 목록 칸에서 규칙이 바꾼 이름 찾기
+
+- Approval-Digest: c7abb45d2ef9378a67b679642b4f735441336fe96cf4bbb1ae41f62ec7a7faa5
+- Source-Revision: 4865f39b
+- 사용자가 Wiki 기록을 에이전트에 맡겨, 에이전트가 정한 후보 4개를 [CF-613 bundle](../raw/issues/CF-613/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
+- [Hplace 공통 어댑터](topics/adapter-hplace.md)의 Current를 CF-613으로 바꾸고 [롯데 어댑터](topics/adapter-lotte.md)와 [어댑터 필드 현황](topics/adapter-field-inventory.md)에 군별을 적었다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
+
+## [2026-12-24] ingest | CF-602 에이치닷 새 방식 2단계의 소재지, 퇴직사유, 평점 비교
+
+- Approval-Digest: f09360688bcbbdfab8f4bd70bc9baa0a426505f62da156740d4801f15468f102
+- Source-Revision: 5b88ec6f
+- 사용자가 지식 후보의 판단을 에이전트에 맡겨, 에이전트가 정한 후보 7개를 [CF-602 bundle](../raw/issues/CF-602/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
+- [Hplace 공통 어댑터](topics/adapter-hplace.md)의 Current를 CF-602로 바꾸고 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 v1 2단계 표에 소재지와 퇴직사유를 더했다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
+
+## [2026-12-25] ingest | CF-607 에이치닷 옛 방식의 저장본 검사와 남긴 테스트
+
+- Approval-Digest: a0177f3bdbdac7e9a756f93f1bad7779b28366cf93a1499dee1fb24ff17c3da2
+- Source-Revision: fae81797
+- 사용자가 Wiki 기록을 에이전트에 맡겨, 에이전트가 정한 후보 4개를 [CF-607 bundle](../raw/issues/CF-607/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
+- [Hplace 공통 어댑터](topics/adapter-hplace.md)의 Current를 CF-607로 바꾸고 저장본 검사 범위와 알려진 문제를 적었다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
+
+## [2026-12-25] ingest | CF-635 롯데의 병역여부, 복수전공, 희망연봉과 결과 화면의 칸 구분
+
+- Approval-Digest: 058355bdbc6fa6b5b714482318b1e45b4fddc6898d47d9255c2a95ff65ec53bb
+- Source-Revision: d6fb46be
+- 사용자가 지식 후보의 판단을 에이전트에 맡겨, 에이전트가 정한 후보 5개를 [CF-635 bundle](../raw/issues/CF-635/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
+- [롯데 어댑터](topics/adapter-lotte.md)의 Current를 CF-635로 바꾸고 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 롯데 표를 고쳤다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
+
+## [2026-12-25] ingest | CF-628 에이치닷 새 방식 2단계의 전공 줄
+
+- Approval-Digest: d925a91960746a55380b50ef346c077b700cdc0071e6110a40361ffda1168103
+- Source-Revision: 2e9b157f
+- 사용자가 지식 후보의 판단을 에이전트에 맡겨, 에이전트가 정한 후보 5개를 [CF-628 bundle](../raw/issues/CF-628/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
+- [Hplace 공통 어댑터](topics/adapter-hplace.md)의 Current를 CF-628로 바꾸고 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 v1 2단계 표에 전공 줄을 더했다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
+
+## [2026-12-25] ingest | CF-620 에이치닷 기본정보의 연봉, 희망직급과 장애 유형 이름
+
+- Approval-Digest: 58f1f8e76a6b62ffeb473f723cb9e9ae2f5b8a9333a95d920131269b0a2d1f68
+- Source-Revision: f82ad82e
+- 사용자가 지식 후보의 판단을 에이전트에 맡겨, 에이전트가 정한 후보 3개를 [CF-620 bundle](../raw/issues/CF-620/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
+- [Hplace 공통 어댑터](topics/adapter-hplace.md)의 Current를 CF-620으로 바꾸고 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 v1 1단계 표에 연봉과 희망직급을 더했다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
+
+## [2026-12-25] ingest | CF-637 커리어링크 전공계열의 의약학계열 대응
+
+- Approval-Digest: f0341fb6cad95e9c5e128a0162fe672a5ab2412ee2040b53dbcd33ca5226caef
+- Source-Revision: 8fdf38c9
+- 사용자가 지식 후보의 판단을 에이전트에 맡겨, 에이전트가 정한 후보 1개를 [CF-637 bundle](../raw/issues/CF-637/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
+- [커리어링크 어댑터](topics/adapter-careerlink.md)의 Current를 CF-637로 바꾸고 전공계열의 대응을 더하고 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 학력 줄을 고쳤다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
+
+## [2026-12-25] ingest | CF-631 에이치닷 옛 방식의 이미 고른 주소, 입학구분, 검정고시
+
+- Approval-Digest: 5f1facbca5dea6e3c60b4c9b97b5f0325287c41917c08e300938ff9322e684be
+- Source-Revision: 88343951
+- 사용자가 지식 후보의 판단을 에이전트에 맡겨, 에이전트가 정한 후보 4개를 [CF-631 bundle](../raw/issues/CF-631/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
+- [Hplace 공통 어댑터](topics/adapter-hplace.md)의 Current를 CF-631로 바꾸고 이미 고른 주소, 대학원 입학구분, 검정고시의 현재 동작을 적었다. [어댑터 필드 현황](topics/adapter-field-inventory.md)의 학업과정 줄을 고쳤다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.

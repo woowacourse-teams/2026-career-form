@@ -13,6 +13,7 @@ export function savedResultValues(
   item: ReviewPlanItem,
   profile?: Profile,
 ): { value: string; sensitive: boolean }[] {
+  if (item.entryOfOtherGroup) return [];
   if (item.profileValue?.trim())
     return [{ value: item.profileValue, sensitive: false }];
   if (!profile) return [];
@@ -32,7 +33,13 @@ export function savedResultValues(
       binding,
       item.itemIndex ?? index,
     );
-    return resolved.status !== "resolved" && binding.profileFieldKey
+    return resolved.status !== "resolved" &&
+      binding.profileFieldKey &&
+      // Its key names the major itself, not the empty 계열 or 구분 beside it.
+      !(
+        binding.type === "DERIVED" &&
+        /_MAJOR_[12]_(FIELD|CLASSIFICATION)$/.test(binding.recipe)
+      )
       ? resolveValueBinding(
           profile,
           { type: "DIRECT", profileFieldKey: binding.profileFieldKey },

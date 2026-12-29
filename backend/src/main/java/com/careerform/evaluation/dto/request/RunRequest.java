@@ -10,6 +10,7 @@ import java.util.Map;
  *   <li>{@code targets}: 여러 공급자·모델을 같은 조건으로 비교한다. 모델마다 실행 하나를 만들어 차례로 돌린다.</li>
  *   <li>{@code provider}·{@code model}: 한 모델만 돌린다. 없으면 기본 공급자의 기본 모델이다.</li>
  * </ul>
+ * {@code comparisonId}가 있으면 새 비교를 만들지 않고 그 비교에 이어 붙인다. 데이터셋, 범위, 반복 수가 같아야 한다.
  */
 public record RunRequest(
     String datasetId,
@@ -20,11 +21,26 @@ public record RunRequest(
     Map<String, Integer> overrides,
     String provider,
     String model,
-    List<Target> targets
+    List<Target> targets,
+    String comparisonId
 ) {
     public RunRequest {
         overrides = overrides == null ? Map.of() : Map.copyOf(overrides);
         targets = targets == null ? null : List.copyOf(targets);
+    }
+
+    public RunRequest(
+        String datasetId,
+        int datasetVersion,
+        String split,
+        int repetitions,
+        String promptVersion,
+        Map<String, Integer> overrides,
+        String provider,
+        String model,
+        List<Target> targets
+    ) {
+        this(datasetId, datasetVersion, split, repetitions, promptVersion, overrides, provider, model, targets, null);
     }
 
     public RunRequest(

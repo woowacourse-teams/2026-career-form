@@ -11,6 +11,7 @@ public final class RunRejected extends RuntimeException {
         UNKNOWN_PROVIDER,
         UNKNOWN_MODEL,
         INVALID_TARGETS,
+        COMPARISON_MISMATCH,
         INVALID_PROMPT_VERSION,
         BUDGET_EXCEEDED,
         RUN_ACTIVE,

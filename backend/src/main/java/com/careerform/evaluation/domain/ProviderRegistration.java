@@ -5,8 +5,7 @@ import java.util.List;
 import java.util.SortedMap;
 import java.util.TreeMap;
 
-import com.careerform.formanalysis.infrastructure.ai.openai.client.OpenAiChoiceModel;
-import com.careerform.formanalysis.infrastructure.ai.openai.client.OpenAiChoiceModel.ResponseFormat;
+import com.careerform.ai.openai.OpenAiChoiceSettings.ResponseFormat;
 
 /**
  * 화면에서 등록한 OpenAI 호환 평가 공급자. 키 원문은 없고 키 묶음의 이름만 가진다. {@code reasoningEffort}가 null이면
@@ -26,8 +25,6 @@ public record ProviderRegistration(
     Instant updatedAt
 ) {
 
-    public static final int RATE_LIMIT_RETRIES = 2;
-
     public ProviderRegistration {
         models = List.copyOf(models);
     }
@@ -45,7 +42,6 @@ public record ProviderRegistration(
         }
         settings.put("timeout-ms", String.valueOf(timeoutMs));
         settings.put("min-confidence", String.valueOf(minConfidence));
-        settings.put("rate-limit-retries", String.valueOf(RATE_LIMIT_RETRIES));
         return settings;
     }
 }

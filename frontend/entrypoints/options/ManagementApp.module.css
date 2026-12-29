@@ -35,10 +35,10 @@
 .navigation button {
   min-height: 32px;
   border: 0;
-  border-radius: 980px;
+  border-radius: var(--radius-pill);
   padding: 0 15px;
   background: transparent;
-  color: #515154;
+  color: var(--color-text-secondary);
   font-family: inherit;
   font-size: 14px;
   letter-spacing: -0.224px;
@@ -50,7 +50,7 @@
   display: inline-flex;
   align-items: center;
   padding: 0 15px;
-  border-radius: 980px;
+  border-radius: var(--radius-pill);
   color: var(--color-action);
   font-size: 14px;
   letter-spacing: -0.224px;

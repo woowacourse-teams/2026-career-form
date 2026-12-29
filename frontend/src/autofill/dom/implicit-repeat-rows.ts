@@ -10,14 +10,16 @@ import {
 import { isGenericRepeatableRow } from "./repeatable-rows";
 
 /**
- * Repeat rows that carry no marker, item class or trusted id. The only
- * evidence is one add action plus sibling rows with the same control
+ * Repeat rows that carry no marker, item class or trusted id. The evidence is
+ * one add action, or for rows rendered up front without one, control names
+ * that differ only by the row number, plus sibling rows with the same control
  * structure; anything ambiguous is left undetected (fail-closed).
  */
 export interface ImplicitRepeatGroup {
   container: Element;
   rows: Element[];
-  action: HTMLElement;
+  /** Absent for fixed rows rendered without an add action. */
+  action?: HTMLElement;
 }
 
 const RESET_LABEL = /초기화|reset|clear/i;
@@ -139,9 +141,9 @@ function kindBranchRow(
 
 function overlapsExistingDetection(
   container: Element,
-  action: HTMLElement,
+  action?: HTMLElement,
 ): boolean {
-  if (genericFormGroupFor(action)) return true;
+  if (action && genericFormGroupFor(action)) return true;
   for (
     let node: Element | null = container;
     node && !node.matches("form, body");
@@ -242,23 +244,91 @@ export function groupForAddAction(
   return { ...group, action };
 }
 
+/**
+ * Rows a page renders up front without an add action: sibling rows of one
+ * signature whose control names are all present and differ only by number.
+ * `controlsIn` lists each ancestor's controls in document order, so most
+ * containers are rejected without querying their subtree.
+ */
+function fixedRepeatGroup(
+  container: Element,
+  controlsIn: ReadonlyMap<Element, Element[]>,
+  rendered: (element: Element) => boolean,
+): ImplicitRepeatGroup | undefined {
+  const rows = Array.from(container.children).filter((child) =>
+    controlsIn.has(child),
+  );
+  const names = rows.map((row) =>
+    controlsIn.get(row)!.map((control) => control.getAttribute("name") ?? ""),
+  );
+  const numbered = (row: string[]) => row.join("|").replace(/\d+/g, "#");
+  if (
+    rows.length < 2 ||
+    names.some(
+      (row) =>
+        row.length < 2 ||
+        row.some((name) => !name) ||
+        numbered(row) !== numbered(names[0]!),
+    ) ||
+    new Set(names.map((row) => row.join("|"))).size !== rows.length ||
+    hasDirectControl(container) ||
+    container.closest("template, [data-template]") ||
+    !sameSignature(rows, rowSignature(rows[0]!)) ||
+    rows.some(
+      (row) =>
+        row.matches("fieldset, [role='group']") ||
+        controlsIn.get(row)!.filter((control) => rendered(control)).length < 2,
+    ) ||
+    Array.from(container.querySelectorAll(ADD_ACTION_SELECTOR)).some(
+      isAddAction,
+    ) ||
+    overlapsExistingDetection(container)
+  )
+    return undefined;
+  return { container, rows };
+}
+
+function overlaps(left: ImplicitRepeatGroup, right: ImplicitRepeatGroup) {
+  return (
+    left.container.contains(right.container) ||
+    right.container.contains(left.container) ||
+    left.rows.some((row) => row.contains(right.container)) ||
+    right.rows.some((row) => row.contains(left.container))
+  );
+}
+
 export function implicitRepeatGroups(root: ParentNode): ImplicitRepeatGroup[] {
   const rendered = renderedCheck();
   const groups = Array.from(root.querySelectorAll(ADD_ACTION_SELECTOR))
     .filter(isAddAction)
     .map((action) => groupForAddAction(action, rendered))
     .filter((group): group is ImplicitRepeatGroup => group !== undefined);
-  return groups.filter(
-    (group) =>
-      !groups.some(
-        (other) =>
-          other !== group &&
-          (other.container.contains(group.container) ||
-            group.container.contains(other.container) ||
-            other.rows.some((row) => row.contains(group.container)) ||
-            group.rows.some((row) => row.contains(other.container))),
-      ),
-  );
+  const controlsIn = new Map<Element, Element[]>();
+  for (const control of Array.from(root.querySelectorAll(CONTROL_SELECTOR)))
+    for (
+      let node = control.parentElement;
+      node && !node.matches("form, body");
+      node = node.parentElement
+    ) {
+      const controls = controlsIn.get(node);
+      if (controls) controls.push(control);
+      else controlsIn.set(node, [control]);
+    }
+  // Groups of an add action take precedence over fixed rows they overlap.
+  const fixed = [...controlsIn.keys()]
+    .map((container) => fixedRepeatGroup(container, controlsIn, rendered))
+    .filter((group): group is ImplicitRepeatGroup => group !== undefined);
+  const all = [...groups, ...fixed];
+  return [
+    ...groups.filter(
+      (group) =>
+        !groups.some((other) => other !== group && overlaps(other, group)),
+    ),
+    ...fixed.filter(
+      (group) =>
+        !all.some((other) => other !== group && overlaps(other, group)),
+    ),
+  ];
 }
 
 /**

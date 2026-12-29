@@ -1,6 +1,6 @@
 {
   "uid": "cf-loadtest-server",
-  "title": "운영서버 상태",
+  "title": "서버 상태",
   "schemaVersion": 39,
   "version": 9,
   "editable": false,
@@ -16,22 +16,12 @@
         "name": "env",
         "label": "환경",
         "type": "custom",
-        "query": "dev,staging,prod",
+        "query": "prod",
         "current": {
           "text": "prod",
           "value": "prod"
         },
         "options": [
-          {
-            "text": "dev",
-            "value": "dev",
-            "selected": false
-          },
-          {
-            "text": "staging",
-            "value": "staging",
-            "selected": false
-          },
           {
             "text": "prod",
             "value": "prod",
@@ -45,26 +35,16 @@
         "name": "host",
         "label": "서버",
         "type": "custom",
-        "query": "career-dev-staging,career-prod,career-monitor",
+        "query": "career-loadtest-app",
         "current": {
-          "text": "career-prod",
-          "value": "career-prod"
+          "text": "career-loadtest-app",
+          "value": "career-loadtest-app"
         },
         "options": [
           {
-            "text": "career-dev-staging",
-            "value": "career-dev-staging",
-            "selected": false
-          },
-          {
-            "text": "career-prod",
-            "value": "career-prod",
+            "text": "career-loadtest-app",
+            "value": "career-loadtest-app",
             "selected": true
-          },
-          {
-            "text": "career-monitor",
-            "value": "career-monitor",
-            "selected": false
           }
         ],
         "multi": false,
@@ -118,12 +98,12 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (uri) (rate(http_server_requests_seconds_count{env=\"$env\",uri!~\"/actuator(/.*)?\"}[$__rate_interval]))",
+          "expr": "sum by (uri) (rate(http_server_requests_seconds_count{deployment=\"loadtest\",env=\"$env\",uri!~\"/actuator(/.*)?\"}[$__rate_interval]))",
           "legendFormat": "{{uri}} 전체 완료"
         },
         {
           "refId": "B",
-          "expr": "(sum by (uri) (rate(http_server_requests_seconds_count{env=\"$env\",status=~\"2..\",uri!~\"/actuator(/.*)?\"}[$__rate_interval]))) or on (uri) (0 * sum by (uri) (rate(http_server_requests_seconds_count{env=\"$env\",uri!~\"/actuator(/.*)?\"}[$__rate_interval])))",
+          "expr": "(sum by (uri) (rate(http_server_requests_seconds_count{deployment=\"loadtest\",env=\"$env\",status=~\"2..\",uri!~\"/actuator(/.*)?\"}[$__rate_interval]))) or on (uri) (0 * sum by (uri) (rate(http_server_requests_seconds_count{deployment=\"loadtest\",env=\"$env\",uri!~\"/actuator(/.*)?\"}[$__rate_interval])))",
           "legendFormat": "{{uri}} 성공 (2xx)"
         }
       ],
@@ -194,17 +174,17 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "histogram_quantile(0.50, sum by (le,uri) (rate(http_server_requests_seconds_bucket{env=\"$env\",uri!~\"/actuator(/.*)?\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.50, sum by (le,uri) (rate(http_server_requests_seconds_bucket{deployment=\"loadtest\",env=\"$env\",uri!~\"/actuator(/.*)?\"}[$__rate_interval])))",
           "legendFormat": "{{uri}} P50"
         },
         {
           "refId": "B",
-          "expr": "histogram_quantile(0.95, sum by (le,uri) (rate(http_server_requests_seconds_bucket{env=\"$env\",uri!~\"/actuator(/.*)?\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.95, sum by (le,uri) (rate(http_server_requests_seconds_bucket{deployment=\"loadtest\",env=\"$env\",uri!~\"/actuator(/.*)?\"}[$__rate_interval])))",
           "legendFormat": "{{uri}} P95"
         },
         {
           "refId": "C",
-          "expr": "histogram_quantile(0.99, sum by (le,uri) (rate(http_server_requests_seconds_bucket{env=\"$env\",uri!~\"/actuator(/.*)?\"}[$__rate_interval])))",
+          "expr": "histogram_quantile(0.99, sum by (le,uri) (rate(http_server_requests_seconds_bucket{deployment=\"loadtest\",env=\"$env\",uri!~\"/actuator(/.*)?\"}[$__rate_interval])))",
           "legendFormat": "{{uri}} P99"
         }
       ],
@@ -243,7 +223,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "100 * sum(rate(http_server_requests_seconds_count{env=\"$env\",uri!~\"/actuator(/.*)?\",status=~\"5..\"}[$__rate_interval])) / sum(rate(http_server_requests_seconds_count{env=\"$env\",uri!~\"/actuator(/.*)?\"}[$__rate_interval]))",
+          "expr": "100 * sum(rate(http_server_requests_seconds_count{deployment=\"loadtest\",env=\"$env\",uri!~\"/actuator(/.*)?\",status=~\"5..\"}[$__rate_interval])) / sum(rate(http_server_requests_seconds_count{deployment=\"loadtest\",env=\"$env\",uri!~\"/actuator(/.*)?\"}[$__rate_interval]))",
           "legendFormat": "{{uri}} {{instance}} {{provider}} {{operation}}"
         }
       ],
@@ -282,7 +262,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (uri) (rate(http_server_requests_seconds_sum{env=\"$env\",uri!~\"/actuator(/.*)?\"}[$__rate_interval])) / sum by (uri) (rate(http_server_requests_seconds_count{env=\"$env\",uri!~\"/actuator(/.*)?\"}[$__rate_interval]))",
+          "expr": "sum by (uri) (rate(http_server_requests_seconds_sum{deployment=\"loadtest\",env=\"$env\",uri!~\"/actuator(/.*)?\"}[$__rate_interval])) / sum by (uri) (rate(http_server_requests_seconds_count{deployment=\"loadtest\",env=\"$env\",uri!~\"/actuator(/.*)?\"}[$__rate_interval]))",
           "legendFormat": "{{uri}} {{instance}} {{provider}} {{operation}}"
         }
       ],
@@ -334,7 +314,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{job=\"host\",instance=\"$host\",mode=\"idle\"}[$__rate_interval])))",
+          "expr": "100 * (1 - avg by (instance) (rate(node_cpu_seconds_total{deployment=\"loadtest\",job=\"host\",instance=\"$host\",mode=\"idle\"}[$__rate_interval])))",
           "legendFormat": "{{instance}}"
         }
       ],
@@ -377,7 +357,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "100 * (1 - node_memory_MemAvailable_bytes{job=\"host\",instance=\"$host\"} / node_memory_MemTotal_bytes{job=\"host\",instance=\"$host\"})",
+          "expr": "100 * (1 - node_memory_MemAvailable_bytes{deployment=\"loadtest\",job=\"host\",instance=\"$host\"} / node_memory_MemTotal_bytes{deployment=\"loadtest\",job=\"host\",instance=\"$host\"})",
           "legendFormat": "{{instance}}"
         }
       ],
@@ -420,7 +400,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "100 * (1 - node_filesystem_avail_bytes{job=\"host\",instance=\"$host\",mountpoint=\"/\"} / node_filesystem_size_bytes{job=\"host\",instance=\"$host\",mountpoint=\"/\"})",
+          "expr": "100 * (1 - node_filesystem_avail_bytes{deployment=\"loadtest\",job=\"host\",instance=\"$host\",mountpoint=\"/\"} / node_filesystem_size_bytes{deployment=\"loadtest\",job=\"host\",instance=\"$host\",mountpoint=\"/\"})",
           "legendFormat": "{{instance}}"
         }
       ],
@@ -476,7 +456,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (instance) (jvm_memory_used_bytes{env=\"$env\",area=\"heap\"})",
+          "expr": "sum by (instance) (jvm_memory_used_bytes{deployment=\"loadtest\",env=\"$env\",area=\"heap\"})",
           "legendFormat": "{{instance}}"
         }
       ],
@@ -519,7 +499,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (instance) (rate(jvm_gc_pause_seconds_sum{env=\"$env\"}[$__rate_interval]))",
+          "expr": "sum by (instance) (rate(jvm_gc_pause_seconds_sum{deployment=\"loadtest\",env=\"$env\"}[$__rate_interval]))",
           "legendFormat": "{{instance}}"
         }
       ],
@@ -562,7 +542,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (provider,operation) (rate(career_form_external_call_seconds_sum{env=\"$env\"}[$__rate_interval])) / sum by (provider,operation) (rate(career_form_external_call_seconds_count{env=\"$env\"}[$__rate_interval]))",
+          "expr": "sum by (provider,operation) (rate(career_form_external_call_seconds_sum{deployment=\"loadtest\",env=\"$env\"}[$__rate_interval])) / sum by (provider,operation) (rate(career_form_external_call_seconds_count{deployment=\"loadtest\",env=\"$env\"}[$__rate_interval]))",
           "legendFormat": "{{provider}} · {{operation}}"
         }
       ],
@@ -617,12 +597,12 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max by (instance, service) (quality_tasks_waiting{env=\"$env\",service=\"career-form-backend\"})",
+          "expr": "max by (instance, service) (quality_tasks_waiting{deployment=\"loadtest\",env=\"$env\",service=\"career-form-backend\"})",
           "legendFormat": "{{instance}} 대기"
         },
         {
           "refId": "B",
-          "expr": "max by (instance, service) (quality_tasks_active{env=\"$env\",service=\"career-form-backend\"})",
+          "expr": "max by (instance, service) (quality_tasks_active{deployment=\"loadtest\",env=\"$env\",service=\"career-form-backend\"})",
           "legendFormat": "{{instance}} 실행 중"
         }
       ],
@@ -666,7 +646,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max by (instance, service) (quality_tasks_retained_bytes{env=\"$env\",service=\"career-form-backend\"})",
+          "expr": "max by (instance, service) (quality_tasks_retained_bytes{deployment=\"loadtest\",env=\"$env\",service=\"career-form-backend\"})",
           "legendFormat": "{{instance}} 보관 예산"
         }
       ],
@@ -710,7 +690,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(sum by (instance, service) (rate(quality_tasks_queue_wait_seconds_sum{env=\"$env\",service=\"career-form-backend\"}[$__rate_interval])) / sum by (instance, service) (rate(quality_tasks_queue_wait_seconds_count{env=\"$env\",service=\"career-form-backend\"}[$__rate_interval]))) and on (instance, service) (sum by (instance, service) (rate(quality_tasks_queue_wait_seconds_count{env=\"$env\",service=\"career-form-backend\"}[$__rate_interval])) > 0)",
+          "expr": "(sum by (instance, service) (rate(quality_tasks_queue_wait_seconds_sum{deployment=\"loadtest\",env=\"$env\",service=\"career-form-backend\"}[$__rate_interval])) / sum by (instance, service) (rate(quality_tasks_queue_wait_seconds_count{deployment=\"loadtest\",env=\"$env\",service=\"career-form-backend\"}[$__rate_interval]))) and on (instance, service) (sum by (instance, service) (rate(quality_tasks_queue_wait_seconds_count{deployment=\"loadtest\",env=\"$env\",service=\"career-form-backend\"}[$__rate_interval])) > 0)",
           "legendFormat": "{{instance}} 평균 대기"
         }
       ],
@@ -754,7 +734,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "(sum by (instance, service) (rate(quality_tasks_execution_seconds_sum{env=\"$env\",service=\"career-form-backend\"}[$__rate_interval])) / sum by (instance, service) (rate(quality_tasks_execution_seconds_count{env=\"$env\",service=\"career-form-backend\"}[$__rate_interval]))) and on (instance, service) (sum by (instance, service) (rate(quality_tasks_execution_seconds_count{env=\"$env\",service=\"career-form-backend\"}[$__rate_interval])) > 0)",
+          "expr": "(sum by (instance, service) (rate(quality_tasks_execution_seconds_sum{deployment=\"loadtest\",env=\"$env\",service=\"career-form-backend\"}[$__rate_interval])) / sum by (instance, service) (rate(quality_tasks_execution_seconds_count{deployment=\"loadtest\",env=\"$env\",service=\"career-form-backend\"}[$__rate_interval]))) and on (instance, service) (sum by (instance, service) (rate(quality_tasks_execution_seconds_count{deployment=\"loadtest\",env=\"$env\",service=\"career-form-backend\"}[$__rate_interval])) > 0)",
           "legendFormat": "{{instance}} 평균 실행"
         }
       ],
@@ -798,7 +778,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (instance, service, outcome) (rate(quality_tasks_total{env=\"$env\",service=\"career-form-backend\"}[$__rate_interval]))",
+          "expr": "sum by (instance, service, outcome) (rate(quality_tasks_total{deployment=\"loadtest\",env=\"$env\",service=\"career-form-backend\"}[$__rate_interval]))",
           "legendFormat": "{{instance}} {{outcome}}"
         }
       ],
@@ -842,7 +822,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max by (instance, service) (quality_aggregate_pending{env=\"$env\",service=\"career-form-backend\"})",
+          "expr": "max by (instance, service) (quality_aggregate_pending{deployment=\"loadtest\",env=\"$env\",service=\"career-form-backend\"})",
           "legendFormat": "{{instance}} 집계 대기"
         }
       ],
@@ -886,7 +866,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "max by (instance, service) (quality_aggregate_oldest_seconds{env=\"$env\",service=\"career-form-backend\"})",
+          "expr": "max by (instance, service) (quality_aggregate_oldest_seconds{deployment=\"loadtest\",env=\"$env\",service=\"career-form-backend\"})",
           "legendFormat": "{{instance}} 최장 대기"
         }
       ],
@@ -930,7 +910,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum by (instance, service, outcome) (rate(quality_aggregate_total{env=\"$env\",service=\"career-form-backend\"}[$__rate_interval]))",
+          "expr": "sum by (instance, service, outcome) (rate(quality_aggregate_total{deployment=\"loadtest\",env=\"$env\",service=\"career-form-backend\"}[$__rate_interval]))",
           "legendFormat": "{{instance}} {{outcome}}"
         }
       ],
@@ -963,7 +943,7 @@
   ],
   "links": [
     {
-      "title": "운영서버 상태",
+      "title": "서버 상태",
       "type": "link",
       "url": "/d/cf-loadtest-server",
       "keepTime": true,

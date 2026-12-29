@@ -1,0 +1,30 @@
+/* The result screen's own styles draw the rest; this only frames the record. */
+.record {
+  box-sizing: border-box;
+  height: 100%;
+  min-width: 0;
+  padding: 16px 20px 20px;
+  overflow-y: auto;
+  color: var(--color-text);
+}
+.record:focus {
+  outline: none;
+}
+.title {
+  margin: 0 0 12px;
+  color: var(--color-text-muted);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.pendingList {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 4px;
+  list-style: none;
+  color: var(--color-text-strong);
+  font-size: 14px;
+  line-height: 20px;
+}

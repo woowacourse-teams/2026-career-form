@@ -12,6 +12,7 @@ import {
   isVisibleWriteElement,
   readbackWriteElement,
 } from "../dom/write-target";
+import { behindCareerlinkDialog } from "../adapters/careerlink/personal";
 import type { CandidateRegistry } from "../dom/candidate-registry";
 
 export function resultFieldState(
@@ -42,7 +43,9 @@ export function resultFieldState(
   const address = stagedAddressReceipt(handle);
   const hidden =
     !address?.visible &&
-    (visible
+    !behindCareerlinkDialog(handle) &&
+    // 롯데의 선택 칸은 숨은 select 대신 버튼을 보여 준다.
+    (visible || handle.customElements?.some(isVisibleWriteElement)
       ? false
       : handle.candidate.visibility === "hidden" ||
         (lookup.status === "blocked" && lookup.reason === "hidden") ||

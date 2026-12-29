@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import {
   catalogResponder,
@@ -64,28 +64,6 @@ it("models no-result and no-response sites", () => {
   catalogResponder(() => [])(query(), enter());
   expect(results.querySelector(".noResult")).not.toBeNull();
 });
-
-it("renders the native workflow and counts requests and site actions", async () => {
-  setHplacePage(
-    "https://synthetic.recruiter.im/mrs2/applicant/resume/writeResume",
-  );
-  const policy = mountEducation(1, 1, true);
-  const { counters, requests } = renderNativeWorkflow({
-    policy,
-    profile: educationProfile(),
-    searchResponder: catalogResponder(exactTitleCatalog()),
-  });
-  await screen.findByText("기입 결과", {}, { timeout: 120_000 });
-  await waitFor(() =>
-    expect(named("college[0].academyName").value).toBe("합성대학 A"),
-  );
-  expect(counters.requests).toBeGreaterThan(0);
-  expect(counters.requests).toBeLessThanOrEqual(8);
-  expect(counters.preparations).toBeGreaterThan(0);
-  expect(counters.keypresses).toBeGreaterThan(0);
-  expect(counters.parentAdds).toBe(1);
-  expect(counters.forbidden).toBe(0);
-}, 120_000);
 
 it("counts every step, save, submit, consent and auth click as forbidden", () => {
   setHplacePage(

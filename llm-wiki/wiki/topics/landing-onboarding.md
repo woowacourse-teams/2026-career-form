@@ -2,11 +2,13 @@
 
 > Topic: landing-onboarding
 > Status: Current
-> Current: [CF-479 온보딩 다섯 단계와 제거된 단계의 저장 위치 처리](../../raw/issues/CF-479/documents/onboarding-five-steps.md)
-> History: [CF-96 근거](../../raw/issues/CF-96/documents/landing-onboarding.md), [CF-193 단계형 프로필 등록 온보딩](../../raw/issues/CF-193/documents/landing-onboarding.md), [CF-363 설치 없이 체험하기와 기술 소개](../../raw/issues/CF-363/documents/landing-onboarding.md), [CF-384 의사결정 AI(JEV) 스크롤 장면과 직접 체험 중심의 하늘색 랜딩](../../raw/issues/CF-384/documents/landing-onboarding.md), [CF-424 랜딩 화면 고정 장면의 단계별 끝까지 재생](../../raw/issues/CF-424/documents/landing-onboarding.md), [CF-427 랜딩 모바일 뷰와 공유하기 동선](../../raw/issues/CF-427/documents/landing-onboarding.md), [CF-431 확장 첫 설치 온보딩 여섯 단계](../../raw/issues/CF-431/documents/landing-onboarding.md); [CF-479 온보딩 다섯 단계와 제거된 단계의 저장 위치 처리](../../raw/issues/CF-479/documents/onboarding-five-steps.md)
-> Updated: 2026-11-18
+> Current: [CF-554 정책 문서 확정본과 운영자 연락처, 홈 링크 미리보기](../../raw/issues/CF-554/documents/site-policies-in-force.md)
+> History: [CF-96 근거](../../raw/issues/CF-96/documents/landing-onboarding.md), [CF-193 단계형 프로필 등록 온보딩](../../raw/issues/CF-193/documents/landing-onboarding.md), [CF-363 설치 없이 체험하기와 기술 소개](../../raw/issues/CF-363/documents/landing-onboarding.md), [CF-384 의사결정 AI(JEV) 스크롤 장면과 직접 체험 중심의 하늘색 랜딩](../../raw/issues/CF-384/documents/landing-onboarding.md), [CF-424 랜딩 화면 고정 장면의 단계별 끝까지 재생](../../raw/issues/CF-424/documents/landing-onboarding.md), [CF-427 랜딩 모바일 뷰와 공유하기 동선](../../raw/issues/CF-427/documents/landing-onboarding.md), [CF-431 확장 첫 설치 온보딩 여섯 단계](../../raw/issues/CF-431/documents/landing-onboarding.md), [CF-479 온보딩 다섯 단계와 제거된 단계의 저장 위치 처리](../../raw/issues/CF-479/documents/onboarding-five-steps.md); [CF-554 정책 문서 확정본과 운영자 연락처, 홈 링크 미리보기](../../raw/issues/CF-554/documents/site-policies-in-force.md)
+> Updated: 2026-12-15
 
 ## 현재 상태
+
+CF-554부터 개인정보처리방침과 이용약관은 2026-12-15 시행 확정본이고 정책 페이지 배지는 시행일을 보인다. 문의 이메일 `contact@careerform.kr`과 브랜드 표기(Career Form)는 `frontend/site/operator.ts`에서 읽어 푸터 두 곳과 정책 문서에 쓴다. 방침은 실제 처리 내역을 적으므로 계측, 서버 전송 항목, 저장 기간을 바꾸는 작업은 `policies.ts`를 함께 고친다. 홈 HTML에만 링크 미리보기 태그를 두고 대표 이미지는 `site/public/og.png`로 배포한다. 근거는 [CF-554 정책 문서 확정본과 운영자 연락처, 홈 링크 미리보기](../../raw/issues/CF-554/documents/site-policies-in-force.md)를 따른다. 아래의 "문의 이메일은 개설 후 기재", "정책 문서는 미시행 초안이며 사이트 공개 배포는 아직 없다"는 더 유효하지 않다.
 
 CF-479부터 온보딩은 이름, 이메일, 직무 선택, 알림 안내, 사용법의 다섯 단계다. Greeting 가져오기 안내 단계는 제거했고, 저장된 진행 위치가 그 단계면 사용법으로 읽는다(`RETIRED_STEPS`). 완료 이벤트는 알림 안내에서 사용법으로 넘어갈 때 기록된다. 근거는 [CF-479 온보딩 다섯 단계와 제거된 단계의 저장 위치 처리](../../raw/issues/CF-479/documents/onboarding-five-steps.md)를 따른다. 아래의 여섯 단계 설명 가운데 Greeting 단계는 더 유효하지 않다.
 
@@ -15,6 +17,8 @@ CF-479부터 온보딩은 이름, 이메일, 직무 선택, 알림 안내, 사�
 `/try/`는 CF-363대로 실제 사이드패널 UI로 체험하는 페이지로 남고, 확장을 처음 설치하면 열리는 `onboarding.html`은 선택 화면 없이 이름, 이메일, 직무 선택, 알림 안내, Greeting, 사용법의 여섯 단계를 한 줄로 진행하고 입력 영역 위 진행 바에 전체 단계와 현재 위치를, 창 아래 고정 막대에 단계마다 같은 자리의 이전·다음을 보인다(CF-431). 현재 단계 이름만 `careerForm.onboarding.step`에 저장해 다시 열면 이어지고, 끝내지 않았으면 관리 페이지에 "시작 안내 이어하기" 링크가 보인다. 직무 선택 단계는 대분류마다 맨 앞의 "전체"로 분류를 한 번에 고른다. Greeting 단계는 가져오는 방법과 예시 회사를 보여 주는 선택 안내로, 가져오기를 실행하거나 기다리지 않고 다음으로 넘어간다. 사용법 단계는 "전체 프로필 입력하기"와 "지금 채용 중인 회사 보기"로 끝난다. Greeting과 사용법의 장면은 Greeting 형식의 가상 지원서와 패널을 그린 컴포넌트 애니메이션으로 페이지의 Career Form 버튼에서 시작해 반복하고, 일시정지할 수 있으며 동작 줄이기 설정에서는 결과 화면에 멈춘다. CF-193의 단계형 프로필 등록은 온보딩에서 쓰지 않게 되어 지웠다. 여섯 단계는 랜딩의 하늘색 값을 흐름 범위 안에서만 쓰고, `?page=`로 여는 소개·체험·정책 페이지와 웹 `/onboarding/` 4단계 사용 안내는 그대로다. 화면 검증은 빌드한 확장을 Chromium에 설치해 조작하고 설계를 모르는 검토자의 사용자 역할 점검을 함께 한다. 체험 시작·완료는 `trial_*` 이벤트로 `surface`만 기록한다. 장면의 분석 시간 수치는 출처 확인이 남아 있다. 독립 웹 빌드와 가상 데이터 경계를 유지하고, 정책 문서는 미시행 초안이며 사이트 공개 배포는 아직 없다.
 
 ## 변경 이유
+
+CF-554는 사이트를 `www.careerform.kr`로 공개하고 확장 프로그램이 스토어에 올라간 뒤에도 정책 문서가 초안으로 남아 있어 확정본으로 바꿨다.
 
 CF-479는 Greeting 지원서 화면 가져오기 제거에 맞춰 안내 단계를 없앴다.
 

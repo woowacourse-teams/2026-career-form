@@ -49,6 +49,8 @@ export function collectionAdapterForHost(
         : createComponentCollectionAdapter(source);
     case "policy":
     case "hplace":
+    case "lotte":
+    case "careerlink":
     case "generic":
       return genericCollectionAdapter;
   }

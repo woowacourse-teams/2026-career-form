@@ -20,7 +20,7 @@ class MonitoringAlertExpressionsTest(unittest.TestCase):
             for group in json.loads(path.read_text(encoding="utf-8"))["groups"]:
                 rules.extend(group["rules"])
         scenarios = []
-        for env in ("dev", "staging", "prod"):
+        for env in ("dev", "prod"):
             selected = {rule["labels"]["kind"]: rule for rule in rules if rule["labels"].get("env") == env}
             tag = f'env="{env}"'
             for count, expected in ((2, 0), (3, 1), (4, 1)):

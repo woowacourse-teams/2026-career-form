@@ -11,7 +11,7 @@ discovery.relabel "backend" {
   targets = discovery.docker.backend.targets
   rule {
     source_labels = ["__meta_docker_container_label_career_form_env"]
-    regex = "dev|staging|prod"
+    regex = "dev|prod"
     action = "keep"
   }
   rule {

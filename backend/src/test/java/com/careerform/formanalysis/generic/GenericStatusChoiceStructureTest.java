@@ -11,29 +11,29 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
-import com.careerform.formanalysis.domain.FieldInteractionPolicy;
-import com.careerform.formanalysis.domain.GenericProfileSemantics;
-import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse;
-import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
-import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.application.service.GenericFieldsService;
-import com.careerform.formanalysis.application.routing.TestRouters;
-import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Option;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticContext;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.WriteCommand;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver.Mapping;
+import com.careerform.formanalysis.generic.field.domain.FieldMapping;
+import com.careerform.formanalysis.generic.field.domain.FieldMappings;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
+import com.careerform.formanalysis.common.domain.FieldInteractionPolicy;
+import com.careerform.formanalysis.generic.field.domain.GenericProfileSemantics;
+import com.careerform.formanalysis.generic.field.api.dto.response.GenericFieldsResponse;
+import com.careerform.formanalysis.common.domain.ProfileFields;
+import com.careerform.formanalysis.generic.field.application.service.GenericFieldsService;
+import com.careerform.formanalysis.policy.application.routing.TestRouters;
+import com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Option;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.SemanticContext;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.common.domain.decision.WriteCommand;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest;
 
 /** 값 없는 안내 선택지와 같은 섹션의 상세칸 구조로 보훈·장애 상태 칸을 정하고, 예/아니오 상태 키의 경계를 지킨다. */
 class GenericStatusChoiceStructureTest {
 
-    private static final Mapping ABSTAIN = new Mapping(null, 0.0, true, null);
+    private static final FieldMapping ABSTAIN = new FieldMapping(null, 0.0, true, null);
 
     @Test
     void ignoresAnEmptyValuePlaceholderWhenCountingStatusOptions() {
@@ -106,7 +106,7 @@ class GenericStatusChoiceStructureTest {
         var response = analyze(List.of(
                 select("k", "추가전공", placeholder("k0", "선택"), option("k1", "복수전공"),
                     option("k2", "부전공"), option("k3", "연계전공"))),
-            Map.of("k", new Mapping("education.university.doubleMajorStatus", 0.9, true, null)), "EDUCATION");
+            Map.of("k", new FieldMapping("education.university.doubleMajorStatus", 0.9, true, null)), "EDUCATION");
 
         assertThat(field(response, "k").profileFieldKey()).isNull();
     }
@@ -115,7 +115,7 @@ class GenericStatusChoiceStructureTest {
     void keepsAYesNoStatusKeyOnATwoMeaningSelect() {
         var response = analyze(List.of(
                 select("k", "복수전공 여부", placeholder("k0", "선택"), option("k1", "있음"), option("k2", "없음"))),
-            Map.of("k", new Mapping("education.university.doubleMajorStatus", 0.9, true, null)), "EDUCATION");
+            Map.of("k", new FieldMapping("education.university.doubleMajorStatus", 0.9, true, null)), "EDUCATION");
 
         assertThat(field(response, "k").profileFieldKey()).isEqualTo("education.university.doubleMajorStatus");
     }
@@ -138,20 +138,20 @@ class GenericStatusChoiceStructureTest {
         return response.fields().stream().filter(field -> field.candidateId().equals(id)).findFirst().orElseThrow();
     }
 
-    private static GenericFieldsResponse analyze(List<FieldCandidate> fields, Map<String, Mapping> mappings) {
+    private static GenericFieldsResponse analyze(List<FieldCandidate> fields, Map<String, FieldMapping> mappings) {
         return analyze(fields, mappings, "SENSITIVE");
     }
 
-    private static GenericFieldsResponse analyze(List<FieldCandidate> fields, Map<String, Mapping> mappings,
+    private static GenericFieldsResponse analyze(List<FieldCandidate> fields, Map<String, FieldMapping> mappings,
         String category) {
         var request = new GenericFieldsRequest(2, "status-structure",
             new GenericFieldsRequest.Site("example.test", "/apply"),
             List.of(GenericFieldsJevHttp.section("status", category, fields)),
             List.of(WriteCommand.SET_TEXT, WriteCommand.SELECT_OPTION));
-        var resolver = mock(ChoiceFieldResolver.class);
-        when(resolver.resolve(request)).thenReturn(new ChoiceFieldResolver.Resolution(mappings, 1));
+        var resolver = mock(ChoiceFieldAnalyzer.class);
+        when(resolver.resolve(request)).thenReturn(new FieldMappings(mappings, 1));
         return new GenericFieldsService(Optional.of(resolver),
             TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
-            new FieldInteractionPolicy(), new SupportedProfileFields()).analyze(request);
+            new FieldInteractionPolicy(), new ProfileFields()).analyze(request);
     }
 }

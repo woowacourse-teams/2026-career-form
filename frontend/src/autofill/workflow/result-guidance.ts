@@ -24,6 +24,8 @@ const guidance: Record<WriteFailureCode, string> = {
   STRUCTURE_UNVERIFIED: "입력 불가(화면 구조 확인 불가)",
   EXAM_SCORE_NOT_READY:
     "시험명 선택 뒤에도 점수 칸을 확인하지 못했어요. 시험명을 목록에서 다시 고른 뒤 점수를 입력해 주세요.",
+  EXAM_CERTIFICATION_REQUIRED:
+    "점수 인증이 필요한 시험이에요. 직접 골라 주세요.",
   ROW_SEARCH_UNCONFIRMED:
     "같은 행의 검색 항목을 확정하지 못해 입력을 보류했어요. 검색 항목을 목록에서 고른 뒤 이 값을 입력해 주세요.",
   FIELD_DISABLED:

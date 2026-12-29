@@ -7,6 +7,7 @@ import type { ProfileRepository } from "../profile/profile-repository";
 import { ChromeProfileStorage } from "../storage/chrome-profile-storage";
 import { ChromeAttachmentStorage } from "../attachments/attachment-storage";
 import type { AttachmentStore } from "../attachments/model";
+import type { ResultRecord } from "../autofill/workflow/result-summary";
 import styles from "./AutofillOverlay.module.css";
 
 interface AutofillOverlayProps {
@@ -19,6 +20,13 @@ interface AutofillOverlayProps {
   pageDocument?: Document;
   unsupportedImageUrl?: string;
   writingImageUrl?: string;
+  /** Kept mounted but out of view, so its result can be shown again. */
+  hidden?: boolean;
+  onResultReady?(ready: boolean): void;
+  /** Present where the host can start a fresh run from the result screen. */
+  onRestart?(): void;
+  /** Reports what the result shows, for the host to keep in memory. */
+  onResultRecord?(record: ResultRecord): void;
 }
 
 export function AutofillOverlay({
@@ -31,6 +39,10 @@ export function AutofillOverlay({
   pageDocument = document,
   unsupportedImageUrl,
   writingImageUrl,
+  hidden = false,
+  onResultReady,
+  onRestart,
+  onResultRecord,
 }: AutofillOverlayProps) {
   const apiClient = useMemo(
     () => injectedApiClient ?? new RuntimeAnalysisApiClient(),
@@ -46,8 +58,8 @@ export function AutofillOverlay({
   );
   const region = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (!passive) region.current?.focus();
-  }, [passive]);
+    if (!passive && !hidden) region.current?.focus();
+  }, [passive, hidden]);
 
   return (
     <section
@@ -80,6 +92,10 @@ export function AutofillOverlay({
           pageDocument={pageDocument}
           unsupportedImageUrl={unsupportedImageUrl}
           writingImageUrl={writingImageUrl}
+          hidden={hidden}
+          onResultReady={onResultReady}
+          onRestart={onRestart}
+          onResultRecord={onResultRecord}
           onExit={onClose}
         />
       </div>

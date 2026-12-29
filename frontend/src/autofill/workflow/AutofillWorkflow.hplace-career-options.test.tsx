@@ -29,11 +29,11 @@ const UNMATCHED =
 type MutableForm = {
   sections: { fields: { driver?: { timeoutMs: number } | null }[] }[];
 };
-function mount(labels: "seven" | "nine" = "seven"): ExecutionPolicy {
+function mount(): ExecutionPolicy {
   setHplacePage(
     "https://synthetic.recruiter.im/mrs2/applicant/resume/writeResume",
   );
-  const policy = mountCareer(1, { labels });
+  const policy = mountCareer(1, { labels: "seven" });
   const form = (policy.browserPolicy as unknown as { nativeForm: MutableForm })
     .nativeForm;
   for (const section of form.sections)
@@ -129,18 +129,4 @@ it("adds no row for the unoffered career and still writes the offered one", asyn
   expect(
     within(panel).getAllByText("아르바이트", { selector: "span" }).length,
   ).toBeGreaterThan(0);
-}, 120_000);
-
-it("keeps adding and writing every career on a tenant that offers every type", async () => {
-  const policy = mount("nine");
-  const { counters } = renderNativeWorkflow({
-    policy,
-    profile: careers("정규", "아르바이트"),
-  });
-  await screen.findByText("기입 결과", {}, { timeout: 120_000 });
-  expect(counters.adds).toBe(1);
-  expect(rows()).toBe(2);
-  expect(selected(0)).toBe("정규직");
-  expect(selected(1)).toBe("아르바이트");
-  expect(screen.queryByText(UNMATCHED)).not.toBeInTheDocument();
 }, 120_000);

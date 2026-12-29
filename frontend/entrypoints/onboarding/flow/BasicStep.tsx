@@ -1,8 +1,17 @@
-import type { RefObject } from "react";
+import { useId, type RefObject } from "react";
 import type { Profile } from "../../../src/profile/model";
 import clipboardArt from "../../../site/landing/assets/C1.webp";
 import pointerArt from "../../../site/landing/assets/C3.webp";
 import { Coach } from "./Coach";
+import {
+  FORM_PHASES,
+  FORM_STILL,
+  FormScene,
+  RESUME_PHASES,
+  RESUME_STILL,
+  ResumeScene,
+  ScenePlayer,
+} from "./scenes";
 import { StepBar } from "./StepBar";
 import styles from "./Flow.module.css";
 
@@ -19,7 +28,6 @@ export function BasicStep({
   updateSingle,
   heading,
   busy,
-  saved,
   onBack,
   onNext,
   onImportResume,
@@ -29,7 +37,6 @@ export function BasicStep({
   updateSingle: UpdateSingle;
   heading: RefObject<HTMLHeadingElement | null>;
   busy: boolean;
-  saved: boolean;
   onBack?: () => void;
   onNext: () => void;
   /** Name step only: opens the OS file dialog for a resume (#470). */
@@ -38,8 +45,7 @@ export function BasicStep({
   const family = profile.personal.koreanFamilyName ?? "";
   const given = profile.personal.koreanGivenName ?? "";
   const email = profile.contact.email ?? "";
-  const filled =
-    step === "name" ? Boolean(family.trim() || given.trim()) : !!email.trim();
+  const formId = useId();
   return (
     <div className={styles.stage}>
       <section className={styles.card}>
@@ -57,6 +63,7 @@ export function BasicStep({
           </p>
         </div>
         <form
+          id={formId}
           className={styles.col}
           noValidate
           onSubmit={(event) => {
@@ -114,67 +121,76 @@ export function BasicStep({
               </label>
             </div>
           )}
-          {step === "name" && onImportResume && (
-            <>
-              <p className={styles.or}>또는</p>
-              <button
-                type="button"
-                className={`${styles.btn} ${styles.outline} ${styles.small} ${styles.fromFile}`}
-                disabled={busy}
-                onClick={onImportResume}
-              >
-                이력서 파일로 가져오기
-              </button>
-            </>
-          )}
-          <p className={saved ? styles.saved : styles.sm} role="status">
-            {saved ? "저장됨" : "입력하면 이 브라우저에 자동 저장돼요."}
-          </p>
-          {/* Inside the form, so Enter in a field still moves on. */}
-          <StepBar>
-            {onBack && (
-              <button
-                type="button"
-                className={`${styles.btn} ${styles.ghost} ${styles.back}`}
-                disabled={busy}
-                onClick={onBack}
-              >
-                이전
-              </button>
-            )}
-            <button
-              type="submit"
-              className={`${styles.btn} ${filled ? styles.pri : styles.soft}`}
-              disabled={busy}
-            >
-              {filled ? "다음" : "건너뛰기"}
-            </button>
-          </StepBar>
         </form>
       </section>
-      {step === "name" ? (
-        <Coach art={clipboardArt}>
-          <b>입력은 이름과 이메일뿐이에요</b>
-          <p>나머지 단계는 알림 설정과 사용법 안내예요. 1분이면 끝나요.</p>
-        </Coach>
-      ) : (
+      {step === "email" ? (
         <Coach art={pointerArt} flip label="입력 안내">
-          <b>지원서에서는 이렇게 들어가요</b>
-          <div className={styles.rows} aria-hidden="true">
-            <div className={`${styles.row} ${styles.ok}`}>
-              <span>이름</span>
-              <b>{`${family}${given}` || "홍길동"}</b>
-            </div>
-            <div className={`${styles.row} ${styles.hot}`}>
-              <span>이메일</span>
-              <b>{email}</b>
-            </div>
-          </div>
+          <b>지원서에서는 버튼 한 번으로 채워져요</b>
+          <ScenePlayer
+            phases={FORM_PHASES}
+            still={FORM_STILL}
+            caption="이해를 돕는 그림이에요."
+          >
+            {(phase) => (
+              <FormScene
+                phase={phase}
+                name={`${family}${given}`}
+                email={email}
+              />
+            )}
+          </ScenePlayer>
           <p className={styles.sm}>
-            지원서 옆에 뜨는 Career Form 창에서 ‘자동 기입’을 누르면 채워져요.
+            지원서 옆에 뜨는 Career Form 창에서 ‘자동 기입’을 누르면 여기서 적은
+            값이 지원서 칸에 들어가요.
           </p>
         </Coach>
+      ) : (
+        onImportResume && (
+          <Coach art={clipboardArt} label="이력서로 채우기">
+            <b>이력서 파일이 있으면 한 번에 채워져요</b>
+            <ScenePlayer
+              phases={RESUME_PHASES}
+              still={RESUME_STILL}
+              caption="이해를 돕는 그림이에요."
+            >
+              {(phase) => <ResumeScene phase={phase} />}
+            </ScenePlayer>
+            <p className={styles.sm}>
+              PDF, Markdown, TXT 파일을 읽어 프로필을 채워요. 글자를 읽을 수
+              없는 스캔한 PDF는 가져올 수 없어요.
+            </p>
+            <button
+              type="button"
+              className={`${styles.btn} ${styles.soft} ${styles.small}`}
+              disabled={busy}
+              onClick={onImportResume}
+            >
+              이력서 파일로 가져오기
+            </button>
+          </Coach>
+        )
       )}
+      {/* Below both halves; 다음 still submits the form, so Enter moves on. */}
+      <StepBar>
+        {onBack && (
+          <button
+            type="button"
+            className={`${styles.btn} ${styles.ghost} ${styles.back}`}
+            disabled={busy}
+            onClick={onBack}
+          >
+            이전
+          </button>
+        )}
+        <button
+          type="submit"
+          form={formId}
+          className={`${styles.btn} ${styles.pri}`}
+          disabled={busy}
+        >
+          다음
+        </button>
+      </StepBar>
     </div>
   );
 }

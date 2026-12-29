@@ -11,17 +11,30 @@ import {
   nativeOptionPresence,
   nativeTarget,
 } from "../policy/native-form-write";
+import { nativeChoiceLabel } from "../policy/native-choice-label";
+import {
+  nativeOptionCode,
+  qualificationGraduation,
+} from "../policy/native-form-qualification";
 import type { NativeSection } from "../policy/native-form-contract";
 import { text } from "../policy/primitives";
 import { executionPolicy } from "../workflow/execution-policy";
 import { isSplitEmailMember } from "../dom/split-email";
 import type { WriteFailureCode } from "../write/failure";
 import { resolveDocumentCompany } from "../adapters/company";
+import { withHplaceDisabilityNames } from "../adapters/hplace/disability-type";
 import { v1SameExistingValue } from "../adapters/hplace/v1-basic-write";
 import {
   v1HistoryCampusUnknown,
   v1HistorySameExistingValue,
 } from "../adapters/hplace/v1-history-write";
+import {
+  lottePersonalSameExistingValue,
+  withLotteMilitaryStatus,
+} from "../adapters/lotte/personal-write";
+import { lotteHistorySameExistingValue } from "../adapters/lotte/history-write";
+import { lotteProfileAssignment } from "../adapters/lotte/profile-rows";
+import { careerlinkPersonalSameValue } from "../adapters/careerlink/personal";
 import {
   approveComponentGpaPairs,
   type ComponentGpaApproval,
@@ -43,9 +56,11 @@ import type {
   FieldAnalysis,
   FieldsAnalyzeResponse,
   MatchedFieldAnalysis,
+  OptionCandidate,
 } from "../api/types";
 import type { CandidateRegistry } from "../dom/candidate-registry";
 import type { FieldCandidateHandle } from "../dom/types";
+import { enclosingBlockHeading } from "../dom/semantic-context";
 import { PROFILE_CATEGORIES } from "../../profile/field-definitions";
 import type {
   FieldValues,
@@ -57,6 +72,7 @@ import type {
 } from "../../profile/model";
 import type { ValueBinding } from "../api/types";
 import { resolveValueBinding } from "../profile/value-binding";
+import { additionalMajorFieldId } from "../profile/university-additional-majors";
 import {
   approveCatalogMatch,
   bindSearchIdentity,
@@ -67,12 +83,16 @@ import {
 } from "../profile/catalog-match";
 import { catalogEvidenceForElement } from "../profile/catalog-evidence";
 import { highSchoolSearchRegion } from "../profile/search-region";
+import { languageTestSearchLanguage } from "../profile/search-language";
 import {
   CERTIFICATE_ISSUER_KEY,
   sameIssuer,
 } from "../../profile/certificate-issuer";
 import { resolveChoiceOption } from "../profile/choice-option";
-import { matchStandardOption } from "../profile/standard-option-match";
+import {
+  matchStandardOption,
+  type StandardOptionMatch,
+} from "../profile/standard-option-match";
 import { schoolRegionSearchValues } from "../../profile/standard-values";
 import type { SearchContextValue } from "../interaction/search-gate";
 import { formatProfileDate } from "../profile/date-format";
@@ -138,6 +158,9 @@ export interface CalendarUnitProbe extends CalendarUnitProbeSurface {
   repeatRow: CalendarRepeatRowIdentity;
 }
 
+/** Profile keys that name a stored entry: its school, test or certificate. */
+const CATALOG_IDENTITY_KEY = /\.(name|schoolName|testName)$/;
+
 export type UnavailableQualityReason =
   "UNSUPPORTED_FORMAT" | "UNSUPPORTED_CONTROL";
 
@@ -145,9 +168,13 @@ export type ReviewItemStatus =
   "available" | "needs-review" | "conflict" | "unavailable";
 
 export interface ReviewPlanItem {
+  /** The page's own section title, for a field no profile field describes. */
+  pageSection?: string;
   candidateId: string;
   fieldLabel: string;
   profileFieldKey?: string;
+  /** The profile field an additional major's recipe read, for its label. */
+  labelFieldKey?: string;
   profileEntryId?: string;
   itemIndex?: number;
   currentValue: string;
@@ -168,6 +195,11 @@ export interface ReviewPlanItem {
   includedByDeveloper?: boolean;
   /** Generic-path only: why the address search left this field to the user. */
   addressManualReason?: string;
+  /**
+   * Generic-path only: the stored entry this field matched belongs to another
+   * table or block, so the field holds no saved value.
+   */
+  entryOfOtherGroup?: true;
   failureCode?: WriteFailureCode;
   /**
    * Why an unavailable item with a stored profile value cannot be written.
@@ -189,6 +221,8 @@ export interface ReviewPlanItem {
   searchValuePlan?: LocalSearchValuePlan;
   /** Local-only same-entry high-school region label; never include in API requests. */
   searchRegion?: string;
+  /** Local-only same-entry language of an exam name; never include in API requests. */
+  searchLanguage?: string;
   /** Explicit local profile selection; never serialize to the backend. */
   searchIdentity?: ProfileIdentity;
   /** Approved local evidence for one catalog entry; never part of API requests. */
@@ -351,7 +385,7 @@ function nativeRadioValue(handle: FieldCandidateHandle): string | undefined {
       ? ""
       : undefined;
   return label &&
-    field.options?.[label] === radio.value &&
+    nativeOptionCode(field, label) === radio.value &&
     radios.filter((other) => labelOf(other) === label).length === 1 &&
     radios.filter((other) => other.value === radio.value).length === 1
     ? label
@@ -367,9 +401,11 @@ function sameNativeTarget(
   handle: FieldCandidateHandle,
   page: string,
   profile: string,
+  language: string | undefined,
 ): boolean {
   return (
-    handle.owner === "native" && nativeTarget(handle, profile) === page.trim()
+    handle.owner === "native" &&
+    nativeTarget(handle, profile, language) === page.trim()
   );
 }
 function sameNativeDecimal(
@@ -454,6 +490,23 @@ function nativeChoicePresence(
   )
     return;
   return nativeOptionPresence(owner, handle, label);
+}
+
+/**
+ * The option a static adapter writes for a standard value. A site that offers
+ * none of the value's own names may still offer the name its LOOKUP maps to
+ * (해병대 → 해병); only a single exact match counts.
+ */
+function matchAdapterOption(
+  binding: ValueBinding,
+  standardValueId: string,
+  siteLabel: string,
+  options: readonly OptionCandidate[],
+): StandardOptionMatch {
+  const match = matchStandardOption(standardValueId, options);
+  if (match.status !== "none" || binding.type !== "LOOKUP") return match;
+  const named = options.filter(({ displayName }) => displayName === siteLabel);
+  return named.length === 1 ? { status: "unique", option: named[0] } : match;
 }
 
 /** Profile entries left without a row because the tenant does not offer
@@ -629,8 +682,17 @@ function itemForAnalysis(
   ungroupedRows: ReadonlySet<string> = new Set(),
   singleRowEntryOffsets?: ReadonlyMap<string, number>,
 ): ReviewPlanItem {
-  return itemForResolvedAnalysis(
-    withYearMonthWritePlan(analysis, registry, generic),
+  const lookup = registry.lookupField(analysis.candidateId);
+  const handle = "handle" in lookup ? lookup.handle : undefined;
+  const item = itemForResolvedAnalysis(
+    withHplaceDisabilityNames(
+      withLotteMilitaryStatus(
+        withYearMonthWritePlan(analysis, registry, generic),
+        handle,
+        profile,
+      ),
+      handle,
+    ),
     profile,
     registry,
     ignoreCurrentValueCandidateIds,
@@ -641,6 +703,30 @@ function itemForAnalysis(
     ungroupedRows,
     singleRowEntryOffsets,
   );
+  return withAdditionalMajorLabel(item, profile, handle?.itemIndex);
+}
+
+/** 복수전공 and 부전공 share their recipes: name the one this entry stores. */
+function withAdditionalMajorLabel(
+  item: ReviewPlanItem,
+  profile: Profile,
+  rowIndex: number | undefined,
+): ReviewPlanItem {
+  const binding = item.analysis?.valueBinding;
+  if (binding?.type !== "DERIVED") return item;
+  const section = binding.profileFieldKey?.split(".")[1];
+  const itemIndex = item.itemIndex ?? rowIndex;
+  const entry = profile.education.filter((e) => e.sectionId === section)[
+    itemIndex ?? 0
+  ];
+  const fieldId = entry && additionalMajorFieldId(binding.recipe, entry.values);
+  return fieldId
+    ? {
+        ...item,
+        ...(itemIndex === undefined ? {} : { itemIndex }),
+        labelFieldKey: `education.${section}.${fieldId}`,
+      }
+    : item;
 }
 
 function ungroupedRowKey(sectionId: string | undefined, categoryId: string) {
@@ -816,7 +902,15 @@ function itemForResolvedAnalysis(
       : binding.profileFieldKey
         ? profileFieldParts(binding.profileFieldKey)
         : undefined;
-  const nativeIndex = nativeProfileAssignment(lookup.handle, profile);
+  const qualification = qualificationGraduation(
+    nativeOwnership(lookup.handle)?.field,
+    profile,
+  );
+  // Lotte keeps 전문대학 and 대학교 entries of one profile section in
+  // separate page groups, so its rows name their entry the same way.
+  const nativeIndex =
+    nativeProfileAssignment(lookup.handle, profile) ??
+    lotteProfileAssignment(lookup.handle, profile);
   if (typeof nativeIndex === "object") {
     const item = unavailableItem(
       analysis.candidateId,
@@ -828,14 +922,24 @@ function itemForResolvedAnalysis(
     // the page already holds from one that really differs.
     const retained =
       nativeIndex.index !== undefined
-        ? resolveValueBinding(profile, binding, nativeIndex.index)
+        ? (qualification ??
+          resolveValueBinding(profile, binding, nativeIndex.index))
         : undefined;
     if (nativeIndex.index === undefined) return item;
+    const searchLanguage = languageTestSearchLanguage(
+      profile,
+      binding.profileFieldKey,
+      nativeIndex.index,
+    );
     const retainedValue =
       retained?.status === "resolved"
-        ? binding.type === "DIRECT" && normalizeDirectValue
-          ? normalizeDirectValue(binding.profileFieldKey, retained.value)
-          : retained.value
+        ? (nativeChoiceLabel(
+            nativeOwnership(lookup.handle)?.field,
+            binding.type === "DIRECT" && normalizeDirectValue
+              ? normalizeDirectValue(binding.profileFieldKey, retained.value)
+              : retained.value,
+            lookup.handle.elements,
+          ) ?? retained.value)
         : undefined;
     return {
       ...item,
@@ -851,12 +955,14 @@ function itemForResolvedAnalysis(
             currentValue: currentValue(lookup.handle),
             profileValue: retainedValue!,
             previewValue: retainedValue!,
+            ...(searchLanguage ? { searchLanguage } : {}),
           }
         : {}),
     };
   }
   let itemIndex = nativeIndex ?? lookup.handle.itemIndex;
   let firstEntrySingleRow = false;
+  let spareRowIndex: number | undefined;
   // A mixed-section row is bound through its local assignment (C8).
   const mixed = lookup.handle.mixedSectionRow;
   if (mixed?.isKindSelect) {
@@ -955,6 +1061,7 @@ function itemForResolvedAnalysis(
       itemIndex = entryOffset ?? 0;
     } else if (spareRows) {
       itemIndex = lookup.handle.itemIndex;
+      if (itemIndex! >= profileEntries.length) spareRowIndex = itemIndex;
     } else if (profileEntries.length === 1 && !unindexedRepeatRow) {
       itemIndex = entryOffset ?? 0;
     }
@@ -995,7 +1102,8 @@ function itemForResolvedAnalysis(
         reason: genericReasonText("FIRST_ENTRY_SINGLE_ROW"),
       }
     : {};
-  const boundProfileValue = resolveValueBinding(profile, binding, itemIndex);
+  const boundProfileValue =
+    qualification ?? resolveValueBinding(profile, binding, itemIndex);
   if (boundProfileValue.status !== "resolved") {
     const reason =
       boundProfileValue.status === "ambiguous"
@@ -1007,11 +1115,12 @@ function itemForResolvedAnalysis(
       reason,
       analysis,
     );
-    // A native row bound to its own entry keeps that entry, so another
-    // entry's value is never reported as this row's saved value.
-    return typeof nativeIndex === "number"
-      ? { ...item, itemIndex: nativeIndex }
-      : item;
+    // A native row bound to its own entry, or a spare row past the last
+    // entry, keeps its index, so another entry's value is never reported as
+    // this row's saved value.
+    const ownIndex =
+      typeof nativeIndex === "number" ? nativeIndex : spareRowIndex;
+    return ownIndex === undefined ? item : { ...item, itemIndex: ownIndex };
   }
   const catalogSource =
     binding.type !== "DERIVED"
@@ -1040,7 +1149,7 @@ function itemForResolvedAnalysis(
       : undefined;
   if (
     binding.type !== "DERIVED" &&
-    /\.(name|schoolName|testName)$/.test(binding.profileFieldKey)
+    CATALOG_IDENTITY_KEY.test(binding.profileFieldKey)
   ) {
     const category = binding.profileFieldKey.split(".")[0];
     const pool =
@@ -1308,13 +1417,14 @@ function itemForResolvedAnalysis(
         }
       : finalizedProfileValue;
 
-  // Static adapters keep their verified standard-ID matching unchanged.
   const adapterOptionMatch =
     !generic &&
     analysis.writePlan.command === "SELECT_OPTION" &&
     profileValue.standardValueId
-      ? matchStandardOption(
+      ? matchAdapterOption(
+          binding,
           profileValue.standardValueId,
+          profileValue.value,
           lookup.handle.candidate.options ?? [],
         )
       : undefined;
@@ -1335,11 +1445,17 @@ function itemForResolvedAnalysis(
         )
       : undefined;
   const liveOptionMatch = adapterOptionMatch ?? genericOptionMatch;
+  const nativeLabel = nativeChoiceLabel(
+    nativeOwnership(lookup.handle)?.field,
+    profileValue.value,
+    lookup.handle.elements,
+  );
   if (
-    profileValue.standardValueId &&
-    liveOptionMatch &&
-    (liveOptionMatch.status === "none" ||
-      liveOptionMatch.status === "ambiguous")
+    nativeLabel === undefined ||
+    (profileValue.standardValueId &&
+      liveOptionMatch &&
+      (liveOptionMatch.status === "none" ||
+        liveOptionMatch.status === "ambiguous"))
   ) {
     return unavailableItem(
       analysis.candidateId,
@@ -1351,7 +1467,7 @@ function itemForResolvedAnalysis(
   let resolvedProfileValue =
     liveOptionMatch?.status === "unique"
       ? { ...profileValue, value: liveOptionMatch.option.displayName }
-      : profileValue;
+      : { ...profileValue, value: nativeLabel };
   const choiceReview =
     genericOptionMatch?.status === "unique" &&
     (genericOptionMatch.reason === "GRADE_OTHER_OPTION" ||
@@ -1443,6 +1559,11 @@ function itemForResolvedAnalysis(
           resolvedProfileValue.profileEntryId,
         )
       : undefined;
+  const searchLanguage = languageTestSearchLanguage(
+    profile,
+    binding.profileFieldKey,
+    itemIndex,
+  );
 
   const pageValue = currentValue(lookup.handle);
   const verifiedFreshDefault =
@@ -1496,6 +1617,7 @@ function itemForResolvedAnalysis(
           lookup.handle,
           pageValue,
           resolvedProfileValue.value,
+          searchLanguage,
         ) &&
         !v1SameExistingValue(
           lookup.handle,
@@ -1504,6 +1626,24 @@ function itemForResolvedAnalysis(
           resolvedProfileValue.value,
         ) &&
         !v1HistorySameExistingValue(
+          lookup.handle,
+          { analysis },
+          pageValue,
+          resolvedProfileValue.value,
+        ) &&
+        !lottePersonalSameExistingValue(
+          lookup.handle,
+          { analysis },
+          pageValue,
+          resolvedProfileValue.value,
+        ) &&
+        !lotteHistorySameExistingValue(
+          lookup.handle,
+          { analysis },
+          pageValue,
+          resolvedProfileValue.value,
+        ) &&
+        !careerlinkPersonalSameValue(
           lookup.handle,
           { analysis },
           pageValue,
@@ -1554,6 +1694,7 @@ function itemForResolvedAnalysis(
       ...(searchValuePlan ? { searchValuePlan } : {}),
       ...(searchContextValues.length ? { searchContextValues } : {}),
       ...(searchRegion ? { searchRegion } : {}),
+      ...(searchLanguage ? { searchLanguage } : {}),
       ...(searchIdentity
         ? { searchIdentity, ...(catalogMatch ? { catalogMatch } : {}) }
         : {}),
@@ -1641,6 +1782,7 @@ function itemForResolvedAnalysis(
       ...(searchValuePlan ? { searchValuePlan } : {}),
       ...(searchContextValues.length ? { searchContextValues } : {}),
       ...(searchRegion ? { searchRegion } : {}),
+      ...(searchLanguage ? { searchLanguage } : {}),
       ...(searchIdentity
         ? { searchIdentity, ...(catalogMatch ? { catalogMatch } : {}) }
         : {}),
@@ -1708,6 +1850,7 @@ function itemForResolvedAnalysis(
     ...(searchValuePlan ? { searchValuePlan } : {}),
     ...(searchContextValues.length ? { searchContextValues } : {}),
     ...(searchRegion ? { searchRegion } : {}),
+    ...(searchLanguage ? { searchLanguage } : {}),
     ...(searchIdentity
       ? { searchIdentity, ...(catalogMatch ? { catalogMatch } : {}) }
       : {}),
@@ -1728,30 +1871,167 @@ function splitEmailMember(
   return !!element && rest.length === 0 && isSplitEmailMember(element);
 }
 
-function repeatedBindingKey(item: ReviewPlanItem): string | undefined {
-  if (item.analysis?.mappingStatus !== "LLM_SUGGESTED") return undefined;
-  const profileFieldKey =
+function repeatedProfileFieldKey(item: ReviewPlanItem): string | undefined {
+  return (
     item.analysis?.valueBinding?.profileFieldKey ??
     item.analysis?.profileFieldKey ??
-    item.profileFieldKey;
+    item.profileFieldKey
+  );
+}
+
+function repeatedBindingKey(item: ReviewPlanItem): string | undefined {
+  if (item.analysis?.mappingStatus !== "LLM_SUGGESTED") return undefined;
+  const profileFieldKey = repeatedProfileFieldKey(item);
   return item.profileEntryId && profileFieldKey
     ? `${item.profileEntryId}:${profileFieldKey}`
     : undefined;
 }
 
+/** A writable choice item whose options hold exactly the value it writes. */
+function choiceMatchesEntry(
+  item: ReviewPlanItem,
+  handle: FieldCandidateHandle,
+): boolean {
+  const command = item.analysis?.writePlan?.command;
+  return (
+    item.status !== "unavailable" &&
+    (command === "SELECT_OPTION" || command === "CHECK_RADIO") &&
+    item.profileValue !== undefined &&
+    (handle.candidate.options ?? []).filter(
+      (option) =>
+        normalizeDisplayName(option.displayName) ===
+        normalizeDisplayName(item.profileValue!),
+    ).length === 1
+  );
+}
+
+interface EntryBinding {
+  item: ReviewPlanItem;
+  handle: FieldCandidateHandle;
+  /** The repeat group of rows the field belongs to. */
+  group: string;
+  /** The stage or group block around the field, or its repeat group. */
+  block: Element | string;
+}
+
+/** Some binding key of one entry is bound from more than one unit. */
+function sharedAcross(
+  bindings: readonly EntryBinding[],
+  unitOf: (binding: EntryBinding) => unknown,
+): boolean {
+  const unitsByKey = new Map<string, Set<unknown>>();
+  for (const binding of bindings) {
+    const key = repeatedBindingKey(binding.item)!;
+    unitsByKey.set(
+      key,
+      (unitsByKey.get(key) ?? new Set()).add(unitOf(binding)),
+    );
+  }
+  return [...unitsByKey.values()].some((units) => units.size > 1);
+}
+
+function unitsWith(
+  bindings: readonly EntryBinding[],
+  unitOf: (binding: EntryBinding) => unknown,
+  evidence: (binding: EntryBinding) => boolean,
+): Set<unknown> {
+  return new Set(bindings.filter(evidence).map(unitOf));
+}
+
+const choiceEvidence = ({ item, handle }: EntryBinding) =>
+  choiceMatchesEntry(item, handle);
+const identityEvidence = ({ item }: EntryBinding) =>
+  CATALOG_IDENTITY_KEY.test(repeatedProfileFieldKey(item)!);
+
+/**
+ * One stored entry bound from several stage blocks belongs to the only block
+ * that binds its identity field, or, when no block does, to the only block
+ * whose choice control offers that entry's value. Inside that block, an entry
+ * bound from rows of several repeat groups belongs to the only group whose
+ * choice offers the value. Returns the items of the other blocks and groups;
+ * without exactly one owner, none.
+ */
+function itemsOfOtherRepeatGroups(
+  items: readonly ReviewPlanItem[],
+  registry: CandidateRegistry,
+): Set<ReviewPlanItem> {
+  const byEntry = new Map<string, EntryBinding[]>();
+  for (const item of items) {
+    if (!repeatedBindingKey(item) || item.status === "unavailable") continue;
+    const lookup = registry.lookupField(item.candidateId);
+    if (lookup.status !== "ready" && lookup.status !== "blocked") continue;
+    const { handle } = lookup;
+    const entry = `${repeatedProfileFieldKey(item)!.split(".")[0]}:${item.profileEntryId}`;
+    const group = `${handle.sectionId}::${handle.itemGroupId ?? ""}`;
+    const element = handle.elements[0] ?? handle.customElements?.[0];
+    const bindings = byEntry.get(entry) ?? [];
+    bindings.push({
+      item,
+      handle,
+      group,
+      block: (element && enclosingBlockHeading(element)?.container) ?? group,
+    });
+    byEntry.set(entry, bindings);
+  }
+  const others = new Set<ReviewPlanItem>();
+  const blockOf = ({ block }: EntryBinding) => block;
+  const groupOf = ({ group }: EntryBinding) => group;
+  for (const entryBindings of byEntry.values()) {
+    let bindings = entryBindings;
+    if (sharedAcross(bindings, blockOf)) {
+      const identified = unitsWith(bindings, blockOf, identityEvidence);
+      const owners = identified.size
+        ? identified
+        : unitsWith(bindings, blockOf, choiceEvidence);
+      if (owners.size === 1) {
+        for (const binding of bindings)
+          if (!owners.has(binding.block)) others.add(binding.item);
+        bindings = bindings.filter(({ block }) => owners.has(block));
+      }
+    }
+    if (!sharedAcross(bindings, groupOf)) continue;
+    const owners = unitsWith(bindings, groupOf, choiceEvidence);
+    if (owners.size !== 1) continue;
+    for (const binding of bindings)
+      if (!owners.has(binding.group)) others.add(binding.item);
+  }
+  return others;
+}
+
 function rejectDuplicateRepeatedBindings(
   items: ReviewPlanItem[],
+  registry: CandidateRegistry,
 ): ReviewPlanItem[] {
+  const otherGroups = itemsOfOtherRepeatGroups(items, registry);
   const counts = new Map<string, number>();
   items.forEach((item) => {
     const key = repeatedBindingKey(item);
-    if (key) counts.set(key, (counts.get(key) ?? 0) + 1);
+    if (key && !otherGroups.has(item))
+      counts.set(key, (counts.get(key) ?? 0) + 1);
   });
-  return items.map((item) => {
+  const rejected = new Map<string, number>();
+  const resolved = new Map<string, number>();
+  const result = items.map((item): ReviewPlanItem => {
     const key = repeatedBindingKey(item);
-    if (!key || counts.get(key) === 1 || item.status === "unavailable") {
-      return item;
+    if (!key) return item;
+    const category = repeatedProfileFieldKey(item)!.split(".")[0]!;
+    if (otherGroups.has(item)) {
+      resolved.set(category, (resolved.get(category) ?? 0) + 1);
+      return {
+        ...item,
+        profileEntryId: undefined,
+        profileValue: undefined,
+        previewValue: "",
+        entryOfOtherGroup: true,
+        status: "unavailable",
+        selected: false,
+        disabled: true,
+        reason:
+          "같은 프로필 항목이 다른 입력 표에 연결되어 이 표에는 자동 입력하지 않았습니다.",
+      };
     }
+    if (counts.get(key) === 1 || item.status === "unavailable") return item;
+    rejected.set(category, (rejected.get(category) ?? 0) + 1);
     return {
       ...item,
       status: "unavailable",
@@ -1761,6 +2041,15 @@ function rejectDuplicateRepeatedBindings(
         "같은 반복 프로필 항목이 여러 지원서 행에 연결되어 자동 입력하지 않았습니다.",
     };
   });
+  for (const [category, count] of rejected)
+    localWorkflowLog("repeat-duplicate-binding", { category, count });
+  for (const [category, count] of resolved)
+    localWorkflowLog("repeat-duplicate-binding", {
+      category,
+      count,
+      resolvedBy: "option-match",
+    });
+  return result;
 }
 
 export function buildReviewPlan({
@@ -1841,10 +2130,10 @@ export function buildReviewPlan({
     items: [
       ...(components && analysis.mode === "ADAPTER"
         ? approveComponentGpaPairs(
-            rejectDuplicateRepeatedBindings(offered),
+            rejectDuplicateRepeatedBindings(offered, registry),
             registry,
           )
-        : rejectDuplicateRepeatedBindings(offered)),
+        : rejectDuplicateRepeatedBindings(offered, registry)),
       ...unoffered,
     ],
   };

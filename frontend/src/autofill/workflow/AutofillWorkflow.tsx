@@ -18,6 +18,7 @@ import {
 import { componentBasicControls } from "../policy/components/fingerprint";
 import {
   resolveDocumentCompany,
+  requiresAdapterAnswer,
   isUnsupportedHplace,
   unsupportedHplaceKind,
 } from "../adapters/company";
@@ -30,7 +31,6 @@ import { useWriteProgress } from "./use-write-progress";
 import { useReviewDiagnostics } from "./use-review-diagnostics";
 import { useOperatedFields } from "./use-operated-fields";
 import { resultFieldOptions, resultFieldState } from "./result-field-state";
-import { openOptionsPageFromContent } from "../../extension/navigation";
 import { emitResultDiagnostics } from "../generic/result-diagnostics";
 import {
   buildResultModel,
@@ -45,7 +45,9 @@ import {
   retainedDriverCandidates,
   retainedDriverReviewResults,
 } from "./retained-drivers";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
+import { candidateElements } from "../write/outline-overlays";
+import { toResultRecord, type ResultSummary } from "./result-summary";
 import { createFieldPresentation } from "../write/field-presentation";
 import { createUnfilledPresentation } from "../write/unfilled-presentation";
 import { progressCategory, type WorkflowActivity } from "./progress-model";
@@ -106,6 +108,7 @@ import {
   savedEntryOffsets,
 } from "./single-box-entries";
 import { recordOf, rowSaveFields } from "./row-save-fields";
+import { useEntryRows } from "./use-entry-rows";
 import { createReviewActions, sensitiveValueApproved } from "./review-actions";
 import {
   createSearchFollowUpRecorder,
@@ -142,6 +145,7 @@ import {
   AttachmentSection,
   type AttachedFile,
 } from "../attachments/AttachmentSection";
+import { careerlinkPhotoFollowUp } from "../adapters/careerlink/photo";
 import { v1PhotoAttachFollowUp } from "../adapters/hplace/v1-photo-dialog";
 import {
   isV1HistoryPage,
@@ -234,6 +238,10 @@ function PolicyReadyWorkflow({
   unsupportedImageUrl,
   writingImageUrl,
   addressSearch = runtimeAddressSearch,
+  hidden = false,
+  onResultReady,
+  onRestart,
+  onResultRecord,
   onRetry,
 }: WorkflowProps & { onRetry(): void }) {
   const companyId = resolveDocumentCompany(pageDocument);
@@ -326,8 +334,15 @@ function PolicyReadyWorkflow({
     );
   const writeController = useRef(new AbortController());
   const mounted = useRef(true);
-  const [stage, setStage] = useState<Stage>("analyzing");
+  const [fieldStage, setStage] = useState<Stage>("analyzing");
   const [profile, setProfile] = useState<Profile>();
+  const entryRows = useEntryRows({
+    stage: fieldStage,
+    adapter,
+    pageDocument,
+    profile,
+  });
+  const { stage } = entryRows;
   const [attachedFiles, setAttachedFiles] = useState<readonly AttachedFile[]>(
     [],
   );
@@ -506,6 +521,10 @@ function PolicyReadyWorkflow({
       setCurrentCategory(undefined);
     }
   }, [stage, presentation]);
+  // Out of view, a field located from the result keeps no highlight.
+  useEffect(() => {
+    if (hidden) presentation.clear();
+  }, [hidden, presentation]);
 
   useEffect(() => {
     mounted.current = true;
@@ -613,7 +632,7 @@ function PolicyReadyWorkflow({
         if (
           (runtimeRules(pageDocument)?.components?.workflow
             .requireAdapterResponse ||
-            resolveDocumentCompany(pageDocument) === "hplace" ||
+            requiresAdapterAnswer(pageDocument) ||
             nativePolicyRequired(pageDocument)) &&
           analysis.mode !== "ADAPTER"
         )
@@ -871,7 +890,7 @@ function PolicyReadyWorkflow({
           followUpAnalysis.analysisStatus === "BLOCKED" ||
           ((runtimeRules(pageDocument)?.components?.workflow
             .requireAdapterResponse ||
-            resolveDocumentCompany(pageDocument) === "hplace" ||
+            requiresAdapterAnswer(pageDocument) ||
             nativePolicyRequired(pageDocument)) &&
             followUpAnalysis.mode !== "ADAPTER")
         )
@@ -1256,6 +1275,24 @@ function PolicyReadyWorkflow({
     }
   };
 
+  const fillEntryRows = async () => {
+    try {
+      if (JSON.stringify(await repository.load()) !== JSON.stringify(profile)) {
+        setExceptionTitle(
+          "확인 후 프로필이 변경되었습니다. 다시 시작해 주세요",
+        );
+        setStage("exception");
+        return;
+      }
+      await entryRows.fill();
+    } catch (error) {
+      if (!mounted.current) return;
+      setCaughtText(safeErrorTitle(error));
+      setExceptionTitle(interruptedStopReason(error));
+      setStage("exception");
+    }
+  };
+
   // In a reveal pass, fields an earlier pass already wrote stay visible as
   // done instead of being offered (and counted) again.
   useEffect(() => {
@@ -1349,6 +1386,8 @@ function PolicyReadyWorkflow({
     const scope = preApprovedScope.current;
     if (
       stage !== "result" ||
+      // Nothing is analyzed or written while the result is out of view.
+      hidden ||
       !profile ||
       scope.size === 0 ||
       revealWatchRounds.current >= MAX_REVEAL_WATCH_ROUNDS ||
@@ -1382,7 +1421,7 @@ function PolicyReadyWorkflow({
           ]);
         })(),
     });
-  }, [stage]);
+  }, [stage, hidden]);
 
   useEffect(() => {
     if (!autoExecutePending) return;
@@ -1406,7 +1445,28 @@ function PolicyReadyWorkflow({
   // Red borders stay until the user fills a field, the panel closes or the page changes.
   useEffect(() => () => unfilledPresentation.clear(), [unfilledPresentation]);
   useEffect(() => {
-    if (stage !== "result" || !visibleRegistry) {
+    onResultReady?.(stage === "result");
+  }, [stage, onResultReady]);
+  const [resultSummary, setResultSummary] = useState<ResultSummary>();
+  // Read when the summary changes: a host that re-renders on each record
+  // must not be handed the same one again.
+  const reportRecord = useRef(onResultRecord);
+  useEffect(() => {
+    reportRecord.current = onResultRecord;
+  });
+  useEffect(() => {
+    if (stage !== "result" || !resultSummary) return;
+    reportRecord.current?.(
+      toResultRecord(resultSummary, (id) =>
+        visibleRegistry
+          ? candidateElements(visibleRegistry, [id])[0]
+          : undefined,
+      ),
+    );
+  }, [stage, resultSummary, visibleRegistry]);
+  useEffect(() => {
+    // Out of view, the page keeps no red borders; they return with the result.
+    if (stage !== "result" || !visibleRegistry || hidden) {
       unfilledPresentation.clear();
       return;
     }
@@ -1436,14 +1496,60 @@ function PolicyReadyWorkflow({
     );
     if (generic)
       emitResultDiagnostics(model, profileGroups(model, fieldStateFor));
-  }, [stage, results, progress, visibleRegistry, analysisSummary?.mode]);
+  }, [
+    stage,
+    results,
+    progress,
+    visibleRegistry,
+    analysisSummary?.mode,
+    hidden,
+  ]);
+
+  // The required fields are read from the page, so a field the user fills by
+  // hand leaves the list only when the page is read again.
+  const [, rereadPage] = useReducer((count: number) => count + 1, 0);
+  useEffect(() => {
+    const read = adapter.emptyRequiredFields;
+    if (stage !== "result" || hidden || !read || !profile) return;
+    const labels = () =>
+      JSON.stringify(read(pageDocument, profile).map(({ label }) => label));
+    let shown = labels();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const check = () => {
+      timer ??= setTimeout(() => {
+        timer = undefined;
+        const now = labels();
+        if (now === shown) return;
+        shown = now;
+        rereadPage();
+      }, 200);
+    };
+    // Chosen options and pressed buttons change the page without an input event.
+    const observer = new MutationObserver(check);
+    observer.observe(pageDocument.body, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributes: true,
+      attributeFilter: ["aria-pressed", "class", "style"],
+    });
+    const events = ["input", "change"] as const;
+    events.forEach((name) => pageDocument.addEventListener(name, check, true));
+    return () => {
+      observer.disconnect();
+      clearTimeout(timer);
+      events.forEach((name) =>
+        pageDocument.removeEventListener(name, check, true),
+      );
+    };
+  }, [stage, hidden, pageDocument, profile]);
 
   return (
     <WorkflowScreens
       progress={progress}
       developerMode={developerMode}
-      writeTotal={writeBatch.total}
-      writeDone={writeBatch.done}
+      writeTotal={entryRows.progress?.total ?? writeBatch.total}
+      writeDone={entryRows.progress?.done ?? writeBatch.done}
       activity={
         revealReview &&
         analysisSummary?.mode === "GENERIC" &&
@@ -1465,7 +1571,6 @@ function PolicyReadyWorkflow({
       }
       profile={profile}
       optionsFor={(id) => resultFieldOptions(visibleRegistry, id)}
-      onOpenProfile={() => void openOptionsPageFromContent()}
       stage={
         stage === "review" && analysisSummary?.mode === "GENERIC"
           ? "writing"
@@ -1499,8 +1604,19 @@ function PolicyReadyWorkflow({
           : undefined
       }
       onExit={onExit}
+      onRestart={onRestart}
+      onResultSummary={setResultSummary}
       exitInToolbar={exitInToolbar}
-      currentCategory={currentCategory}
+      currentCategory={entryRows.progress?.section ?? currentCategory}
+      entryPlan={entryRows.plan}
+      entryReport={entryRows.report}
+      emptyRequired={
+        stage === "result" && profile
+          ? adapter.emptyRequiredFields?.(pageDocument, profile)
+          : undefined
+      }
+      fillEntryRows={fillEntryRows}
+      declineEntryRows={entryRows.decline}
       operatedCategories={operatedCategories}
       onLocateSection={(candidateIds, category) =>
         !!visibleRegistry &&
@@ -1540,7 +1656,9 @@ function PolicyReadyWorkflow({
             store={attachmentStore}
             profile={profile}
             onAttachedChange={setAttachedFiles}
-            attachFollowUp={v1PhotoAttachFollowUp}
+            attachFollowUp={(input) =>
+              v1PhotoAttachFollowUp(input) ?? careerlinkPhotoFollowUp(input)
+            }
           />
         ) : undefined
       }

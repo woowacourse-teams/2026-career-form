@@ -258,6 +258,37 @@ describe("application form DOM collection", () => {
     expect(collected.registry.fieldItemCount(firstCandidateId)).toBe(2);
   });
 
+  it("indexes fixed repeat rows rendered without an add action", () => {
+    const row = (n: number) => `
+      <tr>
+        <td><select name="testKind${n}"><option value="">구분</option></select></td>
+        <td><input name="testScore${n}" /></td>
+        <td><input name="testDate${n}" /></td>
+      </tr>`;
+    document.body.innerHTML = `
+      <section>
+        <h3>어학</h3>
+        <table><tbody>${[1, 2, 3, 4].map(row).join("")}</tbody></table>
+      </section>
+    `;
+
+    const collected = collectFieldsSnapshot(document);
+    const scoreIds = collected.request.sections
+      .flatMap((section) => section.items ?? [])
+      .flatMap((item) => item.fields)
+      .filter(({ domName }) => domName?.startsWith("testScore"))
+      .map(({ candidateId }) => candidateId);
+
+    expect(scoreIds).toHaveLength(4);
+    scoreIds.forEach((candidateId, index) => {
+      expect(collected.registry.lookupField(candidateId)).toMatchObject({
+        status: "ready",
+        handle: { itemId: expect.any(String), itemIndex: index },
+      });
+      expect(collected.registry.fieldItemCount(candidateId)).toBe(4);
+    });
+  });
+
   it("keeps a repeat-row field current while an open modal hides the page behind it", () => {
     const row = (id: string, action: string) =>
       `<div class="r"><select name="eduKind"><option value="">학력구분 선택</option><option value="u">대학</option></select><input id="${id}" name="schoolName" type="text" /><button type="button">${action}</button></div>`;

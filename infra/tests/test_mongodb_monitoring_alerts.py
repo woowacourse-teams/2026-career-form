@@ -1,4 +1,5 @@
 import json
+import re
 import subprocess
 import tempfile
 import unittest
@@ -131,6 +132,53 @@ class MongoDBMonitoringExpressionsTest(unittest.TestCase):
             {"expr": "career:mongodb:operation_failure_ratio", "eval_time": "5m", "exp_samples": []},
             {"expr": "career:mongodb:checkout_timeouts", "eval_time": "5m", "exp_samples": []},
         ], series)
+
+    def test_load_test_metrics_never_reach_recorded_values_or_alerts(self):
+        def series(labels):
+            return [{"series": f"{metric}{{{labels},{dimension}}}", "values": values}
+                    for metric, dimension, values in (
+                        ("career_form_mongo_pool_in_use", 'job="backend",env="prod",pool="1"', "99+0x20"),
+                        ("career_form_mongo_pool_max", 'job="backend",env="prod",pool="1"', "100+0x20"),
+                        ("career_form_mongo_pool_available", 'job="backend",env="prod",pool="1"', "1+0x20"))]
+        usage = "career:mongodb:pool_usage"
+        self.run_promtool([{"expr": usage, "eval_time": "5m", "exp_samples": []}],
+                          series('deployment="loadtest",instance="career-loadtest-app"'))
+        self.run_promtool([{"expr": usage, "eval_time": "5m", "exp_samples": [
+            {"labels": f'{usage}{{env="prod",instance="career-prod",pool="1"}}', "value": 99}]}],
+                          series('instance="career-prod"'))
+
+    def test_load_test_5xx_does_not_fire_the_production_alert(self):
+        rules = json.loads((MONITORING / "grafana/provisioning/alerting/rules-prod.json").read_text())
+        query = next(rule["data"][0]["model"]["expr"] for group in rules["groups"]
+                     for rule in group["rules"] if rule["labels"]["kind"] == "http-5xx")
+        for labels, expected in (('deployment="loadtest",', 0), ("", 1)):
+            with self.subTest(labels=labels):
+                self.run_promtool([{"expr": f"count(({query}) >= 3) or vector(0)", "eval_time": "5m",
+                                    "exp_samples": [{"labels": "{}", "value": expected}]}], [
+                    {"series": f'http_server_requests_seconds_count{{{labels}env="prod",status="500",uri="/synthetic"}}',
+                     "values": "0+0x5 10+0x5"}])
+
+    def test_every_raw_metric_selector_separates_load_test_data(self):
+        selector = re.compile(r"([a-zA-Z_][a-zA-Z0-9_:]*)\{([^}]*)\}")
+        def expressions(value):
+            for key, item in value.items() if isinstance(value, dict) else enumerate(value):
+                if key == "expr":
+                    yield item
+                elif isinstance(item, (dict, list)):
+                    yield from expressions(item)
+        normal = [*sorted((MONITORING / "grafana/provisioning/alerting").glob("rules*.json")),
+                  MONITORING / "mongodb-metrics.yaml",
+                  MONITORING / "grafana/dashboards/backend.json", MONITORING / "grafana/dashboards/mongodb.json"]
+        load_test = sorted((MONITORING / "grafana/loadtest-dashboards").glob("*.json"))
+        for paths, condition in ((normal, 'deployment!="loadtest"'), (load_test, 'deployment="loadtest"')):
+            for path in paths:
+                for expression in expressions(yaml.safe_load(path.read_text())):
+                    for metric, labels in selector.findall(expression):
+                        # Recorded values are already separated; backups exist only on career-db.
+                        if metric.startswith(("career:", "career_mongo_backup_")):
+                            continue
+                        with self.subTest(path=path.name, metric=metric):
+                            self.assertIn(condition, labels)
 
     def test_all_provisioned_alert_queries_parse_in_actual_prometheus(self):
         expressions = [rule["data"][0]["model"]["expr"]

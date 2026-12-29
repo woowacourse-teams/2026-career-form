@@ -311,7 +311,7 @@ export function AttachmentManager({
     <div>
       <p className={styles.attachmentsGuide}>
         이력서·경력기술서와 포트폴리오는 PDF 20MB, 증명사진은 JPG·PNG 5MB
-        이하예요. 파일과 링크는 이 브라우저에만 저장되고 프로필 내보내기에는
+        이하예요. 파일과 링크는 이 브라우저에만 저장되고 프로필 백업 파일에는
         포함되지 않아요. 어학·자격 증빙은 각 항목의 증빙 첨부에서 등록해요.
       </p>
       <ul className={styles.attachmentItems}>

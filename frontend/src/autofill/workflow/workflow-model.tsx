@@ -1,3 +1,4 @@
+import type { ResultRecord } from "./result-summary";
 import { browser } from "wxt/browser";
 import type { LinkKind } from "../../attachments/model";
 import { localWorkflowLog } from "../debug/local-workflow";
@@ -40,6 +41,7 @@ export type Stage =
   | "writing"
   | "preparation-review"
   | "review"
+  | "entry-review"
   | "result"
   | "unsupported"
   | "exception";
@@ -136,6 +138,17 @@ export interface WorkflowProps {
   unsupportedImageUrl?: string;
   writingImageUrl?: string;
   onExit(): void;
+  /**
+   * The panel keeps the workflow mounted but out of view after its result, so
+   * the result can be shown again; page marks are cleared meanwhile.
+   */
+  hidden?: boolean;
+  /** Tells the host whether this run is at its result. */
+  onResultReady?(ready: boolean): void;
+  /** Starts a fresh run from the result screen; without it no button is shown. */
+  onRestart?(): void;
+  /** Reports what the result shows, for the host to keep in memory. */
+  onResultRecord?(record: ResultRecord): void;
 }
 
 export function pageHost(pageDocument: Document): string {

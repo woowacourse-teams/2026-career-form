@@ -8,7 +8,7 @@ import java.util.stream.Stream;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 
-import com.careerform.formanalysis.application.port.routing.AnalysisRouteObserver.Decision;
+import com.careerform.formanalysis.policy.application.routing.AnalysisRouteObserver.Decision;
 import com.careerform.quality.QualityCollectionService.AiCall;
 
 @RequiredArgsConstructor(access = AccessLevel.PRIVATE)

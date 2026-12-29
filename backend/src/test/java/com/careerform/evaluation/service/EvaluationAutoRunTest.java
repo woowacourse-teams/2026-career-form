@@ -57,7 +57,30 @@ class EvaluationAutoRunTest {
     }
 
     @Test
-    @DisplayName("첫 평가는 공급자마다 기본 모델로 등록하고 이름에 first와 커밋을 쓰며, 실행자는 auto-deploy다")
+    @DisplayName("대상을 정하지 않으면 서비스가 쓰는 기본 공급자 하나만 돌려, 안 쓰는 모델에 비용을 쓰지 않는다")
+    void runsOnlyTheServiceProviderByDefault() {
+        assertThat(autoRun("391fbd8", true, BASE).runIfChanged()).isTrue();
+
+        assertThat(store.recent(10)).extracting(run -> run.versions().provider()).containsExactly("jev");
+    }
+
+    @Test
+    @DisplayName("대상을 정하면 그 공급자·모델만 한 비교로 돌린다")
+    void runsConfiguredTargets() {
+        RunService service = new RunService(store, EvaluationTestData.syntheticLoader(), new PromptCatalog(),
+            List.of(EvaluationTestData.PROMPT), EvaluationTestData.PROVIDERS,
+            new EvaluationSettings(100, 20, "391fbd8", Map.of("field-batch-size", 5)), Clock.fixed(NOW, ZoneOffset.UTC));
+        EvaluationAutoRun autoRun = new EvaluationAutoRun(service, store, EvaluationTestData.PROVIDERS,
+            EvaluationAutoRun.Settings.of(true, "synthetic", 1, 3, List.of("jev/jev-latest")), "391fbd8", () -> BASE);
+
+        assertThat(autoRun.runIfChanged()).isTrue();
+
+        assertThat(store.recent(10)).extracting(run -> run.versions().provider() + "/" + run.versions().model())
+            .containsExactly("jev/jev-latest");
+    }
+
+    @Test
+    @DisplayName("첫 평가는 기본 모델로 등록하고 이름에 first와 커밋을 쓰며, 실행자는 auto-deploy다")
     void firstRunIsNamedFirst() {
         assertThat(autoRun("391fbd8", true, BASE).runIfChanged()).isTrue();
 

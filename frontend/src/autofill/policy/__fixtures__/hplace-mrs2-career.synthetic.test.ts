@@ -139,7 +139,7 @@ it("builds a synthetic step 2 profile", () => {
     "graduateSchool",
   ]);
   expect(profile.careers.map((c) => c.values.employmentStatus)).toEqual([
-    "퇴사",
+    "퇴직",
     "재직중",
   ]);
   expect(profile.careers[1].values.terminationReason).toBeUndefined();

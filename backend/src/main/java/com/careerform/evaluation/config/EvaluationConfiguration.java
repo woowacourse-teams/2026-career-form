@@ -14,6 +14,8 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicBoolean;
 
+import io.github.resilience4j.retry.Retry;
+import io.github.resilience4j.retry.RetryRegistry;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.context.event.ApplicationReadyEvent;
@@ -25,53 +27,62 @@ import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 import tools.jackson.databind.json.JsonMapper;
 
-import com.careerform.evaluation.domain.EvaluationSettings;
-import com.careerform.evaluation.service.DatasetLoader;
-import com.careerform.evaluation.service.DatasetLoader.ResourceSource;
+import com.careerform.evaluation.config.OpenAiDecisionEvaluationConfiguration.OpenAiDecisionEvaluation;
+import com.careerform.evaluation.config.PerplexityEvaluationConfiguration.PerplexityEvaluation;
 import com.careerform.evaluation.domain.DatasetNames;
+import com.careerform.evaluation.domain.EvaluationSettings;
 import com.careerform.evaluation.domain.LoadedDataset;
-import com.careerform.evaluation.service.PromptCatalog;
-import com.careerform.evaluation.service.EndpointPolicy;
 import com.careerform.evaluation.repository.MongoProviderRegistrationStore;
-import com.careerform.evaluation.service.ProviderKeys;
-import com.careerform.evaluation.service.ProviderRegistry;
-import com.careerform.evaluation.service.BehaviorFingerprint;
-import com.careerform.evaluation.service.CallExecutor;
-import com.careerform.evaluation.service.EvaluationAutoRun;
-import com.careerform.evaluation.service.EvaluationAutoRun.Settings;
-import com.careerform.evaluation.service.EvaluationProviders;
-import com.careerform.evaluation.service.EvaluationProviders.Provider;
-import com.careerform.evaluation.service.EvaluationSeedRecords;
-import com.careerform.evaluation.service.EvaluationWorker;
 import com.careerform.evaluation.repository.MongoRecordNoteStore;
 import com.careerform.evaluation.repository.MongoResultStore;
 import com.careerform.evaluation.repository.MongoRunStore;
 import com.careerform.evaluation.repository.MongoScoringStore;
 import com.careerform.evaluation.repository.RecordNoteStore;
-import com.careerform.evaluation.service.RescoringService;
 import com.careerform.evaluation.repository.ResultStore;
-import com.careerform.evaluation.service.RunDeletionService;
-import com.careerform.evaluation.service.RunService;
 import com.careerform.evaluation.repository.RunStore;
 import com.careerform.evaluation.repository.ScoringStore;
-import com.careerform.evaluation.service.ServiceProductCallGateway;
+import com.careerform.evaluation.service.BehaviorFingerprint;
+import com.careerform.evaluation.service.CallExecutor;
+import com.careerform.evaluation.service.DatasetLoader.ResourceSource;
+import com.careerform.evaluation.service.DatasetLoader;
+import com.careerform.evaluation.service.EndpointPolicy;
+import com.careerform.evaluation.service.EvaluationAutoRun.Settings;
+import com.careerform.evaluation.service.EvaluationAutoRun;
+import com.careerform.evaluation.service.EvaluationProviders.Provider;
+import com.careerform.evaluation.service.EvaluationProviders;
+import com.careerform.evaluation.service.EvaluationSeedRecords;
+import com.careerform.evaluation.service.EvaluationWorker;
+import com.careerform.evaluation.service.PromptCatalog;
+import com.careerform.evaluation.service.ProviderKeys;
+import com.careerform.evaluation.service.ProviderRegistry;
+import com.careerform.evaluation.service.RescoringService;
+import com.careerform.evaluation.service.RunDeletionService;
+import com.careerform.evaluation.service.RunService;
 import com.careerform.evaluation.service.ServiceProductCallGateway.ProductParts;
-import com.careerform.formanalysis.domain.FieldInteractionPolicy;
-import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
-import com.careerform.formanalysis.application.mapper.InteractionAliasMapper;
-import com.careerform.formanalysis.application.port.model.PromptSource;
-import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.application.port.model.ChoiceModel;
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
-import com.careerform.formanalysis.infrastructure.ai.ChoiceInteractionDecisions;
-import com.careerform.formanalysis.infrastructure.ai.ChoiceSectionClassifier;
-import com.careerform.formanalysis.domain.SectionCategories;
-import com.careerform.formanalysis.infrastructure.ai.SectionAnswerCache;
-import com.careerform.formanalysis.infrastructure.ai.jev.client.JevChoiceModel;
-import com.careerform.formanalysis.infrastructure.ai.openai.client.OpenAiChoiceModel;
+import com.careerform.evaluation.service.ServiceProductCallGateway;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceInteractionAnalyzer;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceSectionAnalyzer;
+import com.careerform.formanalysis.ai.analyzer.choice.TimeBudget;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceAnswerCache;
+import com.careerform.ai.policy.RetryingChoiceModel;
+import com.careerform.ai.observation.ModelCallObserver;
+import com.careerform.ai.model.ChoiceModel;
+import com.careerform.ai.model.PromptSource;
+import com.careerform.ai.jev.JevChoiceModel;
+import com.careerform.ai.openai.OpenAiChoiceClient;
+import com.careerform.ai.openai.OpenAiChoiceModel;
+import com.careerform.ai.openai.OpenAiChoiceSettings;
+import com.careerform.ai.openai.OpenAiTransport;
+import com.careerform.formanalysis.ai.provider.openai.OpenAiChoicePrompt;
+import com.careerform.formanalysis.common.domain.FieldInteractionPolicy;
+import com.careerform.formanalysis.common.domain.ProfileFields;
+import com.careerform.formanalysis.common.domain.SectionCategories;
+import com.careerform.formanalysis.generic.interaction.application.mapper.InteractionAliasMapper;
+import com.careerform.formanalysis.policy.application.routing.FormAnalysisRouter;
 
 /**
- * 모델 평가 조립. career-form.evaluation.enabled=true일 때만 뜬다. 사용자 요청과 동시 호출 상한을 나눠 쓰므로
+ * 모델 평가 조립. career-form.evaluation.enabled=true일 때만 뜬다. 평가 호출이 사용자 요청과 같은 공급자 한도를 쓰므로
  * development 서버에서만 켠다. 실행 API는 품질 확인 비밀번호(career-form.quality)가 설정돼야 열린다.
  */
 @Configuration(proxyBeanMethods = false)
@@ -79,11 +90,14 @@ import com.careerform.formanalysis.infrastructure.ai.openai.client.OpenAiChoiceM
 @ConditionalOnProtectedEvaluation
 public class EvaluationConfiguration {
 
+    /** 평가 실행이 부르는 모델에 거는 재시도 설정 이름({@code resilience4j.retry.instances.evaluation}). */
+    static final String EVALUATION_RETRY = "evaluation";
+
     /** 공통 질문 문구(섹션 분류, 필드 매핑, 버튼·선택지 결정)만 내놓는 자리표시 모델. 호출하면 실패한다. */
     public static final ChoiceModel PROMPT_ONLY = new ChoiceModel() {
         @Override public String provider() { return "prompt-only"; }
         @Override public String model() { return "prompt-only"; }
-        @Override public Map<String, Judgement> answer(Object state, Map<String, Question> questions) {
+        @Override public Answers answer(Object state, Map<String, Question> questions) {
             throw new IllegalStateException("프롬프트 조각 전용 모델은 호출할 수 없습니다");
         }
         @Override public Map<String, String> choose(Object state, Map<String, Question> questions) {
@@ -98,60 +112,66 @@ public class EvaluationConfiguration {
         @Value("${career-form.evaluation.commit:}") String commit,
         @Value("${career-form.evaluation.code-version:${career-form.quality.version:UNKNOWN}}") String codeVersion,
         @Value("${career-form.analysis.jev.field-batch-size:5}") int batch,
-        @Value("${career-form.analysis.jev.section-concurrency:3}") int concurrency,
-        @Value("${career-form.analysis.jev.max-concurrent:10}") int maxConcurrent
+        @Value("${career-form.analysis.jev.section-concurrency:3}") int concurrency
     ) {
         return new EvaluationSettings(maxModelCalls, maxRepetitions, EvaluationSettings.codeVersion(commit, codeVersion),
-            Map.of("field-batch-size", batch, "section-concurrency", concurrency, "max-concurrent", maxConcurrent));
+            Map.of("field-batch-size", batch, "section-concurrency", concurrency));
     }
 
     /**
-     * 평가에서 고를 수 있는 공급자. JEV는 제품 JEV 연결이 있을 때, OpenAI는 평가 전용 설정을 켜고 키가 있을 때만
-     * 등록한다. 첫 항목이 기본 공급자다. 새 공급자는 선택 모델 구현과 여기 항목 하나로 추가하거나, OpenAI 호환이면
+     * 평가에서 고를 수 있는 공급자. JEV는 제품 JEV 연결이 있을 때, OpenAI와 Perplexity는 평가 전용 설정을 켜고 키가
+     * 있을 때만 등록한다. 첫 항목이 기본 공급자다. 새 공급자는 선택 모델 구현과 여기 항목 하나로 추가하거나, OpenAI 호환이면
      * 평가 화면에서 등록한다(등록 공급자는 서버 설정 공급자 뒤에 붙는다).
      */
     @Bean
     public EvaluationProviders evaluationProviders(
         Optional<JevChoiceModel> jev,
+        PerplexityEvaluation perplexity,
+        OpenAiDecisionEvaluation openAiDecisions,
         ProviderRegistry registry,
-        @Value("${career-form.analysis.jev.timeout-ms:8000}") int jevTimeoutMs,
-        @Value("${career-form.analysis.jev.rate-limit-retries:2}") int jevRetries,
+        @Value("${career-form.analysis.jev.timeout-ms:2000}") int jevTimeoutMs,
         @Value("${career-form.evaluation.openai.enabled:false}") boolean openAiEnabled,
         @Value("${career-form.evaluation.openai.api-key:}") String openAiKey,
         @Value("${career-form.evaluation.openai.models:gpt-6-luna}") List<String> openAiModels,
         @Value("${career-form.evaluation.openai.reasoning-effort:none}") String reasoningEffort,
         @Value("${career-form.evaluation.openai.timeout-ms:30000}") int openAiTimeoutMs,
         @Value("${career-form.evaluation.openai.min-confidence:${career-form.analysis.jev.min-confidence:0.8}}") double openAiMinConfidence,
-        @Value("${career-form.evaluation.openai.rate-limit-retries:2}") int openAiRetries
+        RetryRegistry retries,
+        ModelCallObserver observer
     ) {
+        Retry retry = retries.retry(EVALUATION_RETRY);
+        String retryCount = String.valueOf(retry.getRetryConfig().getMaxAttempts() - 1);
         List<Provider> providers = new ArrayList<>();
         jev.ifPresent(model -> providers.add(Provider.of("jev", List.of(model.model()),
-            Map.of("timeout-ms", String.valueOf(jevTimeoutMs), "rate-limit-retries", String.valueOf(jevRetries)),
-            List.of(), ignored -> model)));
+            Map.of("timeout-ms", String.valueOf(jevTimeoutMs), "rate-limit-retries", retryCount),
+            List.of(), ignored -> new RetryingChoiceModel(model, retry))));
         if (openAiEnabled && !openAiKey.isBlank()) {
-            OpenAiChoiceModel base = new OpenAiChoiceModel(OpenAiChoiceModel.http(openAiKey, openAiTimeoutMs),
-                openAiModels.getFirst(), reasoningEffort, openAiMinConfidence, openAiRetries,
-                delay -> Thread.sleep(delay));
+            OpenAiChoiceSettings settings = OpenAiChoiceSettings.openAi(OpenAiChoicePrompt.SYSTEM_PROMPT,
+                openAiModels.getFirst(), reasoningEffort, openAiMinConfidence);
+            OpenAiChoiceModel base = new OpenAiChoiceModel(new OpenAiChoiceClient(
+                OpenAiTransport.http(openAiKey, openAiTimeoutMs), settings, observer));
             providers.add(Provider.of("openai", openAiModels,
                 Map.of("reasoning-effort", reasoningEffort, "timeout-ms", String.valueOf(openAiTimeoutMs),
                     "min-confidence", String.valueOf(openAiMinConfidence),
-                    "rate-limit-retries", String.valueOf(openAiRetries)),
-                List.of(base), base::withModel));
+                    "rate-limit-retries", retryCount),
+                List.of(base), name -> new RetryingChoiceModel(base.withModel(name), retry)));
         }
+        providers.addAll(perplexity.providers());
+        providers.addAll(openAiDecisions.providers());
         return new EvaluationProviders(providers, registry::providers);
     }
 
     /** 공급자와 무관한 공통 질문 문구. 제품 bean과 같은 클래스의 문구다. */
     @Bean
     public EvaluationPromptSources evaluationPromptSources(
-        SupportedProfileFields fields,
-        SectionCategories categories,
-        @Value("${career-form.analysis.jev.max-concurrent:10}") int maxConcurrent
+        ProfileFields fields,
+        SectionCategories categories
     ) {
-        return new EvaluationPromptSources(List.of(new ChoiceSectionClassifier(PROMPT_ONLY, categories),
-            new ChoiceFieldResolver(PROMPT_ONLY, fields, categories, 1, 1,
-                ChoiceFieldResolver.permits(maxConcurrent), 0, SectionAnswerCache.disabled()),
-            new ChoiceInteractionDecisions(PROMPT_ONLY)));
+        return new EvaluationPromptSources(List.of(
+            new ChoiceSectionAnalyzer(PROMPT_ONLY, categories, TimeBudget.unlimited()),
+            new ChoiceFieldAnalyzer(PROMPT_ONLY, categories, fields, 1, 1, ChoiceAnswerCache.disabled(),
+                TimeBudget.unlimited()),
+            new ChoiceInteractionAnalyzer(PROMPT_ONLY, TimeBudget.unlimited())));
     }
 
     public record EvaluationPromptSources(List<PromptSource> sources) {
@@ -181,12 +201,14 @@ public class EvaluationConfiguration {
     public ProviderRegistry evaluationProviderRegistry(
         MongoTemplate mongo,
         @Value("${career-form.evaluation.provider-keys:}") String providerKeys,
-        @Value("${career-form.evaluation.providers.allow-local:false}") boolean allowLocal
+        @Value("${career-form.evaluation.providers.allow-local:false}") boolean allowLocal,
+        RetryRegistry retries,
+        ModelCallObserver observer
     ) {
         ProviderKeys keys = ProviderKeys.parse(providerKeys);
         return new ProviderRegistry(new MongoProviderRegistrationStore(mongo),
             new EndpointPolicy(keys, allowLocal, EndpointPolicy.systemResolver()), keys, Clock.systemUTC(),
-            OpenAiChoiceModel::http);
+            OpenAiTransport::http, observer, retries.retry(EVALUATION_RETRY));
     }
 
     @Bean
@@ -236,13 +258,14 @@ public class EvaluationConfiguration {
         @Value("${career-form.evaluation.auto-run.enabled:false}") boolean enabled,
         @Value("${career-form.evaluation.auto-run.dataset-id:generic-matching}") String datasetId,
         @Value("${career-form.evaluation.auto-run.dataset-version:0}") int configuredVersion,
-        @Value("${career-form.evaluation.auto-run.repetitions:3}") int repetitions
+        @Value("${career-form.evaluation.auto-run.repetitions:3}") int repetitions,
+        @Value("${career-form.evaluation.auto-run.targets:}") List<String> targets
     ) {
         BehaviorFingerprint behavior = new BehaviorFingerprint(mapper, validator, parts);
         int datasetVersion = configuredVersion > 0 ? configuredVersion
             : datasets.names(datasetId).map(DatasetNames::currentVersion).orElse(0);
         return new EvaluationAutoRun(runs, store, providers,
-            Settings.of(enabled, datasetId, datasetVersion, repetitions), settings.codeVersion(), () -> {
+            Settings.of(enabled, datasetId, datasetVersion, repetitions, targets), settings.codeVersion(), () -> {
                 LoadedDataset dataset = datasets.load(datasetId, datasetVersion);
                 return Map.of(
                     EvaluationAutoRun.BEHAVIOR, behavior.digest(dataset, settings.baseSettings().getOrDefault("section-concurrency", 3),
@@ -318,16 +341,11 @@ public class EvaluationConfiguration {
         SectionCategories categories,
         InteractionAliasMapper aliasMapper,
         FieldInteractionPolicy interactionPolicy,
-        SupportedProfileFields fields,
-        Optional<ChoiceFieldResolver> resolver,
-        @Value("${career-form.analysis.jev.max-concurrent:10}") int maxConcurrent,
-        @Value("${career-form.analysis.jev.timeout-ms:8000}") long permitTimeoutMs
+        ProfileFields fields
     ) {
         return ProductParts.of(router, categories, aliasMapper, interactionPolicy, fields,
-            (model, concurrency, batch) -> resolver
-                .map(product -> product.withModel(model, concurrency, batch))
-                .orElseGet(() -> new ChoiceFieldResolver(model, fields, categories, concurrency, batch,
-                    ChoiceFieldResolver.permits(maxConcurrent), permitTimeoutMs, SectionAnswerCache.disabled())));
+            (model, concurrency, batch) -> new ChoiceFieldAnalyzer(model, categories, fields, concurrency, batch,
+                ChoiceAnswerCache.disabled(), TimeBudget.unlimited()));
     }
 
     @Bean

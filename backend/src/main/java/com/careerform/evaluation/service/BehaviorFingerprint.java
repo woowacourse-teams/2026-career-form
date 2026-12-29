@@ -21,7 +21,7 @@ import com.careerform.evaluation.domain.EvaluationCase;
 import com.careerform.evaluation.domain.LoadedDataset;
 import com.careerform.evaluation.service.EvaluationProviders.Provider;
 import com.careerform.evaluation.service.ServiceProductCallGateway.ProductParts;
-import com.careerform.formanalysis.application.port.model.ChoiceModel;
+import com.careerform.ai.model.ChoiceModel;
 
 /**
  * 평가 결과에 영향을 주는 제품 동작의 지문. 데이터셋 요청을 실제 제품 코드에 넣되 모델 자리에 가짜 모델을 끼워, 모델에 간
@@ -124,11 +124,11 @@ public final class BehaviorFingerprint {
         }
 
         @Override
-        public Map<String, Judgement> answer(Object state, Map<String, Question> questions) {
+        public Answers answer(Object state, Map<String, Question> questions) {
             record(state, questions);
             Map<String, Judgement> result = new LinkedHashMap<>();
             questions.forEach((id, question) -> result.put(id, new Judgement(pick(question), abstain ? 0.0 : 0.95, Map.of())));
-            return result;
+            return Answers.of(provider(), result);
         }
 
         @Override

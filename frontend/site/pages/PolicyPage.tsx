@@ -56,7 +56,7 @@ export function PolicyPage({
       title={doc.title}
       lead={doc.lead}
       art={kind === "privacy" ? lockArt : heroArt}
-      badge="검토용 초안 · 시행일 미정"
+      badge={`시행일 ${doc.effectiveDate}`}
       onInstall={onInstall}
     >
       <section className={styles.points} aria-label="핵심 요약">

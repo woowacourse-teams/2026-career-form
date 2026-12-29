@@ -70,10 +70,41 @@ describe("loadPolicyForSender", () => {
     },
   );
 
+  it("loads the policy for a same-origin sub frame of the tab", async () => {
+    const frameSender = {
+      ...sender,
+      frameId: 3,
+      url: `https://${host}/v1/applicant/frame/apply`,
+      origin: `https://${host}`,
+      tab: { id: 7, url: `https://${host}/v1/applicant/frameset` },
+    };
+
+    await expect(
+      loadPolicyForSender(
+        request({ host, pathPattern: "/v1/applicant/frame/apply" }),
+        frameSender,
+      ),
+    ).resolves.toEqual({ ok: true, data: { executionPolicy: null } });
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     ["another extension", { ...sender, id: "extension-b" }],
     ["a sub-frame", { ...sender, frameId: 1 }],
     ["no tab id", { ...sender, tab: {} }],
+    [
+      "a sub-frame of another origin",
+      {
+        ...sender,
+        frameId: 2,
+        origin: `https://${host}`,
+        tab: { id: 7, url: "https://portal.example.test/frameset" },
+      },
+    ],
+    [
+      "a sub-frame of a tab without a url",
+      { ...sender, frameId: 2, origin: `https://${host}`, tab: { id: 7 } },
+    ],
   ])("rejects a sender from %s", async (_, untrusted) => {
     await expect(
       loadPolicyForSender(

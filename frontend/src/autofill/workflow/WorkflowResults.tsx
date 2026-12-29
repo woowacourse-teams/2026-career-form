@@ -1,12 +1,19 @@
 import type { ReviewPlanItem } from "../review/review-plan";
 import type { ApprovedWriteResult } from "../write/executor";
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import styles from "./WorkflowResults.module.css";
 import resultCss from "./WorkflowResults.module.css?inline";
 import type { Profile } from "../../profile/model";
+import type {
+  EmptyRequiredField,
+  EntryIssue,
+  EntryReport,
+} from "../adapters/workflow";
 import type { WriteProgress } from "./progress-model";
-import { buildResultModel, profileGroups } from "./result-model";
+import { buildResultModel } from "./result-model";
 import { CompletedReview } from "./CompletedReview";
+import { completedSections } from "./completed-section-rows";
+import { summarySignature, type ResultSummary } from "./result-summary";
 import { PendingResultRow } from "./PendingResultRow";
 import { pendingResultPresentation } from "./pending-result-presentation";
 
@@ -31,9 +38,11 @@ export interface WorkflowResultsProps {
   attachments?: readonly { fileName: string; fieldLabel: string }[];
   onLocateAttachments?(): boolean;
   copyText?(value: string): Promise<void>;
-  /** Generic path only: also list fields that have no saved value. */
-  profileGroupsVisible?: boolean;
-  onOpenProfile?(): void;
+  /** Reports what the result shows, for a summary the host keeps in memory. */
+  onSummary?(summary: ResultSummary): void;
+  /** Rows added in the page's own dialogs and the entries left to the user. */
+  entryReport?: EntryReport;
+  emptyRequired?: readonly EmptyRequiredField[];
 }
 export function WorkflowResults({
   progress,
@@ -50,10 +59,11 @@ export function WorkflowResults({
   attachments,
   onLocateAttachments,
   operatedCategories,
-  profileGroupsVisible = false,
-  onOpenProfile,
   copyText = (value) => navigator.clipboard.writeText(value),
   savedRowKeys,
+  onSummary,
+  entryReport,
+  emptyRequired,
 }: WorkflowResultsProps) {
   const tabsId = useId();
   const [selectedTab, setSelectedTab] = useState<
@@ -69,11 +79,44 @@ export function WorkflowResults({
     progressStateFor,
     fieldStateFor,
     ...(savedRowKeys ? { savedRowKeys } : {}),
+    ...(emptyRequired ? { emptyRequired } : {}),
   });
   const { completed, pending } = model;
-  const unlisted = profileGroupsVisible
-    ? profileGroups(model, fieldStateFor)
-    : undefined;
+  const savedRows = entryReport?.saved ?? [];
+  const entryIssues = entryReport?.issues ?? [];
+  const completedCount = savedRows.reduce(
+    (sum, { count }) => sum + count,
+    completed.length,
+  );
+  const pendingCount = pending.length + entryIssues.length;
+  const summary: ResultSummary = {
+    completed: completedCount,
+    pending: pendingCount,
+    sections: [
+      // Rows the site saved are counted as entered, so the record lists them too.
+      ...savedRows.map(({ section, count }) => ({
+        label: section,
+        rows: [
+          { id: `saved:${section}`, label: `${count}줄 저장`, values: [] },
+        ],
+      })),
+      ...completedSections(completed, reviewItems, profile, progressIdFor),
+    ],
+    pendingLabels: [
+      ...entryIssues.map(({ entry, section }) => entry ?? section),
+      ...pending.map(({ item }) => pendingResultPresentation(item).label),
+    ],
+  };
+  const signature = summarySignature(summary);
+  // The latest of both, read when the signature changes: a host that
+  // re-renders on each report must not be reported to again.
+  const report = useRef({ onSummary, summary });
+  useEffect(() => {
+    report.current = { onSummary, summary };
+  });
+  useEffect(() => {
+    report.current.onSummary?.(report.current.summary);
+  }, [signature]);
   const pendingGroups = new Map<string, typeof pending>();
   for (const entry of pending) {
     const category =
@@ -86,9 +129,8 @@ export function WorkflowResults({
       entry,
     ]);
   }
-  const activeTab =
-    selectedTab ?? (pending.length > 0 ? "pending" : "completed");
-  const noFieldResults = completed.length === 0 && pending.length === 0;
+  const activeTab = selectedTab ?? (pendingCount > 0 ? "pending" : "completed");
+  const noFieldResults = completedCount === 0 && pendingCount === 0;
   return (
     <section className={styles.results}>
       {/* Keep scoped selectors with their markup when entry CSS is fetched later. */}
@@ -113,12 +155,12 @@ export function WorkflowResults({
             type="button"
             role="tab"
             data-state={tab}
-            data-count={tab === "pending" ? pending.length : completed.length}
+            data-count={tab === "pending" ? pendingCount : completedCount}
             id={`${tabsId}-${tab}-tab`}
             aria-controls={`${tabsId}-${tab}-panel`}
             aria-selected={activeTab === tab}
             tabIndex={activeTab === tab ? 0 : -1}
-            aria-label={`${tab === "pending" ? "확인 필요" : "입력 완료"} ${tab === "pending" ? pending.length : completed.length}개`}
+            aria-label={`${tab === "pending" ? "확인 필요" : "입력 완료"} ${tab === "pending" ? pendingCount : completedCount}개`}
             onClick={() => setSelectedTab(tab)}
             onKeyDown={(event) => {
               if (
@@ -136,9 +178,7 @@ export function WorkflowResults({
             }}
           >
             {tab === "pending" ? "확인 필요" : "입력 완료"}{" "}
-            <strong>
-              {tab === "pending" ? pending.length : completed.length}
-            </strong>
+            <strong>{tab === "pending" ? pendingCount : completedCount}</strong>
           </button>
         ))}
       </div>
@@ -149,6 +189,7 @@ export function WorkflowResults({
         tabIndex={0}
         hidden={activeTab !== "pending"}
       >
+        <EntryIssues issues={entryIssues} />
         {pending.length > 0 ? (
           <section className={styles.review} aria-label="확인 필요한 항목">
             <p className={styles.reviewHint}>
@@ -192,7 +233,9 @@ export function WorkflowResults({
             </div>
           </section>
         ) : (
-          <p className={styles.empty}>확인할 항목이 없어요.</p>
+          entryIssues.length === 0 && (
+            <p className={styles.empty}>확인할 항목이 없어요.</p>
+          )
         )}
       </div>
       <div
@@ -202,12 +245,22 @@ export function WorkflowResults({
         tabIndex={0}
         hidden={activeTab !== "completed"}
       >
+        {savedRows.map(({ section, count }) => (
+          <div className={styles.row} key={section}>
+            <div className={styles.heading} data-has-values="true">
+              <span>{section}</span>
+              <strong>{count}줄 저장</strong>
+            </div>
+          </div>
+        ))}
         {completed.length > 0 ||
         !!operatedCategories?.length ||
         !!attachments?.length ? (
           <CompletedReview
             entries={completed}
             reviewItems={reviewItems}
+            profile={profile}
+            onLocate={onLocate}
             fieldStateFor={fieldStateFor}
             progressIdFor={progressIdFor}
             onLocateSection={onLocateSection}
@@ -215,7 +268,7 @@ export function WorkflowResults({
             attachments={attachments}
             onLocateAttachments={onLocateAttachments}
           />
-        ) : (
+        ) : savedRows.length > 0 ? null : (
           <p className={styles.empty}>
             {noFieldResults
               ? "수동 복사로 돌아가 필요한 값을 복사해 주세요."
@@ -223,41 +276,28 @@ export function WorkflowResults({
           </p>
         )}
       </div>
-      {unlisted && (
-        <div className={styles.profileGroups}>
-          {(
-            [
-              ["프로필에 없는 항목", unlisted.notInProfile, false],
-              ["프로필 미입력", unlisted.profileUnset, true],
-            ] as const
-          ).map(
-            ([title, entries, canOpenProfile]) =>
-              entries.length > 0 && (
-                <details key={title} className={styles.profileGroup}>
-                  <summary>
-                    {title} <strong>{entries.length}</strong>
-                  </summary>
-                  <ul className={styles.profileGroupList}>
-                    {entries.map((entry) => (
-                      <li key={entry.id}>
-                        {pendingResultPresentation(entry.item).label}
-                      </li>
-                    ))}
-                  </ul>
-                  {canOpenProfile && onOpenProfile && (
-                    <button
-                      type="button"
-                      className={styles.profileGroupLink}
-                      onClick={onOpenProfile}
-                    >
-                      프로필 채우기
-                    </button>
-                  )}
-                </details>
-              ),
-          )}
-        </div>
-      )}
     </section>
   );
+}
+
+/** Entries of the page's own dialogs that need the user, grouped by section. */
+function EntryIssues({ issues }: { issues: readonly EntryIssue[] }) {
+  return [...new Set(issues.map(({ section }) => section))].map((section) => (
+    <section key={section} className={styles.pendingGroup} aria-label={section}>
+      <h4 className={styles.pendingCategory}>{section}</h4>
+      {issues
+        .filter((issue) => issue.section === section)
+        .map(({ entry, reason, missing }, index) => (
+          <article className={styles.row} key={index}>
+            {entry && <strong>{entry}</strong>}
+            <p className={styles.guidance}>{reason}</p>
+            {missing && (
+              <p className={styles.guidance}>
+                빈 필수 칸: {missing.join(", ")}
+              </p>
+            )}
+          </article>
+        ))}
+    </section>
+  ));
 }

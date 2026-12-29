@@ -21,7 +21,7 @@
               "datasourceUid": "prometheus",
               "model": {
                 "refId": "A",
-                "expr": "career:mongodb:operation_failure_ratio{env=\"prod\"} * on(env,instance) (career:mongodb:operation_failures{env=\"prod\"} >= bool 3)",
+                "expr": "career:mongodb:operation_failure_ratio{deployment!=\"loadtest\",env=\"prod\"} * on(env,instance) (career:mongodb:operation_failures{deployment!=\"loadtest\",env=\"prod\"} >= bool 3)",
                 "instant": true,
                 "range": false,
                 "intervalMs": 30000,
@@ -91,7 +91,7 @@
               "datasourceUid": "prometheus",
               "model": {
                 "refId": "A",
-                "expr": "career:mongodb:operation_failure_ratio{env=\"prod\"} * on(env,instance) (career:mongodb:operation_failures{env=\"prod\"} >= bool 5)",
+                "expr": "career:mongodb:operation_failure_ratio{deployment!=\"loadtest\",env=\"prod\"} * on(env,instance) (career:mongodb:operation_failures{deployment!=\"loadtest\",env=\"prod\"} >= bool 5)",
                 "instant": true,
                 "range": false,
                 "intervalMs": 30000,
@@ -161,7 +161,7 @@
               "datasourceUid": "prometheus",
               "model": {
                 "refId": "A",
-                "expr": "max(time() - last_over_time(timestamp(career_form_mongo_pool_available{job=\"backend\",env=\"prod\"})[24h:30s])) or max(time() - career:mongodb:expected_start_timestamp_seconds)",
+                "expr": "max(time() - last_over_time(timestamp(career_form_mongo_pool_available{deployment!=\"loadtest\",job=\"backend\",env=\"prod\"})[24h:30s])) or max(time() - career:mongodb:expected_start_timestamp_seconds)",
                 "instant": true,
                 "range": false,
                 "intervalMs": 30000,
@@ -237,7 +237,7 @@
               "datasourceUid": "prometheus",
               "model": {
                 "refId": "A",
-                "expr": "max(time() - last_over_time(timestamp(career_form_mongo_pool_available{job=\"backend\",env=\"prod\"})[24h:30s])) or max(time() - career:mongodb:expected_start_timestamp_seconds)",
+                "expr": "max(time() - last_over_time(timestamp(career_form_mongo_pool_available{deployment!=\"loadtest\",job=\"backend\",env=\"prod\"})[24h:30s])) or max(time() - career:mongodb:expected_start_timestamp_seconds)",
                 "instant": true,
                 "range": false,
                 "intervalMs": 30000,

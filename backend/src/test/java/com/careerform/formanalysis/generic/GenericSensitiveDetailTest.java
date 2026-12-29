@@ -12,28 +12,28 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
-import com.careerform.formanalysis.domain.FieldInteractionPolicy;
-import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse;
-import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
-import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.application.service.GenericFieldsService;
-import com.careerform.formanalysis.application.routing.TestRouters;
-import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Option;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticContext;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.WriteCommand;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver.Mapping;
+import com.careerform.formanalysis.generic.field.domain.FieldMapping;
+import com.careerform.formanalysis.generic.field.domain.FieldMappings;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
+import com.careerform.formanalysis.common.domain.FieldInteractionPolicy;
+import com.careerform.formanalysis.generic.field.api.dto.response.GenericFieldsResponse;
+import com.careerform.formanalysis.common.domain.ProfileFields;
+import com.careerform.formanalysis.generic.field.application.service.GenericFieldsService;
+import com.careerform.formanalysis.policy.application.routing.TestRouters;
+import com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Option;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.SemanticContext;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.common.domain.decision.WriteCommand;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest;
 
 /** 보훈·장애 여부를 고르면 나타나는 상세 선택칸을 라벨로 판정한다. */
 class GenericSensitiveDetailTest {
 
-    private static final Mapping ABSTAIN = new Mapping(null, 0.0, true, null);
+    private static final FieldMapping ABSTAIN = new FieldMapping(null, 0.0, true, null);
 
     @ParameterizedTest
     @CsvSource({"장애내용,disability.disability.disabilityType", "장애 유형,disability.disability.disabilityType",
@@ -62,7 +62,7 @@ class GenericSensitiveDetailTest {
     @Test
     void correctsADisabilityDetailTheModelGaveAnotherDisabilityKey() {
         var response = analyze(List.of(select("d", "장애정도")),
-            Map.of("d", new Mapping("disability.disability.disabilityType", 0.8, true, null)));
+            Map.of("d", new FieldMapping("disability.disability.disabilityType", 0.8, true, null)));
 
         assertThat(field(response, "d").profileFieldKey()).isEqualTo("disability.disability.disabilityGrade");
     }
@@ -70,7 +70,7 @@ class GenericSensitiveDetailTest {
     @Test
     void mapsARelationSelectNextToVeteranFields() {
         var response = analyze(List.of(text("n", "보훈번호"), select("r", "관계")),
-            Map.of("n", new Mapping("veteran.veteran.veteranNumber", 0.98, true, null), "r", ABSTAIN));
+            Map.of("n", new FieldMapping("veteran.veteran.veteranNumber", 0.98, true, null), "r", ABSTAIN));
 
         assertThat(field(response, "r").profileFieldKey()).isEqualTo("veteran.veteran.veteranRelation");
     }
@@ -86,7 +86,7 @@ class GenericSensitiveDetailTest {
     @Test
     void keepsANonSensitiveModelKey() {
         var response = analyze(List.of(select("d", "장애정도")),
-            Map.of("d", new Mapping("personal.personal.gender", 0.9, true, null)));
+            Map.of("d", new FieldMapping("personal.personal.gender", 0.9, true, null)));
 
         assertThat(field(response, "d").profileFieldKey()).isEqualTo("personal.personal.gender");
     }
@@ -106,15 +106,15 @@ class GenericSensitiveDetailTest {
             new SemanticContext(null, null, null, null, null, null, null, null), null);
     }
 
-    private static GenericFieldsResponse analyze(List<FieldCandidate> fields, Map<String, Mapping> mappings) {
+    private static GenericFieldsResponse analyze(List<FieldCandidate> fields, Map<String, FieldMapping> mappings) {
         var request = new GenericFieldsRequest(2, "sensitive-detail",
             new GenericFieldsRequest.Site("example.test", "/apply"),
             List.of(GenericFieldsJevHttp.section("sensitive", "SENSITIVE", fields)),
             List.of(WriteCommand.SET_TEXT, WriteCommand.SELECT_OPTION));
-        var resolver = mock(ChoiceFieldResolver.class);
-        when(resolver.resolve(request)).thenReturn(new ChoiceFieldResolver.Resolution(mappings, 1));
+        var resolver = mock(ChoiceFieldAnalyzer.class);
+        when(resolver.resolve(request)).thenReturn(new FieldMappings(mappings, 1));
         return new GenericFieldsService(Optional.of(resolver),
             TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
-            new FieldInteractionPolicy(), new SupportedProfileFields()).analyze(request);
+            new FieldInteractionPolicy(), new ProfileFields()).analyze(request);
     }
 }

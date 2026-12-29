@@ -1,0 +1,321 @@
+{
+  "schemaVersion": 1,
+  "profile": {
+    "personal": {
+      "koreanFamilyName": "김",
+      "koreanGivenName": "가상",
+      "hanjaFamilyName": "金",
+      "hanjaGivenName": "假想",
+      "englishFamilyName": "Kim",
+      "englishGivenName": "Gasang",
+      "gender": "남성",
+      "birthDate": "1996-03-15",
+      "nationality": "대한민국"
+    },
+    "contact": {
+      "email": "fake@example.com",
+      "secondaryEmail": "fake2@example.com",
+      "phoneNumber": "01000000000",
+      "emergencyPhoneNumber": "01011112222",
+      "residenceCountry": "대한민국",
+      "postalCode": "63309",
+      "addressLine1": "제주특별자치도 제주시 첨단로 242 (영평동)",
+      "addressLine2": "101호"
+    },
+    "education": [
+      {
+        "id": "h1",
+        "sectionId": "highSchool",
+        "values": {
+          "academicProcess": "대입 검정고시",
+          "qualificationPassDate": "2014-08-26",
+          "schoolName": "",
+          "attendanceType": "",
+          "completionStatus": "",
+          "schoolRegion": "",
+          "startDate": "",
+          "endDate": ""
+        }
+      },
+      {
+        "id": "c1",
+        "sectionId": "university",
+        "values": {
+          "schoolType": "전문대학",
+          "degreeLevel": "전문학사",
+          "schoolName": "동양미래대학교",
+          "attendanceType": "attendance:day",
+          "startDate": "2015-03-02",
+          "endDate": "2017-02-20",
+          "completionStatus": "졸업",
+          "schoolRegion": "region:seoul",
+          "gpaScore": "3.90",
+          "gpaScale": "4.50",
+          "totalCredits": "80",
+          "majorField": "공학계열",
+          "majorName": "컴퓨터소프트웨어공학과",
+          "transferStatus": "비해당",
+          "doubleMajorStatus": "없음",
+          "minorStatus": "없음",
+          "additionalMajorField": "",
+          "additionalMajorName": "",
+          "minorField": "",
+          "minorName": "",
+          "latestEducationType": "대학원(석사)"
+        }
+      },
+      {
+        "id": "u1",
+        "sectionId": "university",
+        "values": {
+          "schoolType": "대학교",
+          "degreeLevel": "학사",
+          "schoolName": "한양대학교",
+          "attendanceType": "attendance:day",
+          "startDate": "2017-03-02",
+          "endDate": "2021-02-26",
+          "completionStatus": "졸업",
+          "schoolRegion": "region:seoul",
+          "gpaScore": "3.70",
+          "gpaScale": "4.50",
+          "totalCredits": "130",
+          "majorField": "공학계열",
+          "majorName": "경영학부",
+          "transferStatus": "해당",
+          "doubleMajorStatus": "있음",
+          "minorStatus": "있음",
+          "additionalMajorField": "사회계열",
+          "additionalMajorName": "경제금융학부",
+          "minorField": "사회계열",
+          "minorName": "심리학과",
+          "latestEducationType": "대학원(석사)"
+        }
+      },
+      {
+        "id": "g1",
+        "sectionId": "graduateSchool",
+        "values": {
+          "degreeLevel": "석사",
+          "combinedDegreeStatus": "아니오",
+          "country": "대한민국",
+          "schoolName": "건국대학교 건축전문대학원",
+          "attendanceType": "attendance:day",
+          "schoolRegion": "region:seoul",
+          "startDate": "2021-03-02",
+          "endDate": "2023-02-24",
+          "admissionType": "신입학",
+          "completionStatus": "졸업",
+          "gpaScore": "4.20",
+          "gpaScale": "4.50",
+          "majorField": "공학계열",
+          "majorName": "건축설계학과",
+          "doubleMajorStatus": "있음",
+          "minorStatus": "있음",
+          "additionalMajorField": "공학계열",
+          "additionalMajorName": "도시공학과",
+          "minorField": "사회계열",
+          "minorName": "행정학과",
+          "researchField": "가상 연구",
+          "labName": "가상 연구실",
+          "labProfessorName": "이가상",
+          "thesisTitle": "가상 논문",
+          "thesisSummary": "가상 논문 요약"
+        }
+      }
+    ],
+    "languages": [
+      {
+        "id": "l1",
+        "sectionId": "languageTest",
+        "values": {
+          "language": "영어",
+          "testName": "OPIc",
+          "registrationNo": "FAKE-OPIC-01",
+          "acquisitionDate": "2025-05-11",
+          "grade": "IH",
+          "evidenceDocumentPath": "fake-opic.pdf"
+        }
+      },
+      {
+        "id": "l2",
+        "sectionId": "languageTest",
+        "values": {
+          "language": "영어",
+          "testName": "TOEIC",
+          "registrationNo": "FAKE-TOEIC-01",
+          "acquisitionDate": "2025-06-15",
+          "grade": "850",
+          "evidenceDocumentPath": "fake-toeic.pdf"
+        }
+      },
+      {
+        "id": "l3",
+        "sectionId": "languageSkill",
+        "values": {
+          "language": "영어",
+          "conversationalLevel": "상"
+        }
+      }
+    ],
+    "certifications": [
+      {
+        "id": "q1",
+        "sectionId": "certificate",
+        "values": {
+          "name": "정보처리기사",
+          "grade": "기사",
+          "issuer": "한국산업인력공단",
+          "registrationNo": "FAKE-0001",
+          "acquisitionDate": "2020-08-28",
+          "evidenceDocumentPath": "fake1.pdf"
+        }
+      },
+      {
+        "id": "q2",
+        "sectionId": "certificate",
+        "values": {
+          "name": "SQLD(SQL개발자)",
+          "grade": "개발자",
+          "issuer": "한국데이터산업진흥원",
+          "registrationNo": "FAKE-0002",
+          "acquisitionDate": "2021-06-25",
+          "evidenceDocumentPath": "fake2.pdf"
+        }
+      },
+      {
+        "id": "q3",
+        "sectionId": "certificate",
+        "values": {
+          "name": "빅데이터분석기사",
+          "grade": "기사",
+          "issuer": "한국데이터산업진흥원",
+          "registrationNo": "FAKE-0003",
+          "acquisitionDate": "2022-07-15",
+          "evidenceDocumentPath": "fake3.pdf"
+        }
+      },
+      {
+        "id": "q4",
+        "sectionId": "certificate",
+        "values": {
+          "name": "네트워크관리사2급",
+          "grade": "2급",
+          "issuer": "한국정보통신자격협회",
+          "registrationNo": "FAKE-0004",
+          "acquisitionDate": "2019-11-20",
+          "evidenceDocumentPath": "fake4.pdf"
+        }
+      }
+    ],
+    "careers": [
+      {
+        "id": "r1",
+        "sectionId": "career",
+        "values": {
+          "companyName": "테스트상사",
+          "employmentType": "정규",
+          "startDate": "2023-03-02",
+          "endDate": "2024-02-29",
+          "employmentStatus": "퇴직",
+          "department": "개발팀",
+          "position": "사원",
+          "responsibilities": "가상 업무 1",
+          "terminationReason": "이직"
+        }
+      },
+      {
+        "id": "r2",
+        "sectionId": "career",
+        "values": {
+          "companyName": "샘플테크",
+          "employmentType": "계약",
+          "startDate": "2024-04-01",
+          "endDate": "2025-10-31",
+          "employmentStatus": "퇴직",
+          "department": "운영팀",
+          "position": "대리",
+          "responsibilities": "가상 업무 2",
+          "terminationReason": "계약 만료"
+        }
+      }
+    ],
+    "projects": [
+      {
+        "id": "p1",
+        "sectionId": "project",
+        "values": {
+          "startDate": "2022-03-02",
+          "endDate": "2022-08-31",
+          "projectName": "가상 프로젝트 1",
+          "organization": "가상기관 1",
+          "role": "가상 역할 1",
+          "activityDetails": "가상 활동 내용 1"
+        }
+      },
+      {
+        "id": "p2",
+        "sectionId": "project",
+        "values": {
+          "startDate": "2022-09-01",
+          "endDate": "2023-01-31",
+          "projectName": "가상 프로젝트 2",
+          "organization": "가상기관 2",
+          "role": "가상 역할 2",
+          "activityDetails": "가상 활동 내용 2"
+        }
+      }
+    ],
+    "publications": [
+      {
+        "id": "b1",
+        "sectionId": "publicationPatent",
+        "values": {
+          "type": "논문",
+          "title": "가상 논문",
+          "details": "가상 상세"
+        }
+      }
+    ],
+    "compensation": {
+      "desiredPosition": "가상 직위",
+      "desiredSalary": "4000",
+      "previousSalary": "3500"
+    },
+    "military": {
+      "militaryStatus": "military-status:exempt",
+      "militaryType": "",
+      "militaryBranch": "",
+      "militarySpecialty": "",
+      "militaryRank": "",
+      "serviceStartDate": "",
+      "serviceEndDate": "",
+      "dischargeType": "",
+      "exemptionReason": "질병"
+    },
+    "veteran": {
+      "veteranStatus": "veteran-status:eligible",
+      "veteranType": "국가유공자",
+      "veteranRelation": "veteran-relation:self",
+      "veteranNumber": "1234567890"
+    },
+    "disability": {
+      "disabilityStatus": "disability-status:eligible",
+      "disabilityType": "지체장애",
+      "disabilityGrade": "disability-grade:severe",
+      "disabilityRegistrationNumber": "FAKE-DIS-01",
+      "disabilityRegistrationDate": "2020-01-01"
+    },
+    "health": [
+      {
+        "id": "t1",
+        "sectionId": "health",
+        "values": {
+          "healthItemName": "가상 항목",
+          "healthStatusOrValue": "정상",
+          "healthDate": "2025-01-10",
+          "healthDetails": "가상 상세"
+        }
+      }
+    ]
+  }
+}

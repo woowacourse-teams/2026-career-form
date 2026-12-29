@@ -1,8 +1,7 @@
 /**
  * CF-177 C9 (F8): a 대입 검정고시 profile is not a high-school graduation.
- * The policy deliberately leaves the site's 08 검정고시 radio out, so the
- * high-school section fails closed for that profile instead of checking
- * 01 졸업. Live-shaped section 140 (six radios with 08, none checked, no
+ * The policy leaves the site's 08 검정고시 radio out, so the extension checks
+ * it by its own label and code (CF-631), never 01 졸업, and writes no school. Live-shaped section 140 (six radios with 08, none checked, no
  * 작성안함); synthetic values only.
  */
 import { afterEach, expect, it } from "vitest";
@@ -99,7 +98,7 @@ const graduation = () =>
     ),
   );
 
-it("fails the high-school section closed for a 대입 검정고시 profile", () => {
+it("checks only 08 검정고시 for a 대입 검정고시 profile", () => {
   mountEducation(1, 1, false, { highschool: {} });
   expect(graduation().map((r) => r.value)).toEqual([
     "01",
@@ -117,18 +116,22 @@ it("fails the high-school section closed for a 대입 검정고시 profile", () 
 
   const items = runPlanned(profile);
 
-  expect(graduation().filter((r) => r.checked)).toEqual([]);
-  expect(items.length).toBeGreaterThan(0);
-  for (const { item } of items) {
-    expect(item).toMatchObject({
-      status: "unavailable",
-      selected: false,
-      disabled: true,
-    });
-    expect(item.reason).toMatch(/검정고시/);
-    // The reason is fixed text: no profile value leaks into it.
-    expect(item.reason).not.toMatch(/합성고등학교|서울|2018|2016|2019/);
-  }
+  expect(
+    graduation()
+      .filter((r) => r.checked)
+      .map((r) => r.value),
+  ).toEqual(["08"]);
+  const written = Array.from(
+    document.querySelectorAll<HTMLInputElement>(
+      'input[type="text"][name^="highschool."]',
+    ),
+  ).filter((e) => e.value !== "");
+  expect(written).toEqual([]);
+  expect(
+    items
+      .filter(({ item }) => item.selected)
+      .map(({ item }) => item.profileValue),
+  ).toEqual(["검정고시"]);
 });
 
 it("still checks 01 졸업 for an ordinary high-school graduation", () => {
@@ -147,4 +150,13 @@ it("still checks 01 졸업 for an ordinary high-school graduation", () => {
       "highschool.graduationTypeCode",
   );
   expect(driver?.item.status).toBe("available");
+});
+
+it("checks nothing for a 대입 검정고시 profile when 08 has another label", () => {
+  mountEducation(1, 1, false, { highschool: {} });
+  graduation().at(-1)!.labels![0].textContent = "기타";
+  runPlanned(
+    profileWith({ academicProcess: "대입 검정고시", completionStatus: "졸업" }),
+  );
+  expect(graduation().filter((r) => r.checked)).toEqual([]);
 });

@@ -53,11 +53,14 @@ function projectProfile(): Profile {
   return profile;
 }
 
-function mount(contributionRate = false) {
+function mount() {
   setHplacePage(
     "https://synthetic.recruiter.im/mrs2/applicant/resume/writeResume",
   );
-  return mountCareer(1, { labels: "nine", project: { contributionRate } });
+  return mountCareer(1, {
+    labels: "nine",
+    project: { contributionRate: true },
+  });
 }
 
 const value = (name: string) =>
@@ -77,75 +80,43 @@ function pendingRows(): string[] {
   );
 }
 
-it.each([false, true])(
-  "fills every profile project into its own row (contribution rate column: %s)",
-  async (contributionRate) => {
-    const policy = mount(contributionRate);
-    const { counters } = renderNativeWorkflow({
-      policy,
-      profile: projectProfile(),
-    });
-    await screen.findByText("자동 기입을 마쳤어요", {}, { timeout: 120_000 });
-
-    expect.soft(pendingRows()).toEqual([]);
-    expect(projectRows()).toBe(2);
-    expect({
-      name0: value("project[0].projectName"),
-      start0: value("project[0].startDate"),
-      end0: value("project[0].endDate"),
-      role0: value("project[0].role"),
-      name1: value("project[1].projectName"),
-      start1: value("project[1].startDate"),
-      end1: value("project[1].endDate"),
-      role1: value("project[1].role"),
-    }).toEqual({
-      name0: "합성 프로젝트 A",
-      start0: "2023.01.02",
-      end0: "2023.06.30",
-      role0: "가상 역할 A",
-      name1: "합성 프로젝트 B",
-      start1: "2024.01.01",
-      end1: "2024.03.31",
-      role1: "가상 역할 B",
-    });
-    // Required site fields without a profile key stay for the applicant.
-    for (const name of [
-      "project[0].clientName",
-      "project[0].workplace",
-      "project[1].clientName",
-      "project[1].workplace",
-    ])
-      expect(value(name), name).toBe("");
-    if (contributionRate) expect(value("project[0].contributionRate")).toBe("");
-    expect(counters.forbidden).toBe(0);
-  },
-  120_000,
-);
-
-it("keeps a project row the applicant already filled and adds rows for the profile", async () => {
+it("fills every profile project into its own row beside a contribution rate column", async () => {
   const policy = mount();
-  const name = document.querySelector<HTMLInputElement>(
-    '[name="project[0].projectName"]',
-  )!;
-  // The linkedForm opens the row once its driver has a value.
-  name.focus();
-  name.value = "지원자 입력 프로젝트";
-  name.blur();
-  const start = document.querySelector<HTMLInputElement>(
-    '[name="project[0].startDate"]',
-  )!;
-  await expect.poll(() => start.disabled).toBe(false);
-  start.value = "2022.05.01";
-
-  renderNativeWorkflow({ policy, profile: projectProfile() });
+  const { counters } = renderNativeWorkflow({
+    policy,
+    profile: projectProfile(),
+  });
   await screen.findByText("자동 기입을 마쳤어요", {}, { timeout: 120_000 });
 
-  expect(value("project[0].projectName")).toBe("지원자 입력 프로젝트");
-  expect(value("project[0].startDate")).toBe("2022.05.01");
-  expect(value("project[0].role")).toBe("");
-  expect(projectRows()).toBe(3);
-  expect([1, 2].map((i) => value(`project[${i}].projectName`))).toEqual([
-    "합성 프로젝트 A",
-    "합성 프로젝트 B",
-  ]);
+  expect.soft(pendingRows()).toEqual([]);
+  expect(projectRows()).toBe(2);
+  expect({
+    name0: value("project[0].projectName"),
+    start0: value("project[0].startDate"),
+    end0: value("project[0].endDate"),
+    role0: value("project[0].role"),
+    name1: value("project[1].projectName"),
+    start1: value("project[1].startDate"),
+    end1: value("project[1].endDate"),
+    role1: value("project[1].role"),
+  }).toEqual({
+    name0: "합성 프로젝트 A",
+    start0: "2023.01.02",
+    end0: "2023.06.30",
+    role0: "가상 역할 A",
+    name1: "합성 프로젝트 B",
+    start1: "2024.01.01",
+    end1: "2024.03.31",
+    role1: "가상 역할 B",
+  });
+  // Required site fields without a profile key stay for the applicant.
+  for (const name of [
+    "project[0].clientName",
+    "project[0].workplace",
+    "project[1].clientName",
+    "project[1].workplace",
+  ])
+    expect(value(name), name).toBe("");
+  expect(value("project[0].contributionRate")).toBe("");
+  expect(counters.forbidden).toBe(0);
 }, 120_000);

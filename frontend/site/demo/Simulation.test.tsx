@@ -114,3 +114,19 @@ it("plays one copy-and-paste scene on hover without network or clipboard access"
     vi.useRealTimers();
   }
 });
+
+it("keeps the completed sections as they were: section details stay off", () => {
+  const sources = import.meta.glob("../**/*.{ts,tsx}", {
+    query: "?raw",
+    import: "default",
+    eager: true,
+  }) as Record<string, string>;
+  const users = Object.entries(sources)
+    .filter(
+      ([path, source]) =>
+        !path.endsWith(".test.tsx") && source.includes("section-details"),
+    )
+    .map(([path]) => path);
+  expect(Object.keys(sources).length).toBeGreaterThan(0);
+  expect(users).toEqual([]);
+});

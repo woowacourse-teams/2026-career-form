@@ -1,6 +1,9 @@
 import { recordOf } from "./row-save-fields";
 import type { FieldCandidateHandle } from "../dom/types";
-import type { Profile } from "../../profile/model";
+import { fieldElement } from "../dom/write-target";
+import type { Profile, RepeatedProfileCategoryId } from "../../profile/model";
+import { PROFILE_CATEGORIES } from "../../profile/field-definitions";
+import type { EmptyRequiredField } from "../adapters/workflow";
 import type { ReviewPlanItem } from "../review/review-plan";
 import type { ApprovedWriteResult } from "../write/executor";
 import type { WriteFailureCode } from "../write/failure";
@@ -32,6 +35,8 @@ export interface ResultModelInput {
     | undefined;
   /** Rows the extension registered with the site's row save button. */
   savedRowKeys?: ReadonlySet<string>;
+  /** Empty required fields read from the page itself. */
+  emptyRequired?: readonly EmptyRequiredField[];
 }
 export interface ResultModel {
   completed: WriteProgress[];
@@ -104,6 +109,85 @@ function inSavedSection(
   return [...savedRowKeys].some((saved) => saved.startsWith(section));
 }
 
+const UNPLACED_ENTRY = "unplaced:";
+
+/** A pending row for a stored entry that has no field on the page. */
+export function isUnplacedEntry(id: string): boolean {
+  return id.startsWith(UNPLACED_ENTRY);
+}
+
+/**
+ * Generic path: the stored entries of a repeated profile section past the
+ * rows the page gave it. The rows took entries 0..n-1 in order, so entries
+ * n.. are listed without a field. A box refilled from a later entry (row
+ * save) does not start at 0 and lists nothing.
+ */
+function unplacedEntries(
+  items: Iterable<ReviewPlanItem>,
+  profile: Profile | undefined,
+): ResultModel["pending"] {
+  if (!profile) return [];
+  const placed = new Map<string, Set<number>>();
+  for (const item of items) {
+    const key =
+      item.analysis?.valueBinding?.profileFieldKey ?? item.profileFieldKey;
+    if (!item.genericGrade || item.itemIndex === undefined || !key) continue;
+    const section = key.split(".").slice(0, 2).join(".");
+    placed.set(section, (placed.get(section) ?? new Set()).add(item.itemIndex));
+  }
+  return [...placed].flatMap(([key, indices]) => {
+    const [categoryId, sectionId] = key.split(".");
+    const category = PROFILE_CATEGORIES.find(({ id }) => id === categoryId);
+    const section = category?.repeatable
+      ? category.sections.find(({ id }) => id === sectionId)
+      : undefined;
+    const rows = indices.size;
+    if (!section || [...indices].some((index) => index < 0 || index >= rows))
+      return [];
+    return profile[categoryId as RepeatedProfileCategoryId]
+      .filter((entry) => entry.sectionId === sectionId)
+      .slice(rows)
+      .map((_, offset) => {
+        const index = rows + offset;
+        const id = `${UNPLACED_ENTRY}${key}:${index}`;
+        return {
+          id,
+          reason: "입력 못함",
+          written: false,
+          detail: "입력 불가(이 항목을 넣을 칸 없음)",
+          item: {
+            candidateId: id,
+            fieldLabel: `${section.label} (${index + 1})`,
+            profileFieldKey: key,
+            itemIndex: index,
+            currentValue: "",
+            previewValue: "",
+            status: "unavailable" as const,
+            selected: false,
+            disabled: true,
+            revealed: false,
+            reason: "",
+          },
+        };
+      });
+  });
+}
+
+const valuelessItem = (
+  candidateId: string,
+  fieldLabel: string,
+): ReviewPlanItem => ({
+  candidateId,
+  fieldLabel,
+  currentValue: "",
+  previewValue: "",
+  status: "unavailable",
+  selected: false,
+  disabled: true,
+  revealed: false,
+  reason: "",
+});
+
 export function buildResultModel(input: ResultModelInput): ResultModel {
   const {
     reviewItems,
@@ -115,6 +199,7 @@ export function buildResultModel(input: ResultModelInput): ResultModel {
     progressStateFor,
     fieldStateFor,
     savedRowKeys,
+    emptyRequired = [],
   } = input;
   const items = new Map(reviewItems.map((item) => [item.candidateId, item]));
   const resultsById = new Map(
@@ -204,7 +289,7 @@ export function buildResultModel(input: ResultModelInput): ResultModel {
       review("입력 결과 확인", undefined, item.addressManualReason);
     } else if (analysisFailed(item)) {
       review("입력 못함", undefined, gradeDetail(item));
-    } else if (!saved.length) {
+    } else if (!saved.length && item.failureCode !== "STRUCTURE_UNVERIFIED") {
       skip(
         item.profileFieldKey ||
           item.analysis?.profileFieldKey ||
@@ -218,7 +303,11 @@ export function buildResultModel(input: ResultModelInput): ResultModel {
       item.itemIndex !== undefined &&
       live?.handle &&
       saved.length === 1 &&
-      nativeRetainedValueMatches(live.handle, saved[0].value)
+      nativeRetainedValueMatches(
+        live.handle,
+        saved[0].value,
+        item.searchLanguage,
+      )
     ) {
       skip("기존 값 유지");
     } else if (
@@ -312,19 +401,26 @@ export function buildResultModel(input: ResultModelInput): ResultModel {
       ...(entry.status === "skipped" && entry.failureCode
         ? { failureCode: entry.failureCode }
         : {}),
-      item: {
-        candidateId: id,
-        fieldLabel: entry.label,
-        currentValue: "",
-        previewValue: "",
-        status: "unavailable",
-        selected: false,
-        disabled: true,
-        revealed: false,
-        reason: "",
-      },
+      item: valuelessItem(id, entry.label),
     });
   }
+  pending.push(...unplacedEntries(items.values(), profile));
+  const reported = pending.flatMap(({ id }) => {
+    const handle = fieldStateFor?.(id)?.handle;
+    return [...(handle?.elements ?? []), ...(handle?.customElements ?? [])];
+  });
+  emptyRequired.forEach(({ label, element }, index) => {
+    if (reported.some((own) => own.contains(element))) return;
+    // Like other rows without a collected field, it has no position to go to.
+    const id = `progress:required-${index}`;
+    pending.push({
+      id,
+      written: false,
+      reason: "입력 못함",
+      detail: "비어 있는 필수 칸이에요. 직접 입력해 주세요.",
+      item: valuelessItem(id, label),
+    });
+  });
   return {
     completed: [...completed.values()],
     pending: mergeSameControl(pending, fieldStateFor),
@@ -353,10 +449,9 @@ function mergeSameControl(
   const rowOfControl = new Map<Element, number>();
   const merged: ResultModel["pending"] = [];
   for (const entry of pending) {
-    const handle = entry.id.startsWith("progress:")
+    const control = entry.id.startsWith("progress:")
       ? undefined
-      : fieldStateFor(entry.id)?.handle;
-    const control = handle?.elements[0] ?? handle?.customElements?.[0];
+      : fieldElement(fieldStateFor(entry.id)?.handle);
     const at = control ? rowOfControl.get(control) : undefined;
     if (at === undefined) {
       if (control) rowOfControl.set(control, merged.length);
@@ -387,7 +482,10 @@ export function unfilledCandidateIds(
   valueOf: (id: string) => string | undefined = () => undefined,
   options: { pendingOnly?: boolean } = {},
 ): string[] {
-  const pending = model.pending.map(({ id }) => id);
+  // A stored entry without a field has nothing on the page to mark.
+  const pending = model.pending
+    .map(({ id }) => id)
+    .filter((id) => !isUnplacedEntry(id));
   if (options.pendingOnly) return pending;
   return [
     ...pending,

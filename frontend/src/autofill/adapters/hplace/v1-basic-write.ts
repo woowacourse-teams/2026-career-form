@@ -3,6 +3,7 @@ import type { MatchedFieldAnalysis } from "../../api/types";
 import type { FieldCandidateHandle } from "../../dom/types";
 import type { ReviewPlanItem } from "../../review/review-plan";
 import { addressWithoutRoadReference } from "../../address/match";
+import { wholeAmount } from "../../profile/amount";
 import { normalizeStagedRoad } from "../../policy/staged-address-road";
 import { basicSpecs } from "./basic-controls";
 import { detailTargetValue } from "./detail-write";
@@ -16,6 +17,7 @@ import {
   v1ControlValue,
   v1Drivers,
   v1Name,
+  v1OpeningLabel,
   v1Spec,
   v1Specs,
   type V1Control,
@@ -130,6 +132,7 @@ export function v1Target(key: V1Key, value: string): string | undefined {
   if (spec.kind === "date") return dateTarget(key, value);
   if (key === "emergencyPhone")
     return detailTargetValue("emergencyPhone", value);
+  if (spec.kind === "text" && spec.amount) return wholeAmount(value);
   if (spec.kind === "text" || spec.kind === "address") return value;
   return (Object.values(spec.options) as string[]).includes(value)
     ? value
@@ -155,10 +158,14 @@ export function v1ResultMatches(
   expected: string,
 ): boolean | undefined {
   const control = ownedV1Control(handle);
+  const spec = control && v1Spec(control.key);
   if (
-    !control ||
-    (v1Spec(control.key).kind !== "date" &&
-      v1Spec(control.key).kind !== "address") ||
+    !spec ||
+    !(
+      spec.kind === "date" ||
+      spec.kind === "address" ||
+      (spec.kind === "text" && spec.amount)
+    ) ||
     handle.candidateId !== item.candidateId ||
     !approved(control.key, item)
   )
@@ -175,11 +182,14 @@ export function v1SameExistingValue(
   page: string,
   profile: string,
 ): boolean {
-  return (
-    ownedV1Control(handle)?.key === "addressLine1" &&
-    approved("addressLine1", item) &&
-    sameV1Road(page, profile)
-  );
+  const key = ownedV1Control(handle)?.key;
+  if (!key || !approved(key, item)) return false;
+  const spec = v1Spec(key);
+  if (spec.kind === "text" && spec.amount) {
+    const amount = wholeAmount(page);
+    return amount !== undefined && amount === wholeAmount(profile);
+  }
+  return key === "addressLine1" && sameV1Road(page, profile);
 }
 
 /** Measured placeholders of the out-of-scope dropdowns in the status rows. */
@@ -190,7 +200,7 @@ const outOfScopePlaceholders = [
 const dropdownPlaceholders = new Set<string>([
   ...outOfScopePlaceholders,
   ...Object.values(v1Specs).flatMap((s) =>
-    s.kind === "dropdown" ? [s.placeholder] : [],
+    s.kind === "dropdown" ? s.placeholders : [],
   ),
 ]);
 
@@ -489,15 +499,16 @@ export async function settleV1StateDriver(
   const driver = control.key as V1Driver;
   const document = control.row.ownerDocument;
   const url = document.URL;
-  const unlocking = v1ControlValue(control) === spec.unlocks;
+  const shown = v1ControlValue(control);
   const dependents = (Object.keys(v1Specs) as V1Key[]).filter((key) => {
     const s = v1Spec(key);
-    return "parent" in s && s.parent === driver;
+    return (
+      "parent" in s && s.parent === driver && v1OpeningLabel(key) === shown
+    );
   });
-  // Only the measured unlocking label is awaited; other states settle as is
-  // and the next analysis pass collects whatever the page opened.
+  // Only the controls the shown label opens are awaited; other states settle
+  // as is and the next analysis pass collects whatever the page opened.
   const ready = () => {
-    if (!unlocking) return true;
     const located = v1AllControls(document);
     const open = new Set(v1BasicControls(document).map((c) => c.key));
     return dependents.every(

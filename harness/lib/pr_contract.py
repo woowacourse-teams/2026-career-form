@@ -8,6 +8,7 @@ from harness.lib.branching import (
     issue_number_from_branch,
     validate_branch_flow,
 )
+from harness.lib.design_stages import LEGACY_CONTRACT_MAX_ISSUE_NUMBER
 from harness.lib.markdown_sections import extract_sections, extract_subsections
 from harness.lib.result import ValidationResult, merge_results
 from harness.lib.work_title import validate_release_title, validate_work_title
@@ -22,6 +23,8 @@ REQUIRED_SECTIONS = (
     "리뷰 포인트",
 )
 REQUIRED_VERIFICATION_SECTIONS = ("자동 검증", "수동 검증")
+# 기준 번호보다 큰 Issue의 PR이 결과 확인을 위해 더 적는 검증 기록이다.
+RESULT_CHECK_SECTIONS = ("인수 조건별 근거", "LLD와 달라진 점", "배포 전 정할 것")
 CLOSE_REFERENCE_PATTERN = re.compile(
     r"(?i)\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\s*:?\s+"
     r"(?:(?P<repository>[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+))?"
@@ -76,6 +79,7 @@ def validate_pr(
         _validate_verification_record(
             prose,
             sections.get(REQUIRED_SECTIONS[-1]),
+            _verification_sections(prose, head, system_pr),
         )
     )
 
@@ -98,6 +102,7 @@ def validate_pr(
 def _validate_verification_record(
     body: str,
     review_section: str | None,
+    required_sections: tuple[str, ...],
 ) -> tuple[str, ...]:
     records = tuple(
         match
@@ -114,9 +119,34 @@ def _validate_verification_record(
     sections = extract_subsections(records[0].group("body"))
     return tuple(
         f"PR 검증 기록이 없습니다: {name}"
-        for name in REQUIRED_VERIFICATION_SECTIONS
+        for name in required_sections
         if name not in sections or not sections[name]
     )
+
+
+def _verification_sections(
+    prose: str,
+    head: str,
+    system_pr: bool,
+) -> tuple[str, ...]:
+    if system_pr or not requires_result_check(_work_issue_number(prose, head)):
+        return REQUIRED_VERIFICATION_SECTIONS
+    return (*REQUIRED_VERIFICATION_SECTIONS, *RESULT_CHECK_SECTIONS)
+
+
+def requires_result_check(issue_number: int | None) -> bool:
+    return (
+        issue_number is not None
+        and issue_number > LEGACY_CONTRACT_MAX_ISSUE_NUMBER
+    )
+
+
+def _work_issue_number(prose: str, head: str) -> int | None:
+    close_matches = tuple(CLOSE_REFERENCE_PATTERN.finditer(prose))
+    if len(close_matches) == 1:
+        return int(close_matches[0].group("issue"))
+    branch_issue = issue_number_from_branch(head)
+    return int(branch_issue) if branch_issue is not None else None
 
 
 def _validate_closing_references(

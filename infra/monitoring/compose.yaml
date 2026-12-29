@@ -12,7 +12,7 @@ services:
     <<: *runtime
     image: grafana/tempo:2.9.0@sha256:65a5789759435f1ef696f1953258b9bbdb18eb571d5ce711ff812d2e128288a4
     profiles: [tracing]
-    mem_limit: 256m
+    mem_limit: 768m
     environment:
       GOMEMLIMIT: 200MiB
     command: ["-config.file=/etc/tempo.yaml"]
@@ -84,9 +84,9 @@ services:
   grafana:
     <<: *runtime
     image: grafana/grafana:13.2.3@sha256:b28bae15e219c998fb0e0424ed724930cc61b1f61fb404d47c862f9a23f9e572
-    mem_limit: 192m
+    mem_limit: 768m
     environment:
-      GOMEMLIMIT: 150MiB
+      GOMEMLIMIT: 300MiB
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD__FILE: /run/secrets/grafana-password
       GF_AUTH_ANONYMOUS_ENABLED: "false"

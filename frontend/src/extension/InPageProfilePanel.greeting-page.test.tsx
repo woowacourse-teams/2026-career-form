@@ -26,7 +26,7 @@ afterEach(() => {
   document.body.replaceChildren();
 });
 
-it("offers only the resume file on a Greeting application page and records no page import", async () => {
+it("offers no profile import on a Greeting application page and records no page import", async () => {
   document.body.innerHTML = GREETING_FORM;
   const track = vi.fn();
   render(
@@ -46,14 +46,9 @@ it("offers only the resume file on a Greeting application page and records no pa
       track={track}
     />,
   );
-  fireEvent.click(await screen.findByRole("button", { name: "설정" }));
-  fireEvent.click(screen.getByRole("button", { name: "프로필 가져오기" }));
-  const sources = screen.getByRole("region", { name: "가져올 곳" });
-  expect(
-    [...sources.querySelectorAll("button")].map(
-      (button) => button.querySelector("b")?.textContent,
-    ),
-  ).toEqual(["이력서 파일"]);
+  await screen.findByRole("button", { name: "프로필 관리" });
+  expect(screen.queryByRole("button", { name: "설정" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "프로필 가져오기" })).toBeNull();
   expect(
     track.mock.calls.filter(([event]) =>
       String(event).startsWith("greeting_import_"),

@@ -39,9 +39,32 @@ public final class EvaluationAutoRun {
     private static final int MAX_TARGETS = 5;
     private static final int MAX_NAME = 32;
 
-    public record Settings(boolean enabled, String datasetId, int datasetVersion, int repetitions) {
+    /**
+     * @param targets 돌릴 대상("공급자/모델"). 비어 있으면 서비스가 쓰는 기본 공급자의 기본 모델 하나다.
+     *     비교하려는 다른 모델과 조합은 사람이 평가 화면에서 돌린다
+     */
+    public record Settings(boolean enabled, String datasetId, int datasetVersion, int repetitions, List<String> targets) {
+
+        public Settings {
+            targets = List.copyOf(targets);
+        }
+
+        public Settings(boolean enabled, String datasetId, int datasetVersion, int repetitions) {
+            this(enabled, datasetId, datasetVersion, repetitions, List.of());
+        }
+
         public static Settings of(boolean enabled, String datasetId, int datasetVersion, int repetitions) {
             return new Settings(enabled, datasetId, datasetVersion, repetitions);
+        }
+
+        public static Settings of(
+            boolean enabled,
+            String datasetId,
+            int datasetVersion,
+            int repetitions,
+            List<String> targets
+        ) {
+            return new Settings(enabled, datasetId, datasetVersion, repetitions, targets);
         }
     }
 
@@ -65,8 +88,7 @@ public final class EvaluationAutoRun {
             log.info("EVALUATION_AUTO_RUN_UNCHANGED code={}", codeVersion);
             return false;
         }
-        List<Target> targets = providers.all().stream().limit(MAX_TARGETS)
-            .map(provider -> Target.of(provider.name(), null)).toList();
+        List<Target> targets = targets();
         String name = name(previous, current, codeVersion);
         try {
             Registered registered = runs.registerAll(new RunRequest(settings.datasetId(),
@@ -80,6 +102,19 @@ public final class EvaluationAutoRun {
             log.info("EVALUATION_AUTO_RUN_SKIPPED code={} reason={}", codeVersion, rejected.code());
             return false;
         }
+    }
+
+    private List<Target> targets() {
+        if (settings.targets().isEmpty()) {
+            return providers.defaultProvider().map(provider -> Target.of(provider.name(), null)).stream().toList();
+        }
+        return settings.targets().stream().limit(MAX_TARGETS).map(EvaluationAutoRun::target).toList();
+    }
+
+    /** "공급자/모델". 모델 이름에 "/"가 있을 수 있어(조합) 첫 "/"에서만 나눈다. */
+    private static Target target(String name) {
+        int slash = name.indexOf('/');
+        return slash < 0 ? Target.of(name, null) : Target.of(name.substring(0, slash), name.substring(slash + 1));
     }
 
     /**

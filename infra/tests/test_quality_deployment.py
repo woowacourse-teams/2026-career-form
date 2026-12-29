@@ -42,7 +42,7 @@ class QualityDeploymentTest(unittest.TestCase):
         return {key: value.replace("$$", "$") if isinstance(value, str) else value for key, value in rendered.items()}
 
     def test_missing_and_empty_quality_settings_preserve_disabled_defaults(self):
-        for profile in ("dev", "staging", "prod"):
+        for profile in ("dev", "prod"):
             for settings in ({}, dict.fromkeys(DEFAULTS, "")):
                 with self.subTest(profile=profile, empty=bool(settings)):
                     runtime = self.render(profile, settings)
@@ -54,10 +54,10 @@ class QualityDeploymentTest(unittest.TestCase):
             "CAREER_FORM_QUALITY_PASSWORD_HASH": "pbkdf2-sha256$600000$synthetic-salt$synthetic-digest",
             "CAREER_FORM_QUALITY_QUERY_TOKEN_HASH": "b" * 64,
             "CAREER_FORM_QUALITY_MANAGEMENT_URL": "http://synthetic.test/quality/",
-            "CAREER_FORM_QUALITY_DISCORD_ENABLED": "true", "CAREER_FORM_QUALITY_DISCORD_ENVIRONMENT": "staging",
+            "CAREER_FORM_QUALITY_DISCORD_ENABLED": "true", "CAREER_FORM_QUALITY_DISCORD_ENVIRONMENT": "dev",
             "CAREER_FORM_QUALITY_DISCORD_WEBHOOK": "https://discord.invalid/synthetic-webhook",
             "CAREER_FORM_QUALITY_SELECTION_DAYS": "14", "CAREER_FORM_QUALITY_SELECTION_MINIMUM_SAMPLE": "30"}
-        for profile in ("dev", "staging", "prod"):
+        for profile in ("dev", "prod"):
             with self.subTest(profile=profile):
                 runtime = self.render(profile, settings)
                 for key, value in settings.items():
@@ -74,7 +74,7 @@ class QualityDeploymentTest(unittest.TestCase):
                 self.assertEqual(image, runtime.get("CAREER_FORM_QUALITY_VERSION"))
 
     def test_all_deploy_workflows_inject_quality_configuration_only_at_runtime(self):
-        for filename in ("deploy-development.yml", "deploy-staging.yml", "deploy-production.yml"):
+        for filename in ("deploy-development.yml", "deploy-production.yml"):
             with self.subTest(filename=filename):
                 workflow = yaml.load((ROOT / ".github/workflows" / filename).read_text(), Loader=yaml.BaseLoader)
                 deploy = workflow["jobs"]["deploy"]
@@ -103,7 +103,7 @@ class QualityDeploymentTest(unittest.TestCase):
         self.assertEqual(0, result.returncode, "Synthetic container did not receive the literal verifier")
 
     def test_proxy_header_strategy_is_opt_in_for_each_runtime(self):
-        for profile in ("dev", "staging", "prod"):
+        for profile in ("dev", "prod"):
             for strategy in ("native", "framework"):
                 with self.subTest(profile=profile, strategy=strategy):
                     runtime = self.render(profile, {"SERVER_FORWARD_HEADERS_STRATEGY": strategy})

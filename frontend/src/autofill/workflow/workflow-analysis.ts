@@ -3,6 +3,7 @@ import {
   debugRuntimeSkip,
   debugStageCounts,
 } from "../debug/structural-diagnostics";
+import { fieldElement, fieldElements } from "../dom/write-target";
 import { prepareNativeMajorsAfterSchool } from "./native-major-preparation";
 
 /** Fields the collected request carries, across sections and their items. */
@@ -48,9 +49,10 @@ import { hasComponentFieldCandidates } from "../policy/components/fingerprint";
 import { observeQuality } from "../quality/safe-observation";
 import {
   resolveDocumentCompany,
+  requiresAdapterAnswer,
   isUnsupportedHplace,
 } from "../adapters/company";
-import type { CandidateRegistry } from "../dom/candidate-registry";
+import { CandidateRegistry } from "../dom/candidate-registry";
 import { componentGpaSafe } from "../policy/components/gpa";
 import { resultFieldState } from "./result-field-state";
 import { matchesResultValue } from "./result-value-match";
@@ -481,7 +483,7 @@ export function createAnalyzeFields({
     if (
       (executionPolicy(pageDocument)?.componentPolicy?.workflow
         .requireVerifiedMapping ||
-        resolveDocumentCompany(pageDocument) === "hplace" ||
+        requiresAdapterAnswer(pageDocument) ||
         nativePolicyRequired(pageDocument)) &&
       (analysis.mode !== "ADAPTER" ||
         analysis.fields.some(
@@ -553,6 +555,92 @@ export function createAnalyzeFields({
           : undefined,
     );
 
+    if (
+      analysis.mode === "ADAPTER" &&
+      adapter.searchAddress &&
+      !run.addressSearched
+    ) {
+      run.addressSearched = true;
+      onActivity?.("address");
+      const shownValue = (candidateId: string) =>
+        resultFieldState(snapshot.registry, pageDocument, candidateId)?.value ??
+        "";
+      const before = analysis.fields.map((field) =>
+        shownValue(field.candidateId),
+      );
+      const addressResult = await adapter.searchAddress({
+        document: pageDocument,
+        expected: addressValue(loadedProfile),
+        loadCurrent: async () => addressValue(await repository.load()),
+        signal: run.controller.signal,
+        search: addressSearch,
+      });
+      if (run.controller.signal.aborted) return;
+      if (addressResult) setAddressResult(addressResult);
+      // The plan below already sees the searched values; without this record
+      // they would count as values the page had before the run.
+      if (addressResult?.status === "written")
+        analysis.fields.forEach(({ candidateId }, index) => {
+          const value = shownValue(candidateId);
+          if (value === before[index]) return;
+          onWriteResult?.(
+            {
+              candidateId,
+              fieldLabel: "주소",
+              currentValue: before[index],
+              profileValue: value,
+              previewValue: value,
+              status: "available",
+              selected: true,
+              disabled: false,
+              revealed: true,
+              reason: addressResult.reason,
+            },
+            { candidateId, status: "written" },
+            snapshot.registry,
+          );
+        });
+      onActivity?.("matching");
+    }
+    if (
+      analysis.mode === "ADAPTER" &&
+      adapter.checkConfirmation &&
+      !run.confirmationChecked
+    ) {
+      run.confirmationChecked = true;
+      const handle = await adapter.checkConfirmation(
+        pageDocument,
+        loadedProfile,
+        () => repository.load(),
+        run.controller.signal,
+      );
+      if (run.controller.signal.aborted) return;
+      if (handle) {
+        // No single profile field maps to it, so it is never a collected
+        // candidate; its own registry lets the result read the box back.
+        const registry = new CandidateRegistry();
+        registry.registerField(handle);
+        const { candidateId } = handle;
+        const label = handle.candidate.displayName ?? "";
+        onWriteResult?.(
+          {
+            candidateId,
+            fieldLabel: label,
+            pageSection: label,
+            currentValue: "",
+            profileValue: label,
+            previewValue: label,
+            status: "available",
+            selected: true,
+            disabled: false,
+            revealed: true,
+            reason: "",
+          },
+          { candidateId, status: "written" },
+          registry,
+        );
+      }
+    }
     // The section flow writes nothing before the user approves the review.
     // Generic pages run the same address step: the vendor postcode widget is
     // site-independent, and runAddressAnalysis already fails closed when the
@@ -914,7 +1002,7 @@ export function createAnalyzeFields({
         lookup.status === "ready" || lookup.status === "blocked"
           ? lookup.handle
           : undefined;
-      const source = handle?.elements[0] ?? handle?.customElements?.[0];
+      const source = fieldElement(handle);
       const failure = source
         ? deferredDriverFailures.current.get(source)
         : undefined;
@@ -985,6 +1073,22 @@ export function createAnalyzeFields({
       }),
     );
     finishDriverDiscovery();
+    const fieldsShown = adapter.prepareStateDrivers?.(stateDriverItems, {
+      document: pageDocument,
+      profile: loadedProfile,
+      writable: !nativeFinalPass && !run.controller.signal.aborted,
+    });
+    if (fieldsShown && !run.shownFieldsAnalyzed) {
+      run.shownFieldsAnalyzed = true;
+      await analyzeFields(
+        loadedProfile,
+        ignoreFreshRowDefaults,
+        completedStateDriverKeys,
+        failedGroups,
+        genericPass,
+      );
+      return;
+    }
     if (nativeFinalPass && stateDriverItems.length > 0) {
       // Report-only end: no driver and no ordinary write runs on this request.
       const pendingStage = Math.min(
@@ -1220,10 +1324,7 @@ export function createAnalyzeFields({
             driver.item,
             driver.handle,
           );
-          const targets = [
-            ...driver.handle.elements,
-            ...(driver.handle.customElements ?? []),
-          ];
+          const targets = fieldElements(driver.handle);
           // Company rules may defer dependencies; otherwise defer the failed field itself.
           const validGroup =
             group?.isConnected &&
@@ -1270,8 +1371,7 @@ export function createAnalyzeFields({
             );
             return;
           }
-          const element =
-            driver.handle.elements[0] ?? driver.handle.customElements?.[0];
+          const element = fieldElement(driver.handle);
           const failureCode =
             failureCodes.get(driver.item.candidateId) ??
             (analysis.mode === "GENERIC" ? undefined : "SEARCH_UNCONFIRMED");

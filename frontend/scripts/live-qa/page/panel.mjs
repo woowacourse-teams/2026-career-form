@@ -27,7 +27,7 @@ export function panelState() {
       title: "사이트 정책을 불러오지 못했습니다",
       policy: true,
     };
-  const headings = all("h2").map((e) => clean(e));
+  const headings = all("h1, h2").map((e) => clean(e));
   if (headings.includes("아직 지원하지 않아요"))
     return { stage: "unsupported" };
   if (headings.includes("기입 결과")) {
@@ -43,30 +43,30 @@ export function panelState() {
           match[2],
         );
     }
-    const pending = all('section[aria-label="확인 필요한 항목"] article').map(
-      (row) => {
-        const category =
-          row.closest("section[aria-label]")?.getAttribute("aria-label") ?? "";
-        const locate = row.querySelector('button[aria-label$=" 필드로 이동"]');
-        return {
-          category:
-            category && category !== "확인 필요한 항목"
-              ? category.slice(0, 60)
-              : null,
-          label:
-            (locate?.getAttribute("aria-label") ?? "")
-              .replace(/ 필드로 이동$/, "")
-              .slice(0, 80) || null,
-          guidance:
-            clean(
-              [].slice
-                .call(row.children)
-                .find((child) => child.tagName === "P"),
-            ) || null,
-          written: all("span", row).some((span) => clean(span) === "입력됨"),
-        };
-      },
-    );
+    // An entry the page has no room for has no field, so the panel lists it
+    // above that section. Its name is a profile value and is not read.
+    const pending = all(
+      '[id$="-pending-panel"] article, section[aria-label="확인 필요한 항목"] article',
+    ).map((row) => {
+      const category =
+        row.closest("section[aria-label]")?.getAttribute("aria-label") ?? "";
+      const locate = row.querySelector('button[aria-label$=" 필드로 이동"]');
+      return {
+        category:
+          category && category !== "확인 필요한 항목"
+            ? category.slice(0, 60)
+            : null,
+        label:
+          (locate?.getAttribute("aria-label") ?? "")
+            .replace(/ 필드로 이동$/, "")
+            .slice(0, 80) || null,
+        guidance:
+          clean(
+            [].slice.call(row.children).find((child) => child.tagName === "P"),
+          ) || null,
+        written: all("span", row).some((span) => clean(span) === "입력됨"),
+      };
+    });
     return { stage: "result", counts, pending };
   }
   const buttons = all("button");

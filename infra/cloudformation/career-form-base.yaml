@@ -1,0 +1,220 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Career Form base infrastructure (network, security groups, backup bucket, instance roles). Instances and Elastic IPs are created outside this stack.
+
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.0.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags:
+        - { Key: Name, Value: career-form }
+        - { Key: Project, Value: career-form }
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags:
+        - { Key: Name, Value: career-form }
+        - { Key: Project, Value: career-form }
+
+  InternetGatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref Vpc
+      InternetGatewayId: !Ref InternetGateway
+
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags:
+        - { Key: Name, Value: career-form-public }
+        - { Key: Project, Value: career-form }
+
+  DefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: InternetGatewayAttachment
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+
+  AppSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.0.0.0/24
+      AvailabilityZone: ap-northeast-2a
+      MapPublicIpOnLaunch: false
+      Tags:
+        - { Key: Name, Value: career-form-app }
+        - { Key: Project, Value: career-form }
+
+  DbSubnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.0.100.0/24
+      AvailabilityZone: ap-northeast-2a
+      MapPublicIpOnLaunch: false
+      Tags:
+        - { Key: Name, Value: career-form-db }
+        - { Key: Project, Value: career-form }
+
+  AppSubnetRoute:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref AppSubnet
+      RouteTableId: !Ref PublicRouteTable
+
+  DbSubnetRoute:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref DbSubnet
+      RouteTableId: !Ref PublicRouteTable
+
+  AppSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: career-form-app
+      GroupDescription: Career Form app servers. HTTP and HTTPS only. No SSH.
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0, Description: HTTP }
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: HTTPS }
+      Tags:
+        - { Key: Name, Value: career-form-app }
+        - { Key: Project, Value: career-form }
+
+  DbSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: career-form-db
+      GroupDescription: Career Form MongoDB. Reachable from app servers only.
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 27017
+          ToPort: 27017
+          SourceSecurityGroupId: !Ref AppSecurityGroup
+          Description: MongoDB from app servers
+      Tags:
+        - { Key: Name, Value: career-form-db }
+        - { Key: Project, Value: career-form }
+
+  MonitoringSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: career-form-monitoring
+      GroupDescription: Career Form monitoring. Grafana UI on 80, ingest only from app and DB servers.
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0, Description: Grafana UI }
+        - { IpProtocol: tcp, FromPort: 3100, ToPort: 3100, SourceSecurityGroupId: !Ref AppSecurityGroup, Description: Loki push from app servers }
+        - { IpProtocol: tcp, FromPort: 9090, ToPort: 9090, SourceSecurityGroupId: !Ref AppSecurityGroup, Description: Prometheus remote write from app servers }
+        - { IpProtocol: tcp, FromPort: 4318, ToPort: 4318, SourceSecurityGroupId: !Ref AppSecurityGroup, Description: OTLP traces from app servers }
+        - { IpProtocol: tcp, FromPort: 3100, ToPort: 3100, SourceSecurityGroupId: !Ref DbSecurityGroup, Description: Loki push from DB server }
+        - { IpProtocol: tcp, FromPort: 9090, ToPort: 9090, SourceSecurityGroupId: !Ref DbSecurityGroup, Description: Prometheus remote write from DB server }
+      Tags:
+        - { Key: Name, Value: career-form-monitoring }
+        - { Key: Project, Value: career-form }
+
+  BackupBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Sub career-form-backups-${AWS::AccountId}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      LifecycleConfiguration:
+        Rules:
+          - Id: career-form-mongodb-backups-expire-30d
+            Status: Enabled
+            Prefix: career-form/mongodb-backups/
+            ExpirationInDays: 30
+          - Id: migration-transfer-expire-3d
+            Status: Enabled
+            Prefix: migration/
+            ExpirationInDays: 3
+          - Id: abort-incomplete-uploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload: { DaysAfterInitiation: 1 }
+      Tags:
+        - { Key: Project, Value: career-form }
+
+  DbRole:
+    Type: AWS::IAM::Role
+    Properties:
+      # The backup script's --check requires this exact role name.
+      RoleName: ec2-project
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ec2.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+      Policies:
+        - PolicyName: backup-bucket
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: [s3:ListBucket, s3:GetBucketLocation]
+                Resource: !GetAtt BackupBucket.Arn
+              - Effect: Allow
+                Action: [s3:PutObject, s3:GetObject, s3:GetObjectVersion, s3:DeleteObject]
+                Resource:
+                  - !Sub ${BackupBucket.Arn}/career-form/mongodb-backups/*
+                  - !Sub ${BackupBucket.Arn}/migration/*
+      Tags:
+        - { Key: Project, Value: career-form }
+
+  DbInstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      InstanceProfileName: ec2-project
+      Roles: [!Ref DbRole]
+
+  AppRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: career-form-app
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ec2.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+      Tags:
+        - { Key: Project, Value: career-form }
+
+  AppInstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      InstanceProfileName: career-form-app
+      Roles: [!Ref AppRole]
+
+Outputs:
+  VpcId: { Value: !Ref Vpc }
+  AppSubnetId: { Value: !Ref AppSubnet }
+  DbSubnetId: { Value: !Ref DbSubnet }
+  AppSecurityGroupId: { Value: !Ref AppSecurityGroup }
+  DbSecurityGroupId: { Value: !Ref DbSecurityGroup }
+  MonitoringSecurityGroupId: { Value: !Ref MonitoringSecurityGroup }
+  BackupBucketName: { Value: !Ref BackupBucket }

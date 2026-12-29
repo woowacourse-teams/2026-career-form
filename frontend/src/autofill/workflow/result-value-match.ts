@@ -15,6 +15,8 @@ import {
   v1HistoryResultMatches,
 } from "../adapters/hplace/v1-history-write";
 import { ownedDetailControl } from "../adapters/hplace/detail";
+import { lotteHistoryResultMatches } from "../adapters/lotte/history-write";
+import { careerlinkPersonalSameValue } from "../adapters/careerlink/personal";
 import { detailTargetValue } from "../adapters/hplace/detail-write";
 import { componentRules } from "../policy/runtime-rules";
 import { componentSelector } from "../policy/component-dom";
@@ -151,9 +153,8 @@ export function matchesResultValue(
     return (
       nativeValueMatches(handle, item) &&
       (!nativeOwnership(handle)?.field.gpa || nativeGpaComplete(handle)) &&
-      (nativeOwnership(handle)?.field.search
-        ? current.trim() === expected
-        : current.trim() === (nativeTarget(handle, expected) ?? expected))
+      current.trim() ===
+        (nativeTarget(handle, expected, item.searchLanguage) ?? expected)
     );
   // A lone box named after another stored choice (야간 for a day attendance)
   // matches the profile while it stays unchecked.
@@ -161,6 +162,11 @@ export function matchesResultValue(
   if (lone) return lone.isConnected && !lone.checked;
   const left = current.trim();
   const right = expected.trim();
+  // careerlink: dates and labels keep the page's own spelling, and a card left
+  // unpressed (an empty value) is how the page says 비대상.
+  const careerlink =
+    handle && right && careerlinkPersonalSameValue(handle, item, left, right);
+  if (typeof careerlink === "boolean") return careerlink;
   if (!left || !right) return false;
   // v1 step-2 본교/분교: bound to the school name but compared as the
   // campus label, before the school's catalog selection is consulted.
@@ -249,6 +255,10 @@ export function matchesResultValue(
   // v1 step-3 취득일: the same full YYYY.MM.DD.
   const extra = handle && v1ExtraResultMatches(handle, item, left, right);
   if (extra !== undefined) return extra;
+  // Lotte history: dates keep 6-digit year-months or 8-digit days, language
+  // and certificate names and issuers have aliases.
+  const lotte = handle && lotteHistoryResultMatches(handle, item, left, right);
+  if (lotte !== undefined) return lotte;
   const basic = handle && ownedBasicControl(handle);
   if (
     basic &&

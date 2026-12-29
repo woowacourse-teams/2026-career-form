@@ -156,7 +156,80 @@ describe("native radio currentValue after the run's own write", () => {
     expect(again.item).toMatchObject({
       status: "available",
       currentValue: "퇴사",
+      profileValue: "퇴사",
     });
+  });
+});
+
+describe("employment status on a career row (profile 퇴직, site 퇴사)", () => {
+  const STATUS = "career[0].workingStatusCode";
+  /** One open row for the first entry, holding `status`. */
+  function openRow(status: string) {
+    mountCareer(1);
+    const profile = careerProfile();
+    profile.careers = profile.careers.slice(0, 1);
+    profile.careers[0].values.employmentStatus = status;
+    writeThenReview("career", "careerCriteriaCodeSn", profile);
+    return profile;
+  }
+
+  it("selects nothing when no page label means the stored status", () => {
+    const profile = openRow("퇴직");
+    radio(STATUS, "LEAVE").labels![0].querySelector(".label")!.textContent =
+      "계약만료";
+    expect(reviewed("career", "workingStatusCode", profile).item).toMatchObject(
+      {
+        status: "unavailable",
+        selected: false,
+        failureCode: "OPTION_UNMATCHED",
+      },
+    );
+  });
+
+  it.each([
+    ["퇴직", "퇴직"],
+    ["재직중", "재직"],
+  ])(
+    "selects nothing for %s when a second label %s means it",
+    (status, label) => {
+      const profile = openRow(status);
+      radio(STATUS, "LEAVE").labels![0].insertAdjacentHTML(
+        "afterend",
+        `<label><input type="radio" value="OTHER" name="${STATUS}"><span class="label">${label}</span></label>`,
+      );
+      expect(
+        reviewed("career", "workingStatusCode", profile).item,
+      ).toMatchObject({
+        status: "unavailable",
+        selected: false,
+      });
+    },
+  );
+
+  it("recognizes a saved 퇴사 row as the 퇴직 entry", () => {
+    mountCareer(1);
+    const profile = careerProfile();
+    const select = document.querySelector<HTMLSelectElement>(
+      '[name="career[0].careerCriteriaCodeSn"]',
+    )!;
+    select.selectedIndex = 1;
+    select.dispatchEvent(new Event("change", { bubbles: true }));
+    document.querySelector<HTMLInputElement>(
+      '[name="career[0].company"]',
+    )!.value = "합성회사 A";
+    document.querySelector<HTMLInputElement>(
+      '[name="career[0].entranceDate"]',
+    )!.value = "2019.03.01";
+    radio(STATUS, "LEAVE").click();
+    expect(reviewed("career", "workingStatusCode", profile).item).toMatchObject(
+      {
+        status: "unavailable",
+        itemIndex: 0,
+        profileEntryId: "career-a",
+        currentValue: "퇴사",
+        profileValue: "퇴사",
+      },
+    );
   });
 });
 

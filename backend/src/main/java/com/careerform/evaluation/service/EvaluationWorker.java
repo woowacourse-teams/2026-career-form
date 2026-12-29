@@ -2,6 +2,9 @@ package com.careerform.evaluation.service;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -10,20 +13,23 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.careerform.evaluation.domain.CallKind.Stage;
+import com.careerform.evaluation.domain.CallKind;
+import com.careerform.evaluation.domain.ObservedItem;
 import com.careerform.evaluation.domain.CallResultRecord;
 import com.careerform.evaluation.domain.CallTarget;
 import com.careerform.evaluation.domain.CaseCall;
+import com.careerform.evaluation.domain.EvaluationCase;
 import com.careerform.evaluation.domain.EvaluationRun;
 import com.careerform.evaluation.domain.ExecutedCall;
+import com.careerform.evaluation.domain.LoadedDataset;
 import com.careerform.evaluation.domain.RunStatus;
 import com.careerform.evaluation.domain.RunVersions;
 import com.careerform.evaluation.exception.DatasetRejected;
-import com.careerform.evaluation.domain.EvaluationCase;
-import com.careerform.evaluation.domain.LoadedDataset;
 import com.careerform.evaluation.repository.ResultStore;
 import com.careerform.evaluation.repository.RunStore;
 import com.careerform.evaluation.service.EvaluationProviders.Provider;
-import com.careerform.formanalysis.application.port.model.PromptSource;
+import com.careerform.ai.model.PromptSource;
 
 /**
  * 진행 중 실행 하나를 임대로 가져와 사례의 호출을 반복마다 기록 순서대로 실행한다. 호출마다 결과를 추가
@@ -123,6 +129,8 @@ public final class EvaluationWorker {
         Set<String> done = stored.stream().map(CallResultRecord::key).collect(Collectors.toSet());
         int usedModelCalls = stored.stream().mapToInt(record -> record.attempts().size()).sum();
         int processed = stored.size();
+        Map<String, Map<String, ObservedItem>> classified = new HashMap<>();
+        stored.forEach(record -> rememberSections(record, classified));
         for (int repetition = 1; repetition <= run.repetitions(); repetition++) {
             for (EvaluationCase evaluationCase : dataset.casesIn(versions.split())) {
                 for (CaseCall call : evaluationCase.calls()) {
@@ -140,9 +148,23 @@ public final class EvaluationWorker {
                         return;
                     }
                     ExecutedCall executed = executor.execute(call, CallTarget.of(versions));
-                    results.append(CallResultRecord.of(run.id(), repetition, evaluationCase.caseId(), call.order(),
-                        executed, clock.instant()));
+                    CallResultRecord record = CallResultRecord.of(run.id(), repetition, evaluationCase.caseId(),
+                        call.order(), executed, clock.instant());
                     usedModelCalls += executed.attempts().size();
+                    rememberSections(record, classified);
+                    if (call.kind() == CallKind.GENERIC_FIELDS) {
+                        Optional<CaseCall> again = MisclassifiedSections.fieldsCall(call,
+                            classified.getOrDefault(caseKey(record), Map.of()));
+                        Map<String, ObservedItem> chained = new LinkedHashMap<>(record.observed());
+                        if (again.isPresent()) {
+                            ExecutedCall asked = executor.execute(again.get(), CallTarget.of(versions));
+                            again.get().expected().keySet().forEach(id -> chained.put(id,
+                                asked.observed().getOrDefault(id, ObservedItem.unavailable())));
+                            usedModelCalls += asked.attempts().size();
+                        }
+                        record = record.withChained(chained);
+                    }
+                    results.append(record);
                     processed++;
                     if (!runs.renew(run.id(), owner, clock.instant().plus(lease), processed)) {
                         log.warn("EVALUATION_RUN_LEASE_LOST runId={}", run.id());
@@ -154,6 +176,20 @@ public final class EvaluationWorker {
         boolean anyFailed = results.list(run.id()).stream()
             .anyMatch(record -> record.toCallResult().effectiveFailure() != null);
         runs.finish(run.id(), owner, anyFailed ? RunStatus.PARTIAL : RunStatus.COMPLETED, clock.instant());
+    }
+
+    /** 매핑 단계의 섹션 분류 답을 기억해 두었다가 같은 사례의 칸 매핑에 쓴다. */
+    private static void rememberSections(
+        CallResultRecord record,
+        Map<String, Map<String, ObservedItem>> classified
+    ) {
+        if (record.kind() == CallKind.SECTION_CLASSIFY && record.stage() == Stage.MAPPING) {
+            classified.put(caseKey(record), record.observed());
+        }
+    }
+
+    private static String caseKey(CallResultRecord record) {
+        return record.repetition() + "/" + record.caseId();
     }
 
     private void fail(EvaluationRun run, String reason) {

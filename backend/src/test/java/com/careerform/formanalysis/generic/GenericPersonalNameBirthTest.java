@@ -14,34 +14,34 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
-import com.careerform.formanalysis.domain.FieldInteractionPolicy;
-import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse;
-import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
-import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.application.service.GenericFieldsService;
-import com.careerform.formanalysis.application.routing.TestRouters;
-import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
-import com.careerform.formanalysis.application.port.FieldMappingResolver.DerivedRecipe;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.InputType;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Option;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticContext;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticLabel;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticSource;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.WriteCommand;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
-import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.DatePart;
-import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.DatePartBinding;
-import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse.NameBinding;
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver.Mapping;
+import com.careerform.formanalysis.generic.field.domain.FieldMapping;
+import com.careerform.formanalysis.generic.field.domain.FieldMappings;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
+import com.careerform.formanalysis.common.domain.FieldInteractionPolicy;
+import com.careerform.formanalysis.generic.field.api.dto.response.GenericFieldsResponse;
+import com.careerform.formanalysis.common.domain.ProfileFields;
+import com.careerform.formanalysis.generic.field.application.service.GenericFieldsService;
+import com.careerform.formanalysis.policy.application.routing.TestRouters;
+import com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.common.domain.binding.DerivedRecipe;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.InputType;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Option;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.SemanticContext;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.SemanticLabel;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.SemanticSource;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.common.domain.decision.WriteCommand;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest;
+import com.careerform.formanalysis.generic.field.domain.binding.DatePart;
+import com.careerform.formanalysis.generic.field.domain.binding.DatePartBinding;
+import com.careerform.formanalysis.generic.field.domain.binding.NameBinding;
 
 class GenericPersonalNameBirthTest {
 
-    private static final Mapping ABSTAIN = new Mapping(null, 0.0, true, null);
+    private static final FieldMapping ABSTAIN = new FieldMapping(null, 0.0, true, null);
     private static final String BIRTH = "personal.personal.birthDate";
 
     @ParameterizedTest
@@ -73,7 +73,7 @@ class GenericPersonalNameBirthTest {
 
     @Test
     void confirmsAnUnsureFullNameAnswerOnASingleNameField() {
-        Mapping unsure = new Mapping(null, 0.77, true, null, new NameBinding(DerivedRecipe.KOREAN_FULL_NAME));
+        FieldMapping unsure = new FieldMapping(null, 0.77, true, null, new NameBinding(DerivedRecipe.KOREAN_FULL_NAME));
         GenericFieldsResponse response = analyze(List.of(text("name", "이름")), Map.of("name", unsure));
 
         assertThat(field(response, "name").binding()).isEqualTo(new NameBinding(DerivedRecipe.KOREAN_FULL_NAME));
@@ -82,7 +82,7 @@ class GenericPersonalNameBirthTest {
 
     @Test
     void replacesAnUnsureNamePartAnswerOnASingleNameField() {
-        Mapping unsure = new Mapping("personal.personal.koreanGivenName", 0.6, true, null);
+        FieldMapping unsure = new FieldMapping("personal.personal.koreanGivenName", 0.6, true, null);
         GenericFieldsResponse response = analyze(List.of(text("name", "성명")), Map.of("name", unsure));
 
         assertThat(field(response, "name").binding()).isEqualTo(new NameBinding(DerivedRecipe.KOREAN_FULL_NAME));
@@ -101,7 +101,7 @@ class GenericPersonalNameBirthTest {
 
     @Test
     void leavesAnUnsureAnswerNextToASeparateFamilyNameField() {
-        Mapping unsure = new Mapping(null, 0.77, true, null, new NameBinding(DerivedRecipe.KOREAN_FULL_NAME));
+        FieldMapping unsure = new FieldMapping(null, 0.77, true, null, new NameBinding(DerivedRecipe.KOREAN_FULL_NAME));
         GenericFieldsResponse response = analyze(List.of(text("family", "성"), text("name", "이름")),
             Map.of("family", ABSTAIN, "name", unsure));
 
@@ -149,8 +149,8 @@ class GenericPersonalNameBirthTest {
         return response.fields().stream().filter(field -> field.candidateId().equals(id)).findFirst().orElseThrow();
     }
 
-    private static Mapping mapped(String key) {
-        return new Mapping(key, 0.95, true, null);
+    private static FieldMapping mapped(String key) {
+        return new FieldMapping(key, 0.95, true, null);
     }
 
     private static FieldCandidate text(String id, String label) {
@@ -183,15 +183,15 @@ class GenericPersonalNameBirthTest {
         return select(id, "일", label, IntStream.rangeClosed(1, 31).mapToObj(String::valueOf).toList());
     }
 
-    private static GenericFieldsResponse analyze(List<FieldCandidate> fields, Map<String, Mapping> mappings) {
+    private static GenericFieldsResponse analyze(List<FieldCandidate> fields, Map<String, FieldMapping> mappings) {
         var request = new GenericFieldsRequest(2, "personal-name-birth",
             new GenericFieldsRequest.Site("example.test", "/apply"),
             List.of(GenericFieldsJevHttp.section("personal", "PERSONAL", fields)),
             List.of(WriteCommand.SET_TEXT, WriteCommand.SELECT_OPTION));
-        var resolver = mock(ChoiceFieldResolver.class);
-        when(resolver.resolve(request)).thenReturn(new ChoiceFieldResolver.Resolution(mappings, 1));
+        var resolver = mock(ChoiceFieldAnalyzer.class);
+        when(resolver.resolve(request)).thenReturn(new FieldMappings(mappings, 1));
         return new GenericFieldsService(Optional.of(resolver),
             TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
-            new FieldInteractionPolicy(), new SupportedProfileFields()).analyze(request);
+            new FieldInteractionPolicy(), new ProfileFields()).analyze(request);
     }
 }

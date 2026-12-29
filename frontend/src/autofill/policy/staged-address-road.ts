@@ -1,6 +1,7 @@
-import { normalizeAddress } from "../address/match";
-// Only this finite province table may change a road-address token. District,
-// road, building number and reference text remain exact after whitespace folding.
+import { addressWithoutRoadReference } from "../address/match";
+// Only this finite province table may change a road-address token, and only the
+// trailing reference, such as (영평동), is dropped. District, road and building
+// number remain exact after whitespace folding.
 const provinces: Record<string, string> = {
   서울: "서울특별시",
   부산: "부산광역시",
@@ -22,7 +23,7 @@ const provinces: Record<string, string> = {
 };
 const fullNames = new Set([...Object.values(provinces), "전남광주통합특별시"]);
 export function normalizeStagedRoad(value: string) {
-  const [province, ...rest] = normalizeAddress(value).split(" ");
+  const [province, ...rest] = addressWithoutRoadReference(value).split(" ");
   return [
     Object.hasOwn(provinces, province) ? provinces[province] : province,
     ...rest,

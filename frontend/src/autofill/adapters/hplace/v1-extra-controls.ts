@@ -9,6 +9,7 @@ import type {
 import { hplaceDocumentKind } from "./fingerprint";
 import { rowDropdowns } from "./v1-basic-controls";
 import {
+  isSearchField,
   cardState,
   chipWidgets,
   historySpec,
@@ -523,7 +524,7 @@ export function v1ExtraChipShows(
   const sub = v1ExtraSubRow(document, "certificate", index);
   if (!sub || spec?.kind !== "search") return false;
   return (
-    showsOnlyName(sub, spec.placeholder, name) ??
+    showsOnlyName(sub, `input[placeholder="${spec.placeholder}"]`, name) ??
     v1ExtraChip(document, index) === name
   );
 }
@@ -549,11 +550,7 @@ export function v1ExtraPickedValue(
  * buttons beside the first leaf, svgs, sibling blocks, the leaf's depth, the
  * search inputs left and the review-key spans.
  */
-function pickedShape(
-  row: Element,
-  placeholder: string,
-  skipTitle: boolean,
-): string {
+function pickedShape(row: Element, input: string, skipTitle: boolean): string {
   const [titleSpan, titleBox] = skipTitle ? Array.from(row.children) : [];
   const leaves = Array.from(row.querySelectorAll("*")).filter(
     (e) =>
@@ -588,7 +585,7 @@ function pickedShape(
     `svg${row.querySelectorAll("svg").length}`,
     `blocks${block?.parentElement?.children.length ?? "x"}`,
     `depth${depth}`,
-    `search${row.querySelectorAll(`input[placeholder="${placeholder}"]`).length}`,
+    `search${row.querySelectorAll(input).length}`,
     `rk${row.querySelectorAll("span[data-review-key]").length}`,
   ].join("-");
 }
@@ -614,11 +611,10 @@ export function debugV1PickedUnread(
   const history = extra ? undefined : parseV1HistoryName(name);
   if (extra?.field === "licenseName") {
     const sub = v1ExtraSubRow(document, "certificate", extra.index);
-    shape = sub ? pickedShape(sub, "자격증명을 검색해주세요.", false) : "norow";
-  } else if (
-    history &&
-    (history.field === "academyName" || history.field === "major0.majorName")
-  ) {
+    shape = sub
+      ? pickedShape(sub, 'input[placeholder="자격증명을 검색해주세요."]', false)
+      : "norow";
+  } else if (history && isSearchField(history.field)) {
     const spec = historySpec(history.group, history.field);
     const row = v1HistorySearchRow(
       document,
@@ -628,7 +624,7 @@ export function debugV1PickedUnread(
     );
     shape =
       row && spec?.kind === "search"
-        ? pickedShape(row, spec.placeholder, true)
+        ? pickedShape(row, spec.input, true)
         : "norow";
   }
   if (shape === undefined) return;

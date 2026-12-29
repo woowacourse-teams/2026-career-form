@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { STORE_URL } from "../content";
+import { CONTACT_EMAIL, COPYRIGHT } from "../operator";
 import { SiteLink } from "../site-navigation";
 import { useHandoff } from "./handoff";
 import { SendToPc } from "./SendToPc";
@@ -67,7 +68,7 @@ export function BrandFooter({ current }: { current?: string }) {
   return (
     <footer className={brand.footer}>
       <div className={brand.footerInner}>
-        <span>© 2026 Career Form</span>
+        <span>{COPYRIGHT}</span>
         <nav aria-label="안내 페이지">
           {footerLinks.map(([href, label]) => (
             <SiteLink
@@ -79,6 +80,7 @@ export function BrandFooter({ current }: { current?: string }) {
             </SiteLink>
           ))}
         </nav>
+        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
       </div>
     </footer>
   );

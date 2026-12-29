@@ -1,4 +1,5 @@
 import { addressMessage, type AddressMessage } from "./messages";
+import { webOrigin } from "../policy/sender-origin";
 export interface AddressPort {
   name: string;
   sender?: {
@@ -13,17 +14,6 @@ export interface AddressPort {
   onMessage: { addListener(listener: (message: unknown) => void): void };
   onDisconnect: { addListener(listener: () => void): void };
 }
-function webOrigin(url: string | undefined): string | undefined {
-  try {
-    const parsed = new URL(url ?? "");
-    return ["https:", "http:"].includes(parsed.protocol)
-      ? parsed.origin
-      : undefined;
-  } catch {
-    return undefined;
-  }
-}
-
 function send(port: AddressPort | undefined, message: AddressMessage) {
   try {
     port?.postMessage(message);
@@ -83,7 +73,8 @@ export function createAddressRelay(
     if (port.name === "cf-address-top")
       valid =
         valid &&
-        s?.frameId === 0 &&
+        // An application frame qualifies only from the tab's own origin.
+        (s?.frameId ?? -1) >= 0 &&
         !!webOrigin(s?.url) &&
         s?.origin === webOrigin(s?.url) &&
         s?.origin === webOrigin(s?.tab?.url);

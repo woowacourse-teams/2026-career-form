@@ -121,3 +121,30 @@ it("초안을 만드는 중에 취소하면 이름 단계로 돌아온다", asyn
   );
   expect(state.requestResumeDraft).toHaveBeenCalledOnce();
 });
+
+it("가져오는 중에 다른 단계로 갔다 오면 이력서를 다시 보내지 않는다", async () => {
+  vi.spyOn(HTMLInputElement.prototype, "click").mockImplementation(() => {});
+  const state = setup();
+  state.requestResumeDraft.mockImplementation(() => new Promise(() => {}));
+  await screen.findByRole("heading", {
+    level: 1,
+    name: "이름부터 알려 주세요",
+  });
+  fireEvent.click(
+    screen.getByRole("button", { name: "이력서 파일로 가져오기" }),
+  );
+  fireEvent.change(fileInput(), {
+    target: { files: [new File(["합성"], "합성.md")] },
+  });
+  await screen.findByText("이력서를 정리하고 있어요");
+  fireEvent.click(screen.getByRole("button", { name: /^3단계 이메일/ }));
+  await screen.findByRole("heading", { level: 1, name: "이메일" });
+  fireEvent.click(screen.getByRole("button", { name: /^2단계 이름/ }));
+  expect(
+    await screen.findByRole("heading", {
+      level: 1,
+      name: "이름부터 알려 주세요",
+    }),
+  ).toBeVisible();
+  expect(state.requestResumeDraft).toHaveBeenCalledOnce();
+});

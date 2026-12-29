@@ -19,6 +19,7 @@ import {
   TOGGLE_IN_PAGE_PROFILE_PANEL_MESSAGE,
 } from "../src/autofill-demo/messages";
 import { openInPagePanel } from "../src/extension/open-in-page-panel";
+import { createFrameDeclinedPanelHandler } from "../src/extension/frame-declined-panel";
 import { openInstalledOnboarding } from "../src/extension/install-onboarding";
 import { createPanelShortcutHandler } from "../src/extension/panel-shortcut";
 import { openToolbarPanel } from "../src/extension/toolbar-panel";
@@ -56,6 +57,10 @@ export default defineBackground(() => {
   });
   const handlePanelShortcut = createPanelShortcutHandler(
     browser.commands,
+    browser.runtime.id,
+  );
+  const handleFrameDeclinedPanel = createFrameDeclinedPanelHandler(
+    browser.tabs,
     browser.runtime.id,
   );
   // The panel shortcut (_execute_action) also lands here, like a toolbar click;
@@ -109,6 +114,8 @@ export default defineBackground(() => {
     if (pushResponse !== undefined) return pushResponse;
     const shortcutResponse = handlePanelShortcut(message, sender);
     if (shortcutResponse !== undefined) return shortcutResponse;
+    const declinedPanelResponse = handleFrameDeclinedPanel(message, sender);
+    if (declinedPanelResponse !== undefined) return declinedPanelResponse;
     if (parseAnalyticsMessage(message)) {
       return handleAnalytics(message);
     }

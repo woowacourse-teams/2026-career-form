@@ -147,11 +147,11 @@ function sectionOf(e: Element): Element | undefined {
  */
 export function showsOnlyName(
   row: Element,
-  placeholder: string,
+  input: string,
   name: string,
 ): boolean | undefined {
   if (row.querySelector("span[data-review-key]")) return undefined;
-  if (row.querySelector(`input[placeholder="${placeholder}"]`)) return false;
+  if (row.querySelector(input)) return false;
   const leaves = Array.from(row.querySelectorAll("*")).filter(
     (e) =>
       e.children.length === 0 &&

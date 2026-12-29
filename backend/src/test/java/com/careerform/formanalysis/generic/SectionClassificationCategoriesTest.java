@@ -8,13 +8,13 @@ import java.util.stream.Collectors;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-import com.careerform.formanalysis.domain.SectionCategories;
-import com.careerform.formanalysis.domain.SupportedProfileFields;
+import com.careerform.formanalysis.common.domain.SectionCategories;
+import com.careerform.formanalysis.common.domain.ProfileFields;
 
 @DisplayName("범용 섹션 분류 범주")
 class SectionClassificationCategoriesTest {
 
-    private final SupportedProfileFields fields = new SupportedProfileFields();
+    private final ProfileFields fields = new ProfileFields();
     private final SectionCategories categories = new SectionCategories(fields);
 
     @Test

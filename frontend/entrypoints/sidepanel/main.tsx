@@ -7,6 +7,6 @@ import { App } from "./App";
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <App />
+    <App sparkleUrl="/autofill-sparkle.webp" />
   </React.StrictMode>,
 );

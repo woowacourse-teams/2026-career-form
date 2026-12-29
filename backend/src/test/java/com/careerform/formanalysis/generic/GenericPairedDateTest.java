@@ -10,29 +10,32 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver;
-import com.careerform.formanalysis.domain.FieldInteractionPolicy;
-import com.careerform.formanalysis.api.dto.response.GenericFieldsResponse;
-import com.careerform.formanalysis.application.routing.FormAnalysisRouter;
-import com.careerform.formanalysis.domain.SupportedProfileFields;
-import com.careerform.formanalysis.application.service.GenericFieldsService;
-import com.careerform.formanalysis.application.routing.TestRouters;
-import com.careerform.formanalysis.application.port.policy.CompanyFormPolicyProvider;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FieldCandidate;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormControl;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.FormElement;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.InputType;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.SemanticContext;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.Visibility;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest.WriteCommand;
-import com.careerform.formanalysis.api.dto.request.GenericFieldsRequest;
-import com.careerform.formanalysis.infrastructure.ai.ChoiceFieldResolver.Mapping;
+import com.careerform.formanalysis.generic.field.domain.FieldMapping;
+import com.careerform.formanalysis.generic.field.domain.FieldMappings;
+import com.careerform.formanalysis.generic.field.domain.decision.Reason;
+import com.careerform.formanalysis.common.domain.decision.InteractionStatus;
+import com.careerform.formanalysis.generic.field.api.dto.response.GenericFieldsResponse.WritePlan;
+import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
+import com.careerform.formanalysis.common.domain.FieldInteractionPolicy;
+import com.careerform.formanalysis.generic.field.api.dto.response.GenericFieldsResponse;
+import com.careerform.formanalysis.common.domain.ProfileFields;
+import com.careerform.formanalysis.generic.field.application.service.GenericFieldsService;
+import com.careerform.formanalysis.policy.application.routing.TestRouters;
+import com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormControl;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormElement;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.InputType;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.SemanticContext;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Visibility;
+import com.careerform.formanalysis.common.domain.decision.WriteCommand;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest;
 
 class GenericPairedDateTest {
 
     private static final String START = "education.university.startDate";
     private static final String END = "education.university.endDate";
-    private static final Mapping ABSTAIN = new Mapping(null, 0.0, true, null);
+    private static final FieldMapping ABSTAIN = new FieldMapping(null, 0.0, true, null);
 
     @Test
     void infersPrecedingUnmappedDateWithPartnerConfidence() {
@@ -51,11 +54,11 @@ class GenericPairedDateTest {
             Map.of("a", ABSTAIN, "b", mapped(END)));
 
         assertThat(response.fields().getFirst().interactionStatus())
-            .isEqualTo(GenericFieldsResponse.InteractionStatus.READY);
+            .isEqualTo(InteractionStatus.READY);
         assertThat(response.fields().getFirst().writePlan())
-            .isEqualTo(new GenericFieldsResponse.WritePlan(WriteCommand.SELECT_DATE));
+            .isEqualTo(WritePlan.from(WriteCommand.SELECT_DATE));
         assertThat(response.fields().get(1).writePlan())
-            .isEqualTo(new GenericFieldsResponse.WritePlan(WriteCommand.SET_TEXT));
+            .isEqualTo(WritePlan.from(WriteCommand.SET_TEXT));
     }
 
     @Test
@@ -91,7 +94,7 @@ class GenericPairedDateTest {
     @Test
     void doesNotInferWhenProviderIsUnavailable() {
         assertUnmapped(List.of(field("a", "pair"), field("b", "pair")),
-            Map.of("a", new Mapping(null, 0.0, true, GenericFieldsResponse.Reason.LLM_UNAVAILABLE),
+            Map.of("a", new FieldMapping(null, 0.0, true, Reason.LLM_UNAVAILABLE),
                 "b", mapped(END)));
     }
 
@@ -102,7 +105,7 @@ class GenericPairedDateTest {
     void infersBothAbstainedDatesFromSingleGroupRow() {
         var response = analyze(
             List.of(field("s1", null), field("s2", null), field("a", "pair"), field("b", "pair")),
-            Map.of("s1", mapped(SCHOOL), "s2", new Mapping(REGION, 0.85, true, null),
+            Map.of("s1", mapped(SCHOOL), "s2", new FieldMapping(REGION, 0.85, true, null),
                 "a", ABSTAIN, "b", ABSTAIN));
 
         var start = response.fields().get(2);
@@ -178,22 +181,22 @@ class GenericPairedDateTest {
             new SemanticContext(null, InputType.TEXT, null, null, null, null, null, null), containerId);
     }
 
-    private static void assertBothUnmapped(List<FieldCandidate> fields, Map<String, Mapping> mappings) {
+    private static void assertBothUnmapped(List<FieldCandidate> fields, Map<String, FieldMapping> mappings) {
         var response = analyze(fields, mappings);
         assertThat(response.fields().stream()
             .filter(field -> field.candidateId().equals("a") || field.candidateId().equals("b")))
             .allSatisfy(field -> assertThat(field.profileFieldKey()).isNull());
     }
 
-    private static void assertUnmapped(List<FieldCandidate> fields, Map<String, Mapping> mappings) {
+    private static void assertUnmapped(List<FieldCandidate> fields, Map<String, FieldMapping> mappings) {
         var candidate = analyze(fields, mappings).fields().stream()
             .filter(field -> field.candidateId().equals("a")).findFirst().orElseThrow();
         assertThat(candidate.profileFieldKey()).isNull();
         assertThat(candidate.writePlan()).isNull();
     }
 
-    private static Mapping mapped(String key) {
-        return new Mapping(key, 0.95, true, null);
+    private static FieldMapping mapped(String key) {
+        return new FieldMapping(key, 0.95, true, null);
     }
 
     private static FieldCandidate field(String id, String containerId) {
@@ -206,15 +209,15 @@ class GenericPairedDateTest {
             new SemanticContext(null, InputType.TEXT, null, null, null, null, null, null), containerId);
     }
 
-    private static GenericFieldsResponse analyze(List<FieldCandidate> fields, Map<String, Mapping> mappings) {
+    private static GenericFieldsResponse analyze(List<FieldCandidate> fields, Map<String, FieldMapping> mappings) {
         var request = new GenericFieldsRequest(2, "paired-date",
             new GenericFieldsRequest.Site("example.test", "/apply"),
             List.of(GenericFieldsJevHttp.section("education", "EDUCATION", fields)),
             List.of(WriteCommand.SELECT_DATE));
-        var resolver = mock(ChoiceFieldResolver.class);
-        when(resolver.resolve(request)).thenReturn(new ChoiceFieldResolver.Resolution(mappings, 1));
+        var resolver = mock(ChoiceFieldAnalyzer.class);
+        when(resolver.resolve(request)).thenReturn(new FieldMappings(mappings, 1));
         return new GenericFieldsService(Optional.of(resolver),
             TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
-            new FieldInteractionPolicy(), new SupportedProfileFields()).analyze(request);
+            new FieldInteractionPolicy(), new ProfileFields()).analyze(request);
     }
 }

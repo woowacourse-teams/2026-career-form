@@ -129,7 +129,7 @@ class MonitoringFixture:
     @classmethod
     def _synthetic_backends(cls, config: dict) -> None:
         cls.agent_marker = f"synthetic-agent-{cls.project}"
-        for env in ("dev", "staging", "prod"):
+        for env in ("dev", "prod"):
             fixture = cls.root / f"nginx-{env}.conf"
             fixture.write_text(
                 'events {}\nhttp { log_format synthetic "' + cls.agent_marker + '-' + env + ' $request_uri"; '

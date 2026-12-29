@@ -29,7 +29,7 @@ class MongoDBBackupScopeTest(unittest.TestCase):
         self.assertEqual([], fakes.option(prod, "--excludeCollection"))
         self.assertEqual([fakes.DEV], fakes.option(dev, "--db"))
         self.assertEqual(sorted(fakes.APP), sorted(fakes.option(dev, "--excludeCollection")))
-        self.assertNotIn(fakes.STAGING, json.dumps(workspace.calls()))
+        self.assertNotIn(fakes.UNLISTED, json.dumps(workspace.calls()))
         manifest = workspace.manifest()
         self.assertEqual({"prod", "dev"}, set(manifest["targets"]))
         self.assertEqual(sorted(fakes.APP), sorted(manifest["targets"]["prod"]["collections"]))
@@ -254,11 +254,11 @@ class MongoDBBackupSecretTest(unittest.TestCase):
     def test_main_reads_settings_only_from_env_file(self):
         workspace = fakes.BackupWorkspace(self)
         environment = workspace.environment()
-        environment["MONGODB_BACKUP_PROD_DATABASE"] = fakes.STAGING
+        environment["MONGODB_BACKUP_PROD_DATABASE"] = fakes.UNLISTED
         with mock.patch.dict(os.environ, environment):
             code, output, errors = workspace.run(BACKUP)
         self.assertEqual(0, code, output + errors)
-        self.assertNotIn(fakes.STAGING, json.dumps(workspace.calls()))
+        self.assertNotIn(fakes.UNLISTED, json.dumps(workspace.calls()))
 
 
 class MongoDBBackupConfigTest(unittest.TestCase):
@@ -272,7 +272,7 @@ class MongoDBBackupConfigTest(unittest.TestCase):
             {"MONGODB_BACKUP_PROD_DATABASE": "bad.name"},
             {"MONGODB_BACKUP_RETENTION_DAYS": "0"},
             {"MONGODB_BACKUP_RETENTION_DAYS": "seven"},
-            {"MONGODB_BACKUP_S3_URI": "s3://techcourse-project-2026"},
+            {"MONGODB_BACKUP_S3_URI": "s3://career-form-backups-example"},
             {"MONGODB_BACKUP_S3_URI": "https://example.invalid/backups"},
             {"MONGODB_BACKUP_S3_REGION": "korea"},
             {"MONGODB_BACKUP_ROOT": "relative/path"},
@@ -311,7 +311,7 @@ def backup_job(workspace):
 
 
 def remote_dir(workspace, run=fakes.RUN):
-    return workspace.bucket() / "techcourse-project-2026/career-form/mongodb-backups" / run
+    return workspace.bucket() / "career-form-backups-example/career-form/mongodb-backups" / run
 
 
 class MongoDBBackupUploadTest(unittest.TestCase):

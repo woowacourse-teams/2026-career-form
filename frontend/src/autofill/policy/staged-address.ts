@@ -5,7 +5,10 @@ import {
 } from "../debug/structural-diagnostics";
 import { recordStagedAddress } from "./staged-address-receipt";
 import type { AddressExecutionOptions, AddressResult } from "../address/types";
-import { normalizeAddress } from "../address/match";
+import {
+  addressWithoutRoadReference,
+  normalizeAddress,
+} from "../address/match";
 import {
   normalizeStagedRoad as road,
   validStagedRoad,
@@ -56,7 +59,12 @@ export async function runStagedAddress({
       address: expected.address,
       detail: expected.detail,
     };
-  const desired = [expected.postalCode, expected.address, expected.detail];
+  // Result rows list the road without its (법정동), so search and compare it alone.
+  const desired = [
+    expected.postalCode,
+    addressWithoutRoadReference(expected.address),
+    expected.detail,
+  ];
   if (!validStagedRoad(expected.address))
     return fail(
       "staging-mismatch",
@@ -94,7 +102,7 @@ export async function runStagedAddress({
       return (
         current() &&
         v.postalCode === desired[0] &&
-        v.address === desired[1] &&
+        v.address === approved.address &&
         v.detail === desired[2]
       );
     } catch {
@@ -229,7 +237,7 @@ export async function runStagedAddress({
           { op: "EVENT", target: "query", event: "input" },
         ],
         { query },
-        { value: expected.address },
+        { value: desired[1] },
         () => owned() && !document.querySelector(p.confirmSelector),
       )
     )

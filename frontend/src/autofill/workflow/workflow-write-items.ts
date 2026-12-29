@@ -1,4 +1,5 @@
 import type { collectFieldsSnapshot } from "../dom/collect";
+import { fieldElements } from "../dom/write-target";
 import type { ReviewPlanItem } from "../review/review-plan";
 import { executionItemsForAction } from "./calendar-routing";
 
@@ -37,9 +38,7 @@ export function belongsToFailedGroup(
   return (
     (lookup.status === "ready" || lookup.status === "blocked") &&
     [...failedGroups].some((group) =>
-      [...lookup.handle.elements, ...(lookup.handle.customElements ?? [])].some(
-        (element) => group.contains(element),
-      ),
+      fieldElements(lookup.handle).some((element) => group.contains(element)),
     )
   );
 }

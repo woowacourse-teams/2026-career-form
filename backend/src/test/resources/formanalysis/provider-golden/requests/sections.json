@@ -1,0 +1,30 @@
+{
+  "schemaVersion" : 1,
+  "snapshotId" : "golden-sections",
+  "site" : {
+    "host" : "example.test",
+    "pathPattern" : "/apply"
+  },
+  "sections" : [ {
+    "sectionId" : "education",
+    "parentSectionId" : null,
+    "title" : "학력",
+    "labels" : [ "학교명", "주전공명", "졸업구분" ],
+    "controlKinds" : [ "TEXT", "SELECT" ],
+    "repeated" : true
+  }, {
+    "sectionId" : "language",
+    "parentSectionId" : null,
+    "title" : "외국어",
+    "labels" : [ "시험명", "등급", "취득일" ],
+    "controlKinds" : [ "TEXT" ],
+    "repeated" : false
+  }, {
+    "sectionId" : "personal",
+    "parentSectionId" : null,
+    "title" : "기본 정보",
+    "labels" : [ "이름", "생년월일", "휴대전화" ],
+    "controlKinds" : [ "TEXT" ],
+    "repeated" : false
+  } ]
+}

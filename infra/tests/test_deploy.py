@@ -67,11 +67,21 @@ printf '{"status":"UP"}'
         self.assertFalse(self.docker_log.exists())
 
     def test_rejects_environment_profile_mismatch(self) -> None:
-        completed = self._run(SPRING_PROFILES_ACTIVE="prod")
+        completed = self._run(SPRING_PROFILES_ACTIVE="dev")
 
         self.assertNotEqual(0, completed.returncode)
         self.assertIn("profile", completed.stderr)
         self.assertFalse(self.docker_log.exists())
+
+    def test_rejects_the_removed_staging_environment_without_changing_anything(self) -> None:
+        completed = self._run(
+            DEPLOY_ENVIRONMENT="staging", SPRING_PROFILES_ACTIVE="staging"
+        )
+
+        self.assertEqual(1, completed.returncode)
+        self.assertIn("deploy error", completed.stderr)
+        self.assertFalse(self.docker_log.exists())
+        self.assertFalse(self.state.exists())
 
     def test_rejects_missing_openai_key_before_docker_is_called(self) -> None:
         completed = self._run(OPENAI_API_KEY="")
@@ -90,7 +100,7 @@ printf '{"status":"UP"}'
         self.assertIn("up --detach --no-build backend", log)
         self.assertEqual(
             NEW_IMAGE,
-            (self.state / "staging" / "current-digest").read_text(
+            (self.state / "production" / "current-digest").read_text(
                 encoding="utf-8"
             ).strip(),
         )
@@ -98,12 +108,12 @@ printf '{"status":"UP"}'
         self.assertNotIn("synthetic-openai-key", completed.stdout + completed.stderr)
         self.assertEqual(
             0o770,
-            stat.S_IMODE((self.state / "staging").stat().st_mode),
+            stat.S_IMODE((self.state / "production").stat().st_mode),
         )
         self.assertEqual(
             0o660,
             stat.S_IMODE(
-                (self.state / "staging" / "current-digest").stat().st_mode
+                (self.state / "production" / "current-digest").stat().st_mode
             ),
         )
 
@@ -206,7 +216,7 @@ printf '{"status":"UP"}'
         self.assertNotIn(f"image rm {OLD_IMAGE}", log)
 
     def test_cleanup_removes_only_stale_digests_from_same_repository(self) -> None:
-        environment_state = self.state / "staging"
+        environment_state = self.state / "production"
         environment_state.mkdir(parents=True)
         (environment_state / "current-digest").write_text(
             OLD_IMAGE + "\n", encoding="utf-8"
@@ -253,10 +263,10 @@ printf '{"status":"UP"}'
         environment = {
             **os.environ,
             "PATH": f"{self.bin}:{os.environ['PATH']}",
-            "DEPLOY_ENVIRONMENT": "staging",
+            "DEPLOY_ENVIRONMENT": "production",
             "BACKEND_IMAGE": NEW_IMAGE,
             "BACKEND_PORT": "18081",
-            "SPRING_PROFILES_ACTIVE": "staging",
+            "SPRING_PROFILES_ACTIVE": "prod",
             "SPRING_MONGODB_URI": "mongodb://user:redacted-password@db.invalid/app",
             "OPENAI_API_KEY": "synthetic-openai-key",
             "DEPLOY_STATE_DIR": str(self.state),

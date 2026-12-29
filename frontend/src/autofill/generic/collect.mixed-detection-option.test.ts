@@ -53,6 +53,9 @@ function mixedRowCount(
 // opt-in `mixedSectionDetection` argument existed. The fields digests were
 // re-recorded when generic collection began flagging empty-value select
 // options as `placeholder`; the only diff is that flag on those options.
+// The sk digests were re-recorded again when generic context began adding
+// the enclosing block heading; the only diff is one more section-heading label
+// on 83 of its 134 fields and on 10 label lists of its preparation request.
 const BASELINE: Record<string, { fields: string; preparation: string }> = {
   "lg-ai-research-birth-split-email": {
     fields: "e226bdcf26296a5f04f08ea7b5676a7c3489d61fbe4f4b2a3ce4596cad33bed6",
@@ -60,9 +63,9 @@ const BASELINE: Record<string, { fields: string; preparation: string }> = {
       "3023a0ebb4428cc9b7fcce3dc9401eb4c83e5d7ee5430d0421e535639f409f71",
   },
   "sk-careers-application-form": {
-    fields: "33a7e2cfa16d4028ee14da01586d4e3e13bdfb5295ec5cf4b5fc789d90bbb240",
+    fields: "e7c4131dc1fcb9277183554c32b1b077abc3220b205917dc1139048d8939a163",
     preparation:
-      "d055060eb865da8290bc4be8018934bce9a130e894a1b72b749223f299145485",
+      "b246ee1221f8361259c1fefe009e35a12c2623468428ebe26c1ebc7a710dd453",
   },
 };
 

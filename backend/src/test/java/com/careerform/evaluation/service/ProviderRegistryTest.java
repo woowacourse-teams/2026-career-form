@@ -20,8 +20,10 @@ import com.careerform.evaluation.domain.ProviderRegistration;
 import com.careerform.evaluation.dto.request.ProviderRegistrationRequest;
 import com.careerform.evaluation.exception.ProviderRejected;
 import com.careerform.evaluation.repository.InMemoryProviderRegistrationStore;
-import com.careerform.formanalysis.application.port.model.ChoiceModel;
-import com.careerform.formanalysis.infrastructure.ai.openai.client.OpenAiChoiceModel;
+import com.careerform.ai.model.ChoiceModel;
+import com.careerform.ai.openai.OpenAiChoiceModel;
+import com.careerform.ai.openai.OpenAiTransport;
+import com.careerform.ai.openai.OpenAiChoiceSettings;
 
 @DisplayName("평가 공급자 등록: 화면에서 등록한 OpenAI 호환 공급자를 평가 공급자로 만든다")
 class ProviderRegistryTest {
@@ -41,13 +43,15 @@ class ProviderRegistryTest {
         EndpointPolicy policy = new EndpointPolicy(KEYS, false, host -> List.of(InetAddress.getByName(DNS.get(host))));
         return new ProviderRegistry(store, policy, KEYS, Clock.fixed(NOW, ZoneOffset.UTC), (endpoint, key, timeoutMs) -> {
             sent.add(new Sent(endpoint, key, timeoutMs));
-            return body -> new OpenAiChoiceModel.Reply(500, "{}");
-        });
+            return body -> OpenAiTransport.Reply.of(500, "{}");
+        }, com.careerform.ai.observation.ModelCallObserver.NONE,
+        io.github.resilience4j.retry.Retry.of("evaluation", io.github.resilience4j.retry.RetryConfig.custom()
+            .maxAttempts(4).retryOnException(failure -> false).build()));
     }
 
     private static ProviderRegistrationRequest deepseek() {
         return new ProviderRegistrationRequest("deepseek", "https://api.deepseek.com/v1", "deepseek",
-            List.of("deepseek-chat", "deepseek-reasoner"), OpenAiChoiceModel.ResponseFormat.JSON_OBJECT, null,
+            List.of("deepseek-chat", "deepseek-reasoner"), OpenAiChoiceSettings.ResponseFormat.JSON_OBJECT, null,
             30000, 0.8);
     }
 
@@ -68,6 +72,7 @@ class ProviderRegistryTest {
         assertThat(provider.settings()).containsEntry("base-url", "https://api.deepseek.com/v1")
             .containsEntry("key-name", "deepseek").containsEntry("response-format", "JSON_OBJECT")
             .containsEntry("timeout-ms", "30000").containsEntry("min-confidence", "0.8")
+            .containsEntry("rate-limit-retries", "3")
             .doesNotContainKey("reasoning-effort");
         assertThat(provider.settings().values()).noneMatch(value -> value.contains("sk-secret"));
         ChoiceModel model = provider.model().apply("deepseek-reasoner");

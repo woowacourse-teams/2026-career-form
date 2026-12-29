@@ -144,19 +144,6 @@ export const addressCatalog: Record<string, AddressResult[]> = {
       zip: "04525",
     },
   ],
-  // Two results with the same road address (different buildings).
-  "서울특별시 중구 합성로 2": [
-    {
-      road: "서울특별시 중구 합성로 2 (합성동)",
-      jibun: "서울특별시 중구 합성동 1 합성빌딩",
-      zip: "04500",
-    },
-    {
-      road: "서울특별시 중구 합성로 2 (합성동)",
-      jibun: "서울특별시 중구 합성동 2 합성타워",
-      zip: "04500",
-    },
-  ],
   // Only a different building number.
   "서울특별시 중구 합성로 9": [
     {
@@ -195,6 +182,9 @@ export const addressNames = {
   address: "addressGroupResumeItemAnswers.currentAddress.address",
   detail: "addressGroupResumeItemAnswers.currentAddress.detailAddress",
 };
+
+export const exemptionName =
+  "militaryGroupAnswers.militaryItemAnswer.exemptionReason";
 
 export interface V1Page {
   forbiddenClicks(): string[];
@@ -241,7 +231,7 @@ ${row("생년월일", text('placeholder="YYYY.MM.DD"'), true)}
 ${row("성별", wrap('<fieldset><legend class="ats-sr-only">성별</legend><label class="x-radio"><input type="radio" class="ats-appearance-none" name="basicInfoGroupAnswers.gender" value="M"><span>남</span></label><label class="x-radio"><input type="radio" class="ats-appearance-none" name="basicInfoGroupAnswers.gender" value="F"><span>여</span></label></fieldset>'), true)}
 ${row("휴대전화", text('name="basicInfoGroupAnswers.mobilePhone" readonly value="010-0000-0000"'))}
 ${row("이메일", text('name="basicInfoGroupAnswers.email" readonly value="synthetic@example.test"'))}
-${row("비상연락처", text('name="basicInfoGroupAnswers.emergencyContact.emergencyPhoneNumber" maxlength="20"') + dropdown("관계", "emergencyRelation", true))}
+${row("긴급연락처", text('name="basicInfoGroupAnswers.emergencyContact.emergencyPhoneNumber" maxlength="20"') + dropdown("관계", "emergencyRelation", true))}
 ${row("사진", wrap('<input type="file" accept="image/*">'))}
 </div></div></div>
 <div class="x-section"><div><h5>병역/취업우대</h5></div>
@@ -369,6 +359,15 @@ function installShims(): V1Page {
           HTMLInputElement | HTMLButtonElement
         >(".x-input, .x-dd > button, .x-duration"))
           control.disabled = !open;
+        // The reason input exists only while 면제 is chosen (measured).
+        rowElement.querySelector(".x-exemption")?.remove();
+        if (title === "병역" && choice.textContent === "면제")
+          rowElement
+            .querySelector(".x-sub")!
+            .insertAdjacentHTML(
+              "beforeend",
+              `<div class="x-exemption">${text(`name="${exemptionName}" maxlength="100"`)}</div>`,
+            );
       });
       return;
     }
@@ -738,6 +737,10 @@ const bindings: Record<string, ValueBinding> = {
       의무경찰: "의경",
       의무소방: "의무소방",
     },
+  },
+  exemptionReason: {
+    type: "DIRECT",
+    profileFieldKey: "military.military.exemptionReason",
   },
   disabilityStatus: {
     type: "DERIVED",

@@ -13,8 +13,8 @@ import com.careerform.evaluation.domain.CallResultRecord;
 import com.careerform.evaluation.domain.CallScore;
 import com.careerform.evaluation.domain.FailureKind;
 import com.careerform.evaluation.domain.ObservedItem;
-import com.careerform.monitoring.ModelCallRecording.Attempt;
-import com.careerform.monitoring.ModelCallRecording.Outcome;
+import com.careerform.ai.observation.ModelCallRecording.Attempt;
+import com.careerform.ai.observation.ModelCallRecording.Outcome;
 
 /** 메모리와 Mongo 결과 저장소가 함께 지키는 저장 계약. */
 public abstract class ResultStoreContract {
@@ -70,12 +70,14 @@ public abstract class ResultStoreContract {
         CallResultRecord withAutofill = new CallResultRecord("run-2", 1, "case-a", 1, CallKind.GENERIC_FIELDS,
             CallKind.Stage.MAPPING, null, new CallScore(1, 0, 0, 0, 0),
             Map.of("field-1", ObservedItem.answered("contact.contact.email", 0.93)), 1_000L, List.of(), AT,
-            new AutofillCounts(1, 0, 0, 0, 0, 0));
+            new AutofillCounts(1, 0, 0, 0, 0, 0))
+            .withChained(Map.of("field-1", ObservedItem.answered("contact.contact.phone", 0.8)));
         store.append(withAutofill);
         store.append(scored("run-2", 2, 1));
 
         assertThat(store.list("run-2")).containsExactly(withAutofill, scored("run-2", 2, 1));
         assertThat(store.list("run-2").get(1).autofill()).isNull();
+        assertThat(store.list("run-2").get(1).chained()).isNull();
     }
 
     public static CallResultRecord scored(String runId, int order, int correct) {

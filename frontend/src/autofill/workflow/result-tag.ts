@@ -14,6 +14,7 @@ const CODE_TAG: Partial<Record<WriteFailureCode, string>> = {
   SEARCH_NO_EXACT_MATCH: "직접 선택",
   SEARCH_AMBIGUOUS: "직접 선택",
   SEARCH_UNCONFIRMED: "직접 선택",
+  EXAM_CERTIFICATION_REQUIRED: "직접 선택",
   VALUE_NOT_RETAINED: "직접 선택",
   DATE_UNCONFIRMED: "직접 선택",
   DRIVER_SELECTION_UNCONFIRMED: "직접 선택",

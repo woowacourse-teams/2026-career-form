@@ -23,6 +23,19 @@ class SharedFilesTest(unittest.TestCase):
             result.errors,
         )
 
+    def test_requires_harness_label_for_claude_code_files(self) -> None:
+        for path in (
+            ".claude/skills/cf-issue-workflow/SKILL.md",
+            ".claude/settings.json",
+        ):
+            with self.subTest(path=path):
+                result = validate_shared_file_change(paths=(path,), labels=())
+
+                self.assertIn(
+                    "공유 하네스 파일 변경에는 harness-change 라벨이 필요합니다",
+                    result.errors,
+                )
+
     def test_allows_shared_file_with_harness_label(self) -> None:
         result = validate_shared_file_change(
             paths=(".codex/config.toml", "harness/scripts/verify.py"),

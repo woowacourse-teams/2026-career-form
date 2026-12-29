@@ -38,47 +38,54 @@ schema v2 지원서 분석은 항상 노출되는 두 전용 endpoint로 나뉜�
   프로필 필드 키의 `MATCH | NO_MATCH`로 분석한다. 상호작용 상태와 제한된 write command는
   Backend의 결정론적 정책이 만들고 실제 값 연결과 입력은 browser가 담당한다.
 
-두 API와 Resolver 확장 경계는 다음 18개 production class가 소유한다. 현재 구현은 범용
-LLM Resolver 두 개뿐이며 회사별 정적 Resolver, DB mapping과 Resolver router는 후속
-범위다. 요청·응답의 하위 record와 enum은 해당 DTO 안에 함께 둔다.
+`formanalysis`는 기능별로 패키지를 나누고, 기능 안은 `api`(controller, dto), `application`(service, 검증, 변환, 포트), `domain`, 필요하면 `infrastructure`로 나눈다.
 
 ```text
 com.careerform.formanalysis
-├── api/
-│   ├── PreparationAnalysisController
-│   └── FieldsAnalysisController
-├── dto/
-│   ├── PreparationAnalysisRequest
-│   ├── PreparationAnalysisResponse
-│   ├── FieldsAnalysisRequest
-│   └── FieldsAnalysisResponse
-├── application/
-│   ├── PreparationAnalysisService
-│   ├── FieldsAnalysisService
-│   ├── FieldInteractionPolicy
-│   ├── SupportedProfileFields
-│   └── port/
-│       ├── ActionResolver
-│       └── FieldMappingResolver
-├── exception/
-│   ├── FormAnalysisExceptionHandler
-│   ├── InvalidSnapshotException
-│   └── ResolverException
-└── infrastructure/adapter/openai/
-    ├── OpenAiClient
-    ├── OpenAiActionResolver
-    └── OpenAiFieldMappingResolver
+├── adapter/             회사 정책으로 답하는 분석 (응답 mode ADAPTER)
+│   ├── preparation/     준비 분석
+│   └── field/           필드 분석
+├── generic/
+│   ├── section/         섹션 분류
+│   ├── field/           범용 칸 분석 (domain/rule = 답 교정 규칙)
+│   └── interaction/     버튼·선택지 결정
+├── policy/              회사 정책 (application/routing = 정책 찾기·경로, infrastructure = Mongo·DNS)
+├── ai/
+│   ├── analyzer/        무엇을 물을지 (choice · structured · 역할 분할 · 답 캐시)
+│   ├── provider/        공급자 묶음과 조립 (등록부 · jev · openai, 호출 기록 · 추적 구현)
+│   └── config/          설정으로 고르기
+├── common/              예외, 공용 도메인, 마스킹
+├── application/port/FieldMappingResolver           Mongo에 클래스 이름이 저장되어 옮기지 않음
+└── infrastructure/persistence/mongo/*Document      Mongo에 클래스 이름이 저장되어 옮기지 않음
 ```
 
-LLM은 외부 snapshot 전체를 그대로 받지 않는다. field 분석에는 section/item 관계,
-candidate ID, 표시명, element/control과 option 표시명만 전달한다. action 분석에는 같은
-구조와 candidate 표시명, element/control/visibility, domId/domName 및 true 상태 flag를
-전달한다. 두 경로 모두 실제 프로필/control 값, HTML, 전체 URL·query·fragment,
-cookie/session/account/authorization, selector·실행 코드와 DOM handle을 보내지 않는다.
-Spring AI prompt/completion/error logging과 provider-side 저장도 비활성화한다.
+모델 포트, JEV·OpenAI·Perplexity 클라이언트, 호출 정책은 `com.careerform.ai` 패키지에 있다. 별도 Gradle 모듈이었다가
+CF-551에서 앱으로 합쳤다. 이 패키지의 범위는 "AI 모델을 부르는 일"(포트, 공급자 클라이언트, 호출 정책, 호출 기록 포트)이다.
+무엇을 물을지(질문 구성, 프롬프트)와 답을 어떻게 쓸지(답 해석, 마스킹 규칙)는 넣지 않고 쓰는 패키지에 둔다.
+이 패키지는 다른 앱 패키지(`formanalysis`, `evaluation`, `profileimport`, `monitoring`)를 import하지 않고,
+무엇을 추적에 남길지와 지표를 어디에 쓸지는 쓰는 쪽이 `ModelCallObserver`·`JevCallTracing`·`OpenAiCallTracing`을 구현해 넘긴다.
 
-LLM Resolver는 기본 비활성화되지만 두 HTTP endpoint는 숨지 않는다. 비활성 상태,
-공급자 실행 장애 또는 출력 전체 계약 위반이면 `200 + GENERIC + PARTIAL +
+```text
+com.careerform.ai
+├── model/           어떤 형식으로 (ChoiceModel · StructuredOutputModel · 실패 예외)
+├── jev/             JEV 클라이언트와 선택 모델 포트 구현
+├── openai/          OpenAI 구조화 출력 클라이언트와 선택 모델 포트 구현
+├── perplexity/      Perplexity Decider 클라이언트와 선택 모델 포트 구현
+├── policy/          호출 정책 (토큰 초과 반분 · 재시도 규칙)
+├── observation/     호출 기록 포트와 평가 실행 범위 기록
+└── autoconfigure/   클라이언트 조립
+    ├── JevAutoConfiguration     career-form.ai.jev.enabled=true일 때 JEV 클라이언트 조립
+    └── OpenAiAutoConfiguration  career-form.ai.openai.enabled=true일 때 OpenAI 클라이언트 조립
+```
+
+조립 클래스 둘은 앱 안에 있지만 자동 구성으로 등록한다(`META-INF/spring/...AutoConfiguration.imports`).
+Spring AI 자동 구성 뒤에 돌아야 하고, 쓰는 쪽이 같은 이름의 빈을 내면 물러나야 하기 때문이다.
+Spring AI 버전은 `backend/build.gradle`에서 정한다. 조립을 켜는 스위치는 `AnalysisProviderEnvironment`가 공급자 선택으로 채운다.
+
+준비·필드 분석은 AI 모델을 호출하지 않는다. 회사 정책이 있는 화면만 정책으로 답하고,
+정책이 없는 화면은 범용 분석 API(`/api/v1/generic/...`)가 맡는다.
+
+두 HTTP endpoint는 정책이 없는 화면(`GENERIC` 경로)이면 `200 + GENERIC + PARTIAL +
 [LLM_UNAVAILABLE]`와 빈 결과를 반환한다. 유효한 all-`NO_ACTION`과 all-`NO_MATCH`는
 `COMPLETE`다. 잘못된 필수 요청은 400, 예상하지 않은 로컬 오류는 500이며 413과 502를
 애플리케이션 계약으로 사용하지 않는다.
@@ -96,10 +103,10 @@ LLM Resolver를 활성화할 때는 다음 값을 프로세스 실행 환경에 
 
 | 환경 변수 | 기본값 | 설명 |
 |---|---:|---|
-| `CAREER_FORM_LLM_ENABLED` | `false` | `true`일 때 범용 LLM Resolver 두 개를 활성화한다. |
+| `CAREER_FORM_LLM_ENABLED` | `false` | `true`일 때 범용 분석 공급자를 활성화한다. |
 | `CAREER_FORM_LLM_MODEL` | `gpt-5.6-luna` | Spring AI OpenAI chat model 이름이다. |
 | `OPENAI_API_KEY` | 빈 값 | 활성화 시 공백이 아닌 실행 환경 시크릿이어야 한다. |
-| `CAREER_FORM_LLM_TIMEOUT` | `30s` | 준비·필드 OpenAI 요청 timeout이다. `0`보다 크고 `60s`보다 작아야 하며, 잘못된 값이면 시작이 실패한다. |
+| `CAREER_FORM_LLM_TIMEOUT` | `30s` | OpenAI 기본 요청 timeout이다. 상호작용 결정은 `career-form.ai.openai.interaction.timeout`(기본 8s)을 쓴다. `0`보다 크고 `60s`보다 작아야 하며, 잘못된 값이면 시작이 실패한다. |
 | `CAREER_FORM_LLM_MAX_RETRIES` | `0` | OpenAI client 최대 retry 횟수다. 분석 공급자는 실행 설정과 무관하게 0으로 강제한다. |
 | `CAREER_FORM_LLM_MAX_OUTPUT_TOKENS` | runtime `8192`, 예시 `2048` | completion token 상한이다. 예시는 출력 한도 상향이 아니다. |
 
@@ -146,7 +153,7 @@ WSL에서 `python3 scripts/local.py up`을 실행해 컨테이너를 재생성�
 ### Chat Completion 저장
 
 공통 `application.yml`은 `spring.ai.openai.chat.store=true`를 설정한다. 따라서
-`local`, `development`, `staging`, `production` 프로필은 모두 같은 저장 기본값을
+`local`, `dev`, `prod` 프로필은 모두 같은 저장 기본값을
 상속한다. `OpenAiClient`도 요청별 옵션에 `store=true`를 명시한다. Spring AI에서는
 요청별 옵션이 공통 설정을 덮어쓸 수 있으므로 두 위치의 값이 함께 켜져 있어야 한다.
 
@@ -161,10 +168,10 @@ endpoint를 각각 한 번 호출해 수행한다. 성공 여부와 비식별 �
 본문, 공급자 원문 응답과 key는 로그·Issue·PR에 남기지 않는다. 실제 지원서 클릭과 입력도
 smoke test 범위에 포함하지 않는다.
 
-원격 `development`, `staging`, `production` 배포는 `.env.local`을 사용하지 않는다.
+원격 `development`, `production` 배포는 `.env.local`을 사용하지 않는다.
 GitHub 저장소의 Settings → Environments에서 각 환경의 Variables에
 `CAREER_FORM_LLM_ENABLED`를 설정한다. 범용 기입을 사용할 환경에만 `true`를 지정한다.
-세 workflow의 `deploy` job만 `vars.CAREER_FORM_LLM_ENABLED`를 실행 환경에 주입하며,
+두 workflow의 `deploy` job만 `vars.CAREER_FORM_LLM_ENABLED`를 실행 환경에 주입하며,
 `infra/compose.deploy.yaml`은 값이 없거나 비어 있으면 `false`로 전달한다. 명시적인
 `false`도 범용 기입을 비활성화한다. `true`, `false` 외의 값은 백엔드 시작 실패를
 일으킬 수 있으므로 사용하지 않는다. 별도 모델 환경 변수가 없으면 위 기본 모델을 사용한다.
@@ -238,7 +245,7 @@ XML 보고서는 후속 CI에서 Codecov와 SonarCloud가 사용할 수 있다. 
 |---|---|---|---|
 | `local` | 로컬 개발 | 활성화 | Compose 내부 MongoDB |
 | `dev` | 공용 개발 환경 | 활성화 | 외부 MongoDB |
-| `staging` | 출시 전 검증 | 비활성화 | 외부 MongoDB |
+| `staging` | 쓰는 서버가 없다. 2026-12에 스테이징 서버를 없앴고 코드에만 남아 있다 | 비활성화 | 외부 MongoDB |
 | `prod` | 운영 | 비활성화 | 외부 MongoDB |
 
 표준 로컬 실행은 다음 절의 Docker Compose를 사용한다. JVM을 직접 실행하려면 별도로 접근 가능한 MongoDB가 있어야 하며 `SPRING_MONGODB_URI`를 함께 전달한다.
@@ -248,7 +255,7 @@ SPRING_MONGODB_URI=mongodb://127.0.0.1:27017/career-form \
   ./gradlew bootRun --args='--spring.profiles.active=local'
 ```
 
-다른 환경은 `local`을 `dev`, `staging` 또는 `prod`로 바꾸고 해당 환경의 secret manager나 런타임 환경에서 외부 MongoDB URI를 주입한다. 프로파일을 지정하지 않으면 Swagger와 OpenAPI는 비활성화된다.
+다른 환경은 `local`을 `dev` 또는 `prod`로 바꾸고 해당 환경의 secret manager나 런타임 환경에서 외부 MongoDB URI를 주입한다. 프로파일을 지정하지 않으면 Swagger와 OpenAPI는 비활성화된다.
 
 JAR로 실행할 수도 있다.
 
@@ -289,7 +296,7 @@ python3 scripts/local.py logs
 python3 scripts/local.py down
 ```
 
-Windows에서는 `python3` 대신 `py`를 사용한다. 이 스크립트는 로컬 개발 전용이며 CI/CD, staging 또는 prod 배포를 수행하지 않는다.
+Windows에서는 `python3` 대신 `py`를 사용한다. 이 스크립트는 로컬 개발 전용이며 CI/CD나 원격 배포를 수행하지 않는다.
 
 Compose 문제를 직접 진단해야 할 때만 다음 원본 검증 명령을 사용한다. `config`는 해석된 환경값을 출력할 수 있으므로 `--quiet`을 생략하지 않는다.
 
@@ -329,7 +336,7 @@ py scripts/local.py up
 
 `local.py down`은 Compose의 일반 `down`만 실행하므로 `mongodb-data` named volume을 삭제하지 않고 다음 실행에서도 데이터를 보존한다. volume 삭제는 로컬 데이터를 제거하는 파괴적 작업이므로 초기화가 필요할 때 사용자가 별도로 판단한다.
 
-`compose.yaml`은 공통 내부 포트와 Actuator healthcheck를 책임진다. `compose.local.yaml`만 MongoDB 컨테이너, 내부 연결 URI, healthcheck 의존성과 named volume을 책임진다. `dev`, `staging`, `prod`는 `infra/compose.deploy.yaml`을 조합해 외부 MongoDB URI, 공용 OpenAI key, 환경별 loopback port와 registry digest를 주입하며 DB 컨테이너를 추가하지 않는다.
+`compose.yaml`은 공통 내부 포트와 Actuator healthcheck를 책임진다. `compose.local.yaml`만 MongoDB 컨테이너, 내부 연결 URI, healthcheck 의존성과 named volume을 책임진다. `dev`, `prod`는 `infra/compose.deploy.yaml`을 조합해 외부 MongoDB URI, 공용 OpenAI key, 환경별 loopback port와 registry digest를 주입하며 DB 컨테이너를 추가하지 않는다.
 
 공개 Temurin 이미지 pull이 레이어 출력 전에 멈추고 `error getting credentials`를 반환하면 Dockerfile 문제가 아니라 Docker Desktop credential store 문제일 수 있다. Docker Desktop과 credential helper 상태를 복구한 뒤 다시 실행하며, 인증값이나 임시 우회 설정을 저장소에 기록하지 않는다.
 
@@ -338,7 +345,7 @@ py scripts/local.py up
 Spring Boot 4.1의 연결 속성은 `spring.mongodb.uri`이며 `application.yml`은 이를 필수 환경 변수 `SPRING_MONGODB_URI`에서 읽는다. 과거 Boot 버전의 `spring.data.mongodb.uri`는 사용하지 않는다.
 
 - `local`: Compose가 `.env.local`의 자격증명 없는 내부 URI를 주입하고 MongoDB 포트를 호스트에 공개하지 않는다.
-- `dev`, `staging`, `prod`: 관리형 또는 외부 MongoDB의 URI를 secret manager나 런타임 환경에서 주입한다.
+- `dev`, `prod`: 관리형 또는 외부 MongoDB의 URI를 secret manager나 런타임 환경에서 주입한다.
 - 원격 application 배포는 MongoDB를 함께 기동하지 않는다. DB host의 Docker bootstrap과
   Compose 계약은 `infra/mongodb/`와 [CI/CD 설정 Wiki](../llm-wiki/wiki/topics/cicd-setup.md)에 분리되어 있으며,
   실제 계정, 네트워크, backup, restore 작업은 관리자가 수행한다.
@@ -354,11 +361,11 @@ MongoDB URI가 없거나 connection string 형식이 잘못되면 설정 해석 
 - OpenAPI JSON: `http://localhost:8080/v3/api-docs`
 - Swagger UI: `http://localhost:8080/swagger-ui/index.html`
 
-Actuator의 HTTP 노출 범위는 모든 프로파일에서 `health`로 제한한다. OpenAPI JSON은 3.0.1 규격으로 생성된다. OpenAPI JSON과 Swagger UI는 `local`, `dev`에서만 노출되며 `staging`, `prod` 및 프로파일 미지정 실행에서는 404를 반환한다.
+Actuator의 HTTP 노출 범위는 모든 프로파일에서 `health`로 제한한다. OpenAPI JSON은 3.0.1 규격으로 생성된다. OpenAPI JSON과 Swagger UI는 `local`, `dev`에서만 노출되며 다른 프로파일과 프로파일 미지정 실행에서는 404를 반환한다.
 
 ## CI/CD와 원격 배포
 
-PR 백엔드 검증, development, staging, production digest 배포, release, hotfix 승격과
+PR 백엔드 검증, development와 production digest 배포, release, hotfix 승격과
 readiness rollback은 저장소 루트의 `.github/workflows/`와 `infra/`가 담당한다.
 애플리케이션 프로젝트는 환경 credential이나 원격 host 정보를 포함하지 않는다.
 

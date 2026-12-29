@@ -24,8 +24,19 @@ public record DatasetView(
     boolean usable,
     String rejection,
     List<CaseView> cases,
-    Map<String, JsonNode> profiles
+    Map<String, JsonNode> profiles,
+    List<GateView> gates
 ) {
+
+    /** 버튼·선택 결정 하나와 그 결정이 펼치는 칸의 수. */
+    public record GateView(
+        String decisionCaseId,
+        String decisionId,
+        String cellsCaseId,
+        int cells,
+        boolean cellsVisibleWithoutDecision
+    ) {
+    }
 
     public record CaseView(
         String caseId,
@@ -77,6 +88,8 @@ public record DatasetView(
         }
         return new DatasetView(inspection.dataset().datasetId(), inspection.dataset().version(),
             inspection.dataset().digest(), inspection.usable(), inspection.rejection(), cases,
-            new LinkedHashMap<>(profiles));
+            new LinkedHashMap<>(profiles),
+            inspection.dataset().gates().stream().map(gate -> new GateView(gate.decisionCaseId(), gate.decisionId(),
+                gate.cellsCaseId(), gate.cells().size(), gate.cellsVisibleWithoutDecision())).toList());
     }
 }

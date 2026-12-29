@@ -18,7 +18,7 @@ import com.careerform.evaluation.repository.InMemoryScoringStore;
 import com.careerform.evaluation.repository.ResultStore;
 import com.careerform.evaluation.repository.RunStore;
 import com.careerform.evaluation.repository.ScoringStore;
-import com.careerform.formanalysis.infrastructure.persistence.mongo.FormAnalysisCompanyMongoRepository;
+import com.careerform.formanalysis.policy.infrastructure.mongo.FormAnalysisCompanyMongoRepository;
 import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(properties = {

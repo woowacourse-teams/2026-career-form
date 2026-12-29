@@ -1,4 +1,5 @@
 import { expect, it } from "vitest";
+import { PROFILE_CATEGORIES } from "./field-definitions";
 import type { Profile, ProfileEnvelope } from "./model";
 import { parseProfileImport, serializeProfileExport } from "./profile-transfer";
 
@@ -125,4 +126,37 @@ it("provides Greeting browser coverage for gender and both numeric and graded la
   expect(new Set(profile.languages.map((entry) => entry.id)).size).toBe(
     profile.languages.length,
   );
+});
+
+const full = import.meta.glob<ProfileEnvelope>(
+  "../../fixtures/profile-full.*.json",
+  { eager: true, import: "default" },
+);
+
+it("fills every profile field in at least one full fixture", () => {
+  const profiles = Object.values(full).map((envelope) =>
+    parseProfileImport(JSON.stringify(envelope)),
+  );
+  const missing = PROFILE_CATEGORIES.flatMap(
+    ({ id, sections, topLevelFields = [] }) =>
+      sections.flatMap((section) => {
+        const saved = profiles.flatMap((profile) => {
+          const category = profile[id];
+          return Array.isArray(category)
+            ? category
+                .filter(({ sectionId }) => sectionId === section.id)
+                .map(({ values }) => values)
+            : [category];
+        });
+        // Top level fields are stored in the university entries.
+        const fields =
+          section.id === "university"
+            ? [...section.fields, ...topLevelFields]
+            : section.fields;
+        return fields
+          .filter((field) => !saved.some((values) => values[field.id]))
+          .map((field) => `${id}.${section.id}.${field.id}`);
+      }),
+  );
+  expect(missing).toEqual([]);
 });

@@ -19,12 +19,13 @@ import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.core.io.ClassPathResource;
 
-import com.careerform.formanalysis.infrastructure.ai.openai.client.OpenAiChoiceModel;
+import com.careerform.ai.openai.OpenAiChoiceModel;
+import com.careerform.ai.openai.OpenAiTransport;
 import com.careerform.monitoring.tracing.LangSmithTraceRecorder;
-import com.careerform.profileimport.client.ResumeExtractionModel;
-import com.careerform.profileimport.config.ProfileImportConfiguration;
+import com.careerform.profileimport.infrastructure.client.ResumeExtractionModel;
+import com.careerform.profileimport.infrastructure.config.ProfileImportConfiguration;
 import com.careerform.profileimport.domain.ProfileDraftSchema;
-import com.careerform.profileimport.service.ProfileImportService;
+import com.careerform.profileimport.application.service.ProfileImportService;
 import com.sun.net.httpserver.HttpServer;
 
 import tools.jackson.databind.JsonNode;
@@ -71,7 +72,7 @@ class ProfileImportTraceValuesTest {
         var choice = reply.putArray("choices").addObject();
         choice.put("finish_reason", "stop");
         choice.putObject("message").put("content", DRAFT);
-        OpenAiChoiceModel.Transport transport = body -> new OpenAiChoiceModel.Reply(200, reply.toString());
+        OpenAiTransport transport = body -> OpenAiTransport.Reply.of(200, reply.toString());
         return new ProfileImportService(new ResumeExtractionModel(transport, "gpt-synthetic-469", "none", 1024, schema),
             schema, 20_000, "gpt-synthetic-469", null, recorder(), traceValues);
     }

@@ -45,7 +45,9 @@ it("appends an attachment category last with its count and file rows", () => {
 
 it("confirms the attachment category like any other category", () => {
   render(<WorkflowResults {...textProps} attachments={[resume]} />);
-  fireEvent.click(screen.getByRole("button", { name: "첨부 파일 확인했어요" }));
+  fireEvent.click(
+    screen.getByRole("checkbox", { name: "첨부 파일 확인했어요" }),
+  );
   expect(screen.getByText("1 / 2개 구역 확인")).toBeVisible();
 });
 
@@ -67,14 +69,16 @@ it("resets the attachment confirmation when the attached list changes", () => {
   const view = render(
     <WorkflowResults {...textProps} attachments={[resume]} />,
   );
-  fireEvent.click(screen.getByRole("button", { name: "첨부 파일 확인했어요" }));
+  fireEvent.click(
+    screen.getByRole("checkbox", { name: "첨부 파일 확인했어요" }),
+  );
   expect(screen.getByText("1 / 2개 구역 확인")).toBeVisible();
   view.rerender(
     <WorkflowResults {...textProps} attachments={[resume, portfolio]} />,
   );
   expect(
-    screen.getByRole("button", { name: "첨부 파일 확인했어요" }),
-  ).toHaveAttribute("aria-pressed", "false");
+    screen.getByRole("checkbox", { name: "첨부 파일 확인했어요" }),
+  ).not.toBeChecked();
 });
 
 it("has no attachment category without attached files", () => {

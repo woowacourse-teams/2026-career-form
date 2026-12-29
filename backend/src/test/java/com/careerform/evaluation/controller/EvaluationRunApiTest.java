@@ -76,7 +76,8 @@ class EvaluationRunApiTest {
                 new RescoringService(runs, results, new InMemoryScoringStore(), datasets::load, clock),
                 new DatasetLoader(DatasetLoader.classpath(getClass().getClassLoader())),
                 DatasetLoader.classpath(getClass().getClassLoader()), EvaluationTestData.PROVIDERS,
-                new RunDeletionService(runs, results, new InMemoryScoringStore()), recordDeleteEnabled))
+                new RunDeletionService(runs, results, new InMemoryScoringStore()),
+                new EvaluationSettings(100, 20, "test", Map.of()), recordDeleteEnabled))
             .addFilters(QualityApiFilters.of(access)).build();
     }
 

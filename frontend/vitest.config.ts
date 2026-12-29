@@ -56,6 +56,10 @@ export default defineConfig({
             "react-dom/client",
             "react/jsx-dev-runtime",
             "@testing-library/dom",
+            // Loaded only when a test imports the content script entry; listing
+            // them avoids a mid-run optimizer reload.
+            "wxt/utils/content-script-ui/shadow-root",
+            "wxt/utils/define-content-script",
           ],
         },
         test: {

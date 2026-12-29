@@ -1,0 +1,69 @@
+# 서버의 설정 파일과 저장소 파일의 짝이다. infra/scripts/compare-server-config.py가 읽는다.
+#
+# pairs
+#   server    서버의 폴더나 파일
+#   repo      같은 내용이어야 하는 저장소의 폴더나 파일
+#   files     폴더 이름이 저장소와 다를 때 쓴다. 서버 파일 이름 = 저장소 경로
+#   leave_out 저장소 폴더에는 있지만 서버에는 두지 않는 파일
+#
+# allow
+#   지금은 없다. 서버에서 급히 고쳐 저장소에 아직 옮기지 못한 파일만 이유와 함께 적고, 옮기면 지운다.
+#
+#     [[production.allow]]
+#     path = "/etc/nginx/conf.d/career-form-default.conf"
+#     reason = "왜 다른지, 어느 Issue에서 옮기는지"
+#
+# 비밀값, 인증서, 환경값 파일은 짝에 넣지 않는다.
+
+[[production.pairs]]
+server = "/etc/nginx/conf.d"
+repo = "infra/nginx/production"
+
+[[production.pairs]]
+server = "/opt/career-form/monitoring-alloy"
+repo = "infra/monitoring/alloy"
+
+[[development.pairs]]
+server = "/etc/nginx/conf.d"
+repo = "infra/nginx/development"
+
+[[development.pairs]]
+server = "/opt/career-form/monitoring-alloy"
+repo = "infra/monitoring/alloy"
+
+[[db.pairs]]
+server = "/opt/career-form/mongodb"
+files = { "compose.yaml" = "infra/mongodb/compose.yaml" }
+
+[[db.pairs]]
+server = "/opt/career-form/mongodb-backup"
+files = { "mongodb-backup.py" = "infra/scripts/mongodb-backup.py", "mongodb-restore-rehearsal.py" = "infra/scripts/mongodb-restore-rehearsal.py" }
+
+[[db.pairs]]
+server = "/opt/career-form/mongodb-observation"
+files = { "mongodb-host-state.py" = "infra/scripts/mongodb-host-state.py" }
+
+[[db.pairs]]
+server = "/opt/career-form/monitoring-db"
+files = { "compose.yaml" = "infra/monitoring/mongodb/compose.yaml", "config.alloy" = "infra/monitoring/mongodb/config.alloy" }
+
+[[db.pairs]]
+server = "/etc/systemd/system/host-state.service"
+repo = "infra/monitoring/mongodb/host-state.service"
+
+[[db.pairs]]
+server = "/etc/systemd/system/host-state.timer"
+repo = "infra/monitoring/mongodb/host-state.timer"
+
+[[db.pairs]]
+server = "/etc/systemd/system/mongodb-backup.service"
+repo = "infra/mongodb/mongodb-backup.service"
+
+[[db.pairs]]
+server = "/etc/systemd/system/mongodb-backup.timer"
+repo = "infra/mongodb/mongodb-backup.timer"
+
+[[monitoring.pairs]]
+server = "/opt/career-form/monitoring"
+repo = "infra/monitoring"
+leave_out = ["*.md", "mongodb/*"]

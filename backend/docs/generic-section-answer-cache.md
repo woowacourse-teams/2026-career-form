@@ -6,7 +6,7 @@
 
 ## 동작
 
-1. `ChoiceFieldResolver.resolveSection`이 섹션 하나의 키를 만들어 `SectionAnswerCache`에서 찾는다.
+1. `ChoiceFieldAnalyzer.resolveSection`이 섹션 하나의 키를 만들어 `ChoiceAnswerCache`(앱의 `com.careerform.formanalysis.ai.analyzer.choice`)에서 찾는다.
 2. 있으면 공급자를 부르지 않고 저장한 답을 쓴다. 응답의 `diagnostics.jevCalls`는 실제 호출만 세므로 전부 적중하면 0이다.
 3. 없으면 지금처럼 공급자를 부르고, 모든 질문에 답을 받았을 때만 저장한다.
 4. 답을 칸(`candidateId`)에 붙이는 일과 그 뒤 후처리(이름 묶기, 날짜 조각 맞추기, 서비스의 규칙)는 적중 여부와 관계없이 요청마다 한다.
@@ -37,7 +37,7 @@
 |---|---|
 | 모든 질문에 답을 받음(판단 보류 `ABSTAIN` 포함) | 한다 |
 | 공급자 실패(`LLM_UNAVAILABLE`) | 안 한다 |
-| 서버 전체 동시 호출 허가 대기 초과 | 안 한다 |
+| 폴백 모델이 묶음 하나라도 답함 | 안 한다 |
 | 토큰 한도로 일부 질문의 답이 빠짐 | 안 한다 |
 
 실패를 저장하면 공급자가 잠깐 죽은 동안의 빈 결과가 기한까지 굳는다.
