@@ -510,9 +510,19 @@ export function App({
                   <span className={styles.resultCardText}>
                     <b>방금 결과</b>
                     <small id="panel-kept-result">
-                      {resultCounts
-                        ? `입력 완료 ${resultCounts.completed} · 확인 필요 ${resultCounts.pending}`
-                        : "다시 볼 수 있어요"}
+                      {resultCounts ? (
+                        <>
+                          <span className={styles.resultCompleted}>
+                            입력 완료 {resultCounts.completed}
+                          </span>
+                          {" · "}
+                          <span className={styles.resultPending}>
+                            확인 필요 {resultCounts.pending}
+                          </span>
+                        </>
+                      ) : (
+                        "다시 볼 수 있어요"
+                      )}
                     </small>
                   </span>
                   <svg

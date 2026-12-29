@@ -804,7 +804,7 @@ export function WorkflowScreens({
           // The panel's title row already goes back; one action is left here.
           <div className={styles.act}>
             <button
-              className={styles.grayButton}
+              className={`${styles.grayButton} ${styles.restartButton}`}
               type="button"
               onClick={onRestart}
             >

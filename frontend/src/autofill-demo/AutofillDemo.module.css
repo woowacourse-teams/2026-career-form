@@ -297,6 +297,15 @@
   box-shadow: var(--shadow-button-soft, none);
 }
 
+/* The result screen's restart: the result tiles' background in the extension. */
+.restartButton {
+  border-color: var(
+    --color-restart-surface,
+    var(--color-soft, var(--color-action-strong))
+  );
+  background: var(--color-restart-surface, var(--color-soft, transparent));
+}
+
 .grayButton:hover:not(:disabled) {
   border-color: var(--color-soft-hover, var(--color-action-strong));
   background: var(--color-soft-hover, var(--color-accent-hover));

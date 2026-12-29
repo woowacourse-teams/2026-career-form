@@ -451,7 +451,7 @@
   background: var(--color-border);
 }
 .reviewTrack > [data-checked="true"] {
-  background: var(--color-success);
+  background: var(--color-review-done, var(--color-success));
 }
 .categories {
   display: grid;
@@ -553,7 +553,7 @@
   width: 20px;
   height: 20px;
   margin: 0;
-  accent-color: var(--color-success);
+  accent-color: var(--color-review-done, var(--color-success));
   cursor: pointer;
 }
 .sectionCheck:focus-visible {
@@ -575,7 +575,7 @@
   cursor: pointer;
 }
 .summaryCategory[data-reviewed="true"] .toggleSummary {
-  color: var(--color-success);
+  color: var(--color-review-done, var(--color-success));
 }
 .categoryLocate:focus-visible,
 .toggleSummary:focus-visible {
@@ -590,7 +590,7 @@
 }
 
 .summaryCategory[data-reviewed="true"] .categoryLocate > span {
-  color: var(--color-success);
+  color: var(--color-review-done, var(--color-success));
 }
 
 .attachedFiles {
