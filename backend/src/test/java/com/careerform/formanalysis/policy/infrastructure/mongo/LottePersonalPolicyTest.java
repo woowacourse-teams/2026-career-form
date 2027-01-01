@@ -60,6 +60,8 @@ class LottePersonalPolicyTest {
         LinkedHashMap<String, FormControl> controls = new LinkedHashMap<String, FormControl>();
         controls.put("englishName", TEXT);
         controls.put("nationality", SELECT);
+        controls.put("address", TEXT);
+        controls.put("addressDetail", TEXT);
         controls.put("veteranRate", RADIO);
         controls.put("disability", RADIO);
         controls.put("militaryType", SELECT);
@@ -74,6 +76,8 @@ class LottePersonalPolicyTest {
     private static Map<String, ValueBinding> expectedBindings() {
         LinkedHashMap<String, ValueBinding> expected = new LinkedHashMap<String, ValueBinding>();
         expected.put("englishName", new DerivedBinding(DerivedRecipe.ENGLISH_FULL_NAME_FAMILY_FIRST));
+        expected.put("address", new DirectBinding("contact.contact.addressLine1"));
+        expected.put("addressDetail", new DirectBinding("contact.contact.addressLine2"));
         expected.put("veteranRate", new LookupBinding("veteran.veteran.veteranStatus", Map.of("비대상", "비대상")));
         expected.put("disability", new DerivedBinding(DerivedRecipe.BOOLEAN_YN,
             "disability.disability.disabilityStatus", "대상", "비대상"));
