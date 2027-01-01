@@ -103,6 +103,21 @@ it("adds no row when the applicant already made one", async () => {
   expect(screen.getByText(/이미 줄이 있어 추가하지 않았어요/)).toBeVisible();
 });
 
+it("keeps the main major when the double major has no name", async () => {
+  mountSamsungEducation();
+  const profile = samsungEducationProfile();
+  Object.assign(profile.education[1].values, {
+    additionalMajorName: "",
+    // 부전공을 없음으로 바꿔도 먼저 적은 이름은 프로필에 남는다.
+    minorName: "합성부전공",
+  });
+  await run(profile);
+
+  expect(rows()).toHaveLength(2);
+  expect(rows()[0][5]).toBe("경영학");
+  expect(screen.getByText(/주전공만 넣었어요/)).toBeVisible();
+});
+
 it("leaves out an entry whose degree is not one the site offers", async () => {
   mountSamsungEducation();
   const profile = samsungEducationProfile();
