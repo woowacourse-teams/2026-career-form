@@ -51,19 +51,30 @@ public class QualityConfiguration {
         return new QualityRepair(store, registry, rollup, Clock.systemUTC(), environment, batchSize, Duration.ofMillis(budgetMs));
     }
 
-    @Bean public QualityDailyBatch qualityBatch(
-        QualityStore store,
-        QualityRegistry registry,
+    @Bean public QualityDiscordSwitch qualityDiscordSwitch(
         @Value("${management.metrics.tags.env:local}") String environment,
         @Value("${career-form.quality.discord.enabled:false}") boolean enabled,
         @Value("${career-form.quality.discord.environment:prod}") String notificationEnvironment,
         @Value("${career-form.quality.discord.webhook:}") String webhook,
         @Value("${career-form.quality.management-url:}") String managementUrl,
+        @Value("${career-form.quality.discord.daily-request-enabled:false}") boolean dailyRequestEnabled
+    ) {
+        return QualityDiscordSwitch.of(enabled, environment, notificationEnvironment, webhook, managementUrl,
+            dailyRequestEnabled);
+    }
+
+    @Bean public QualityDailyBatch qualityBatch(
+        QualityStore store,
+        QualityRegistry registry,
+        QualityDiscordSwitch discord,
+        @Value("${management.metrics.tags.env:local}") String environment,
+        @Value("${career-form.quality.discord.webhook:}") String webhook,
+        @Value("${career-form.quality.management-url:}") String managementUrl,
         @Value("${career-form.quality.selection.days:7}") int days,
         @Value("${career-form.quality.selection.minimum-sample:20}") long minimumSample
     ) {
-        boolean configured =
-            enabled && environment.equals(notificationEnvironment) && !webhook.isBlank() && !managementUrl.isBlank();
+        // Discord 스위치를 켜도 09:20 필드 수 확인 요청은 따로 켜야 나간다. 검토 대기 알림은 이 값과 상관없이 나간다.
+        boolean configured = discord.dailyRequest();
         Sender sender = configured
             ? new QualityDiscord(webhook)::send
             : message -> Result.of(Status.NOT_CONFIGURED, null);

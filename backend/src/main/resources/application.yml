@@ -42,6 +42,9 @@ career-form:
       enabled: ${CAREER_FORM_QUALITY_DISCORD_ENABLED:false}
       environment: ${CAREER_FORM_QUALITY_DISCORD_ENVIRONMENT:prod}
       webhook: ${CAREER_FORM_QUALITY_DISCORD_WEBHOOK:}
+      # 09:20 필드 수 확인 요청을 보낼지. 위 스위치를 켜도 이 값이 꺼져 있으면 그 요청은 나가지 않고
+      # 검토 대기 알림만 나간다.
+      daily-request-enabled: false
     selection:
       days: ${CAREER_FORM_QUALITY_SELECTION_DAYS:7}
       minimum-sample: ${CAREER_FORM_QUALITY_SELECTION_MINIMUM_SAMPLE:20}

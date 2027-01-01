@@ -2,6 +2,7 @@ package com.careerform.quality.config;
 
 import java.time.Clock;
 import java.util.List;
+import java.util.Optional;
 
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -15,6 +16,8 @@ import com.careerform.formanalysis.common.domain.SectionCategories;
 import com.careerform.formanalysis.generic.field.domain.signature.FieldSignatures;
 import com.careerform.monitoring.mongo.MongoMetrics;
 import com.careerform.monitoring.mongo.MongoOperationObservation;
+import com.careerform.quality.client.QualityDiscord;
+import com.careerform.quality.client.QualityDiscord.Sender;
 import com.careerform.quality.domain.review.ExampleValues;
 import com.careerform.quality.repository.QualityMongoTemplate;
 import com.careerform.quality.repository.review.JournaledMongoTemplate;
@@ -26,6 +29,7 @@ import com.careerform.quality.service.review.PolicyCopy;
 import com.careerform.quality.service.review.PolicyWatch;
 import com.careerform.quality.service.review.RecorderQueue;
 import com.careerform.quality.service.review.ReviewDecisions;
+import com.careerform.quality.service.review.ReviewNotifier;
 import com.careerform.quality.service.review.ReviewSchedule;
 import com.careerform.quality.service.review.ReviewSheets;
 import com.careerform.quality.service.review.SiteDeletion;
@@ -103,9 +107,23 @@ public class QualityReviewConfiguration {
         return new SiteDeletion(store, copy, Clock.systemUTC());
     }
 
+    /** Discord로 보낼 수 없는 환경에서는 전송기 없이 만들어 알림만 건너뛴다. */
     @Bean
-    public ReviewSchedule reviewSchedule(PolicyCopy copy) {
-        return new ReviewSchedule(copy);
+    public ReviewNotifier reviewNotifier(
+        ReviewStore store,
+        PolicyCopy copy,
+        ReviewSheets sheets,
+        QualityDiscordSwitch discord,
+        @Value("${career-form.quality.discord.webhook:}") String webhook,
+        @Value("${career-form.quality.management-url:}") String managementUrl
+    ) {
+        Optional<Sender> sender = discord.usable() ? Optional.of(new QualityDiscord(webhook)::send) : Optional.empty();
+        return new ReviewNotifier(store, copy, sheets, sender, managementUrl);
+    }
+
+    @Bean
+    public ReviewSchedule reviewSchedule(PolicyCopy copy, ReviewNotifier notifier) {
+        return new ReviewSchedule(copy, notifier);
     }
 
     /** 시작할 때 인덱스를 확인하고 정책을 한 번 올린다. 저장소를 쓸 수 없어도 서버는 뜬다. */

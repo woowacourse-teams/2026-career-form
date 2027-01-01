@@ -28,6 +28,7 @@ import com.careerform.quality.repository.review.ReviewStore;
 import com.careerform.quality.service.review.ExecutionLedger;
 import com.careerform.quality.service.review.PolicyWatch;
 import com.careerform.quality.service.review.RecorderQueue;
+import com.careerform.quality.service.review.ReviewNotifier;
 
 @SpringBootTest(properties = {
     "spring.mongodb.uri=mongodb://localhost/career-form-test?serverSelectionTimeoutMS=200",
@@ -67,6 +68,7 @@ class EvaluationWithoutQualityContextTest {
         assertThat(context.getBeansOfType(RecorderQueue.class)).isEmpty();
         assertThat(context.getBeansOfType(PolicyWatch.class)).isEmpty();
         assertThat(context.getBeansOfType(ExecutionLedger.class)).isEmpty();
+        assertThat(context.getBeansOfType(ReviewNotifier.class)).isEmpty();
         assertThat(context.getBeansOfType(QualityReviewController.class)).isEmpty();
         assertThat(context.getBeansOfType(GenericFieldsService.class)).hasSize(1);
     }

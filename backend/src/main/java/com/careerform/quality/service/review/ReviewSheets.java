@@ -55,15 +55,18 @@ public final class ReviewSheets {
         return ReviewSummaryResponse.of(waitingSites, policies.size(), PolicyShare.of(SHARE_DAYS, decided, total));
     }
 
-    /** 검토를 기다리는 사이트. 요청이 최근에 온 사이트가 앞선다. */
     public ReviewSheetsResponse sheets() {
+        return ReviewSheetsResponse.from(waiting());
+    }
+
+    /** 검토를 기다리는 사이트. 요청이 최근에 온 사이트가 앞선다. 알림 작업도 이 계산을 쓴다. */
+    public List<SiteWaiting> waiting() {
         requireLoaded();
-        List<SiteWaiting> waiting = sites(store.activePolicies()).stream()
+        return sites(store.activePolicies()).stream()
             .filter(SiteWaiting::waiting)
             .sorted(Comparator.comparing((SiteWaiting site) -> site.site().lastRequestedOn()).reversed()
                 .thenComparing(site -> site.site().host()))
             .toList();
-        return ReviewSheetsResponse.from(waiting);
     }
 
     public ReviewSheetResponse sheet(String siteId) {
