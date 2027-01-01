@@ -14,11 +14,11 @@ import com.careerform.quality.service.QualityAsyncService;
 @RequiredArgsConstructor
 public final class ExecutionReports {
 
-    private final QualityAsyncService observations;
+    private final QualityAsyncService qualityAsyncService;
     private final ExecutionLedger ledger;
 
     public void report(String runId, String token, List<Report> reports) {
-        observations.reportBatch(runId, token, reports);
+        qualityAsyncService.reportBatch(runId, token, reports);
         // quality의 처리는 등록된 스냅숏을 기다리는데 범용 칸 매칭의 스냅숏은 등록되지 않는다.
         // 그래서 `이 칸만 빠진 횟수`는 그 처리와 따로, 보고를 받은 자리에서 바로 모은다.
         ledger.reported(runId, reports);

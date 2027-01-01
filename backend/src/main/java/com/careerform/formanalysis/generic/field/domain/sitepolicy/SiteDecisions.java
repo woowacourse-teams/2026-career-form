@@ -2,6 +2,8 @@ package com.careerform.formanalysis.generic.field.domain.sitepolicy;
 
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
  * 사이트 하나의 칸별 결정. 만들어진 뒤 바뀌지 않는다.
@@ -41,5 +43,12 @@ public record SiteDecisions(long generation, long version, Map<String, FieldDeci
 
     public Optional<FieldDecision> of(String signature) {
         return Optional.ofNullable(bySignature.get(signature));
+    }
+
+    /** 이 사이트의 결정에 든 프로필 항목 이름. */
+    public Set<String> profileFieldKeys() {
+        return bySignature.values().stream()
+            .flatMap(decision -> decision.profileFieldKeys().stream())
+            .collect(Collectors.toUnmodifiableSet());
     }
 }

@@ -65,27 +65,27 @@ public record SitePolicy(
      * 다시 보기가 붙거나 채우지 않는 칸의 결정이 풀리면 결정 버전을 올리고, 연속 횟수만 바뀌면 문서 버전만 올린다.
      */
     public SitePolicy watched(Map<String, ? extends Collection<ReviewAnswer>> freshBySignature) {
-        List<PolicyField> next = new ArrayList<>();
+        List<PolicyField> nextFields = new ArrayList<>();
         boolean decisionChanged = false;
         for (PolicyField field : fields) {
             PolicyField compared = compared(field, freshBySignature.get(field.signature()));
             decisionChanged |= compared.released() || compared.review() != field.review();
             if (!compared.released()) {
-                next.add(compared);
+                nextFields.add(compared);
             }
         }
         long nextVersion = decisionChanged ? version + 1 : version;
-        return next(nextVersion, archivedAt, decidedOn, next);
+        return next(nextVersion, archivedAt, decidedOn, nextFields);
     }
 
     /**
      * `이 칸만 빠진 횟수`를 칸 서명별로 더한 정책. 사람이 보는 참고 값이라 결정 버전은 그대로 두고 문서 버전만 올린다.
      */
     public SitePolicy skipped(Map<String, Integer> timesBySignature) {
-        List<PolicyField> next = fields.stream()
+        List<PolicyField> nextFields = fields.stream()
             .map(field -> field.skipped(timesBySignature.getOrDefault(field.signature(), 0)))
             .toList();
-        return next(version, archivedAt, decidedOn, next);
+        return next(version, archivedAt, decidedOn, nextFields);
     }
 
     /** 감시가 견주는 칸 가운데 이 요청에 나온 칸의 서명. */

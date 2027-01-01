@@ -47,7 +47,7 @@ public final class ReviewSheets {
         List<SitePolicy> policies = store.activePolicies();
         long waitingSites = sites(policies, store.activeObservations()).stream().filter(SiteWaiting::waiting).count();
         String since = LocalDate.now(clock.withZone(SEOUL)).minusDays(SHARE_DAYS - 1L).toString();
-        PolicyShare share = PolicyShare.from(SHARE_DAYS, store.dailySince(since));
+        PolicyShare share = PolicyShare.of(SHARE_DAYS, store.dailySince(since));
         return ReviewSummaryResponse.of(waitingSites, policies.size(), share);
     }
 

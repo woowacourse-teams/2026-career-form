@@ -60,7 +60,7 @@ public record ReviewPoliciesResponse(List<Policy> policies) {
         long waitingFields
     ) {
 
-        public static Policy of(
+        private static Policy of(
             SitePolicy policy,
             Optional<ObservationSummary> observed,
             Optional<SiteWaiting> waiting

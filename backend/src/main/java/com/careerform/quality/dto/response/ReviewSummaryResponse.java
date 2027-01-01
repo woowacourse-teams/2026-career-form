@@ -24,15 +24,11 @@ public record ReviewSummaryResponse(long waitingSites, long policies, PolicyShar
      */
     public record PolicyShare(int days, long decidedByPolicy, long total) {
 
-        public static PolicyShare of(int days, long decidedByPolicy, long total) {
-            return new PolicyShare(days, decidedByPolicy, total);
-        }
-
         /** 일별 집계를 더한 값. */
-        public static PolicyShare from(int days, List<ReviewDaily> daily) {
+        public static PolicyShare of(int days, List<ReviewDaily> daily) {
             long total = daily.stream().mapToLong(ReviewDaily::fields).sum();
             long decided = daily.stream().mapToLong(ReviewDaily::decided).sum();
-            return of(days, decided, total);
+            return new PolicyShare(days, decided, total);
         }
     }
 }

@@ -3,11 +3,9 @@ package com.careerform.quality.service.review;
 import java.util.Collection;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
-import java.util.stream.Stream;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -18,7 +16,6 @@ import com.careerform.formanalysis.generic.field.application.port.FieldPolicies;
 import com.careerform.formanalysis.generic.field.application.port.PolicyLookup;
 import com.careerform.formanalysis.generic.field.domain.signature.FieldSignatures;
 import com.careerform.formanalysis.generic.field.domain.signature.SiteKey;
-import com.careerform.formanalysis.generic.field.domain.sitepolicy.FieldAnswer;
 import com.careerform.formanalysis.generic.field.domain.sitepolicy.SiteDecisions;
 import com.careerform.quality.domain.review.PolicyVersion;
 import com.careerform.quality.domain.review.SitePolicy;
@@ -87,7 +84,7 @@ public final class PolicyCopy implements FieldPolicies {
     }
 
     /** 이 사이트의 칸에 지금 정책으로 답하고 있는지. */
-    public boolean answers(String siteId) {
+    boolean answers(String siteId) {
         return !decisionsOf(siteId).bySignature().isEmpty();
     }
 
@@ -135,11 +132,7 @@ public final class PolicyCopy implements FieldPolicies {
     }
 
     private boolean knowsProfileFields(SiteDecisions decisions) {
-        return decisions.bySignature().values().stream()
-            .flatMap(decision -> Stream.of(decision.aiAnswer(), decision.shownAnswer()))
-            .map(FieldAnswer::profileFieldKey)
-            .filter(Objects::nonNull)
-            .allMatch(profileFields::contains);
+        return decisions.profileFieldKeys().stream().allMatch(profileFields::contains);
     }
 
     private void keepNewer(String siteId, SiteDecisions next) {

@@ -1,6 +1,8 @@
 package com.careerform.formanalysis.generic.field.domain.sitepolicy;
 
+import java.util.List;
 import java.util.Objects;
+import java.util.stream.Stream;
 
 /**
  * 사이트 정책이 칸 하나에 정해 둔 것.
@@ -26,6 +28,14 @@ public record FieldDecision(Decision decision, FieldAnswer aiAnswer, double aiCo
             return shownAnswer;
         }
         return FieldAnswer.NONE;
+    }
+
+    /** 두 답에 든 프로필 항목 이름. 답이 없는 자리는 뺀다. */
+    public List<String> profileFieldKeys() {
+        return Stream.of(aiAnswer, shownAnswer)
+            .map(FieldAnswer::profileFieldKey)
+            .filter(Objects::nonNull)
+            .toList();
     }
 
     /** 응답에 나갈 확신도. 사람이 통과시킨 답은 1.0이고 무응답은 AI의 답이 빠진 칸처럼 0.0이다. */
