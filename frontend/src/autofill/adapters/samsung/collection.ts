@@ -13,10 +13,10 @@ import type {
 } from "../../dom/collect";
 import type { FieldCandidateHandle } from "../../dom/types";
 import {
-  ownedSamsungBasic,
-  samsungBasicControls,
-  samsungBasicSectionId,
-} from "./basic";
+  ownedSamsungControl,
+  samsungControls,
+  samsungSectionId,
+} from "./fields";
 
 /** 지금 단계의 칸만 보낸다. 선택 칸도 이름으로 고르므로 글자 칸으로 보낸다. */
 export function collectSamsungFields(
@@ -25,7 +25,8 @@ export function collectSamsungFields(
   site: SiteDescriptor,
 ): CollectedSnapshot<FieldsAnalyzeRequest> {
   const registry = new CandidateRegistry();
-  const fields = samsungBasicControls(document).map(
+  const sectionId = samsungSectionId(document);
+  const fields = samsungControls(document).map(
     ({ name, spec, element, shown }, index) => {
       const candidate: FieldCandidate = {
         candidateId: `field-${index + 1}`,
@@ -41,12 +42,12 @@ export function collectSamsungFields(
         kind: "field",
         candidateId: candidate.candidateId,
         candidate,
-        sectionId: samsungBasicSectionId,
+        sectionId,
         elements: typed ? [element as HTMLInputElement] : [],
         ...(typed ? {} : { customElements: [shown] }),
         optionElements: new Map(),
         signature: createStructuralSignature([shown]),
-        isCurrentContext: () => ownedSamsungBasic(handle) !== undefined,
+        isCurrentContext: () => ownedSamsungControl(handle) !== undefined,
       };
       registry.registerField(handle);
       return candidate;
@@ -58,25 +59,27 @@ export function collectSamsungFields(
       schemaVersion: 2,
       snapshotId,
       site,
-      sections: [{ sectionId: samsungBasicSectionId, fields }],
+      sections: [{ sectionId, fields }],
     },
   };
 }
 
-/** 기본인적사항에는 더할 줄이 없다. */
+/** 학력 줄은 승인을 받은 뒤 `fillSamsungEntries`가 더하므로 준비 단계에서 할 일이 없다. */
 export function collectSamsungPreparation(
+  document: Document,
   snapshotId: string,
   site: SiteDescriptor,
 ): PreparationCollectedSnapshot {
+  const sectionId = samsungSectionId(document);
   return {
     registry: new CandidateRegistry(),
     request: {
       schemaVersion: 2,
       snapshotId,
       site,
-      sections: [{ sectionId: samsungBasicSectionId, actionCandidates: [] }],
+      sections: [{ sectionId, actionCandidates: [] }],
     },
-    isSectionVisible: (id) => id === samsungBasicSectionId,
+    isSectionVisible: (id) => id === samsungSectionId(document),
     countRepeatableGroups: () => undefined,
     repeatableGroupState: () => undefined,
     repeatableGroupLimit: () => undefined,

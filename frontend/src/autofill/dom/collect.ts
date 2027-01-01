@@ -1347,6 +1347,7 @@ function collectPreparationSnapshotInternal(
     );
   if (companyId === "samsung")
     return collectSamsungPreparation(
+      document,
       createSnapshotId("preparation"),
       siteOf(document),
     );
