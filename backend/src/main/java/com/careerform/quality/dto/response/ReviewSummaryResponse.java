@@ -1,5 +1,9 @@
 package com.careerform.quality.dto.response;
 
+import java.util.List;
+
+import com.careerform.quality.domain.review.ReviewDaily;
+
 /**
  * 검토 페이지 맨 위의 수치.
  *
@@ -22,6 +26,13 @@ public record ReviewSummaryResponse(long waitingSites, long policies, PolicyShar
 
         public static PolicyShare of(int days, long decidedByPolicy, long total) {
             return new PolicyShare(days, decidedByPolicy, total);
+        }
+
+        /** 일별 집계를 더한 값. */
+        public static PolicyShare from(int days, List<ReviewDaily> daily) {
+            long total = daily.stream().mapToLong(ReviewDaily::fields).sum();
+            long decided = daily.stream().mapToLong(ReviewDaily::decided).sum();
+            return of(days, decided, total);
         }
     }
 }

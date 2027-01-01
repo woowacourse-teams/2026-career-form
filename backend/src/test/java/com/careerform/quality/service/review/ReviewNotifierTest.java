@@ -310,7 +310,7 @@ class ReviewNotifierTest {
     private void observeSchoolTwice() {
         for (int request = 0; request < 2; request++) {
             scenario.observe(Exchanges.of(SCHOOL_FORM).answered("school", COMPANY, 0.9).complete("education")
-                .decisions(scenario.copy().decisionsOf(SITE)).build());
+                .decisions(scenario.siteDecisions()).build());
         }
     }
 

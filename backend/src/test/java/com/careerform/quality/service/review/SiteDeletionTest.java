@@ -48,8 +48,8 @@ class SiteDeletionTest {
             assertThat(observation.archivedAt()).isEqualTo(scenario.clock().instant());
             assertThat(observation.requests()).isEqualTo(3);
         });
-        assertThat(scenario.copy().decisionsOf(SITE).of(SIGNATURE.get("company"))).isEmpty();
-        assertThat(scenario.copy().decisionsOf(SITE).version()).isEqualTo(2);
+        assertThat(scenario.siteDecisions().of(SIGNATURE.get("company"))).isEmpty();
+        assertThat(scenario.siteDecisions().version()).isEqualTo(2);
         assertThat(scenario.sheets().policies().policies()).isEmpty();
         assertThat(scenario.sheets().summary().policies()).isZero();
     }
@@ -108,7 +108,7 @@ class SiteDeletionTest {
         assertThatThrownBy(() -> scenario.deletion().delete(SITE)).isInstanceOf(DataAccessException.class);
 
         assertThat(scenario.store().activePolicy(SITE)).isEmpty();
-        assertThat(scenario.copy().decisionsOf(SITE).of(SIGNATURE.get("company"))).isEmpty();
+        assertThat(scenario.siteDecisions().of(SIGNATURE.get("company"))).isEmpty();
         assertThat(scenario.store().activeObservation(SITE)).isPresent();
 
         scenario.store().failObservationWrites(false);
@@ -157,11 +157,11 @@ class SiteDeletionTest {
         SitePolicy policy = scenario.store().activePolicy(SITE).orElseThrow();
         // 첫 삭제가 정책을 보관한 직후 예외로 끝난 상태다. 저장소에는 보관됐고 사본은 옛 결정을 들고 있다.
         scenario.store().replace(policy, policy.archived(scenario.clock().instant()), Durability.JOURNALED);
-        assertThat(scenario.copy().decisionsOf(SITE).of(SIGNATURE.get("company"))).isPresent();
+        assertThat(scenario.siteDecisions().of(SIGNATURE.get("company"))).isPresent();
 
         scenario.deletion().delete(SITE);
 
-        assertThat(scenario.copy().decisionsOf(SITE).of(SIGNATURE.get("company"))).isEmpty();
+        assertThat(scenario.siteDecisions().of(SIGNATURE.get("company"))).isEmpty();
         assertThat(scenario.store().activeObservation(SITE)).isEmpty();
     }
 

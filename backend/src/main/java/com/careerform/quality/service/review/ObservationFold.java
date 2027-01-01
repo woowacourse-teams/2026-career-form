@@ -50,6 +50,11 @@ public final class ObservationFold {
         return exchange.request().sections().stream().filter(fold::skipped).count();
     }
 
+    /** AI 자리의 답을 저장하는 모양으로 바꾼다. 보정하기 전이라 추론 표시가 없다. 감시도 같은 모양으로 견준다. */
+    static ReviewAnswer aiAnswer(FieldMapping ai) {
+        return ReviewAnswer.of(ai.profileFieldKey(), ReviewAnswer.text(ai.binding()), null);
+    }
+
     private boolean skipped(Section section) {
         return !complete(section) && candidatesOf(section).stream().anyMatch(this::observable);
     }
@@ -71,10 +76,18 @@ public final class ObservationFold {
     /** 서명과 두 답이 모두 있고 정책이 정하지 않은 칸. 정책이 정한 칸은 AI에 묻지 않았으므로 답을 세지 않는다. */
     private boolean observable(FieldCandidate candidate) {
         String candidateId = candidate.candidateId();
-        return exchange.lookup().decisionOf(candidateId).isEmpty()
-            && exchange.lookup().signatures().get(candidateId) != null
-            && exchange.aiSlot().get(candidateId) != null
-            && shown.get(candidateId) != null;
+        return undecided(candidateId) && answered(candidateId);
+    }
+
+    /** 서명이 있어 정책에 견줄 수 있는데 정책이 정하지 않은 칸. */
+    private boolean undecided(String candidateId) {
+        return exchange.lookup().signatures().get(candidateId) != null
+            && exchange.lookup().decisionOf(candidateId).isEmpty();
+    }
+
+    /** AI 자리의 답과 응답에 나간 답이 모두 있는 칸. */
+    private boolean answered(String candidateId) {
+        return exchange.aiSlot().get(candidateId) != null && shown.get(candidateId) != null;
     }
 
     private void see(FieldCandidate candidate, String sectionName, String category) {
@@ -100,11 +113,6 @@ public final class ObservationFold {
             return section.category();
         }
         return SectionCategories.NONE;
-    }
-
-    /** AI 자리의 답을 저장하는 모양으로 바꾼다. 보정하기 전이라 추론 표시가 없다. 감시도 같은 모양으로 견준다. */
-    static ReviewAnswer aiAnswer(FieldMapping ai) {
-        return ReviewAnswer.of(ai.profileFieldKey(), ReviewAnswer.text(ai.binding()), null);
     }
 
     private static List<FieldCandidate> candidatesOf(Section section) {

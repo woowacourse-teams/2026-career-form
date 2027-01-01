@@ -82,29 +82,41 @@ public final class PolicyWatch {
     private void apply(PolicyLookup lookup, Map<String, Set<ReviewAnswer>> fresh) {
         for (int attempt = 0; attempt < WRITE_ATTEMPTS; attempt++) {
             Optional<SitePolicy> policy = current(lookup);
-            if (policy.isEmpty() || written(policy.get(), policy.get().watched(fresh))) {
+            if (policy.isEmpty()) {
+                return;
+            }
+            if (settled(policy.get(), policy.get().watched(fresh))) {
                 return;
             }
         }
         log.warn("REVIEW_WATCH_DROPPED attempts={}", WRITE_ATTEMPTS);
     }
 
-    /** 읽은 문서 버전이 그대로일 때만 쓴다. 다른 쓰기와 어긋나면 false를 돌려 다시 읽게 한다. */
-    private boolean written(SitePolicy policy, SitePolicy next) {
+    /**
+     * 이번 감시 결과의 처리가 끝났는지. 읽은 문서 버전이 그대로일 때만 쓰고, 다른 쓰기와 어긋나면 false를 돌려
+     * 다시 읽게 한다. 바뀐 것이 없으면 쓰지 않고 끝낸다.
+     */
+    private boolean settled(SitePolicy policy, SitePolicy next) {
         if (next.fields().equals(policy.fields())) {
             return true;
         }
         if (next.version() == policy.version()) {
             return store.replace(policy, next, Durability.ACKNOWLEDGED);
         }
-        // 결정을 푸는 칸은 관측을 먼저 보관한다. 그 뒤 정책 쓰기가 실패해도 결정이 남아 있어 다음 감시가 다시 한다.
+        return decisionChangeSettled(policy, next);
+    }
+
+    /**
+     * 결정이 바뀌는 쓰기. 결정을 푸는 칸은 관측을 먼저 보관하고, 보관하지 못하면 이번에는 정책을 쓰지 않고 끝낸다.
+     * 결정이 남아 있어 다음 감시가 다시 한다. 저장에 성공한 뒤에만 사본을 고친다.
+     */
+    private boolean decisionChangeSettled(SitePolicy policy, SitePolicy next) {
         if (!observationsArchived(policy.siteId(), next.missingFrom(policy))) {
             return true;
         }
         if (!store.replace(policy, next, Durability.JOURNALED)) {
             return false;
         }
-        // 저장에 성공한 뒤에만 사본을 고친다.
         copy.apply(next);
         return true;
     }

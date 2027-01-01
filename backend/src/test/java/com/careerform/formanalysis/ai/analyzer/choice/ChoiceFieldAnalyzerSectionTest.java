@@ -20,6 +20,9 @@ import org.junit.jupiter.api.Test;
 
 import com.careerform.ai.model.AnalysisFailedException;
 import com.careerform.ai.model.ChoiceModel;
+import com.careerform.ai.model.ChoiceModel.Answers;
+import com.careerform.ai.model.ChoiceModel.Judgement;
+import com.careerform.ai.model.ChoiceModel.Question;
 import com.careerform.formanalysis.common.domain.ProfileFields;
 import com.careerform.formanalysis.common.domain.SectionCategories;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest;
@@ -55,11 +58,11 @@ class ChoiceFieldAnalyzerSectionTest {
     @DisplayName("답이 빠진 칸이 있는 섹션은 완답이 아니다")
     void sectionWithMissingAnswerIsNotComplete() {
         model.script = call -> {
-            Map<String, ChoiceModel.Judgement> answers = new HashMap<>(answerAll(call, PRIMARY).judgements());
+            Map<String, Judgement> answers = new HashMap<>(answerAll(call, PRIMARY).judgements());
             if (inCareer(call)) {
                 answers.remove("field_1");
             }
-            return ChoiceModel.Answers.of(PRIMARY, answers);
+            return Answers.of(PRIMARY, answers);
         };
 
         FieldMappings result = analyzer(5).resolve(TWO_SECTIONS);
@@ -203,7 +206,7 @@ class ChoiceFieldAnalyzerSectionTest {
         model.script = call -> answerAll(call, PRIMARY);
 
         FieldMappings all = analyzer(5).resolve(TWO_SECTIONS);
-        List<ScriptedModel.Call> first = List.copyOf(model.calls);
+        List<Call> first = List.copyOf(model.calls);
         model.calls.clear();
         FieldMappings undecided = analyzer(5).resolveUndecided(TWO_SECTIONS, Set.of());
 
@@ -215,18 +218,18 @@ class ChoiceFieldAnalyzerSectionTest {
         return ChoiceFieldAnalyzers.of(model, FIELDS, CATEGORIES, 1, fieldBatchSize);
     }
 
-    private static ChoiceModel.Answers answerAll(ScriptedModel.Call call, String provider) {
-        Map<String, ChoiceModel.Judgement> answers = new HashMap<>();
-        call.questions().keySet().forEach(id -> answers.put(id, ChoiceModel.Judgement.of(COMPANY, 0.9, Map.of())));
-        return ChoiceModel.Answers.of(provider, answers);
+    private static Answers answerAll(Call call, String provider) {
+        Map<String, Judgement> answers = new HashMap<>();
+        call.questions().keySet().forEach(id -> answers.put(id, Judgement.of(COMPANY, 0.9, Map.of())));
+        return Answers.of(provider, answers);
     }
 
     @SuppressWarnings("unchecked")
-    private static Map<String, Object> observedFields(ScriptedModel.Call call) {
+    private static Map<String, Object> observedFields(Call call) {
         return (Map<String, Object>) call.state().get("fields");
     }
 
-    private static boolean inCareer(ScriptedModel.Call call) {
+    private static boolean inCareer(Call call) {
         return String.valueOf(call.state().get("section")).contains("CAREER");
     }
 
@@ -237,9 +240,8 @@ class ChoiceFieldAnalyzerSectionTest {
         private Function<Call, Answers> script;
 
         @Override
-        @SuppressWarnings("unchecked")
         public Answers answer(Object state, Map<String, Question> questions) {
-            Call call = new Call(Map.copyOf((Map<String, Object>) state), Map.copyOf(questions));
+            Call call = Call.of(state, questions);
             calls.add(call);
             return script.apply(call);
         }
@@ -258,8 +260,14 @@ class ChoiceFieldAnalyzerSectionTest {
         public String model() {
             return "scripted";
         }
+    }
 
-        private record Call(Map<String, Object> state, Map<String, Question> questions) {
+    /** 모델이 받은 호출 하나. */
+    private record Call(Map<String, Object> state, Map<String, Question> questions) {
+
+        @SuppressWarnings("unchecked")
+        private static Call of(Object state, Map<String, Question> questions) {
+            return new Call(Map.copyOf((Map<String, Object>) state), Map.copyOf(questions));
         }
     }
 }

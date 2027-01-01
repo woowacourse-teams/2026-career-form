@@ -181,7 +181,7 @@ class EvaluationIsolationTest {
         @Override
         public Answers answer(Object state, Map<String, Question> questions) {
             Map<String, Judgement> result = new LinkedHashMap<>();
-            questions.keySet().forEach(id -> result.put(id, new Judgement(ChoiceModel.ABSTAIN, 0.5, Map.of())));
+            questions.keySet().forEach(id -> result.put(id, Judgement.of(ChoiceModel.ABSTAIN, 0.5, Map.of())));
             return Answers.of(provider(), result);
         }
 

@@ -99,14 +99,12 @@ public record PolicyField(
      * 감시가 견주는 기준만 사람이 본 AI의 새 답으로 바꿔 같은 차이로 다시 알리지 않게 한다.
      */
     public PolicyField keptAfterReview() {
-        return new PolicyField(signature, decision, name, sectionName, category, control, aiAnswer, aiConfidence,
-            shownAnswer, reviewAnswer, null, 0, skippedAlone);
+        return with(decision, reviewAnswer, null, 0, skippedAlone);
     }
 
     /** 다시 볼 칸을 사람이 뺀 결과. 뺀 칸은 감시하지 않는다. */
     public PolicyField excludedAfterReview() {
-        return new PolicyField(signature, Decision.EXCLUDED, name, sectionName, category, control, aiAnswer,
-            aiConfidence, shownAnswer, watchAnswer, null, 0, skippedAlone);
+        return with(Decision.EXCLUDED, watchAnswer, null, 0, skippedAlone);
     }
 
     /** 이 칸만 사용자의 검토에서 빠진 횟수를 더한다. 통과시킨 칸만 센다. */
@@ -114,8 +112,12 @@ public record PolicyField(
         if (times == 0 || decision != Decision.APPROVED) {
             return this;
         }
-        return new PolicyField(signature, decision, name, sectionName, category, control, aiAnswer, aiConfidence,
-            shownAnswer, watchAnswer, reviewAnswer, mismatches, skippedAlone + times);
+        return with(decision, watchAnswer, reviewAnswer, mismatches, skippedAlone + times);
+    }
+
+    /** 칸 매칭이 읽는 결정으로 바꾼다. 저장된 답을 이 버전이 읽지 못하면 예외가 난다. */
+    public FieldDecision toDecision() {
+        return new FieldDecision(decision, aiAnswer.toFieldAnswer(), aiConfidence, shownAnswer.toFieldAnswer());
     }
 
     private PolicyField mismatched(ReviewAnswer fresh) {
@@ -130,11 +132,18 @@ public record PolicyField(
         if (nextMismatches == mismatches && nextReviewAnswer == null) {
             return this;
         }
-        return new PolicyField(signature, decision, name, sectionName, category, control, aiAnswer, aiConfidence,
-            shownAnswer, watchAnswer, nextReviewAnswer, nextMismatches, skippedAlone);
+        return with(decision, watchAnswer, nextReviewAnswer, nextMismatches, skippedAlone);
     }
 
-    public FieldDecision toDecision() {
-        return new FieldDecision(decision, aiAnswer.toFieldAnswer(), aiConfidence, shownAnswer.toFieldAnswer());
+    /** 칸의 신원과 두 답은 그대로 두고 결정과 감시 상태만 바꾼 칸. */
+    private PolicyField with(
+        Decision nextDecision,
+        ReviewAnswer nextWatchAnswer,
+        ReviewAnswer nextReviewAnswer,
+        int nextMismatches,
+        long nextSkippedAlone
+    ) {
+        return new PolicyField(signature, nextDecision, name, sectionName, category, control, aiAnswer, aiConfidence,
+            shownAnswer, nextWatchAnswer, nextReviewAnswer, nextMismatches, nextSkippedAlone);
     }
 }

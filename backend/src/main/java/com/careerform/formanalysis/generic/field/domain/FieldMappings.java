@@ -23,11 +23,6 @@ public record FieldMappings(
         completeSections = Set.copyOf(completeSections);
     }
 
-    /** 완답 여부를 알리지 않는 답. 어느 섹션도 완답으로 보지 않는다. */
-    public static FieldMappings of(Map<String, FieldMapping> mappings, int modelCalls) {
-        return new FieldMappings(mappings, modelCalls, Set.of(), false);
-    }
-
     /** 모델에 묻지 않았다. 답이 없고 호출은 0회다. */
     public static FieldMappings empty() {
         return new FieldMappings(Map.of(), 0, Set.of(), false);

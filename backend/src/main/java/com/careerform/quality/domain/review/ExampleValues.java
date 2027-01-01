@@ -5,10 +5,9 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
-import java.util.TreeSet;
 
 import com.careerform.formanalysis.common.domain.binding.DerivedRecipe;
 import com.careerform.formanalysis.generic.field.domain.binding.Binding;
@@ -24,7 +23,7 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public final class ExampleValues {
 
-    public static final String RESOURCE = "/quality/review-example-values.json";
+    private static final String RESOURCE = "/quality/review-example-values.json";
 
     private static final String KOREAN_FAMILY = "personal.personal.koreanFamilyName";
     private static final String KOREAN_GIVEN = "personal.personal.koreanGivenName";
@@ -57,7 +56,7 @@ public final class ExampleValues {
         JsonNode root = read(json);
         require(root.isObject(), "최상위는 객체여야 합니다");
         Map<String, String> values = new LinkedHashMap<>();
-        for (Map.Entry<String, JsonNode> entry : root.properties()) {
+        for (Entry<String, JsonNode> entry : root.properties()) {
             require(entry.getValue().isString(), "값은 글자여야 합니다: " + entry.getKey());
             require(!entry.getValue().stringValue().isBlank(), "값이 비었습니다: " + entry.getKey());
             values.put(entry.getKey(), entry.getValue().stringValue());
@@ -80,10 +79,6 @@ public final class ExampleValues {
     /** 저장된 답 하나를 화면에 보일 값으로 바꾼다. */
     public String exampleOf(ReviewAnswer answer) {
         return exampleOf(answer.key(), answer.toFieldAnswer().binding());
-    }
-
-    public Set<String> keys() {
-        return new TreeSet<>(values.keySet());
     }
 
     private String fullName(DerivedRecipe recipe) {

@@ -114,7 +114,10 @@ public final class ExecutionLedger {
             Optional<SitePolicy> policy = store.activePolicy(skipped.siteId())
                 .filter(found -> found.generation() == skipped.generation())
                 .filter(found -> found.version() == skipped.version());
-            if (policy.isEmpty() || written(policy.get(), policy.get().skipped(skipped.timesBySignature()))) {
+            if (policy.isEmpty()) {
+                return;
+            }
+            if (written(policy.get(), policy.get().skipped(skipped.timesBySignature()))) {
                 return;
             }
         }

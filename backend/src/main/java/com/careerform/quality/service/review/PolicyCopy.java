@@ -86,10 +86,6 @@ public final class PolicyCopy implements FieldPolicies {
         return !noPolicyHosts.contains(host.toLowerCase(Locale.ROOT));
     }
 
-    public SiteDecisions decisionsOf(String siteId) {
-        return bySite.getOrDefault(siteId, SiteDecisions.none());
-    }
-
     /** 이 사이트의 칸에 지금 정책으로 답하고 있는지. */
     public boolean answers(String siteId) {
         return !decisionsOf(siteId).bySignature().isEmpty();
@@ -101,6 +97,10 @@ public final class PolicyCopy implements FieldPolicies {
 
     public long fields() {
         return bySite.values().stream().mapToLong(decisions -> decisions.bySignature().size()).sum();
+    }
+
+    private SiteDecisions decisionsOf(String siteId) {
+        return bySite.getOrDefault(siteId, SiteDecisions.none());
     }
 
     private void raise(PolicyVersion version) {

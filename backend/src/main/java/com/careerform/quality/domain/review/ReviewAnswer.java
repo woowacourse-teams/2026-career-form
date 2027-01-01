@@ -34,8 +34,22 @@ public record ReviewAnswer(String key, String binding, String inference) {
         return new ReviewAnswer(key, binding, inference);
     }
 
-    public static ReviewAnswer from(FieldAnswer answer) {
-        return new ReviewAnswer(answer.profileFieldKey(), text(answer.binding()), text(answer.inference()));
+    /** 조합 방식을 저장하는 글자로 바꾼다. 없으면 null이다. */
+    public static String text(Binding binding) {
+        if (binding == null) {
+            return null;
+        }
+        return switch (binding) {
+            case NameBinding name -> NAME + name.recipe().name();
+            case DatePartBinding part -> DATE_PART + part.part().name();
+        };
+    }
+
+    public static String text(Inference inference) {
+        if (inference == null) {
+            return null;
+        }
+        return inference.name();
     }
 
     public FieldAnswer toFieldAnswer() {
@@ -64,23 +78,5 @@ public record ReviewAnswer(String key, String binding, String inference) {
             return null;
         }
         return Inference.valueOf(inference);
-    }
-
-    /** 조합 방식을 저장하는 글자로 바꾼다. 없으면 null이다. */
-    public static String text(Binding binding) {
-        if (binding == null) {
-            return null;
-        }
-        return switch (binding) {
-            case NameBinding name -> NAME + name.recipe().name();
-            case DatePartBinding part -> DATE_PART + part.part().name();
-        };
-    }
-
-    public static String text(Inference inference) {
-        if (inference == null) {
-            return null;
-        }
-        return inference.name();
     }
 }

@@ -3,6 +3,10 @@ package com.careerform.quality.domain.review;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.Map.Entry;
+
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -12,9 +16,13 @@ import com.careerform.formanalysis.generic.field.domain.binding.DatePart;
 import com.careerform.formanalysis.generic.field.domain.binding.DatePartBinding;
 import com.careerform.formanalysis.generic.field.domain.binding.NameBinding;
 
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
 @DisplayName("검토 화면용 예시 값 표")
 class ExampleValuesTest {
 
+    private static final String BUNDLED_TABLE = "/quality/review-example-values.json";
     private static final String START_DATE = "education.university.startDate";
     private static final String SAMPLE = """
         {
@@ -43,8 +51,13 @@ class ExampleValuesTest {
 
     @Test
     @DisplayName("저장소의 표에는 프로필 항목이 아닌 키가 없다")
-    void bundledTableHasNoUnknownKey() {
-        assertThat(ExampleValues.load().keys()).isEqualTo(new ProfileFields().keys());
+    void bundledTableHasNoUnknownKey() throws IOException {
+        try (InputStream stream = ExampleValues.class.getResourceAsStream(BUNDLED_TABLE)) {
+            JsonNode table = JsonMapper.builder().build().readTree(stream);
+
+            assertThat(table.properties()).extracting(Entry::getKey)
+                .containsExactlyInAnyOrderElementsOf(new ProfileFields().keys());
+        }
     }
 
     @Test

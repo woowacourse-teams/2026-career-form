@@ -1,7 +1,6 @@
 package com.careerform.quality.controller;
 
 import jakarta.servlet.http.HttpServletRequest;
-import java.util.List;
 import java.util.Map;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -14,12 +13,11 @@ import org.springframework.web.bind.annotation.RestController;
 
 import lombok.RequiredArgsConstructor;
 
-import com.careerform.quality.QualityCollectionService.Report;
 import com.careerform.quality.exception.QualityAdmissionException;
 import com.careerform.quality.filter.QualityApiFilter;
 import com.careerform.quality.service.QualityAsyncService;
 import com.careerform.quality.service.QualityRegistration.Credentials;
-import com.careerform.quality.service.review.ExecutionLedger;
+import com.careerform.quality.service.review.ExecutionReports;
 import com.careerform.quality.dto.request.QualityRegistrationRequest;
 import com.careerform.quality.dto.request.QualityReportRequest;
 
@@ -28,7 +26,7 @@ import com.careerform.quality.dto.request.QualityReportRequest;
 @RequiredArgsConstructor
 public final class QualityReportingController {
     private final QualityAsyncService observations;
-    private final ExecutionLedger ledger;
+    private final ExecutionReports executionReports;
 
     @PostMapping("/api/v1/quality/executions")
     public ResponseEntity<Credentials> register(@RequestBody QualityRegistrationRequest input) {
@@ -42,11 +40,7 @@ public final class QualityReportingController {
 
     @PostMapping("/api/v1/quality/executions/{runId}/report")
     public ResponseEntity<Void> report(@PathVariable String runId, @RequestBody QualityReportRequest report, HttpServletRequest request) {
-        List<Report> entries = report.entries();
-        observations.reportBatch(runId, QualityApiFilter.bearer(request), entries);
-        // 받은 보고로 `이 칸만 빠진 횟수`를 모은다. 위의 처리는 quality에 등록된 스냅숏을 기다리는데
-        // 범용 칸 매칭의 스냅숏은 등록되지 않으므로 그 처리와 따로 바로 한다.
-        ledger.reported(runId, entries);
+        executionReports.report(runId, QualityApiFilter.bearer(request), report.entries());
         return ResponseEntity.accepted().build();
     }
 

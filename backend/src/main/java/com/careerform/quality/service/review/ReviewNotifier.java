@@ -92,8 +92,10 @@ public final class ReviewNotifier {
         for (int attempt = 0; attempt < WRITE_ATTEMPTS; attempt++) {
             Optional<SiteObservation> observation = store.activeObservation(site.site().siteId())
                 .filter(found -> found.generation() == mark.generation());
-            if (observation.isEmpty()
-                || store.replace(observation.get(), observation.get().marked(mark), Durability.JOURNALED)) {
+            if (observation.isEmpty()) {
+                return;
+            }
+            if (store.replace(observation.get(), observation.get().marked(mark), Durability.JOURNALED)) {
                 return;
             }
         }
@@ -101,7 +103,12 @@ public final class ReviewNotifier {
     }
 
     private static boolean linkable(String managementUrl) {
-        return managementUrl != null && managementUrl.length() <= MAX_URL_LENGTH
-            && MANAGEMENT_URL.matcher(managementUrl).matches();
+        if (managementUrl == null) {
+            return false;
+        }
+        if (managementUrl.length() > MAX_URL_LENGTH) {
+            return false;
+        }
+        return MANAGEMENT_URL.matcher(managementUrl).matches();
     }
 }

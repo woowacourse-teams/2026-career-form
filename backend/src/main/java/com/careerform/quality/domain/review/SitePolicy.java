@@ -57,8 +57,7 @@ public record SitePolicy(
 
     /** 결정이 바뀐 정책. 결정 버전을 올려 그 전 버전을 보고 만든 쓰기와 사본이 밀려나게 한다. */
     public SitePolicy redecided(String decidedOn, List<PolicyField> fields) {
-        return new SitePolicy(id, siteId, host, generation, version + 1, docVersion + 1, archivedAt, decidedOn,
-            fields);
+        return next(version + 1, archivedAt, decidedOn, fields);
     }
 
     /**
@@ -76,7 +75,7 @@ public record SitePolicy(
             }
         }
         long nextVersion = decisionChanged ? version + 1 : version;
-        return new SitePolicy(id, siteId, host, generation, nextVersion, docVersion + 1, archivedAt, decidedOn, next);
+        return next(nextVersion, archivedAt, decidedOn, next);
     }
 
     /**
@@ -86,7 +85,7 @@ public record SitePolicy(
         List<PolicyField> next = fields.stream()
             .map(field -> field.skipped(timesBySignature.getOrDefault(field.signature(), 0)))
             .toList();
-        return new SitePolicy(id, siteId, host, generation, version, docVersion + 1, archivedAt, decidedOn, next);
+        return next(version, archivedAt, decidedOn, next);
     }
 
     /** 감시가 견주는 칸 가운데 이 요청에 나온 칸의 서명. */
@@ -109,7 +108,7 @@ public record SitePolicy(
 
     /** 사람이 지운 정책. 결정이 더는 적용되지 않으므로 결정 버전도 올린다. */
     public SitePolicy archived(Instant now) {
-        return new SitePolicy(id, siteId, host, generation, version + 1, docVersion + 1, now, decidedOn, fields);
+        return next(version + 1, now, decidedOn, fields);
     }
 
     public boolean archived() {
@@ -135,6 +134,17 @@ public record SitePolicy(
             bySignature.put(field.signature(), field.toDecision());
         }
         return SiteDecisions.of(generation, version, bySignature);
+    }
+
+    /** 같은 사이트와 세대의 다음 문서. 쓸 때마다 문서 버전이 1 오른다. */
+    private SitePolicy next(
+        long nextVersion,
+        Instant nextArchivedAt,
+        String nextDecidedOn,
+        List<PolicyField> nextFields
+    ) {
+        return new SitePolicy(id, siteId, host, generation, nextVersion, docVersion + 1, nextArchivedAt, nextDecidedOn,
+            nextFields);
     }
 
     private static PolicyField compared(PolicyField field, Collection<ReviewAnswer> fresh) {

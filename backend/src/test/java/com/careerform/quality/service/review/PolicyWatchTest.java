@@ -103,7 +103,7 @@ class PolicyWatchTest {
         assertThat(field("company").review()).isFalse();
         assertThat(field("department").mismatches()).isZero();
         assertThat(policy().version()).isEqualTo(1);
-        assertThat(scenario.copy().decisionsOf(SITE).version()).isEqualTo(1);
+        assertThat(scenario.siteDecisions().version()).isEqualTo(1);
     }
 
     @Test
@@ -151,7 +151,7 @@ class PolicyWatchTest {
         assertThat(field("company").mismatches()).isEqualTo(2);
         assertThat(field("company").reviewAnswer()).isEqualTo(ReviewAnswer.of(DEPARTMENT, null, null));
         assertThat(policy().version()).isEqualTo(2);
-        assertThat(scenario.copy().decisionsOf(SITE).version()).isEqualTo(2);
+        assertThat(scenario.siteDecisions().version()).isEqualTo(2);
         assertThat(scenario.copy().lookUp(FORM).decisionOf("company")).map(FieldDecision::shownAnswer)
             .contains(FieldAnswer.of(COMPANY, null, null));
         assertThat(scenario.sheets().sheets().sheets()).singleElement().satisfies(sheet -> {

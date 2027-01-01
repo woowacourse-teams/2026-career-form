@@ -41,6 +41,7 @@ import com.careerform.quality.repository.QualityStore;
 import com.careerform.quality.service.QualityAccess;
 import com.careerform.quality.service.QualityAsyncService;
 import com.careerform.quality.service.QualityRegistration.Credentials;
+import com.careerform.quality.service.review.ExecutionReports;
 import com.careerform.quality.service.review.ReviewScenario;
 
 @DisplayName("실행 결과 보고 수신과 이 칸만 빠진 횟수")
@@ -84,7 +85,8 @@ class ExecutionSkipReportHttpTest {
         QualityCollectionService collector = new QualityCollectionService(store, Clock.systemUTC(), "test", "build");
         QualityAccess access = new QualityAccess(Clock.systemUTC(), "", "", Mockito.mock(QualitySessionStore.class));
         QualityAsyncService service = runtime.service(collector, null);
-        mvc = MockMvcBuilders.standaloneSetup(new QualityReportingController(service, scenario.ledger()))
+        ExecutionReports reports = new ExecutionReports(service, scenario.ledger());
+        mvc = MockMvcBuilders.standaloneSetup(new QualityReportingController(service, reports))
             .addFilters(QualityApiFilters.of(access))
             .build();
         run = service.register(new QualityRegistrationRequest("a".repeat(32), "b".repeat(64)));

@@ -56,7 +56,20 @@ public record ObservedField(
 
     /** 2회 이상 관측됐고 두 답이 모든 관측에서 한 가지였으며 이름이 있는 칸만 사람에게 보인다. */
     public boolean candidate() {
-        return seen >= CANDIDATE_SEEN && aiAnswers.size() == 1 && shownAnswers.size() == 1 && !name.isEmpty();
+        return seenEnough() && answeredOneWay() && named();
+    }
+
+    private boolean seenEnough() {
+        return seen >= CANDIDATE_SEEN;
+    }
+
+    /** AI 자리의 답과 응답에 나간 답이 모든 관측에서 한 가지였는지. */
+    private boolean answeredOneWay() {
+        return aiAnswers.size() == 1 && shownAnswers.size() == 1;
+    }
+
+    private boolean named() {
+        return !name.isEmpty();
     }
 
     private static List<AnswerCount> counted(List<AnswerCount> current, Set<ReviewAnswer> seenNow) {

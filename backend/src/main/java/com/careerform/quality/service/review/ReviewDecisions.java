@@ -43,8 +43,7 @@ public final class ReviewDecisions {
         SitePolicy written = write(sheet, policy, excluded);
         // 저장에 성공한 뒤에만 사본을 고친다. 다음 칸 매칭 요청부터 이 결정으로 답한다.
         copy.apply(written);
-        return ReviewDecisionResponse.of(sheet.checkable().size() - excluded.size(), excluded.size(),
-            sheet.unfilled().size());
+        return ReviewDecisionResponse.of(sheet, excluded);
     }
 
     /** 정책 문서를 새로 만드는 곳은 여기뿐이다. 이미 있으면 읽은 버전이 그대로일 때만 바꿔 쓴다. */

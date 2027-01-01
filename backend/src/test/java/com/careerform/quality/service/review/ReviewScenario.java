@@ -22,6 +22,7 @@ import com.careerform.formanalysis.generic.field.application.port.Reasked;
 import com.careerform.formanalysis.generic.field.domain.FieldMapping;
 import com.careerform.formanalysis.generic.field.domain.binding.NameBinding;
 import com.careerform.formanalysis.generic.field.domain.signature.SiteKey;
+import com.careerform.formanalysis.generic.field.domain.sitepolicy.SiteDecisions;
 import com.careerform.quality.domain.review.ExampleValues;
 import com.careerform.quality.repository.review.InMemoryReviewStore;
 
@@ -121,7 +122,17 @@ public final class ReviewScenario {
 
     /** 같은 사이트의 다른 요청. 스냅숏 식별자만 다른 요청을 만들 때 쓴다. */
     public Exchanges decided(GenericFieldsRequest request) {
-        return answers(request).decisions(copy.decisionsOf(SITE));
+        return answers(request).decisions(siteDecisions());
+    }
+
+    /** 표준 양식의 사이트에 정책 사본이 지금 내는 결정. */
+    public SiteDecisions siteDecisions() {
+        return siteDecisions(FORM);
+    }
+
+    /** 그 요청의 사이트에 정책 사본이 지금 내는 결정. 칸 매칭이 읽는 길로 읽는다. */
+    public SiteDecisions siteDecisions(GenericFieldsRequest request) {
+        return copy.lookUp(request).decisions();
     }
 
     /**

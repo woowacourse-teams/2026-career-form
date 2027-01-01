@@ -6,6 +6,7 @@ import java.util.Optional;
 import org.bson.Document;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.domain.Sort.Direction;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.index.Index;
 import org.springframework.data.mongodb.core.query.Criteria;
@@ -37,7 +38,7 @@ public final class MongoReviewStore implements ReviewStore {
     private final MongoTemplate journaled;
 
     public void ensureIndexes() {
-        Index bySite = new Index().on(SITE_ID, Sort.Direction.ASC).on(GENERATION, Sort.Direction.ASC);
+        Index bySite = new Index().on(SITE_ID, Direction.ASC).on(GENERATION, Direction.ASC);
         mongo.indexOps(SiteObservation.class).createIndex(bySite);
         mongo.indexOps(SitePolicy.class).createIndex(bySite);
     }
@@ -106,7 +107,7 @@ public final class MongoReviewStore implements ReviewStore {
 
     @Override
     public List<ReviewDaily> dailySince(String day) {
-        Query query = new Query(Criteria.where(ID).gte(day)).with(Sort.by(Sort.Direction.ASC, ID));
+        Query query = new Query(Criteria.where(ID).gte(day)).with(Sort.by(Direction.ASC, ID));
         return List.copyOf(mongo.find(query, ReviewDaily.class));
     }
 
@@ -119,7 +120,7 @@ public final class MongoReviewStore implements ReviewStore {
 
     private long latestGeneration(String siteId, Class<?> type) {
         Query query = new Query(Criteria.where(SITE_ID).is(siteId))
-            .with(Sort.by(Sort.Direction.DESC, GENERATION)).limit(1);
+            .with(Sort.by(Direction.DESC, GENERATION)).limit(1);
         query.fields().include(GENERATION);
         Document latest = mongo.findOne(query, Document.class, mongo.getCollectionName(type));
         if (latest == null) {

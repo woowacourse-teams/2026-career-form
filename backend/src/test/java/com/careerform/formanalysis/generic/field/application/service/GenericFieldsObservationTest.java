@@ -28,7 +28,8 @@ import com.careerform.formanalysis.generic.field.domain.FieldMapping;
 import com.careerform.formanalysis.generic.field.domain.FieldMappings;
 import com.careerform.formanalysis.generic.field.domain.signature.SiteKey;
 import com.careerform.formanalysis.generic.field.domain.sitepolicy.SiteDecisions;
-import com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProvider.NotRegistered;
+import com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProvider.Unavailable;
 import com.careerform.formanalysis.policy.application.routing.TestRouters;
 
 @DisplayName("칸 매칭이 끝난 요청을 관측에 넘기기")
@@ -121,7 +122,7 @@ class GenericFieldsObservationTest {
             return RECORDABLE.lookUp(request);
         };
         GenericFieldsService service = new GenericFieldsService(Optional.of(request -> ANSWER),
-            TestRouters.router((host, path) -> new CompanyFormPolicyProvider.Unavailable()),
+            TestRouters.router((host, path) -> new Unavailable()),
             new FieldInteractionPolicy(), new ProfileFields(), Optional.of(counting), Optional.of(handedOff::add));
 
         GenericFieldsResponse response = service.analyze(REQUEST);
@@ -137,7 +138,7 @@ class GenericFieldsObservationTest {
         FieldObservations observations
     ) {
         return new GenericFieldsService(Optional.of(analyzer),
-            TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
+            TestRouters.router((host, path) -> new NotRegistered()),
             new FieldInteractionPolicy(), new ProfileFields(), policies, Optional.ofNullable(observations));
     }
 }

@@ -26,7 +26,9 @@ import com.careerform.quality.repository.QualityMongoTemplate;
 import com.careerform.quality.repository.review.JournaledMongoTemplate;
 import com.careerform.quality.repository.review.MongoReviewStore;
 import com.careerform.quality.repository.review.ReviewStore;
+import com.careerform.quality.service.QualityAsyncService;
 import com.careerform.quality.service.review.ExecutionLedger;
+import com.careerform.quality.service.review.ExecutionReports;
 import com.careerform.quality.service.review.ObservationRecorder;
 import com.careerform.quality.service.review.PolicyCopy;
 import com.careerform.quality.service.review.PolicyWatch;
@@ -85,6 +87,11 @@ public class QualityReviewConfiguration {
     @Bean
     public ExecutionLedger executionLedger(ReviewStore store, RecorderQueue queue) {
         return new ExecutionLedger(store, queue, Clock.systemUTC());
+    }
+
+    @Bean
+    public ExecutionReports executionReports(QualityAsyncService observations, ExecutionLedger ledger) {
+        return new ExecutionReports(observations, ledger);
     }
 
     @Bean

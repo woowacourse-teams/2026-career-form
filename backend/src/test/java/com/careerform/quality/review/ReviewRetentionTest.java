@@ -139,7 +139,7 @@ class ReviewRetentionTest {
         Map<String, FieldMapping> differs = Map.of("company", new FieldMapping(DEPARTMENT, 0.9, true, null));
         for (int turn = 0; turn < 2; turn++) {
             new PolicyWatch(scenario.store(), scenario.copy(), new WatchTurns()).watch(answers(form(BUSY_HOST))
-                .decisions(scenario.copy().decisionsOf(BUSY_SITE)).reask(() -> reasked(differs)).build());
+                .decisions(scenario.siteDecisions(form(BUSY_HOST))).reask(() -> reasked(differs)).build());
         }
         new ReviewNotifier(scenario.store(), scenario.copy(), scenario.sheets(), Optional.of(message -> {
             sent.add(message);

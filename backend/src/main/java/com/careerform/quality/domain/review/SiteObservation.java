@@ -93,8 +93,7 @@ public record SiteObservation(
         List<ObservedField> nextArchived = new ArrayList<>(archivedFields);
         nextArchived.addAll(moved);
         List<String> nextCandidates = candidates.stream().filter(signature -> !signatures.contains(signature)).toList();
-        return new SiteObservation(id, siteId, host, generation, docVersion + 1, archivedAt, requests, days,
-            lastRequestedOn, kept, nextCandidates, notified, nextArchived);
+        return next(archivedAt, kept, nextCandidates, notified, nextArchived);
     }
 
     /** 고른 칸 가운데 아직 보관으로 옮기지 않은 관측이 있는지. */
@@ -103,13 +102,23 @@ public record SiteObservation(
     }
 
     public SiteObservation archived(Instant now) {
-        return new SiteObservation(id, siteId, host, generation, docVersion + 1, now, requests, days,
-            lastRequestedOn, fields, candidates, notified, archivedFields);
+        return next(now, fields, candidates, notified, archivedFields);
     }
 
     public SiteObservation marked(NotifiedMark mark) {
-        return new SiteObservation(id, siteId, host, generation, docVersion + 1, archivedAt, requests, days,
-            lastRequestedOn, fields, candidates, mark, archivedFields);
+        return next(archivedAt, fields, candidates, mark, archivedFields);
+    }
+
+    /** 요청 수와 날짜는 그대로인 다음 문서. 쓸 때마다 문서 버전이 1 오른다. */
+    private SiteObservation next(
+        Instant nextArchivedAt,
+        List<ObservedField> nextFields,
+        List<String> nextCandidates,
+        NotifiedMark nextNotified,
+        List<ObservedField> nextArchivedFields
+    ) {
+        return new SiteObservation(id, siteId, host, generation, docVersion + 1, nextArchivedAt, requests, days,
+            lastRequestedOn, nextFields, nextCandidates, nextNotified, nextArchivedFields);
     }
 
     /** 이미 모으던 칸이면 횟수를 더하고, 처음 보는 칸이면 상한 안에서만 새로 만든다. */

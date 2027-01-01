@@ -95,7 +95,7 @@ public final class FieldAppearance {
     }
 
     /** 줄 번호를 뺀 칸의 생김새. */
-    public static String of(FieldCandidate field, boolean extended) {
+    static String of(FieldCandidate field, boolean extended) {
         Map<String, Object> observation = observation(field, NO_ROW, extended);
         observation.remove(REPEAT);
         return observation.toString();

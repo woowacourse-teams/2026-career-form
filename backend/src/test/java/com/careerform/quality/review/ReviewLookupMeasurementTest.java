@@ -26,7 +26,7 @@ import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRe
 import com.careerform.formanalysis.generic.field.application.service.GenericFieldsService;
 import com.careerform.formanalysis.generic.field.domain.signature.SiteKey;
 import com.careerform.formanalysis.generic.field.domain.sitepolicy.Decision;
-import com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProvider.NotRegistered;
 import com.careerform.formanalysis.policy.application.routing.TestRouters;
 import com.careerform.quality.domain.review.PolicyField;
 import com.careerform.quality.domain.review.ReviewAnswer;
@@ -54,7 +54,7 @@ class ReviewLookupMeasurementTest {
     private final ReviewScenario scenario = ReviewScenario.loaded();
     private final StubAnalyzer analyzer = new StubAnalyzer();
     private final GenericFieldsService service = new GenericFieldsService(Optional.of(analyzer),
-        TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
+        TestRouters.router((host, path) -> new NotRegistered()),
         new FieldInteractionPolicy(), new ProfileFields(), Optional.of(scenario.copy()),
         Optional.of(scenario.recorder()));
 

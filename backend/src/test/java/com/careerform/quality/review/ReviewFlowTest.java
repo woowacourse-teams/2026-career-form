@@ -31,7 +31,7 @@ import com.careerform.formanalysis.generic.field.application.port.Exchange;
 import com.careerform.formanalysis.generic.field.application.port.FieldObservations;
 import com.careerform.formanalysis.generic.field.application.service.GenericFieldsService;
 import com.careerform.formanalysis.generic.field.domain.sitepolicy.Decision;
-import com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProvider.NotRegistered;
 import com.careerform.formanalysis.policy.application.routing.FormAnalysisRouter;
 import com.careerform.formanalysis.policy.application.routing.TestRouters;
 import com.careerform.quality.QualityCollectionService.Report;
@@ -313,7 +313,7 @@ class ReviewFlowTest {
     }
 
     private static FormAnalysisRouter router() {
-        return TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered());
+        return TestRouters.router((host, path) -> new NotRegistered());
     }
 
     /** 요청 하나를 보내고 응답 뒤의 기록과 감시가 끝나기를 기다린다. */

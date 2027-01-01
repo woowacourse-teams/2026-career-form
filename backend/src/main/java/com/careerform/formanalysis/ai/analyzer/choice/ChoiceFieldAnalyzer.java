@@ -240,8 +240,7 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
         if (!byPrimary) {
             calls.answeredByFallback();
         }
-        boolean complete = !asked.isEmpty() && byPrimary
-            && asked.stream().allMatch(question -> answers.containsKey(question.id()));
+        boolean complete = byPrimary && answeredAll(asked, answers);
         Map<String, FieldMapping> mappings = new LinkedHashMap<>();
         work.assignment().forEach((candidateId, questionId) -> {
             Judgement judgement = answers.get(questionId);
@@ -436,15 +435,32 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
         if (section.items() != null) {
             section.items().forEach(item -> item.fields().forEach(field -> candidates.put(field.candidateId(), field)));
         }
+        List<Question> asked = undecidedQuestions(questions, assignment, decidedCandidateIds);
+        return new SectionWork(section.sectionId(), confirmed, Map.copyOf(criteria), context, List.copyOf(questions),
+            asked, assignment, Map.copyOf(bindings), candidates, nameGuidance);
+    }
+
+    /** 답이 이미 정해진 칸만 가리키는 질문을 뺀 질문. 질문 하나를 여러 칸이 함께 쓰면 한 칸이라도 남아 있을 때 묻는다. */
+    private static List<Question> undecidedQuestions(
+        List<Question> questions,
+        Map<String, String> assignment,
+        Set<String> decidedCandidateIds
+    ) {
         Set<String> undecided = new HashSet<>();
         assignment.forEach((candidateId, questionId) -> {
             if (!decidedCandidateIds.contains(candidateId)) {
                 undecided.add(questionId);
             }
         });
-        List<Question> asked = questions.stream().filter(question -> undecided.contains(question.id())).toList();
-        return new SectionWork(section.sectionId(), confirmed, Map.copyOf(criteria), context, List.copyOf(questions),
-            asked, assignment, Map.copyOf(bindings), candidates, nameGuidance);
+        return questions.stream().filter(question -> undecided.contains(question.id())).toList();
+    }
+
+    /** 물은 질문이 있고 그 질문마다 답을 받았는지. */
+    private static boolean answeredAll(List<Question> asked, Map<String, Judgement> answers) {
+        if (asked.isEmpty()) {
+            return false;
+        }
+        return asked.stream().allMatch(question -> answers.containsKey(question.id()));
     }
 
     /**

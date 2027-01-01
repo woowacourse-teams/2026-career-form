@@ -11,7 +11,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 import com.careerform.formanalysis.generic.field.domain.FieldMapping;
-import com.careerform.formanalysis.generic.field.domain.FieldMappings;
+import com.careerform.formanalysis.generic.field.domain.FieldMappingsFixtures;
 import com.careerform.formanalysis.generic.field.domain.decision.Reason;
 import com.careerform.formanalysis.common.domain.decision.InteractionStatus;
 import com.careerform.formanalysis.generic.field.api.dto.response.GenericFieldsResponse.WritePlan;
@@ -215,7 +215,7 @@ class GenericPairedDateTest {
             List.of(GenericFieldsJevHttp.section("education", "EDUCATION", fields)),
             List.of(WriteCommand.SELECT_DATE));
         var resolver = mock(ChoiceFieldAnalyzer.class);
-        when(resolver.resolve(request)).thenReturn(FieldMappings.of(mappings, 1));
+        when(resolver.resolve(request)).thenReturn(FieldMappingsFixtures.answered(mappings, 1));
         return GenericFieldsService.withoutPolicies(Optional.of(resolver),
             TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
             new FieldInteractionPolicy(), new ProfileFields()).analyze(request);

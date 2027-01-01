@@ -12,7 +12,7 @@ import com.careerform.formanalysis.generic.field.domain.decision.Inference;
  */
 public record FieldAnswer(String profileFieldKey, Binding binding, Inference inference) {
 
-    public static final FieldAnswer NONE = new FieldAnswer(null, null, null);
+    static final FieldAnswer NONE = new FieldAnswer(null, null, null);
 
     public static FieldAnswer of(String profileFieldKey, Binding binding, Inference inference) {
         return new FieldAnswer(profileFieldKey, binding, inference);

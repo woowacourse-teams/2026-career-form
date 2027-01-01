@@ -158,12 +158,6 @@ public final class InMemoryReviewStore implements ReviewStore {
         return policyReads;
     }
 
-    private void requireAvailable() {
-        if (unavailable) {
-            throw new DataAccessResourceFailureException("저장소를 쓸 수 없습니다");
-        }
-    }
-
     /** 보관한 문서까지 모두 돌려준다. 테스트가 남아 있는지 확인할 때 쓴다. */
     public synchronized List<SiteObservation> allObservations() {
         return List.copyOf(observations.values());
@@ -171,6 +165,12 @@ public final class InMemoryReviewStore implements ReviewStore {
 
     public synchronized List<SitePolicy> allPolicies() {
         return List.copyOf(policies.values());
+    }
+
+    private void requireAvailable() {
+        if (unavailable) {
+            throw new DataAccessResourceFailureException("저장소를 쓸 수 없습니다");
+        }
     }
 
     private void runBeforePolicyWrite() {

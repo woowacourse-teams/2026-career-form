@@ -27,6 +27,7 @@ import com.careerform.quality.filter.QualityApiFilter;
 import com.careerform.quality.filter.QualityApiFilters;
 import com.careerform.quality.repository.QualityStore;
 import com.careerform.quality.service.QualityAccess;
+import com.careerform.quality.service.QualityAsyncService;
 import com.careerform.quality.service.QualityRegistration;
 import com.careerform.quality.service.review.ExecutionLedgers;
 import com.careerform.quality.repository.QualitySessionStore;
@@ -46,7 +47,8 @@ class QualityReportingHttpTest {
         var collector = new QualityCollectionService(store, Clock.systemUTC(), "test", "build");
         var access = new QualityAccess(Clock.systemUTC(), "", "", org.mockito.Mockito.mock(QualitySessionStore.class));
         var service = runtime.service(collector, null);
-        MockMvc mvc = MockMvcBuilders.standaloneSetup(new QualityReportingController(service, ExecutionLedgers.idle()))
+        MockMvc mvc = MockMvcBuilders
+            .standaloneSetup(new QualityReportingController(service, ExecutionLedgers.idleReports(service)))
             .addFilters(QualityApiFilters.of(access)).build();
         var credentials = service.register(new QualityRegistrationRequest("a".repeat(32), "b".repeat(64)));
         var endpoint = "/api/v1/quality/executions/" + credentials.runId() + "/report";
@@ -82,8 +84,9 @@ class QualityReportingHttpTest {
     void acceptsOwnedReportsAndPreservesManagementAccessControl() throws Exception {
         var collector = new QualityCollectionService(store, Clock.systemUTC(), "test", "build");
         var access = new QualityAccess(Clock.systemUTC(), "", "", org.mockito.Mockito.mock(QualitySessionStore.class));
+        QualityAsyncService service = runtime.service(collector, null);
         MockMvc mvc = MockMvcBuilders
-            .standaloneSetup(new QualityReportingController(runtime.service(collector, null), ExecutionLedgers.idle()))
+            .standaloneSetup(new QualityReportingController(service, ExecutionLedgers.idleReports(service)))
             .addFilters(QualityApiFilters.of(access)).build();
         var registration = "{\"clientRun\":\"" + "a".repeat(32) + "\",\"key\":\"" + "b".repeat(64) + "\"}";
         var response = mvc.perform(post("/api/v1/quality/executions").header("Origin", "chrome-extension://synthetic")

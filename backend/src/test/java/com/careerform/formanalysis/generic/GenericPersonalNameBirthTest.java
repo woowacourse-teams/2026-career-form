@@ -15,7 +15,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import com.careerform.formanalysis.generic.field.domain.FieldMapping;
-import com.careerform.formanalysis.generic.field.domain.FieldMappings;
+import com.careerform.formanalysis.generic.field.domain.FieldMappingsFixtures;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
 import com.careerform.formanalysis.common.domain.FieldInteractionPolicy;
 import com.careerform.formanalysis.generic.field.api.dto.response.GenericFieldsResponse;
@@ -189,7 +189,7 @@ class GenericPersonalNameBirthTest {
             List.of(GenericFieldsJevHttp.section("personal", "PERSONAL", fields)),
             List.of(WriteCommand.SET_TEXT, WriteCommand.SELECT_OPTION));
         var resolver = mock(ChoiceFieldAnalyzer.class);
-        when(resolver.resolve(request)).thenReturn(FieldMappings.of(mappings, 1));
+        when(resolver.resolve(request)).thenReturn(FieldMappingsFixtures.answered(mappings, 1));
         return GenericFieldsService.withoutPolicies(Optional.of(resolver),
             TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
             new FieldInteractionPolicy(), new ProfileFields()).analyze(request);

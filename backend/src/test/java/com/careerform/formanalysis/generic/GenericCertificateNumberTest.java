@@ -13,7 +13,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.junit.jupiter.api.Test;
 
 import com.careerform.formanalysis.generic.field.domain.FieldMapping;
-import com.careerform.formanalysis.generic.field.domain.FieldMappings;
+import com.careerform.formanalysis.generic.field.domain.FieldMappingsFixtures;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
 import com.careerform.formanalysis.common.domain.FieldInteractionPolicy;
 import com.careerform.formanalysis.generic.field.api.dto.response.GenericFieldsResponse;
@@ -108,7 +108,7 @@ class GenericCertificateNumberTest {
             List.of(GenericFieldsJevHttp.section("section", category, fields)),
             List.of(WriteCommand.SET_TEXT));
         var resolver = mock(ChoiceFieldAnalyzer.class);
-        when(resolver.resolve(request)).thenReturn(FieldMappings.of(mappings, 1));
+        when(resolver.resolve(request)).thenReturn(FieldMappingsFixtures.answered(mappings, 1));
         return GenericFieldsService.withoutPolicies(Optional.of(resolver),
             TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
             new FieldInteractionPolicy(), new ProfileFields()).analyze(request);

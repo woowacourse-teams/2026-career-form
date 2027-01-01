@@ -55,7 +55,7 @@ import com.careerform.formanalysis.generic.field.domain.sitepolicy.Decision;
 import com.careerform.formanalysis.generic.field.domain.sitepolicy.FieldAnswer;
 import com.careerform.formanalysis.generic.field.domain.sitepolicy.FieldDecision;
 import com.careerform.formanalysis.generic.field.domain.sitepolicy.SiteDecisions;
-import com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProvider;
+import com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProvider.NotRegistered;
 import com.careerform.formanalysis.policy.application.routing.TestRouters;
 
 @DisplayName("칸 매칭에 사이트 정책 적용")
@@ -72,6 +72,7 @@ class GenericFieldsPolicyTest {
     private static final String SCHOOL_START = "education.university.startDate";
     private static final String SCHOOL_END = "education.university.endDate";
     private static final FieldMapping ABSTAIN = new FieldMapping(null, 0.0, true, null);
+    private static final FieldAnswer NO_ANSWER = FieldAnswer.of(null, null, null);
     private static final Binding FULL_NAME = new NameBinding(DerivedRecipe.KOREAN_FULL_NAME);
 
     private static final GenericFieldsRequest CAREER = request(
@@ -122,7 +123,7 @@ class GenericFieldsPolicyTest {
         GenericFieldsResponse corrected = withoutPolicies(new RecordingAnalyzer(Map.of("name", ABSTAIN)))
             .analyze(NAME);
         FieldPolicies policy = policy(NAME, Map.of("name",
-            new FieldDecision(Decision.APPROVED, FieldAnswer.NONE, 0.0, FieldAnswer.of(FAMILY_NAME, null, null))));
+            new FieldDecision(Decision.APPROVED, NO_ANSWER, 0.0, FieldAnswer.of(FAMILY_NAME, null, null))));
 
         GenericFieldsResponse response = service(Optional.of(new RecordingAnalyzer(Map.of())), policy).analyze(NAME);
 
@@ -144,9 +145,9 @@ class GenericFieldsPolicyTest {
             date("start", "pair"), date("end", "pair")));
         Map<String, FieldMapping> answers = Map.of("start", ABSTAIN, "end", answer(SCHOOL_END, 0.95));
         GenericFieldsResponse inferred = withoutPolicies(new RecordingAnalyzer(answers)).analyze(dates);
-        FieldPolicies unmarked = policy(dates, Map.of("start", new FieldDecision(Decision.APPROVED, FieldAnswer.NONE,
+        FieldPolicies unmarked = policy(dates, Map.of("start", new FieldDecision(Decision.APPROVED, NO_ANSWER,
             0.0, FieldAnswer.of(SCHOOL_START, null, null))));
-        FieldPolicies marked = policy(dates, Map.of("start", new FieldDecision(Decision.APPROVED, FieldAnswer.NONE,
+        FieldPolicies marked = policy(dates, Map.of("start", new FieldDecision(Decision.APPROVED, NO_ANSWER,
             0.0, FieldAnswer.of(SCHOOL_START, null, Inference.PAIRED_DATE))));
 
         Field withoutMark = field(service(Optional.of(new RecordingAnalyzer(answers)), unmarked).analyze(dates),
@@ -168,9 +169,9 @@ class GenericFieldsPolicyTest {
     @DisplayName("뺀 칸과 채우지 않는 칸은 보정이 무엇을 넣든 AI의 답이 빠진 칸과 같은 형식으로 나간다")
     void excludedAndUnfilledAreFixedToNoAnswer(Decision decision) {
         FieldPolicies named = policy(NAME, Map.of("name",
-            new FieldDecision(decision, FieldAnswer.NONE, 0.0, FieldAnswer.NONE)));
+            new FieldDecision(decision, NO_ANSWER, 0.0, NO_ANSWER)));
         FieldPolicies answered = policy(CAREER, Map.of("role",
-            new FieldDecision(decision, FieldAnswer.of(DEPARTMENT, null, null), 0.9, FieldAnswer.NONE)));
+            new FieldDecision(decision, FieldAnswer.of(DEPARTMENT, null, null), 0.9, NO_ANSWER)));
         GenericFieldsResponse missing = withoutPolicies(new RecordingAnalyzer(CAREER_ANSWERS)).analyze(CAREER);
 
         Field name = field(service(Optional.of(new RecordingAnalyzer(Map.of())), named).analyze(NAME), "name");
@@ -446,13 +447,13 @@ class GenericFieldsPolicyTest {
     private GenericFieldsService service(Optional<FieldAnalyzer> analyzer, FieldPolicies policies) {
         FieldObservations observations = handedOff::add;
         return new GenericFieldsService(analyzer,
-            TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
+            TestRouters.router((host, path) -> new NotRegistered()),
             new FieldInteractionPolicy(), new ProfileFields(), Optional.of(policies), Optional.of(observations));
     }
 
     private static GenericFieldsService withoutPolicies(FieldAnalyzer analyzer) {
         return GenericFieldsService.withoutPolicies(Optional.of(analyzer),
-            TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
+            TestRouters.router((host, path) -> new NotRegistered()),
             new FieldInteractionPolicy(), new ProfileFields());
     }
 

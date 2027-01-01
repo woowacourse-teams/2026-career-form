@@ -9,7 +9,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -26,6 +25,7 @@ import com.careerform.formanalysis.generic.field.domain.signature.SiteKey;
 import com.careerform.formanalysis.generic.field.domain.sitepolicy.Decision;
 import com.careerform.formanalysis.generic.field.domain.sitepolicy.FieldAnswer;
 import com.careerform.formanalysis.generic.field.domain.sitepolicy.FieldDecision;
+import com.careerform.formanalysis.generic.field.domain.sitepolicy.SiteDecisions;
 import com.careerform.quality.domain.review.PolicyField;
 import com.careerform.quality.domain.review.ReviewAnswer;
 import com.careerform.quality.domain.review.SitePolicy;
@@ -40,8 +40,8 @@ class PolicyCopyTest {
     private static final GenericFieldsRequest REQUEST = request(
         section("career", "경력", "CAREER", text("company", "회사명"), text("start", "입사일")));
 
-    private static final String BROKEN_HOST = "broken.example.test";
-    private static final GenericFieldsRequest BROKEN_REQUEST = request(BROKEN_HOST, "/apply",
+    private static final String OTHER_HOST = "other-site.example.test";
+    private static final GenericFieldsRequest OTHER_REQUEST = request(OTHER_HOST, "/apply",
         section("career", "경력", "CAREER", text("company", "회사명"), text("start", "입사일")));
 
     private final ProfileFields profileFields = new ProfileFields();
@@ -222,9 +222,9 @@ class PolicyCopyTest {
 
         assertThat(copy.loaded()).isTrue();
         assertThat(copy.lookUp(REQUEST).decisionOf("company")).isPresent();
-        PolicyLookup broken = copy.lookUp(BROKEN_REQUEST);
-        assertThat(broken.decisionOf("company")).isEmpty();
-        assertThat(broken.decisions().version()).isEqualTo(1);
+        PolicyLookup unreadable = copy.lookUp(OTHER_REQUEST);
+        assertThat(unreadable.decisionOf("company")).isEmpty();
+        assertThat(unreadable.decisions().version()).isEqualTo(1);
         // 읽지 못한 정책은 결정 버전이 오를 때까지 다시 읽지 않는다.
         assertThat(store.policyReads()).isEqualTo(afterFirst);
     }
@@ -238,7 +238,7 @@ class PolicyCopyTest {
         copy.refresh();
 
         assertThat(copy.lookUp(REQUEST).decisionOf("company")).isPresent();
-        assertThat(copy.lookUp(BROKEN_REQUEST).decisionOf("company")).isEmpty();
+        assertThat(copy.lookUp(OTHER_REQUEST).decisionOf("company")).isEmpty();
     }
 
     @Test
@@ -302,14 +302,16 @@ class PolicyCopyTest {
     }
 
     @Test
-    @DisplayName("사이트의 지금 결정을 사이트 식별자로 읽을 수 있다")
-    void decisionsAreReadableBySiteId() {
+    @DisplayName("정책이 있는 사이트는 정책의 칸을 모두 받고 정책이 없는 사이트는 세대 0의 빈 결정을 받는다")
+    void sitesReadTheirOwnDecisions() {
         store.insert(policy(1));
         copy.refresh();
 
-        assertThat(copy.decisionsOf(siteId).bySignature()).containsOnlyKeys(bySignature.values());
-        assertThat(copy.decisionsOf("unknown").bySignature()).isEmpty();
-        assertThat(Optional.of(copy.decisionsOf("unknown").generation())).contains(0L);
+        SiteDecisions none = copy.lookUp(OTHER_REQUEST).decisions();
+
+        assertThat(copy.lookUp(REQUEST).decisions().bySignature()).containsOnlyKeys(bySignature.values());
+        assertThat(none.bySignature()).isEmpty();
+        assertThat(none.generation()).isZero();
     }
 
     private SitePolicy policy(long generation) {
@@ -324,7 +326,7 @@ class PolicyCopyTest {
 
     /** 다른 사이트의 정책. 회사명 칸 하나를 주어진 답으로 통과시켰다. */
     private SitePolicy brokenPolicy(ReviewAnswer answer) {
-        return SitePolicy.decide(SiteKey.of(BROKEN_HOST).siteId(), BROKEN_HOST, 1, "2030-01-03", List.of(
+        return SitePolicy.decide(SiteKey.of(OTHER_HOST).siteId(), OTHER_HOST, 1, "2030-01-03", List.of(
             PolicyField.decided(bySignature.get("company"), Decision.APPROVED, "회사명", "경력", "CAREER", "TEXT",
                 answer, 0.9, answer)));
     }

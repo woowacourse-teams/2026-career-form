@@ -13,13 +13,11 @@ import lombok.RequiredArgsConstructor;
 
 import com.careerform.quality.domain.review.ExampleValues;
 import com.careerform.quality.domain.review.ObservationSummary;
-import com.careerform.quality.domain.review.ReviewDaily;
 import com.careerform.quality.domain.review.ReviewSheet;
 import com.careerform.quality.domain.review.SiteObservation;
 import com.careerform.quality.domain.review.SitePolicy;
 import com.careerform.quality.domain.review.SiteWaiting;
 import com.careerform.quality.dto.response.ReviewPoliciesResponse;
-import com.careerform.quality.dto.response.ReviewPoliciesResponse.Policy;
 import com.careerform.quality.dto.response.ReviewSheetResponse;
 import com.careerform.quality.dto.response.ReviewSheetsResponse;
 import com.careerform.quality.dto.response.ReviewSummaryResponse;
@@ -47,12 +45,10 @@ public final class ReviewSheets {
     public ReviewSummaryResponse summary() {
         requireLoaded();
         List<SitePolicy> policies = store.activePolicies();
-        long waitingSites = sites(policies).stream().filter(SiteWaiting::waiting).count();
+        long waitingSites = sites(policies, store.activeObservations()).stream().filter(SiteWaiting::waiting).count();
         String since = LocalDate.now(clock.withZone(SEOUL)).minusDays(SHARE_DAYS - 1L).toString();
-        List<ReviewDaily> days = store.dailySince(since);
-        long total = days.stream().mapToLong(ReviewDaily::fields).sum();
-        long decided = days.stream().mapToLong(ReviewDaily::decided).sum();
-        return ReviewSummaryResponse.of(waitingSites, policies.size(), PolicyShare.of(SHARE_DAYS, decided, total));
+        PolicyShare share = PolicyShare.from(SHARE_DAYS, store.dailySince(since));
+        return ReviewSummaryResponse.of(waitingSites, policies.size(), share);
     }
 
     public ReviewSheetsResponse sheets() {
@@ -62,7 +58,7 @@ public final class ReviewSheets {
     /** 검토를 기다리는 사이트. 요청이 최근에 온 사이트가 앞선다. 알림 작업도 이 계산을 쓴다. */
     public List<SiteWaiting> waiting() {
         requireLoaded();
-        return sites(store.activePolicies()).stream()
+        return sites(store.activePolicies(), store.activeObservations()).stream()
             .filter(SiteWaiting::waiting)
             .sorted(Comparator.comparing((SiteWaiting site) -> site.site().lastRequestedOn()).reversed()
                 .thenComparing(site -> site.site().host()))
@@ -75,16 +71,12 @@ public final class ReviewSheets {
         return ReviewSheetResponse.of(open(store.activeObservation(siteId), policy), examples);
     }
 
-    /** 적용 중인 정책. 최근에 확인한 사이트가 앞선다. */
+    /** 적용 중인 정책. 정책을 쓰지 않는 host의 정책도 지울 수 있게 함께 보인다. */
     public ReviewPoliciesResponse policies() {
         requireLoaded();
-        Map<String, ObservationSummary> observed = new HashMap<>();
-        store.activeObservations().forEach(site -> observed.put(site.siteId(), site));
-        List<Policy> policies = store.activePolicies().stream()
-            .sorted(Comparator.comparing(SitePolicy::decidedOn).reversed().thenComparing(SitePolicy::host))
-            .map(policy -> row(policy, Optional.ofNullable(observed.get(policy.siteId()))))
-            .toList();
-        return new ReviewPoliciesResponse(policies);
+        List<SitePolicy> policies = store.activePolicies();
+        List<ObservationSummary> observed = store.activeObservations();
+        return ReviewPoliciesResponse.of(policies, observed, sites(policies, observed));
     }
 
     /**
@@ -100,21 +92,13 @@ public final class ReviewSheets {
     }
 
     /** 정책을 쓰는 host의 사이트마다 기다리는 칸을 센다. */
-    private List<SiteWaiting> sites(List<SitePolicy> policies) {
+    private List<SiteWaiting> sites(List<SitePolicy> policies, List<ObservationSummary> observed) {
         Map<String, SitePolicy> bySite = new HashMap<>();
         policies.forEach(policy -> bySite.put(policy.siteId(), policy));
-        return store.activeObservations().stream()
+        return observed.stream()
             .filter(site -> copy.usesPolicy(site.host()))
             .map(site -> SiteWaiting.of(site, Optional.ofNullable(bySite.get(site.siteId()))))
             .toList();
-    }
-
-    private Policy row(SitePolicy policy, Optional<ObservationSummary> site) {
-        long waitingFields = site
-            .filter(found -> copy.usesPolicy(found.host()))
-            .map(found -> SiteWaiting.of(found, Optional.of(policy)).fields())
-            .orElse(0L);
-        return Policy.of(policy, site.map(ObservationSummary::lastRequestedOn).orElse(null), waitingFields);
     }
 
     private void requireLoaded() {

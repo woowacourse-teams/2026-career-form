@@ -38,23 +38,23 @@ public final class QualityReviewController {
     private static final String STORE_UNAVAILABLE = "STORE_UNAVAILABLE";
     private static final int SERVICE_UNAVAILABLE = 503;
 
-    private final ReviewSheets sheets;
-    private final ReviewDecisions decisions;
-    private final SiteDeletion deletion;
+    private final ReviewSheets reviewSheets;
+    private final ReviewDecisions reviewDecisions;
+    private final SiteDeletion siteDeletion;
 
     @GetMapping("/api/v1/quality/review/summary")
     public ReviewSummaryResponse summary() {
-        return sheets.summary();
+        return reviewSheets.summary();
     }
 
     @GetMapping("/api/v1/quality/review/sheets")
     public ReviewSheetsResponse sheets() {
-        return sheets.sheets();
+        return reviewSheets.sheets();
     }
 
     @GetMapping("/api/v1/quality/review/sheets/{siteId}")
     public ReviewSheetResponse sheet(@PathVariable String siteId) {
-        return sheets.sheet(siteId);
+        return reviewSheets.sheet(siteId);
     }
 
     @PostMapping("/api/v1/quality/review/sheets/{siteId}/decision")
@@ -62,17 +62,17 @@ public final class QualityReviewController {
         @PathVariable String siteId,
         @Valid @RequestBody ReviewDecisionRequest request
     ) {
-        return decisions.decide(siteId, request);
+        return reviewDecisions.decide(siteId, request);
     }
 
     @GetMapping("/api/v1/quality/review/policies")
     public ReviewPoliciesResponse policies() {
-        return sheets.policies();
+        return reviewSheets.policies();
     }
 
     @DeleteMapping("/api/v1/quality/review/sites/{siteId}")
     public ResponseEntity<Void> delete(@PathVariable String siteId) {
-        deletion.delete(siteId);
+        siteDeletion.delete(siteId);
         return ResponseEntity.noContent().build();
     }
 

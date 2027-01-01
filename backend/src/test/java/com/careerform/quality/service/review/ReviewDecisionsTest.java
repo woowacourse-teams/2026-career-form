@@ -89,9 +89,9 @@ class ReviewDecisionsTest {
     void confirmationReachesTheCopyAndClosesTheSheet() {
         decide(scenario.sheets().sheet(SITE).revision());
 
-        assertThat(scenario.copy().decisionsOf(SITE).of(SIGNATURE.get("company")))
+        assertThat(scenario.siteDecisions().of(SIGNATURE.get("company")))
             .hasValueSatisfying(decision -> assertThat(decision.decision()).isEqualTo(Decision.APPROVED));
-        assertThat(scenario.copy().decisionsOf(SITE).version()).isEqualTo(1);
+        assertThat(scenario.siteDecisions().version()).isEqualTo(1);
         assertThat(scenario.sheets().sheets().sheets()).isEmpty();
         assertRejected(() -> scenario.sheets().sheet(SITE), Reason.NO_SHEET);
         assertThat(scenario.sheets().summary().policies()).isEqualTo(1);
@@ -106,7 +106,7 @@ class ReviewDecisionsTest {
         assertRejected(() -> decide(opened), Reason.SHEET_CHANGED);
 
         assertThat(scenario.store().allPolicies()).isEmpty();
-        assertThat(scenario.copy().decisionsOf(SITE).of(SIGNATURE.get("company"))).isEmpty();
+        assertThat(scenario.siteDecisions().of(SIGNATURE.get("company"))).isEmpty();
     }
 
     @Test
@@ -151,7 +151,7 @@ class ReviewDecisionsTest {
         SitePolicy policy = scenario.store().activePolicy(SITE).orElseThrow();
         assertThat(scenario.store().allPolicies()).containsExactly(policy);
         assertThat(bySignature(policy).get(SIGNATURE.get("company")).decision()).isEqualTo(Decision.EXCLUDED);
-        assertThat(scenario.copy().decisionsOf(SITE).of(SIGNATURE.get("company")))
+        assertThat(scenario.siteDecisions().of(SIGNATURE.get("company")))
             .hasValueSatisfying(decision -> assertThat(decision.decision()).isEqualTo(Decision.EXCLUDED));
     }
 
@@ -179,7 +179,7 @@ class ReviewDecisionsTest {
         assertThat(policy.version()).isEqualTo(2);
         assertThat(policy.fields()).hasSize(6);
         assertThat(bySignature(policy).get(SIGNATURE.get("department")).decision()).isEqualTo(Decision.EXCLUDED);
-        assertThat(scenario.copy().decisionsOf(SITE).version()).isEqualTo(2);
+        assertThat(scenario.siteDecisions().version()).isEqualTo(2);
     }
 
     @Test
@@ -221,7 +221,7 @@ class ReviewDecisionsTest {
             .get(SIGNATURE.get("company"));
         assertThat(company.decision()).isEqualTo(Decision.EXCLUDED);
         assertThat(company.review()).isFalse();
-        assertThat(scenario.copy().decisionsOf(SITE).of(SIGNATURE.get("company")))
+        assertThat(scenario.siteDecisions().of(SIGNATURE.get("company")))
             .hasValueSatisfying(decision -> assertThat(decision.decision()).isEqualTo(Decision.EXCLUDED));
     }
 
@@ -253,7 +253,7 @@ class ReviewDecisionsTest {
 
         scenario.store().unavailable(false);
         assertThat(scenario.store().allPolicies()).isEmpty();
-        assertThat(scenario.copy().decisionsOf(SITE).of(SIGNATURE.get("company"))).isEmpty();
+        assertThat(scenario.siteDecisions().of(SIGNATURE.get("company"))).isEmpty();
     }
 
     @Test
