@@ -17,6 +17,8 @@ afterEach(resetHplacePage);
 const personalNames = [
   "englishName",
   "nationality",
+  "address",
+  "addressDetail",
   "veteranRate",
   "disability",
   "militaryType",

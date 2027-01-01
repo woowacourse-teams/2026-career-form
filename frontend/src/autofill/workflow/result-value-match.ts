@@ -16,6 +16,7 @@ import {
 } from "../adapters/hplace/v1-history-write";
 import { ownedDetailControl } from "../adapters/hplace/detail";
 import { lotteHistoryResultMatches } from "../adapters/lotte/history-write";
+import { lotteAddressResultMatches } from "../adapters/lotte/personal-write";
 import { careerlinkPersonalSameValue } from "../adapters/careerlink/personal";
 import { samsungSameValue } from "../adapters/samsung/basic";
 import { detailTargetValue } from "../adapters/hplace/detail-write";
@@ -264,6 +265,10 @@ export function matchesResultValue(
   // and certificate names and issuers have aliases.
   const lotte = handle && lotteHistoryResultMatches(handle, item, left, right);
   if (lotte !== undefined) return lotte;
+  // Lotte address: the page keeps the road address without its reference.
+  const lotteAddress =
+    handle && lotteAddressResultMatches(handle, item, left, right);
+  if (lotteAddress !== undefined) return lotteAddress;
   const basic = handle && ownedBasicControl(handle);
   if (
     basic &&

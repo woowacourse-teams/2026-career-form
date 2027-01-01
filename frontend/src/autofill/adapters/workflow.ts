@@ -59,6 +59,7 @@ import {
   lottePersonalRetained,
   lottePersonalStage,
   prefersLotteProfileValue,
+  prepareLotteAddress,
   writeLottePersonal,
 } from "./lotte/personal-write";
 import {
@@ -490,8 +491,9 @@ const hplaceWorkflowAdapter: WorkflowAdapter = {
 // type, then its details), history rows in two (school, certificate or test
 // name, then its major, issuer, language and score). Lotte uses
 // prepareStateDrivers because: a certificate or language test is added with the
-// approved values of its row in one search-window action, and the no-college
-// box is matched to whether the profile has a 전문대학 entry.
+// approved values of its row in one search-window action, the address is
+// written with the postal code it was searched with, and the no-college box is
+// matched to whether the profile has a 전문대학 entry.
 const lotteWorkflowAdapter: WorkflowAdapter = {
   ...genericWorkflowAdapter,
   prefersProfileValue: (handle, analysis) =>
@@ -504,6 +506,7 @@ const lotteWorkflowAdapter: WorkflowAdapter = {
     lotteHistoryStage(item, handle.candidate.domName),
   prepareStateDrivers: (drivers, { document, profile, writable }) => {
     prepareLotteHistoryDrivers(drivers);
+    prepareLotteAddress(profile);
     return writable && syncLotteNoCollege(document, profile, drivers);
   },
   emptyRequiredFields: (document, profile) => [
