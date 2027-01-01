@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>칸 매칭 검토 — Career Form</title>
+  <link rel="stylesheet" href="/quality/quality.css">
+  <link rel="stylesheet" href="/evaluations/styles.css">
+  <link rel="stylesheet" href="/quality/review/review.css">
+  <script type="module" src="/quality/login.js"></script>
+</head>
+<body data-app="/quality/review/review.js">
+  <main id="login-panel" class="login-card">
+    <p class="eyebrow">CAREER FORM</p>
+    <h1>칸 매칭 검토</h1>
+    <p>팀 공용 비밀번호로 범용 칸 매칭 결과의 검토 화면에 접근합니다.</p>
+    <form id="login-form">
+      <label for="password">공용 비밀번호</label>
+      <input id="password" type="password" autocomplete="off" maxlength="1024" required>
+      <button type="submit">로그인</button>
+    </form>
+    <p id="login-message" role="status" aria-live="polite"></p>
+  </main>
+  <div id="management-panel" hidden>
+    <!-- 평가 화면의 색, 폭, 탭, 패널, 표를 그대로 쓰려고 그 스타일이 걸린 id 아래에 둔다. -->
+    <div id="cf-eval-preview">
+      <header><span class="brand">Career Form</span><span class="muted">/</span><span class="muted">Field Review</span></header>
+      <main>
+        <div class="heading"><h1>칸 매칭 검토</h1><a class="review-link" href="/quality/">입력칸 확인 목록</a></div>
+        <p class="run-status" id="review-status" role="status" aria-live="polite"></p>
+        <section class="review-numbers" aria-label="검토 현황">
+          <div class="review-number" id="review-number-waiting"><span class="muted">검토를 기다리는 사이트</span><strong data-value>-</strong></div>
+          <div class="review-number" id="review-number-policies"><span class="muted">통과시킨 정책</span><strong data-value>-</strong></div>
+          <div class="review-number" id="review-number-share"><span class="muted">최근 7일 정책이 정한 칸</span><strong data-value>-</strong><span class="muted" data-detail></span></div>
+        </section>
+        <nav class="page-nav" aria-label="검토 화면"><button type="button" data-tab="waiting" aria-pressed="true">검토 대기</button><button type="button" data-tab="policies" aria-pressed="false">정책 목록</button></nav>
+        <section id="review-waiting" aria-label="검토 대기">
+          <div class="table-wrap"><table>
+            <thead><tr><th>사이트</th><th>올라온 이유</th><th>정할 칸</th><th>요청</th><th>날짜 수</th><th>마지막 요청</th><th><span class="review-hidden">열기</span></th></tr></thead>
+            <tbody id="review-waiting-rows"></tbody>
+          </table></div>
+          <p class="empty" id="review-waiting-empty" hidden>검토를 기다리는 사이트가 없습니다.</p>
+          <section id="review-sheet" class="review-sheet" aria-label="사이트 한 장" hidden></section>
+        </section>
+        <section id="review-policies" aria-label="정책 목록" hidden>
+          <div class="table-wrap"><table>
+            <thead><tr><th>사이트</th><th>통과</th><th>뺌</th><th>채우지 않음</th><th>확인한 날짜</th><th>마지막 요청</th><th>이 칸만 빠진 횟수</th><th>정할 칸</th><th><span class="review-hidden">삭제</span></th></tr></thead>
+            <tbody id="review-policy-rows"></tbody>
+          </table></div>
+          <p class="empty" id="review-policies-empty" hidden>통과시킨 정책이 없습니다.</p>
+        </section>
+        <footer class="bottom"><span></span><button type="button" id="review-refresh">새로 고침</button><button type="button" id="logout">로그아웃</button></footer>
+      </main>
+    </div>
+  </div>
+</body>
+</html>

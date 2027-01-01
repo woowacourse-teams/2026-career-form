@@ -6,6 +6,7 @@ import static com.careerform.formanalysis.generic.field.domain.signature.FieldRe
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -125,6 +126,15 @@ class QualityReviewContextTest {
         mockMvc.perform(get("/api/v1/quality/review/summary").header("Authorization", LOGIN))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.policyShare.days").value(7));
+    }
+
+    @Test
+    @DisplayName("검토 페이지 주소가 열리고 페이지 파일로 넘어간다")
+    void reviewPageIsServed() throws Exception {
+        mockMvc.perform(get("/quality/review/")).andExpect(status().isOk())
+            .andExpect(forwardedUrl("/quality/review/index.html"));
+        mockMvc.perform(get("/quality/review")).andExpect(status().isOk())
+            .andExpect(forwardedUrl("/quality/review/index.html"));
     }
 
     @Test
