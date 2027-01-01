@@ -1599,3 +1599,11 @@
 - 사용자가 지식 후보의 판단을 에이전트에 맡겨, 에이전트가 정한 후보 4개를 [CF-631 bundle](../raw/issues/CF-631/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
 - [Hplace 공통 어댑터](topics/adapter-hplace.md)의 Current를 CF-631로 바꾸고 이미 고른 주소, 대학원 입학구분, 검정고시의 현재 동작을 적었다. [어댑터 필드 현황](topics/adapter-field-inventory.md)의 학업과정 줄을 고쳤다.
 - 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
+
+## [2027-01-01] ingest | CF-640 롯데 개인정보의 잠긴 주소 세 칸
+
+- Approval-Digest: 02059b241374168d4b12814777c4f8f34114b694507561e0ead7b0fdf60f3794
+- Source-Revision: 0a6620db
+- 사용자가 지식 후보의 판단을 에이전트에 맡겨, 에이전트가 정한 후보 4개를 [CF-640 bundle](../raw/issues/CF-640/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
+- [롯데 어댑터](topics/adapter-lotte.md)의 Current를 CF-640으로 바꾸고 주소 세 칸의 현재 동작을 적었다. [어댑터 필드 현황](topics/adapter-field-inventory.md)의 롯데 개인정보 줄을 고쳤다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
