@@ -13,6 +13,7 @@ import com.careerform.formanalysis.policy.application.routing.GreetingDomainEvid
 import com.careerform.formanalysis.policy.application.port.GreetingPolicyProvider;
 import com.careerform.formanalysis.policy.application.port.HplacePolicyProvider;
 import com.careerform.formanalysis.policy.application.port.LottePolicyProvider;
+import com.careerform.formanalysis.policy.application.port.SamsungPolicyProvider;
 
 /** 테스트에서 필요한 협력 객체만 넘겨 router를 만든다. 나머지는 사용 불가나 없음이다. */
 public final class TestRouters {
@@ -63,7 +64,7 @@ public final class TestRouters {
     ) {
         CompanyPolicyLocator locator = new CompanyPolicyLocator(
             policyProvider, greetingDomainEvidence, greetingPolicyProvider, hplacePolicyProvider, Unavailable::new,
-            Unavailable::new);
+            Unavailable::new, Unavailable::new);
         return new FormAnalysisRouter(locator, observer);
     }
 
@@ -76,14 +77,21 @@ public final class TestRouters {
     ) {
         CompanyPolicyLocator locator = new CompanyPolicyLocator(
             policyProvider, greetingDomainEvidence, greetingPolicyProvider, hplacePolicyProvider, lottePolicyProvider,
-            Unavailable::new);
+            Unavailable::new, Unavailable::new);
         return new FormAnalysisRouter(locator, Optional.empty());
     }
 
     public static FormAnalysisRouter careerlinkRouter(CareerlinkPolicyProvider careerlinkPolicyProvider) {
         CompanyPolicyLocator locator = new CompanyPolicyLocator((host, path) -> new NotRegistered(),
             (host, path) -> GreetingDomainEvidence.Decision.NO_POSITIVE_EVIDENCE, Unavailable::new, Unavailable::new,
-            Unavailable::new, careerlinkPolicyProvider);
+            Unavailable::new, careerlinkPolicyProvider, Unavailable::new);
+        return new FormAnalysisRouter(locator, Optional.empty());
+    }
+
+    public static FormAnalysisRouter samsungRouter(SamsungPolicyProvider samsungPolicyProvider) {
+        CompanyPolicyLocator locator = new CompanyPolicyLocator((host, path) -> new NotRegistered(),
+            (host, path) -> GreetingDomainEvidence.Decision.NO_POSITIVE_EVIDENCE, Unavailable::new, Unavailable::new,
+            Unavailable::new, Unavailable::new, samsungPolicyProvider);
         return new FormAnalysisRouter(locator, Optional.empty());
     }
 }
