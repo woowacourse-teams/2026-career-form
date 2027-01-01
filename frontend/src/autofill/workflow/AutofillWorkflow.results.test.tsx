@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { createEmptyProfile } from "../../profile/model";
 import type { AnalysisApiClient } from "../api/types";
@@ -243,8 +243,9 @@ it("keeps static-adapter counts and red borders: an unfilled mapped field is sti
   expect(screen.getByLabelText("입력 완료 1개")).toBeVisible();
   expect(screen.getByLabelText("확인 필요 0개")).toBeVisible();
   expect(screen.queryByText(/프로필에 없는 항목|프로필 미입력/)).toBeNull();
-  const marked = document.querySelectorAll(
-    "[data-career-form-unfilled-highlight]",
+  await waitFor(() =>
+    expect(
+      document.querySelectorAll("[data-career-form-unfilled-highlight]"),
+    ).toHaveLength(1),
   );
-  expect(marked).toHaveLength(1);
 });
