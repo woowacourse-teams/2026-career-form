@@ -30,19 +30,16 @@ export const hplaceMrs2 = (company, step) => (snapshots) => {
     "</body></html>",
   ].join("");
 
-  /** 학교, 전공, 자격증, 어학 시험은 검색어별 실제 응답만 쓴다. 저장하지 않은 검색은 빠진 요청으로 센다. */
+  /** 학교, 전공, 자격증, 어학 시험은 목록표로 답한다. 목록표에 없는 목록은 빠진 요청으로 센다. */
   function search(list, sent) {
-    if (list === "retrieveForeignExamGradeList")
-      return json(
-        load("shared", "lists", `${list}.json`)[sent.get("foreignExamCode")] ??
-          [],
-      );
-    const [, word] = [...sent].find(([key]) => key.endsWith("Name")) ?? [];
-    const query = Buffer.from(`${list}${word}`).toString("hex");
-    const file = ["shared", "lists", "queries", `${query}.json`];
-    return snapshots.exists("hplace-mrs2", ...file)
-      ? json(load(...file))
-      : undefined;
+    // 시험을 고르기 전에는 빈 시험 코드로 등급을 묻는다.
+    const [, word] =
+      [...sent].find(([key]) => key.endsWith("Name")) ??
+      [...sent].find(([key]) => key === "foreignExamCode") ??
+      [];
+    return word === undefined
+      ? undefined
+      : snapshots.list(["hplace-mrs2", "shared"], list, word);
   }
 
   return {

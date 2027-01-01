@@ -66,6 +66,17 @@ export const careerlink = (company) => (snapshots) => {
         Object.assign(rows, JSON.parse(body));
         return reply(null);
       }
+      // 학교·전공(srch)과 회사(keyword)는 검색어로 찾고, 나머지는 목록을 통째로 부른다.
+      const { srch, keyword, ...fixed } = JSON.parse(body || "{}");
+      const word = srch ?? keyword;
+      if (path.endsWith("/list") && word) {
+        const query = new URLSearchParams(fixed).toString();
+        return snapshots.list(
+          ["careerlink", "shared"],
+          query ? `${path} ${query}` : path,
+          word,
+        );
+      }
       if (path.endsWith("/list")) return list(listName(path, body));
       return undefined;
     },
