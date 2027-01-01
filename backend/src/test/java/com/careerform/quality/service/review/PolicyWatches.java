@@ -11,6 +11,7 @@ public final class PolicyWatches {
     }
 
     public static PolicyWatch of(ReviewStore store) {
-        return new PolicyWatch(store, new PolicyCopy(store, Exchanges.SIGNATURES, List.of()), new WatchTurns());
+        PolicyCopy copy = new PolicyCopy(store, Exchanges.SIGNATURES, Exchanges.PROFILE_FIELDS, List.of());
+        return new PolicyWatch(store, copy, new WatchTurns());
     }
 }

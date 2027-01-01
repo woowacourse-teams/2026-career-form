@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import com.careerform.formanalysis.common.domain.SectionCategories;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FieldCandidate;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Item;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Section;
@@ -32,10 +33,10 @@ public final class ObservationFold {
         exchange.fields().forEach(field -> shown.put(field.candidateId(), field));
     }
 
-    public static List<Sighting> sightings(Exchange exchange) {
+    public static List<Sighting> sightings(Exchange exchange, SectionCategories categories) {
         ObservationFold fold = new ObservationFold(exchange);
         for (Section section : exchange.request().sections()) {
-            fold.seeSection(section);
+            fold.seeSection(section, storedCategory(section, categories));
         }
         return fold.bySignature.values().stream().map(Seen::toSighting).toList();
     }
@@ -57,11 +58,14 @@ public final class ObservationFold {
         return exchange.completeSections().contains(section.sectionId());
     }
 
-    private void seeSection(Section section) {
+    private void seeSection(Section section, String category) {
         if (!complete(section)) {
             return;
         }
-        candidatesOf(section).stream().filter(this::observable).forEach(candidate -> see(section, candidate));
+        String sectionName = FieldName.ofSection(section.displayName());
+        candidatesOf(section).stream()
+            .filter(this::observable)
+            .forEach(candidate -> see(candidate, sectionName, category));
     }
 
     /** 서명과 두 답이 모두 있고 정책이 정하지 않은 칸. 정책이 정한 칸은 AI에 묻지 않았으므로 답을 세지 않는다. */
@@ -73,15 +77,29 @@ public final class ObservationFold {
             && shown.get(candidateId) != null;
     }
 
-    private void see(Section section, FieldCandidate candidate) {
+    private void see(FieldCandidate candidate, String sectionName, String category) {
         String signature = exchange.lookup().signatures().get(candidate.candidateId());
         FieldMapping ai = exchange.aiSlot().get(candidate.candidateId());
         Field field = shown.get(candidate.candidateId());
         ReviewAnswer aiAnswer = aiAnswer(ai);
         ReviewAnswer shownAnswer = ReviewAnswer.of(field.profileFieldKey(), ReviewAnswer.text(field.binding()),
             ReviewAnswer.text(field.inference()));
-        bySignature.computeIfAbsent(signature, ignored -> Seen.of(signature, section, candidate))
+        bySignature.computeIfAbsent(signature, ignored -> Seen.of(signature, candidate, sectionName, category))
             .add(aiAnswer, shownAnswer, ai.confidence());
+    }
+
+    /**
+     * 저장해도 되는 섹션 범주. 요청이 보낸 글자는 화면 글자일 수 있으므로 정해진 범주 이름일 때만 그대로 적고
+     * 그 밖의 글자는 NONE으로 적는다. 범주가 없으면 없는 대로 둔다.
+     */
+    private static String storedCategory(Section section, SectionCategories categories) {
+        if (section.category() == null) {
+            return null;
+        }
+        if (categories.contains(section.category())) {
+            return section.category();
+        }
+        return SectionCategories.NONE;
     }
 
     /** AI 자리의 답을 저장하는 모양으로 바꾼다. 보정하기 전이라 추론 표시가 없다. 감시도 같은 모양으로 견준다. */
@@ -120,9 +138,8 @@ public final class ObservationFold {
             this.control = control;
         }
 
-        private static Seen of(String signature, Section section, FieldCandidate candidate) {
-            return new Seen(signature, FieldName.of(candidate), FieldName.ofSection(section.displayName()),
-                section.category(), candidate.control().name());
+        private static Seen of(String signature, FieldCandidate candidate, String sectionName, String category) {
+            return new Seen(signature, FieldName.of(candidate), sectionName, category, candidate.control().name());
         }
 
         private void add(ReviewAnswer aiAnswer, ReviewAnswer shownAnswer, double confidence) {

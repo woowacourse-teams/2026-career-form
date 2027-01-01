@@ -25,7 +25,9 @@ import com.careerform.formanalysis.generic.field.domain.sitepolicy.SiteDecisions
 /** 테스트에서 칸 매칭이 끝난 요청 하나를 짧게 만든다. 값은 모두 가짜다. */
 public final class Exchanges {
 
-    public static final FieldSignatures SIGNATURES = new FieldSignatures(new SectionCategories(new ProfileFields()));
+    public static final ProfileFields PROFILE_FIELDS = new ProfileFields();
+    public static final SectionCategories CATEGORIES = new SectionCategories(PROFILE_FIELDS);
+    public static final FieldSignatures SIGNATURES = new FieldSignatures(CATEGORIES);
 
     private final GenericFieldsRequest request;
     private final Map<String, FieldMapping> aiSlot = new HashMap<>();

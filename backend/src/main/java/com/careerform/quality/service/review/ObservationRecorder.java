@@ -12,6 +12,7 @@ import org.slf4j.LoggerFactory;
 
 import lombok.RequiredArgsConstructor;
 
+import com.careerform.formanalysis.common.domain.SectionCategories;
 import com.careerform.formanalysis.generic.field.application.port.Exchange;
 import com.careerform.formanalysis.generic.field.application.port.FieldObservations;
 import com.careerform.formanalysis.generic.field.domain.signature.SiteKey;
@@ -36,6 +37,7 @@ public final class ObservationRecorder implements FieldObservations {
     private final Clock clock;
     private final PolicyWatch watch;
     private final ExecutionLedger ledger;
+    private final SectionCategories categories;
     private final AtomicLong droppedWrites = new AtomicLong();
     private final AtomicLong skippedSections = new AtomicLong();
 
@@ -62,7 +64,7 @@ public final class ObservationRecorder implements FieldObservations {
     void record(Exchange exchange) {
         String today = LocalDate.now(clock.withZone(SEOUL)).toString();
         skippedSections.addAndGet(ObservationFold.skippedSections(exchange));
-        observe(exchange.lookup().site(), today, ObservationFold.sightings(exchange));
+        observe(exchange.lookup().site(), today, ObservationFold.sightings(exchange, categories));
         store.addDaily(today, exchange.fields().size(), exchange.lookup().decidedCandidateIds().size());
         // 감시는 기록을 마친 뒤에 돈다. 감시가 다시 물어 받은 답은 관측에 쌓지 않는다.
         watch.watch(exchange);

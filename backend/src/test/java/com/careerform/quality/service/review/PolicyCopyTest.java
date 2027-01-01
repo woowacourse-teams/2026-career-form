@@ -40,11 +40,16 @@ class PolicyCopyTest {
     private static final GenericFieldsRequest REQUEST = request(
         section("career", "경력", "CAREER", text("company", "회사명"), text("start", "입사일")));
 
-    private final FieldSignatures signatures = new FieldSignatures(new SectionCategories(new ProfileFields()));
+    private static final String BROKEN_HOST = "broken.example.test";
+    private static final GenericFieldsRequest BROKEN_REQUEST = request(BROKEN_HOST, "/apply",
+        section("career", "경력", "CAREER", text("company", "회사명"), text("start", "입사일")));
+
+    private final ProfileFields profileFields = new ProfileFields();
+    private final FieldSignatures signatures = new FieldSignatures(new SectionCategories(profileFields));
     private final Map<String, String> bySignature = signatures.of(REQUEST);
     private final String siteId = SiteKey.of(HOST).siteId();
     private final InMemoryReviewStore store = new InMemoryReviewStore();
-    private final PolicyCopy copy = new PolicyCopy(store, signatures, List.of());
+    private final PolicyCopy copy = new PolicyCopy(store, signatures, profileFields, List.of());
 
     @Test
     @DisplayName("올린 정책은 사이트와 칸 서명이 같은 칸에 결정과 두 답을 돌려준다")
@@ -206,6 +211,37 @@ class PolicyCopyTest {
     }
 
     @Test
+    @DisplayName("이 버전이 읽을 수 없는 조합 방식이 든 정책은 그 사이트만 결정 없이 두고 나머지 정책은 올린다")
+    void unreadablePolicyDoesNotBlockTheOthers() {
+        store.insert(brokenPolicy(ReviewAnswer.of(null, "NAME:RECIPE_REMOVED_LATER", null)));
+        store.insert(policy(1));
+
+        copy.refresh();
+        int afterFirst = store.policyReads();
+        copy.refresh();
+
+        assertThat(copy.loaded()).isTrue();
+        assertThat(copy.lookUp(REQUEST).decisionOf("company")).isPresent();
+        PolicyLookup broken = copy.lookUp(BROKEN_REQUEST);
+        assertThat(broken.decisionOf("company")).isEmpty();
+        assertThat(broken.decisions().version()).isEqualTo(1);
+        // 읽지 못한 정책은 결정 버전이 오를 때까지 다시 읽지 않는다.
+        assertThat(store.policyReads()).isEqualTo(afterFirst);
+    }
+
+    @Test
+    @DisplayName("이 버전에 없는 프로필 항목이 든 정책도 그 사이트만 결정 없이 둔다")
+    void unknownProfileFieldIsNotAnswered() {
+        store.insert(brokenPolicy(ReviewAnswer.of("careers.career.fieldRemovedLater", null, null)));
+        store.insert(policy(1));
+
+        copy.refresh();
+
+        assertThat(copy.lookUp(REQUEST).decisionOf("company")).isPresent();
+        assertThat(copy.lookUp(BROKEN_REQUEST).decisionOf("company")).isEmpty();
+    }
+
+    @Test
     @DisplayName("갱신은 결정 버전이 오른 정책만 다시 읽는다")
     void refreshReadsOnlyRaisedPolicies() {
         SitePolicy active = policy(1);
@@ -228,7 +264,7 @@ class PolicyCopyTest {
     void rebuiltCopyGivesSameDecisions() {
         store.insert(policy(1));
         copy.refresh();
-        PolicyCopy rebuilt = new PolicyCopy(store, signatures, List.of());
+        PolicyCopy rebuilt = new PolicyCopy(store, signatures, profileFields, List.of());
 
         rebuilt.refresh();
 
@@ -239,7 +275,7 @@ class PolicyCopyTest {
     @DisplayName("정책을 쓰지 않는 host는 정책이 있어도 결정이 없고 기록하지 않는다")
     void noPolicyHostIsLeftToTheModel() {
         store.insert(policy(1));
-        PolicyCopy excluding = new PolicyCopy(store, signatures, List.of("Careers.Example.Test"));
+        PolicyCopy excluding = new PolicyCopy(store, signatures, profileFields, List.of("Careers.Example.Test"));
         excluding.refresh();
 
         PolicyLookup lookup = excluding.lookUp(REQUEST);
@@ -284,6 +320,13 @@ class PolicyCopyTest {
             PolicyField.decided(bySignature.get("start"), Decision.APPROVED, "", "경력", "CAREER", "TEXT",
                 ReviewAnswer.of("careers.career.startDate", null, null), 0.72,
                 ReviewAnswer.of("careers.career.startDate", "DATE_PART:YEAR", "PAIRED_DATE"))));
+    }
+
+    /** 다른 사이트의 정책. 회사명 칸 하나를 주어진 답으로 통과시켰다. */
+    private SitePolicy brokenPolicy(ReviewAnswer answer) {
+        return SitePolicy.decide(SiteKey.of(BROKEN_HOST).siteId(), BROKEN_HOST, 1, "2030-01-03", List.of(
+            PolicyField.decided(bySignature.get("company"), Decision.APPROVED, "회사명", "경력", "CAREER", "TEXT",
+                answer, 0.9, answer)));
     }
 
     /** 결정이 바뀐 다음 버전의 정책. 결정 버전과 문서 버전이 하나씩 오른다. */

@@ -36,6 +36,18 @@ public final class SiteDeletion {
         // 둘 다 보관된 것을 확인한 뒤에만 성공으로 답한다.
         require(store.activePolicy(siteId).isEmpty(), Reason.NOT_ARCHIVED);
         require(store.activeObservation(siteId).isEmpty(), Reason.NOT_ARCHIVED);
+        syncCopy(siteId);
+        require(!copy.answers(siteId), Reason.NOT_ARCHIVED);
+    }
+
+    /**
+     * 앞선 삭제가 저장소에만 적히고 끝났으면 사본에 옛 결정이 남아 있다. 그때는 저장소를 다시 읽어 사본을 맞춘다.
+     * 성공 응답은 이 서버가 그 정책으로 더는 답하지 않는다는 뜻이어야 한다.
+     */
+    private void syncCopy(String siteId) {
+        if (copy.answers(siteId)) {
+            copy.refresh();
+        }
     }
 
     private void archivePolicy(String siteId, Instant now) {

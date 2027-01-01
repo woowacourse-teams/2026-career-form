@@ -39,27 +39,48 @@ class ObservationPrivacyTest {
     @Test
     @DisplayName("화면 글자 원문, 요청 식별자, 칸 식별자, 공고 주소, DOM 이름은 저장하지 않는다")
     void storesNoRawTextOrIdentifiers() {
-        InMemoryReviewStore store = new InMemoryReviewStore();
-        try (RecorderQueue queue = new RecorderQueue(100)) {
-            ObservationRecorder recorder = new ObservationRecorder(store, queue,
-                Clock.fixed(Instant.parse("2030-01-03T00:00:00Z"), ZoneOffset.UTC), PolicyWatches.of(store),
-                ExecutionLedgers.idle());
+        SiteObservation stored = recorded(REQUEST);
 
-            recorder.record(Exchanges.of(REQUEST)
-                .answered("candidate-" + PRIVATE_TEXT, "careers.career.companyName", 0.9)
-                .complete("section-" + PRIVATE_TEXT).build());
-        }
-
-        SiteObservation stored = store.activeObservation(SiteKey.of(HOST).siteId()).orElseThrow();
         assertThat(stored.fields()).singleElement().satisfies(field -> {
             assertThat(field.name()).isEqualTo("회사명");
             assertThat(field.sectionName()).isEqualTo("경력");
+            assertThat(field.category()).isEqualTo("CAREER");
             assertThat(field.signature()).matches("[0-9a-f]{64}");
         });
         assertThat(stored.toString())
             .doesNotContain(PRIVATE_TEXT)
             .doesNotContain("snapshot-", "candidate-", "/jobs/", "dom-id-", "dom-name-", "placeholder",
                 "option-", "선택지", "container-", "section-");
+    }
+
+    @Test
+    @DisplayName("섹션 범주는 정해진 범주 이름만 저장하고, 그 밖의 글자는 NONE으로 적는다")
+    void storesOnlyKnownSectionCategories() {
+        Section original = REQUEST.sections().getFirst();
+        Section unknownCategory = new Section(original.sectionId(), null, original.displayName(), original.fields(),
+            null, "범주 " + PRIVATE_TEXT, null);
+
+        SiteObservation stored = recorded(new GenericFieldsRequest(2, REQUEST.snapshotId(), REQUEST.site(),
+            List.of(unknownCategory)));
+
+        assertThat(stored.fields()).singleElement()
+            .satisfies(field -> assertThat(field.category()).isEqualTo("NONE"));
+        assertThat(stored.toString()).doesNotContain(PRIVATE_TEXT);
+    }
+
+    /** 요청 하나를 기록기에 넣어 저장된 관측을 돌려준다. 일별 집계에도 글자가 남지 않는지 함께 본다. */
+    private static SiteObservation recorded(GenericFieldsRequest request) {
+        InMemoryReviewStore store = new InMemoryReviewStore();
+        try (RecorderQueue queue = new RecorderQueue(100)) {
+            ObservationRecorder recorder = new ObservationRecorder(store, queue,
+                Clock.fixed(Instant.parse("2030-01-03T00:00:00Z"), ZoneOffset.UTC), PolicyWatches.of(store),
+                ExecutionLedgers.idle(), Exchanges.CATEGORIES);
+
+            recorder.record(Exchanges.of(request)
+                .answered("candidate-" + PRIVATE_TEXT, "careers.career.companyName", 0.9)
+                .complete("section-" + PRIVATE_TEXT).build());
+        }
         assertThat(store.dailySince("2000-01-01").toString()).doesNotContain(PRIVATE_TEXT);
+        return store.activeObservation(SiteKey.of(HOST).siteId()).orElseThrow();
     }
 }

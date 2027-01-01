@@ -92,7 +92,7 @@ class ReviewQueryMeasurementTest {
         store = new MongoReviewStore(template, new JournaledMongoTemplate(template, 2000));
         store.ensureIndexes();
         insertObservations();
-        copy = new PolicyCopy(store, Exchanges.SIGNATURES, List.of());
+        copy = new PolicyCopy(store, Exchanges.SIGNATURES, Exchanges.PROFILE_FIELDS, List.of());
         Timings.measure("copy refresh policies=" + (RIPE_SITES - WAITING_SITES), 0, 1, copy::refresh).printed();
         sheets = new ReviewSheets(store, copy, ExampleValues.load(), CLOCK);
     }
@@ -142,7 +142,7 @@ class ReviewQueryMeasurementTest {
         Exchange exchange = answered.complete("new").build();
         SiteObservation before = store.activeObservation(BIG_SITE).orElseThrow();
 
-        SiteObservation after = before.observed(TODAY, ObservationFold.sightings(exchange));
+        SiteObservation after = before.observed(TODAY, ObservationFold.sightings(exchange, Exchanges.CATEGORIES));
         assertThat(store.replace(before, after, Durability.ACKNOWLEDGED)).isTrue();
 
         int bytes = template.getCollection(template.getCollectionName(SiteObservation.class))

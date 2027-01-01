@@ -13,6 +13,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import org.springframework.data.mongodb.core.MongoTemplate;
 
+import com.careerform.formanalysis.common.domain.ProfileFields;
 import com.careerform.formanalysis.common.domain.SectionCategories;
 import com.careerform.formanalysis.generic.field.application.port.FieldPolicies;
 import com.careerform.formanalysis.generic.field.domain.signature.FieldSignatures;
@@ -65,9 +66,10 @@ public class QualityReviewConfiguration {
     public PolicyCopy policyCopy(
         ReviewStore store,
         SectionCategories categories,
+        ProfileFields profileFields,
         @Value("${career-form.quality.review.no-policy-hosts:}") List<String> noPolicyHosts
     ) {
-        return new PolicyCopy(store, new FieldSignatures(categories), noPolicyHosts);
+        return new PolicyCopy(store, new FieldSignatures(categories), profileFields, noPolicyHosts);
     }
 
     @Bean(destroyMethod = "close")
@@ -90,9 +92,10 @@ public class QualityReviewConfiguration {
         ReviewStore store,
         RecorderQueue queue,
         PolicyWatch watch,
-        ExecutionLedger ledger
+        ExecutionLedger ledger,
+        SectionCategories categories
     ) {
-        return new ObservationRecorder(store, queue, Clock.systemUTC(), watch, ledger);
+        return new ObservationRecorder(store, queue, Clock.systemUTC(), watch, ledger, categories);
     }
 
     @Bean

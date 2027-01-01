@@ -18,6 +18,7 @@ import com.careerform.quality.domain.review.SitePolicy;
 import com.careerform.quality.dto.request.ReviewDecisionRequest;
 import com.careerform.quality.exception.ReviewException;
 import com.careerform.quality.exception.ReviewException.Reason;
+import com.careerform.quality.repository.review.ReviewStore.Durability;
 
 @DisplayName("사이트 삭제")
 class SiteDeletionTest {
@@ -147,6 +148,21 @@ class SiteDeletionTest {
         finally {
             cold.close();
         }
+    }
+
+    @Test
+    @DisplayName("정책 보관이 저장소에는 적혔는데 사본에 반영되지 못한 뒤 다시 지우면 사본에서도 빠진다")
+    void retryAfterHalfAppliedDeletionSyncsTheCopy() {
+        confirm();
+        SitePolicy policy = scenario.store().activePolicy(SITE).orElseThrow();
+        // 첫 삭제가 정책을 보관한 직후 예외로 끝난 상태다. 저장소에는 보관됐고 사본은 옛 결정을 들고 있다.
+        scenario.store().replace(policy, policy.archived(scenario.clock().instant()), Durability.JOURNALED);
+        assertThat(scenario.copy().decisionsOf(SITE).of(SIGNATURE.get("company"))).isPresent();
+
+        scenario.deletion().delete(SITE);
+
+        assertThat(scenario.copy().decisionsOf(SITE).of(SIGNATURE.get("company"))).isEmpty();
+        assertThat(scenario.store().activeObservation(SITE)).isEmpty();
     }
 
     private void confirm() {

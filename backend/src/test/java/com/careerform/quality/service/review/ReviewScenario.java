@@ -77,10 +77,10 @@ public final class ReviewScenario {
     private final SiteDeletion deletion;
 
     private ReviewScenario(List<String> noPolicyHosts) {
-        this.copy = new PolicyCopy(store, Exchanges.SIGNATURES, noPolicyHosts);
+        this.copy = new PolicyCopy(store, Exchanges.SIGNATURES, Exchanges.PROFILE_FIELDS, noPolicyHosts);
         this.watch = new PolicyWatch(store, copy, new WatchTurns());
         this.ledger = new ExecutionLedger(store, queue, clock);
-        this.recorder = new ObservationRecorder(store, queue, clock, watch, ledger);
+        this.recorder = new ObservationRecorder(store, queue, clock, watch, ledger, Exchanges.CATEGORIES);
         this.sheets = new ReviewSheets(store, copy, ExampleValues.load(), clock);
         this.decisions = new ReviewDecisions(store, copy, sheets, clock);
         this.deletion = new SiteDeletion(store, copy, clock);

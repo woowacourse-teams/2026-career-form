@@ -266,6 +266,6 @@ class ObservationFoldTest {
     }
 
     private static SiteObservation fold(SiteObservation observation, Exchange exchange, String today) {
-        return observation.observed(today, ObservationFold.sightings(exchange));
+        return observation.observed(today, ObservationFold.sightings(exchange, Exchanges.CATEGORIES));
     }
 }
