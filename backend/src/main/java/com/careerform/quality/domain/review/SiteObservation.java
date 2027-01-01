@@ -1,11 +1,13 @@
 package com.careerform.quality.domain.review;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
@@ -79,6 +81,25 @@ public record SiteObservation(
         int nextDays = today.equals(lastRequestedOn) ? days : days + 1;
         return new SiteObservation(id, siteId, host, generation, docVersion + 1, archivedAt, requests + 1, nextDays,
             today, nextFields, nextCandidates, notified, archivedFields);
+    }
+
+    /**
+     * 고른 칸의 지금까지 관측을 보관으로 옮긴 관측. 채우지 않는 칸의 결정이 풀릴 때 쓴다.
+     * 옛 무응답 기록이 남으면 그 칸이 곧바로 다시 채우지 않는 칸 후보가 되므로 처음부터 다시 모으게 한다.
+     */
+    public SiteObservation fieldsArchived(Set<String> signatures) {
+        List<ObservedField> kept = fields.stream().filter(field -> !signatures.contains(field.signature())).toList();
+        List<ObservedField> moved = fields.stream().filter(field -> signatures.contains(field.signature())).toList();
+        List<ObservedField> nextArchived = new ArrayList<>(archivedFields);
+        nextArchived.addAll(moved);
+        List<String> nextCandidates = candidates.stream().filter(signature -> !signatures.contains(signature)).toList();
+        return new SiteObservation(id, siteId, host, generation, docVersion + 1, archivedAt, requests, days,
+            lastRequestedOn, kept, nextCandidates, notified, nextArchived);
+    }
+
+    /** 고른 칸 가운데 아직 보관으로 옮기지 않은 관측이 있는지. */
+    public boolean observes(Set<String> signatures) {
+        return fields.stream().anyMatch(field -> signatures.contains(field.signature()));
     }
 
     public SiteObservation archived(Instant now) {

@@ -44,7 +44,7 @@ class ObservationRecorderTest {
     private final InMemoryReviewStore store = new InMemoryReviewStore();
     private final RecorderQueue queue = new RecorderQueue(100);
     private final ObservationRecorder recorder = new ObservationRecorder(store, queue,
-        Clock.fixed(NOW, ZoneOffset.UTC));
+        Clock.fixed(NOW, ZoneOffset.UTC), PolicyWatches.of(store));
 
     @AfterEach
     void stop() {

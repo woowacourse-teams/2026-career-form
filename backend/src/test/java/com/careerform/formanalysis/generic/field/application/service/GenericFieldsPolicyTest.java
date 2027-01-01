@@ -42,6 +42,7 @@ import com.careerform.formanalysis.generic.field.application.port.FieldAnalyzer;
 import com.careerform.formanalysis.generic.field.application.port.FieldObservations;
 import com.careerform.formanalysis.generic.field.application.port.FieldPolicies;
 import com.careerform.formanalysis.generic.field.application.port.PolicyLookup;
+import com.careerform.formanalysis.generic.field.application.port.Reasked;
 import com.careerform.formanalysis.generic.field.domain.FieldMapping;
 import com.careerform.formanalysis.generic.field.domain.FieldMappings;
 import com.careerform.formanalysis.generic.field.domain.binding.Binding;
@@ -287,6 +288,42 @@ class GenericFieldsPolicyTest {
             assertThat(field(response, "role").profileFieldKey()).isNull();
             assertThat(field(response, "role").reason()).isEqualTo(Reason.LLM_UNAVAILABLE);
         }
+    }
+
+    @Test
+    @DisplayName("감시가 쓰는 다시 묻기는 정책을 보지 않고 요청 전체를 물어 AI 자리의 답을 만든다")
+    void reaskAsksTheWholeRequestWithoutPolicy() {
+        RecordingAnalyzer analyzer = new RecordingAnalyzer(CAREER_ANSWERS);
+        FieldPolicies policy = policy(CAREER, Map.of("company", approved(COMPANY, 0.91)));
+        service(Optional.of(analyzer), policy).analyze(CAREER);
+        int askedWholeBefore = analyzer.wholeRequests;
+
+        Reasked reasked = handedOff.getLast().reask().get();
+
+        // 응답을 만들 때는 다시 묻지 않는다. 감시가 부를 때만 묻는다.
+        assertThat(askedWholeBefore).isZero();
+        assertThat(analyzer.wholeRequests).isEqualTo(1);
+        assertThat(reasked.aiSlot()).isEqualTo(CAREER_ANSWERS);
+        assertThat(reasked.completeSections()).containsExactly("career");
+        assertThat(reasked.modelCalls()).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("다시 물은 답에도 구조로 정해지는 칸에는 구조 규칙의 답이 먼저 들어간다")
+    void reaskPutsStructuralAnswersFirst() {
+        FieldCandidate acquired = new FieldCandidate("acquired", FormElement.INPUT, FormControl.TEXT,
+            Visibility.VISIBLE, "취득일", null, null, null, null, null, null, null,
+            new SemanticContext(null, InputType.DATE, null, null, null, null, null, null), null);
+        GenericFieldsRequest form = request(section("certificate", "자격증", "CERTIFICATE", acquired,
+            text("name", "자격증명")));
+        RecordingAnalyzer analyzer = new RecordingAnalyzer(Map.of("acquired", answer(COMPANY, 0.9)));
+        FieldPolicies policy = policy(form, Map.of("name", approved("certifications.certificate.name", 0.9)));
+        service(Optional.of(analyzer), policy).analyze(form);
+
+        Reasked reasked = handedOff.getLast().reask().get();
+
+        assertThat(reasked.aiSlot().get("acquired"))
+            .isEqualTo(new FieldMapping("certifications.certificate.acquisitionDate", 1.0, true, null));
     }
 
     @Test

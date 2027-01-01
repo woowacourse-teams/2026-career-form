@@ -1,10 +1,14 @@
 package com.careerform.quality.domain.review;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
@@ -57,6 +61,42 @@ public record SitePolicy(
             fields);
     }
 
+    /**
+     * 감시 결과를 반영한 정책. 칸 서명마다 감시가 본 AI의 새 답을 받는다.
+     * 다시 보기가 붙거나 채우지 않는 칸의 결정이 풀리면 결정 버전을 올리고, 연속 횟수만 바뀌면 문서 버전만 올린다.
+     */
+    public SitePolicy watched(Map<String, ? extends Collection<ReviewAnswer>> freshBySignature) {
+        List<PolicyField> next = new ArrayList<>();
+        boolean decisionChanged = false;
+        for (PolicyField field : fields) {
+            PolicyField compared = compared(field, freshBySignature.get(field.signature()));
+            decisionChanged |= compared.released() || compared.review() != field.review();
+            if (!compared.released()) {
+                next.add(compared);
+            }
+        }
+        long nextVersion = decisionChanged ? version + 1 : version;
+        return new SitePolicy(id, siteId, host, generation, nextVersion, docVersion + 1, archivedAt, decidedOn, next);
+    }
+
+    /** 감시가 견주는 칸 가운데 이 요청에 나온 칸의 서명. */
+    public Set<String> watchedAmong(Collection<String> signatures) {
+        return fields.stream()
+            .filter(PolicyField::watched)
+            .map(PolicyField::signature)
+            .filter(signatures::contains)
+            .collect(Collectors.toUnmodifiableSet());
+    }
+
+    /** 이 정책에 없는 칸의 서명. 감시가 결정을 푼 칸을 찾을 때 쓴다. */
+    public Set<String> missingFrom(SitePolicy previous) {
+        Set<String> kept = fields.stream().map(PolicyField::signature).collect(Collectors.toSet());
+        return previous.fields.stream()
+            .map(PolicyField::signature)
+            .filter(signature -> !kept.contains(signature))
+            .collect(Collectors.toUnmodifiableSet());
+    }
+
     /** 사람이 지운 정책. 결정이 더는 적용되지 않으므로 결정 버전도 올린다. */
     public SitePolicy archived(Instant now) {
         return new SitePolicy(id, siteId, host, generation, version + 1, docVersion + 1, now, decidedOn, fields);
@@ -85,5 +125,12 @@ public record SitePolicy(
             bySignature.put(field.signature(), field.toDecision());
         }
         return SiteDecisions.of(generation, version, bySignature);
+    }
+
+    private static PolicyField compared(PolicyField field, Collection<ReviewAnswer> fresh) {
+        if (fresh == null || !field.watched()) {
+            return field;
+        }
+        return field.compared(fresh);
     }
 }

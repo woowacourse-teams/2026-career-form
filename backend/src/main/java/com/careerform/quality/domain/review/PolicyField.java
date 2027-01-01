@@ -1,6 +1,8 @@
 package com.careerform.quality.domain.review;
 
+import java.util.Collection;
 import java.util.Objects;
+import java.util.Optional;
 
 import com.careerform.formanalysis.generic.field.domain.sitepolicy.Decision;
 import com.careerform.formanalysis.generic.field.domain.sitepolicy.FieldDecision;
@@ -32,6 +34,9 @@ public record PolicyField(
     long skippedAlone
 ) {
 
+    /** 감시에서 AI가 이만큼 연속으로 다른 답을 내면 사람에게 다시 묻는다. */
+    private static final int MISMATCH_LIMIT = 2;
+
     public PolicyField {
         Objects.requireNonNull(signature);
         Objects.requireNonNull(decision);
@@ -60,6 +65,35 @@ public record PolicyField(
         return reviewAnswer != null;
     }
 
+    /** 감시가 견주는 칸인지. 뺀 칸은 감시하지 않고, 다시 보기가 붙은 칸은 사람의 결정을 기다린다. */
+    public boolean watched() {
+        return decision != Decision.EXCLUDED && !review();
+    }
+
+    /**
+     * 감시가 본 AI의 새 답을 기준과 견준 결과. 서명이 같은 칸이 여럿이면 새 답도 여럿이다.
+     * 답을 냈는데 기준과 다른 것이 있으면 연속 횟수를 1 더하고, 모두 기준과 같으면 0으로 돌리고,
+     * 기준에는 답이 있는데 AI가 무응답이면 그대로 둔다. 통과시킨 칸은 연속 횟수가 차면 다시 보기가 붙는다.
+     */
+    public PolicyField compared(Collection<ReviewAnswer> fresh) {
+        Optional<ReviewAnswer> different = fresh.stream()
+            .filter(ReviewAnswer::answered)
+            .filter(answer -> !answer.equals(watchAnswer))
+            .min(ReviewAnswer.ORDER);
+        if (different.isPresent()) {
+            return mismatched(different.get());
+        }
+        if (fresh.stream().allMatch(watchAnswer::equals)) {
+            return counted(0, null);
+        }
+        return this;
+    }
+
+    /** 채우지 않는 칸에서 AI가 연속으로 다른 답을 내 결정을 풀어야 하는지. */
+    public boolean released() {
+        return decision == Decision.UNFILLED && mismatches >= MISMATCH_LIMIT;
+    }
+
     /**
      * 다시 볼 칸을 사람이 그대로 통과시킨 결과. 응답에 나가는 답과 보정에 넣는 AI 자리의 답은 그대로 두고,
      * 감시가 견주는 기준만 사람이 본 AI의 새 답으로 바꿔 같은 차이로 다시 알리지 않게 한다.
@@ -73,6 +107,22 @@ public record PolicyField(
     public PolicyField excludedAfterReview() {
         return new PolicyField(signature, Decision.EXCLUDED, name, sectionName, category, control, aiAnswer,
             aiConfidence, shownAnswer, watchAnswer, null, 0, skippedAlone);
+    }
+
+    private PolicyField mismatched(ReviewAnswer fresh) {
+        int next = mismatches + 1;
+        if (decision == Decision.APPROVED && next >= MISMATCH_LIMIT) {
+            return counted(next, fresh);
+        }
+        return counted(next, null);
+    }
+
+    private PolicyField counted(int nextMismatches, ReviewAnswer nextReviewAnswer) {
+        if (nextMismatches == mismatches && nextReviewAnswer == null) {
+            return this;
+        }
+        return new PolicyField(signature, decision, name, sectionName, category, control, aiAnswer, aiConfidence,
+            shownAnswer, watchAnswer, nextReviewAnswer, nextMismatches, skippedAlone);
     }
 
     public FieldDecision toDecision() {

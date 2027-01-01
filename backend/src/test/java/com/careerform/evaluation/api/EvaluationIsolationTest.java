@@ -49,6 +49,7 @@ import com.careerform.quality.domain.review.SitePolicy;
 import com.careerform.quality.repository.review.InMemoryReviewStore;
 import com.careerform.quality.repository.review.ReviewStore;
 import com.careerform.quality.service.review.PolicyCopy;
+import com.careerform.quality.service.review.PolicyWatch;
 import com.careerform.quality.service.review.RecorderQueue;
 import com.careerform.quality.service.review.RecorderQueues;
 
@@ -84,6 +85,7 @@ class EvaluationIsolationTest {
     @Autowired private ReviewStore store;
     @Autowired private RecorderQueue queue;
     @Autowired private PolicyCopy copy;
+    @Autowired private PolicyWatch watch;
     @MockitoBean private FormAnalysisCompanyMongoRepository companies;
 
     @TestConfiguration(proxyBeanMethods = false)
@@ -117,7 +119,7 @@ class EvaluationIsolationTest {
     }
 
     @Test
-    @DisplayName("사이트에 정책이 있어도 평가 실행은 정책을 보지 않고 제품 요청만 정책으로 답한다")
+    @DisplayName("사이트에 정책이 있어도 평가 실행은 정책을 보지 않고 감시도 돌지 않으며 제품 요청만 정책으로 답한다")
     void evaluationCallsIgnorePolicies() throws Exception {
         GenericFieldsRequest dataset = mapper.treeToValue(fieldsRequest(), GenericFieldsRequest.class);
         GenericFieldsRequest request = new GenericFieldsRequest(dataset.schemaVersion(), dataset.snapshotId(),
@@ -132,12 +134,16 @@ class EvaluationIsolationTest {
         copy.refresh();
 
         JsonNode evaluated = evaluate(mapper.valueToTree(request));
+        RecorderQueues.drain(queue);
+        long watchCallsAfterEvaluation = watch.calls();
         GenericFieldsResponse product = productService.analyze(request);
 
         assertThat(evaluated.path("fields").get(0).path("candidateId").asString()).isEqualTo(candidateId);
         assertThat(evaluated.path("fields").get(0).path("profileFieldKey").isNull()).isTrue();
         assertThat(product.fields().getFirst().profileFieldKey()).isEqualTo(COMPANY);
         assertThat(product.fields().getFirst().confidence()).isEqualTo(1.0);
+        // 평가 실행은 감시 차례를 타지 않는다. 탔다면 정책이 칸을 정한 첫 요청이라 가짜 모델에 다시 물은 호출이 세어진다.
+        assertThat(watchCallsAfterEvaluation).isZero();
     }
 
     /** 평가 실행이 쓰는 길로 칸 매칭을 부른다. 모델은 모든 질문에 답하지 않는다. */

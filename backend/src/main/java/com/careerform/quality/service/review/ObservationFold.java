@@ -58,11 +58,16 @@ public final class ObservationFold {
         if (signature == null || ai == null || field == null) {
             return;
         }
-        ReviewAnswer aiAnswer = ReviewAnswer.of(ai.profileFieldKey(), ReviewAnswer.text(ai.binding()), null);
+        ReviewAnswer aiAnswer = aiAnswer(ai);
         ReviewAnswer shownAnswer = ReviewAnswer.of(field.profileFieldKey(), ReviewAnswer.text(field.binding()),
             ReviewAnswer.text(field.inference()));
         bySignature.computeIfAbsent(signature, ignored -> Seen.of(signature, section, candidate))
             .add(aiAnswer, shownAnswer, ai.confidence());
+    }
+
+    /** AI 자리의 답을 저장하는 모양으로 바꾼다. 보정하기 전이라 추론 표시가 없다. 감시도 같은 모양으로 견준다. */
+    static ReviewAnswer aiAnswer(FieldMapping ai) {
+        return ReviewAnswer.of(ai.profileFieldKey(), ReviewAnswer.text(ai.binding()), null);
     }
 
     private static List<FieldCandidate> candidatesOf(Section section) {

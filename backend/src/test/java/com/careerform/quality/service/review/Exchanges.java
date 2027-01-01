@@ -6,6 +6,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 
 import com.careerform.formanalysis.common.domain.ProfileFields;
 import com.careerform.formanalysis.common.domain.SectionCategories;
@@ -13,6 +14,7 @@ import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRe
 import com.careerform.formanalysis.generic.field.api.dto.response.GenericFieldsResponse.Field;
 import com.careerform.formanalysis.generic.field.application.port.Exchange;
 import com.careerform.formanalysis.generic.field.application.port.PolicyLookup;
+import com.careerform.formanalysis.generic.field.application.port.Reasked;
 import com.careerform.formanalysis.generic.field.domain.FieldMapping;
 import com.careerform.formanalysis.generic.field.domain.binding.Binding;
 import com.careerform.formanalysis.generic.field.domain.decision.Inference;
@@ -32,6 +34,7 @@ public final class Exchanges {
     private SiteDecisions decisions = SiteDecisions.none();
     private boolean recordable = true;
     private boolean callFailed;
+    private Supplier<Reasked> reask = () -> new Reasked(Map.of(), Set.of(), 0);
 
     private Exchanges(GenericFieldsRequest request) {
         this.request = request;
@@ -77,6 +80,12 @@ public final class Exchanges {
         return this;
     }
 
+    /** 감시가 요청 전체를 AI에 다시 물었을 때 돌려줄 답. 정하지 않으면 어느 섹션도 완답이 아닌 빈 답이다. */
+    public Exchanges reask(Supplier<Reasked> reask) {
+        this.reask = reask;
+        return this;
+    }
+
     public Exchange build() {
         SiteKey site = SiteKey.from(request.site());
         PolicyLookup lookup = recordable
@@ -86,6 +95,6 @@ public final class Exchanges {
         for (String candidateId : request.fieldCandidateIdsInTraversalOrder()) {
             fields.add(shown.getOrDefault(candidateId, new Field(candidateId, null, 0.0, false, null)));
         }
-        return new Exchange(lookup, request, aiSlot, fields, completeSections, callFailed);
+        return new Exchange(lookup, request, aiSlot, fields, completeSections, callFailed, reask);
     }
 }

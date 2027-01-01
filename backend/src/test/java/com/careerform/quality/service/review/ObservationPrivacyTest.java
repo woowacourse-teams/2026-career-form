@@ -42,7 +42,7 @@ class ObservationPrivacyTest {
         InMemoryReviewStore store = new InMemoryReviewStore();
         try (RecorderQueue queue = new RecorderQueue(100)) {
             ObservationRecorder recorder = new ObservationRecorder(store, queue,
-                Clock.fixed(Instant.parse("2030-01-03T00:00:00Z"), ZoneOffset.UTC));
+                Clock.fixed(Instant.parse("2030-01-03T00:00:00Z"), ZoneOffset.UTC), PolicyWatches.of(store));
 
             recorder.record(Exchanges.of(REQUEST)
                 .answered("candidate-" + PRIVATE_TEXT, "careers.career.companyName", 0.9)

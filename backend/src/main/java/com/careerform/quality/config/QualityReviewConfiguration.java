@@ -22,11 +22,13 @@ import com.careerform.quality.repository.review.MongoReviewStore;
 import com.careerform.quality.repository.review.ReviewStore;
 import com.careerform.quality.service.review.ObservationRecorder;
 import com.careerform.quality.service.review.PolicyCopy;
+import com.careerform.quality.service.review.PolicyWatch;
 import com.careerform.quality.service.review.RecorderQueue;
 import com.careerform.quality.service.review.ReviewDecisions;
 import com.careerform.quality.service.review.ReviewSchedule;
 import com.careerform.quality.service.review.ReviewSheets;
 import com.careerform.quality.service.review.SiteDeletion;
+import com.careerform.quality.service.review.WatchTurns;
 
 import io.micrometer.core.instrument.MeterRegistry;
 
@@ -66,8 +68,13 @@ public class QualityReviewConfiguration {
     }
 
     @Bean
-    public ObservationRecorder observationRecorder(ReviewStore store, RecorderQueue queue) {
-        return new ObservationRecorder(store, queue, Clock.systemUTC());
+    public PolicyWatch policyWatch(ReviewStore store, PolicyCopy copy) {
+        return new PolicyWatch(store, copy, new WatchTurns());
+    }
+
+    @Bean
+    public ObservationRecorder observationRecorder(ReviewStore store, RecorderQueue queue, PolicyWatch watch) {
+        return new ObservationRecorder(store, queue, Clock.systemUTC(), watch);
     }
 
     @Bean

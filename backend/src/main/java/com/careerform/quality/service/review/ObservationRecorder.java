@@ -34,6 +34,7 @@ public final class ObservationRecorder implements FieldObservations {
     private final ReviewStore store;
     private final RecorderQueue queue;
     private final Clock clock;
+    private final PolicyWatch watch;
     private final AtomicLong droppedWrites = new AtomicLong();
 
     @Override
@@ -53,6 +54,8 @@ public final class ObservationRecorder implements FieldObservations {
         String today = LocalDate.now(clock.withZone(SEOUL)).toString();
         observe(exchange.lookup().site(), today, ObservationFold.sightings(exchange));
         store.addDaily(today, exchange.fields().size(), exchange.lookup().decidedCandidateIds().size());
+        // 감시는 기록을 마친 뒤에 돈다. 감시가 다시 물어 받은 답은 관측에 쌓지 않는다.
+        watch.watch(exchange);
     }
 
     private void observe(SiteKey site, String today, List<Sighting> sightings) {

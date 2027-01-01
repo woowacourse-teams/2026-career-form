@@ -10,12 +10,16 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZoneOffset;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import com.careerform.formanalysis.common.domain.binding.DerivedRecipe;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest;
 import com.careerform.formanalysis.generic.field.application.port.Exchange;
+import com.careerform.formanalysis.generic.field.application.port.Reasked;
+import com.careerform.formanalysis.generic.field.domain.FieldMapping;
 import com.careerform.formanalysis.generic.field.domain.binding.NameBinding;
 import com.careerform.formanalysis.generic.field.domain.signature.SiteKey;
 import com.careerform.quality.domain.review.ExampleValues;
@@ -41,6 +45,8 @@ public final class ReviewScenario {
             text("unnamed", "직무"), text("position", "직위")),
         section("personal", "이름", "PERSONAL", text("name", "성명"), text("birth", "생년월일")));
     public static final Map<String, String> SIGNATURE = Exchanges.SIGNATURES.of(FORM);
+    /** 표준 양식을 다시 물을 때 공급자에 가는 호출 수. 섹션이 둘이다. */
+    public static final int WATCH_CALLS = 2;
 
     /** 한국 시간으로 2030-01-03 12:00이다. */
     private Instant now = Instant.parse("2030-01-03T03:00:00Z");
@@ -62,6 +68,7 @@ public final class ReviewScenario {
     };
     private final InMemoryReviewStore store = new InMemoryReviewStore();
     private final PolicyCopy copy;
+    private final PolicyWatch watch;
     private final ObservationRecorder recorder;
     private final RecorderQueue queue = new RecorderQueue(100);
     private final ReviewSheets sheets;
@@ -70,7 +77,8 @@ public final class ReviewScenario {
 
     private ReviewScenario(List<String> noPolicyHosts) {
         this.copy = new PolicyCopy(store, Exchanges.SIGNATURES, noPolicyHosts);
-        this.recorder = new ObservationRecorder(store, queue, clock);
+        this.watch = new PolicyWatch(store, copy, new WatchTurns());
+        this.recorder = new ObservationRecorder(store, queue, clock, watch);
         this.sheets = new ReviewSheets(store, copy, ExampleValues.load(), clock);
         this.decisions = new ReviewDecisions(store, copy, sheets, clock);
         this.deletion = new SiteDeletion(store, copy, clock);
@@ -104,6 +112,26 @@ public final class ReviewScenario {
             .complete("career", "personal");
     }
 
+    /** 표준 양식의 답에 이 사이트의 지금 결정을 붙인 요청. 정책이 답한 요청을 흉내 낸다. */
+    public Exchanges decided() {
+        return answers().decisions(copy.decisionsOf(SITE));
+    }
+
+    /**
+     * 감시가 표준 양식을 AI에 다시 물어 받은 답. 적지 않은 칸은 표준 양식의 답과 같다.
+     *
+     * @param completeSections 주 공급자가 모든 질문에 답한 섹션
+     */
+    public static Reasked reasked(Map<String, FieldMapping> changed, Set<String> completeSections) {
+        Map<String, FieldMapping> aiSlot = new HashMap<>(answers().build().aiSlot());
+        aiSlot.putAll(changed);
+        return new Reasked(aiSlot, completeSections, WATCH_CALLS);
+    }
+
+    public static Reasked reasked(Map<String, FieldMapping> changed) {
+        return reasked(changed, Set.of("career", "personal"));
+    }
+
     /** 표준 양식의 요청 3건을 이틀에 걸쳐 쌓아 검토 대기로 만든다. */
     public ReviewScenario ripen() {
         observe(answers().build());
@@ -115,6 +143,16 @@ public final class ReviewScenario {
 
     public void observe(Exchange exchange) {
         recorder.record(exchange);
+    }
+
+    /** 칸 매칭 서비스처럼 대기열에 넘긴다. 기록과 감시는 기록 스레드가 한다. */
+    public void handOff(Exchange exchange) {
+        recorder.handOff(exchange);
+    }
+
+    /** 넘긴 기록이 모두 끝날 때까지 기다린다. */
+    public void drain() throws InterruptedException {
+        RecorderQueues.drain(queue);
     }
 
     public void nextDay() {
@@ -147,6 +185,10 @@ public final class ReviewScenario {
 
     public SiteDeletion deletion() {
         return deletion;
+    }
+
+    public PolicyWatch watch() {
+        return watch;
     }
 
     public void close() {

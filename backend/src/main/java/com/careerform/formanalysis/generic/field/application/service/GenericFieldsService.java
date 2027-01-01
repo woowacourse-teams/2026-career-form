@@ -24,6 +24,7 @@ import com.careerform.formanalysis.generic.field.application.port.FieldAnalyzer;
 import com.careerform.formanalysis.generic.field.application.port.FieldObservations;
 import com.careerform.formanalysis.generic.field.application.port.FieldPolicies;
 import com.careerform.formanalysis.generic.field.application.port.PolicyLookup;
+import com.careerform.formanalysis.generic.field.application.port.Reasked;
 import com.careerform.formanalysis.generic.field.application.validator.GenericFieldsRequestValidator;
 import com.careerform.formanalysis.generic.field.domain.FieldMapping;
 import com.careerform.formanalysis.generic.field.domain.FieldMappings;
@@ -101,12 +102,25 @@ public final class GenericFieldsService {
         Inferences inferences = pipeline.afterModel(request, mappings);
         List<Field> fields = mapper.inRequestOrder(request, policy.fixed(mappings), policy.fixed(inferences));
         Diagnostics diagnostics = new Diagnostics(answer.modelCalls(), elapsedMs(startedAt));
-        handOff(new Exchange(lookup, request, aiSlot, fields, answer.completeSections(), answer.callFailed()));
+        handOff(new Exchange(lookup, request, aiSlot, fields, answer.completeSections(), answer.callFailed(),
+            () -> reask(request)));
         return GenericFieldsResponse.complete(request.snapshotId(), fields, diagnostics);
     }
 
     private static long elapsedMs(long startedAt) {
         return TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt);
+    }
+
+    /**
+     * 감시가 쓰는 길. 정책을 보지 않고 요청 전체를 AI에 물어, 구조 규칙의 답을 먼저 넣은 보정 전의 답을 만든다.
+     * 응답을 만들 때의 답과 같은 자리의 값이어서 정책에 든 AI 자리의 답과 그대로 견줄 수 있다.
+     */
+    private Reasked reask(GenericFieldsRequest request) {
+        Map<String, FieldMapping> mappings = new HashMap<>();
+        pipeline.beforeModel(request, mappings);
+        FieldMappings answer = askModel(request, Set.of());
+        answer.mappings().forEach(mappings::putIfAbsent);
+        return new Reasked(mappings, answer.completeSections(), answer.modelCalls());
     }
 
     /** 정책이 정한 칸이 없으면 지금처럼 요청 전체를 묻고, 있으면 그 칸을 빼고 묻는다. */
