@@ -94,6 +94,57 @@ class ObservationFoldTest {
     }
 
     @Test
+    @DisplayName("볼 칸이 있는데 주 공급자가 다 답하지 못한 섹션을 넘긴 섹션으로 센다")
+    void countsIncompleteSectionsWithSomethingToObserve() {
+        Exchange exchange = Exchanges.of(REQUEST)
+            .answered("company", COMPANY, 0.9).answered("project", "projects.project.projectName", 0.9)
+            .complete("project")
+            .build();
+
+        assertThat(ObservationFold.skippedSections(exchange)).isEqualTo(1);
+    }
+
+    @Test
+    @DisplayName("모든 섹션을 다 답했으면 넘긴 섹션은 없다")
+    void countsNoSkippedSectionWhenAllAreComplete() {
+        Exchange exchange = Exchanges.of(REQUEST)
+            .answered("company", COMPANY, 0.9).answered("project", "projects.project.projectName", 0.9)
+            .complete("career", "project")
+            .build();
+
+        assertThat(ObservationFold.skippedSections(exchange)).isZero();
+    }
+
+    @Test
+    @DisplayName("AI에 묻지 않아 답이 없는 섹션은 넘긴 섹션으로 세지 않는다")
+    void doesNotCountSectionsThatWereNotAsked() {
+        Exchange exchange = Exchanges.of(REQUEST)
+            .answered("company", COMPANY, 0.9)
+            .complete("career")
+            .build();
+
+        assertThat(ObservationFold.skippedSections(exchange)).isZero();
+    }
+
+    @Test
+    @DisplayName("정책이 모든 칸을 정해 AI에 묻지 않은 섹션은 넘긴 섹션으로 세지 않는다")
+    void doesNotCountSectionsFullyDecidedByPolicy() {
+        FieldAnswer company = FieldAnswer.of(COMPANY, null, null);
+        FieldAnswer start = FieldAnswer.of(START, null, null);
+        SiteDecisions decisions = SiteDecisions.of(1, 1, Map.of(
+            SIGNATURE.get("company"), new FieldDecision(Decision.APPROVED, company, 0.91, company),
+            SIGNATURE.get("start"), new FieldDecision(Decision.APPROVED, start, 0.9, start)));
+        Exchange exchange = Exchanges.of(REQUEST)
+            .answered("company", COMPANY, 1.0).answered("start", START, 1.0)
+            .answered("project", "projects.project.projectName", 0.9)
+            .complete("project")
+            .decisions(decisions)
+            .build();
+
+        assertThat(ObservationFold.skippedSections(exchange)).isZero();
+    }
+
+    @Test
     @DisplayName("AI가 답하지 않은 칸도 무응답이라는 답으로 센다")
     void countsNoAnswerAsAnAnswer() {
         Exchange exchange = Exchanges.of(REQUEST).answered("company", null, 0.4).complete("career").build();

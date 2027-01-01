@@ -206,6 +206,14 @@ public final class ReviewScenario {
         return ledger;
     }
 
+    public ObservationRecorder recorder() {
+        return recorder;
+    }
+
+    public RecorderQueue queue() {
+        return queue;
+    }
+
     public void close() {
         queue.close();
     }

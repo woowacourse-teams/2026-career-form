@@ -40,24 +40,43 @@ public final class ObservationFold {
         return fold.bySignature.values().stream().map(Seen::toSighting).toList();
     }
 
+    /**
+     * 볼 칸이 있는데 주 공급자가 빠짐없이 답하지 못해 관측하지 않고 넘긴 섹션 수.
+     * AI에 묻지 않은 섹션과 정책이 모든 칸을 정한 섹션은 볼 칸이 없으므로 세지 않는다.
+     */
+    public static long skippedSections(Exchange exchange) {
+        ObservationFold fold = new ObservationFold(exchange);
+        return exchange.request().sections().stream().filter(fold::skipped).count();
+    }
+
+    private boolean skipped(Section section) {
+        return !complete(section) && candidatesOf(section).stream().anyMatch(this::observable);
+    }
+
+    private boolean complete(Section section) {
+        return exchange.completeSections().contains(section.sectionId());
+    }
+
     private void seeSection(Section section) {
-        if (!exchange.completeSections().contains(section.sectionId())) {
+        if (!complete(section)) {
             return;
         }
-        candidatesOf(section).forEach(candidate -> see(section, candidate));
+        candidatesOf(section).stream().filter(this::observable).forEach(candidate -> see(section, candidate));
+    }
+
+    /** 서명과 두 답이 모두 있고 정책이 정하지 않은 칸. 정책이 정한 칸은 AI에 묻지 않았으므로 답을 세지 않는다. */
+    private boolean observable(FieldCandidate candidate) {
+        String candidateId = candidate.candidateId();
+        return exchange.lookup().decisionOf(candidateId).isEmpty()
+            && exchange.lookup().signatures().get(candidateId) != null
+            && exchange.aiSlot().get(candidateId) != null
+            && shown.get(candidateId) != null;
     }
 
     private void see(Section section, FieldCandidate candidate) {
-        // 정책이 정한 칸은 AI에 묻지 않았으므로 답을 세지 않는다.
-        if (exchange.lookup().decisionOf(candidate.candidateId()).isPresent()) {
-            return;
-        }
         String signature = exchange.lookup().signatures().get(candidate.candidateId());
         FieldMapping ai = exchange.aiSlot().get(candidate.candidateId());
         Field field = shown.get(candidate.candidateId());
-        if (signature == null || ai == null || field == null) {
-            return;
-        }
         ReviewAnswer aiAnswer = aiAnswer(ai);
         ReviewAnswer shownAnswer = ReviewAnswer.of(field.profileFieldKey(), ReviewAnswer.text(field.binding()),
             ReviewAnswer.text(field.inference()));

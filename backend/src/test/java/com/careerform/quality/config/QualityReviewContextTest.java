@@ -44,6 +44,9 @@ import com.careerform.quality.repository.review.InMemoryReviewStore;
 import com.careerform.quality.repository.review.ReviewStore;
 import com.careerform.quality.service.review.ExecutionLedger;
 import com.careerform.quality.service.review.PolicyCopy;
+import com.careerform.quality.service.review.ReviewMetrics;
+
+import io.micrometer.core.instrument.MeterRegistry;
 
 @SpringBootTest(properties = {
     "spring.mongodb.uri=mongodb://localhost/career-form-test?serverSelectionTimeoutMS=200",
@@ -85,6 +88,9 @@ class QualityReviewContextTest {
     private ReviewStore store;
 
     @Autowired
+    private MeterRegistry meters;
+
+    @Autowired
     private SectionCategories categories;
 
     @TestConfiguration(proxyBeanMethods = false)
@@ -98,10 +104,22 @@ class QualityReviewContextTest {
     }
 
     @Test
-    @DisplayName("칸 매칭이 읽는 정책은 정책 사본이고 시작할 때 저장소에서 올라와 있다")
+    @DisplayName("칸 매칭이 읽는 정책은 시간을 재는 정책 사본이고 시작할 때 저장소에서 올라와 있다")
     void copyIsLoadedAtStartup() {
-        assertThat(policies).isSameAs(copy);
+        long before = meters.get(ReviewMetrics.LOOKUP).timer().count();
+
+        assertThat(policies.lookUp(REQUEST).recordable()).isEqualTo(copy.lookUp(REQUEST).recordable()).isTrue();
+
+        assertThat(meters.get(ReviewMetrics.LOOKUP).timer().count()).isEqualTo(before + 1);
         assertThat(copy.loaded()).isTrue();
+    }
+
+    @Test
+    @DisplayName("검토 흐름 지표 여섯 가지가 기존 지표 수집 경로에 나온다")
+    void reviewMetersAreRegistered() {
+        assertThat(List.of(ReviewMetrics.LOOKUP, ReviewMetrics.COPY_POLICIES, ReviewMetrics.COPY_FIELDS,
+            ReviewMetrics.QUEUE_DROPPED, ReviewMetrics.WRITE_DROPPED, ReviewMetrics.SECTIONS_SKIPPED,
+            ReviewMetrics.WATCH_CALLS)).allSatisfy(name -> assertThat(meters.find(name).meter()).isNotNull());
     }
 
     @Test

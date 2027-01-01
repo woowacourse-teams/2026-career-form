@@ -28,6 +28,7 @@ import com.careerform.quality.repository.review.ReviewStore;
 import com.careerform.quality.service.review.ExecutionLedger;
 import com.careerform.quality.service.review.PolicyWatch;
 import com.careerform.quality.service.review.RecorderQueue;
+import com.careerform.quality.service.review.ReviewMetrics;
 import com.careerform.quality.service.review.ReviewNotifier;
 
 @SpringBootTest(properties = {
@@ -69,6 +70,7 @@ class EvaluationWithoutQualityContextTest {
         assertThat(context.getBeansOfType(PolicyWatch.class)).isEmpty();
         assertThat(context.getBeansOfType(ExecutionLedger.class)).isEmpty();
         assertThat(context.getBeansOfType(ReviewNotifier.class)).isEmpty();
+        assertThat(context.getBeansOfType(ReviewMetrics.class)).isEmpty();
         assertThat(context.getBeansOfType(QualityReviewController.class)).isEmpty();
         assertThat(context.getBeansOfType(GenericFieldsService.class)).hasSize(1);
     }

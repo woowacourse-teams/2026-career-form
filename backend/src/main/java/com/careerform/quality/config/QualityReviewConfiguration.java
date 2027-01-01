@@ -10,9 +10,11 @@ import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Primary;
 import org.springframework.data.mongodb.core.MongoTemplate;
 
 import com.careerform.formanalysis.common.domain.SectionCategories;
+import com.careerform.formanalysis.generic.field.application.port.FieldPolicies;
 import com.careerform.formanalysis.generic.field.domain.signature.FieldSignatures;
 import com.careerform.monitoring.mongo.MongoMetrics;
 import com.careerform.monitoring.mongo.MongoOperationObservation;
@@ -29,6 +31,7 @@ import com.careerform.quality.service.review.PolicyCopy;
 import com.careerform.quality.service.review.PolicyWatch;
 import com.careerform.quality.service.review.RecorderQueue;
 import com.careerform.quality.service.review.ReviewDecisions;
+import com.careerform.quality.service.review.ReviewMetrics;
 import com.careerform.quality.service.review.ReviewNotifier;
 import com.careerform.quality.service.review.ReviewSchedule;
 import com.careerform.quality.service.review.ReviewSheets;
@@ -90,6 +93,24 @@ public class QualityReviewConfiguration {
         ExecutionLedger ledger
     ) {
         return new ObservationRecorder(store, queue, Clock.systemUTC(), watch, ledger);
+    }
+
+    @Bean
+    public ReviewMetrics reviewMetrics(
+        MeterRegistry meters,
+        PolicyCopy copy,
+        RecorderQueue queue,
+        ObservationRecorder recorder,
+        PolicyWatch watch
+    ) {
+        return new ReviewMetrics(meters, copy, queue, recorder, watch);
+    }
+
+    /** 칸 매칭이 읽는 정책. 정책 사본을 그대로 읽되 서명 계산과 조회에 걸린 시간을 잰다. */
+    @Bean
+    @Primary
+    public FieldPolicies timedFieldPolicies(PolicyCopy copy, ReviewMetrics metrics) {
+        return metrics.timed(copy);
     }
 
     @Bean

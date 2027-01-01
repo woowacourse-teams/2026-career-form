@@ -37,6 +37,7 @@ public final class ObservationRecorder implements FieldObservations {
     private final PolicyWatch watch;
     private final ExecutionLedger ledger;
     private final AtomicLong droppedWrites = new AtomicLong();
+    private final AtomicLong skippedSections = new AtomicLong();
 
     @Override
     public void handOff(Exchange exchange) {
@@ -53,8 +54,14 @@ public final class ObservationRecorder implements FieldObservations {
         return droppedWrites.get();
     }
 
+    /** 주 공급자가 다 답하지 못해 관측하지 않고 넘긴 섹션 수. */
+    public long skippedSections() {
+        return skippedSections.get();
+    }
+
     void record(Exchange exchange) {
         String today = LocalDate.now(clock.withZone(SEOUL)).toString();
+        skippedSections.addAndGet(ObservationFold.skippedSections(exchange));
         observe(exchange.lookup().site(), today, ObservationFold.sightings(exchange));
         store.addDaily(today, exchange.fields().size(), exchange.lookup().decidedCandidateIds().size());
         // 감시는 기록을 마친 뒤에 돈다. 감시가 다시 물어 받은 답은 관측에 쌓지 않는다.
