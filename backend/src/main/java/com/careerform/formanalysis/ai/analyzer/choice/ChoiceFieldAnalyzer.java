@@ -2,10 +2,12 @@ package com.careerform.formanalysis.ai.analyzer.choice;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
@@ -14,6 +16,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
@@ -94,39 +97,48 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
 
     @Override
     public FieldMappings resolve(GenericFieldsRequest request) {
-        List<SectionWork> works = planSections(request.sections());
-        Map<Integer, Map<String, FieldMapping>> finished = new ConcurrentHashMap<>();
+        return resolveUndecided(request, Set.of());
+    }
+
+    @Override
+    public FieldMappings resolveUndecided(GenericFieldsRequest request, Set<String> decidedCandidateIds) {
+        List<SectionWork> works = planSections(request.sections(), decidedCandidateIds);
+        Map<Integer, SectionAnswer> finished = new ConcurrentHashMap<>();
         AtomicInteger next = new AtomicInteger();
-        AtomicInteger modelCalls = new AtomicInteger();
+        CallLog calls = new CallLog();
         runWorkers(Math.min(sectionConcurrency, works.size()), () -> {
             int index;
             while (!Thread.currentThread().isInterrupted() && (index = next.getAndIncrement()) < works.size()) {
-                finished.put(index, resolveSection(works.get(index), modelCalls));
+                finished.put(index, resolveSection(works.get(index), calls));
             }
         });
         Map<String, FieldMapping> mappings = new HashMap<>();
+        Set<String> completeSections = new HashSet<>();
         int unfinished = 0;
         for (int index = 0; index < works.size(); index++) {
-            Map<String, FieldMapping> section = finished.get(index);
+            SectionAnswer section = finished.get(index);
             if (section == null) {
                 unfinished++;
-                section = unavailable(works.get(index));
+                section = SectionAnswer.unavailable(works.get(index));
             }
-            mappings.putAll(section);
+            mappings.putAll(section.mappings());
+            if (section.complete()) {
+                completeSections.add(works.get(index).sectionId());
+            }
         }
         if (unfinished > 0) {
             log.warn("GENERIC_FIELDS_DEADLINE_EXCEEDED sections={} unfinished={}", works.size(), unfinished);
         }
-        return new FieldMappings(mappings, modelCalls.get());
+        return new FieldMappings(mappings, calls.count(), completeSections, calls.failed() || unfinished > 0);
     }
 
     /** 질문이 하나라도 있는 섹션만 작업으로 만든다. 상위 섹션은 parentSectionId로 찾는다. */
-    private List<SectionWork> planSections(List<Section> sections) {
+    private List<SectionWork> planSections(List<Section> sections, Set<String> decidedCandidateIds) {
         Map<String, Section> sectionsById = new HashMap<>();
         sections.forEach(section -> sectionsById.put(section.sectionId(), section));
         List<SectionWork> pending = new ArrayList<>();
         for (Section section : sections) {
-            SectionWork work = plan(section, sectionsById.get(section.parentSectionId()));
+            SectionWork work = plan(section, sectionsById.get(section.parentSectionId()), decidedCandidateIds);
             if (!work.questions().isEmpty()) {
                 pending.add(work);
             }
@@ -192,27 +204,44 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
 
     /**
      * 섹션 하나를 공급자에 묻는다. 시한이 지나 멈추라는 알림을 받으면 남은 묶음을 보내지 않는다. 응답은 이미 나갔다.
+     * 이미 답이 정해진 칸의 질문은 묻지 않는다. 물은 질문에 주 공급자가 모두 답했을 때만 완답이다.
      */
-    private Map<String, FieldMapping> resolveSection(SectionWork work, AtomicInteger modelCalls) {
+    private SectionAnswer resolveSection(SectionWork work, CallLog calls) {
         Map<String, Judgement> answers = new HashMap<>();
+        Set<String> answeredBy = new HashSet<>();
+        List<Question> asked = work.asked();
         try {
-            for (int start = 0; start < work.questions().size(); start += fieldBatchSize) {
+            for (int start = 0; start < asked.size(); start += fieldBatchSize) {
                 if (Thread.currentThread().isInterrupted()) {
-                    return unavailable(work);
+                    return SectionAnswer.unavailable(work);
                 }
-                List<Question> batch = List.copyOf(work.questions()
-                    .subList(start, Math.min(start + fieldBatchSize, work.questions().size())));
+                int end = Math.min(start + fieldBatchSize, asked.size());
+                List<Question> batch = List.copyOf(asked.subList(start, end));
                 SPLITTER.ask(batch,
-                    questions -> call(work, questions, state(work, work.questions(), false), modelCalls).judgements(),
-                    question -> askReduced(work, question, modelCalls).judgements(),
+                    questions -> {
+                        Answers reply = call(work, questions, state(work, work.questions(), false), calls);
+                        answeredBy.add(reply.provider());
+                        return reply.judgements();
+                    },
+                    question -> {
+                        Answers reply = askReduced(work, question, calls);
+                        answeredBy.add(reply.provider());
+                        return reply.judgements();
+                    },
                     answers);
             }
         }
         catch (AnalysisFailedException exception) {
             log.warn("GENERIC_FIELDS_SECTION_UNAVAILABLE reason={} fields={}",
                 exception.getClass().getSimpleName(), work.assignment().size());
-            return unavailable(work);
+            return SectionAnswer.unavailable(work);
         }
+        boolean byPrimary = answeredBy.stream().allMatch(model.provider()::equals);
+        if (!byPrimary) {
+            calls.answeredByFallback();
+        }
+        boolean complete = !asked.isEmpty() && byPrimary
+            && asked.stream().allMatch(question -> answers.containsKey(question.id()));
         Map<String, FieldMapping> mappings = new LinkedHashMap<>();
         work.assignment().forEach((candidateId, questionId) -> {
             Judgement judgement = answers.get(questionId);
@@ -234,23 +263,15 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
             }
             mappings.put(candidateId, new FieldMapping(key, judgement.confidence(), work.confirmed(), null, binding));
         });
-        return mappings;
-    }
-
-    /** 답을 받지 못한 섹션의 모든 칸을 분석 불가로 표시한다. */
-    private static Map<String, FieldMapping> unavailable(SectionWork work) {
-        Map<String, FieldMapping> unavailable = new LinkedHashMap<>();
-        work.assignment().keySet().forEach(candidateId -> unavailable.put(candidateId,
-            new FieldMapping(null, 0.0, work.confirmed(), Reason.LLM_UNAVAILABLE)));
-        return unavailable;
+        return new SectionAnswer(mappings, complete);
     }
 
     /** 질문 하나로도 토큰 한도를 넘으면, 그 칸 하나만 담은 축소 state로 한 번만 다시 묻는다. 또 넘으면 답 없이 둔다. */
-    private Answers askReduced(SectionWork work, Question question, AtomicInteger modelCalls) {
+    private Answers askReduced(SectionWork work, Question question, CallLog calls) {
         log.warn("GENERIC_FIELDS_TOKEN_LIMIT_REDUCED_STATE_RETRY questions=1 stateFields=1");
         List<Question> single = List.of(question);
         try {
-            return call(work, single, state(work, single, true), modelCalls);
+            return call(work, single, state(work, single, true), calls);
         }
         catch (TokenLimitExceededException again) {
             log.warn("GENERIC_FIELDS_TOKEN_LIMIT_NULL_MAPPING questions=1");
@@ -263,18 +284,18 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
         SectionWork work,
         List<Question> batch,
         Map<String, Object> state,
-        AtomicInteger modelCalls
+        CallLog calls
     ) {
         Map<String, ChoiceModel.Question> questions = new LinkedHashMap<>();
         batch.forEach(question -> questions.put(question.id(),
             ChoiceModel.Question.of(instructions(question.id()), work.criteria())));
         try {
             Answers answers = model.answer(state, questions);
-            modelCalls.incrementAndGet();
+            calls.succeeded();
             return answers;
         }
         catch (RuntimeException failed) {
-            modelCalls.incrementAndGet();
+            calls.failedOnce();
             throw failed;
         }
     }
@@ -343,7 +364,7 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
         return state;
     }
 
-    private SectionWork plan(Section section, Section parent) {
+    private SectionWork plan(Section section, Section parent, Set<String> decidedCandidateIds) {
         String category = section.category();
         SectionContext sectionContext = SectionContext.of(section, parent, categories);
         boolean confirmed = sectionContext.confirmed();
@@ -415,8 +436,15 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
         if (section.items() != null) {
             section.items().forEach(item -> item.fields().forEach(field -> candidates.put(field.candidateId(), field)));
         }
-        return new SectionWork(confirmed, Map.copyOf(criteria), context, List.copyOf(questions), assignment,
-            Map.copyOf(bindings), candidates, nameGuidance);
+        Set<String> undecided = new HashSet<>();
+        assignment.forEach((candidateId, questionId) -> {
+            if (!decidedCandidateIds.contains(candidateId)) {
+                undecided.add(questionId);
+            }
+        });
+        List<Question> asked = questions.stream().filter(question -> undecided.contains(question.id())).toList();
+        return new SectionWork(section.sectionId(), confirmed, Map.copyOf(criteria), context, List.copyOf(questions),
+            asked, assignment, Map.copyOf(bindings), candidates, nameGuidance);
     }
 
     /**
@@ -505,15 +533,62 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
     private record Question(String id, Map<String, Object> observation) {
     }
 
+    /**
+     * @param questions 섹션의 모든 질문. 공급자에 보내는 칸 관찰값은 여기서 만든다
+     * @param asked 그 가운데 실제로 묻는 질문. 이미 답이 정해진 칸만 가리키는 질문은 빠진다
+     */
     private record SectionWork(
+        String sectionId,
         boolean confirmed,
         Map<String, String> criteria,
         Map<String, Object> context,
         List<Question> questions,
+        List<Question> asked,
         Map<String, String> assignment,
         Map<String, Binding> bindings,
         Map<String, FieldCandidate> candidates,
         String nameGuidance
     ) {
+    }
+
+    /** 섹션 하나의 답과 그 섹션을 주 공급자가 빠짐없이 답했는지. */
+    private record SectionAnswer(Map<String, FieldMapping> mappings, boolean complete) {
+
+        /** 답을 받지 못한 섹션의 모든 칸을 분석 불가로 표시한다. */
+        private static SectionAnswer unavailable(SectionWork work) {
+            Map<String, FieldMapping> unavailable = new LinkedHashMap<>();
+            work.assignment().keySet().forEach(candidateId -> unavailable.put(candidateId,
+                new FieldMapping(null, 0.0, work.confirmed(), Reason.LLM_UNAVAILABLE)));
+            return new SectionAnswer(unavailable, false);
+        }
+    }
+
+    /** 요청 하나가 공급자에 보낸 호출의 수와 실패 여부. 섹션 작업자 여럿이 함께 적는다. */
+    private static final class CallLog {
+
+        private final AtomicInteger count = new AtomicInteger();
+        private final AtomicBoolean failed = new AtomicBoolean();
+
+        private void succeeded() {
+            count.incrementAndGet();
+        }
+
+        private void failedOnce() {
+            count.incrementAndGet();
+            failed.set(true);
+        }
+
+        /** 대체 모델이 답했다면 주 공급자의 호출이 실패한 것이다. */
+        private void answeredByFallback() {
+            failed.set(true);
+        }
+
+        private int count() {
+            return count.get();
+        }
+
+        private boolean failed() {
+            return failed.get();
+        }
     }
 }

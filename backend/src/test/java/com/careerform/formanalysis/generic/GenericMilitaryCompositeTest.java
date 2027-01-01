@@ -61,7 +61,7 @@ class GenericMilitaryCompositeTest {
             List.of(new GenericFieldsRequest.Section("mil", null, "병역", List.of(select("병역구분", COMPOSITE)), null,
                 "SENSITIVE")),
             List.of(WriteCommand.SELECT_OPTION));
-        org.mockito.Mockito.when(resolver.resolve(request)).thenReturn(new FieldMappings(
+        org.mockito.Mockito.when(resolver.resolve(request)).thenReturn(FieldMappings.of(
             java.util.Map.of("m", new FieldMapping("military.military.militaryType", 0.32, true,
                 null)), 1));
         var response = new GenericFieldsService(java.util.Optional.of(resolver),

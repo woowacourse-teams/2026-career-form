@@ -114,7 +114,7 @@ class GenericLanguageResultTest {
             List.of(GenericFieldsJevHttp.section("language", "LANGUAGE", fields)),
             List.of(WriteCommand.SET_TEXT, WriteCommand.SELECT_OPTION));
         var resolver = mock(ChoiceFieldAnalyzer.class);
-        when(resolver.resolve(request)).thenReturn(new FieldMappings(mappings, 1));
+        when(resolver.resolve(request)).thenReturn(FieldMappings.of(mappings, 1));
         return new GenericFieldsService(Optional.of(resolver),
             TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
             new FieldInteractionPolicy(), new ProfileFields()).analyze(request);
