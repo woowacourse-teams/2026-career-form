@@ -92,6 +92,20 @@
       "reason": "사용법 설명만 요청했으므로 실제 수집을 시작하지 않는다."
     },
     {
+      "id": "site-snapshot-capture-positive",
+      "prompt": "Aside에 띄운 채용 지원서를 site-snapshots에 저장해줘. 선택 목록 값도 빠짐없이 저장해야 해.",
+      "expected_skill": "cf-site-snapshot-capture",
+      "should_trigger": true,
+      "reason": "사이트 전체와 목록의 모든 값을 비공개 저장본에 저장하라고 요청했다."
+    },
+    {
+      "id": "site-snapshot-capture-negative",
+      "prompt": "열어 둔 지원서의 학력 실패 영역만 비식별 DOM 픽스처로 남겨줘.",
+      "expected_skill": "cf-site-snapshot-capture",
+      "should_trigger": false,
+      "reason": "실패 영역의 공개 픽스처 수집은 사이트 전체 저장이 아니다."
+    },
+    {
       "id": "code-understanding-positive",
       "prompt": "검증된 현재 변경을 실제 코드와 테스트 기준으로 설명하고 참고 파일을 주면서 가볍게 이해를 확인해줘.",
       "expected_skill": "cf-code-understanding",

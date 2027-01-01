@@ -58,7 +58,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: career-form/site-snapshots
-          ref: f897055689968c4d9f9774b90d9be5028489c833
+          ref: 2a92b9977a531cb68d2230a1af0ac8b381783a1a
           ssh-key: ${{ secrets.SITE_SNAPSHOTS_DEPLOY_KEY }}
           path: site-snapshots
           persist-credentials: false
@@ -95,6 +95,9 @@ jobs:
         run: |
           curl --fail --silent --retry 60 --retry-delay 1 --retry-all-errors \
             http://localhost:8080/actuator/health || { tail -50 "$RUNNER_TEMP/backend.log"; exit 1; }
+      - name: 저장본에 빠진 목록이 없는지 확인
+        working-directory: frontend
+        run: node scripts/live-qa/replay/coverage.mjs --snapshots ../site-snapshots
       - name: 저장본에 자동 기입하고 정답표와 비교
         working-directory: frontend
         run: node scripts/live-qa/replay/cli.mjs --snapshots ../site-snapshots

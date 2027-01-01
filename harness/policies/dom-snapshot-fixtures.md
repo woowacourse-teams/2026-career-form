@@ -12,8 +12,8 @@
 
 사이트의 화면 코드를 그대로 쓰는 저장본은 이 절차의 픽스처가 아니다. 비공개 저장소
 `career-form/site-snapshots`에만 두고 이 저장소, CI 로그와 산출물에 옮기지 않는다. 저장본에도
-실제 지원서 값, 계정과 세션 정보는 넣지 않는다. 쓰는 방법은
-`frontend/scripts/live-qa/README.md`의 저장본 검사를 따른다.
+실제 지원서 값, 계정과 세션 정보, 사이트 담당자의 식별자는 넣지 않는다. 저장은 `cf-site-snapshot-capture`
+스킬로 하고, 쓰는 방법은 `frontend/scripts/live-qa/README.md`의 저장본 검사를 따른다.
 
 ## 시작 조건
 

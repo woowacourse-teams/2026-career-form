@@ -32,6 +32,7 @@ class SkillGraphTest(unittest.TestCase):
             "cf-llm-wiki-query",
             "cf-post-merge-cleanup",
             "cf-project-issue-planning",
+            "cf-site-snapshot-capture",
             "cf-test-driven-development",
             "cf-using-git-worktrees",
             "cf-verification-before-completion",
