@@ -48,6 +48,10 @@ public final class ObservationFold {
     }
 
     private void see(Section section, FieldCandidate candidate) {
+        // 정책이 정한 칸은 AI에 묻지 않았으므로 답을 세지 않는다.
+        if (exchange.lookup().decisionOf(candidate.candidateId()).isPresent()) {
+            return;
+        }
         String signature = exchange.lookup().signatures().get(candidate.candidateId());
         FieldMapping ai = exchange.aiSlot().get(candidate.candidateId());
         Field field = shown.get(candidate.candidateId());

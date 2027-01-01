@@ -2,6 +2,8 @@ package com.careerform.formanalysis.generic.field.application.port;
 
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import com.careerform.formanalysis.generic.field.domain.signature.SiteKey;
 import com.careerform.formanalysis.generic.field.domain.sitepolicy.FieldDecision;
@@ -27,6 +29,13 @@ public record PolicyLookup(SiteKey site, Map<String, String> signatures, SiteDec
     /** 정책을 보지 않는 요청. AI만으로 답하고 기록하지 않는다. */
     public static PolicyLookup unavailable(SiteKey site) {
         return new PolicyLookup(site, Map.of(), SiteDecisions.none(), false);
+    }
+
+    /** 정책이 답을 정해 둔 칸의 식별자. 이 칸은 AI에 묻지 않는다. */
+    public Set<String> decidedCandidateIds() {
+        return signatures.keySet().stream()
+            .filter(candidateId -> decisionOf(candidateId).isPresent())
+            .collect(Collectors.toUnmodifiableSet());
     }
 
     public Optional<FieldDecision> decisionOf(String candidateId) {

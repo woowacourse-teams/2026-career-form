@@ -35,10 +35,17 @@ import com.careerform.evaluation.service.EvaluationProviders.Provider;
 import com.careerform.evaluation.service.ServiceProductCallGateway;
 import com.careerform.evaluation.service.ServiceProductCallGateway.ProductParts;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Site;
+import com.careerform.formanalysis.generic.field.api.dto.response.GenericFieldsResponse;
 import com.careerform.formanalysis.generic.field.application.service.GenericFieldsService;
 import com.careerform.formanalysis.generic.field.domain.signature.SiteKey;
+import com.careerform.formanalysis.generic.field.domain.sitepolicy.Decision;
 import com.careerform.formanalysis.policy.infrastructure.mongo.FormAnalysisCompanyMongoRepository;
+import com.careerform.quality.domain.review.PolicyField;
+import com.careerform.quality.domain.review.ReviewAnswer;
+import com.careerform.quality.domain.review.ReviewDaily;
 import com.careerform.quality.domain.review.SiteObservation;
+import com.careerform.quality.domain.review.SitePolicy;
 import com.careerform.quality.repository.review.InMemoryReviewStore;
 import com.careerform.quality.repository.review.ReviewStore;
 import com.careerform.quality.service.review.PolicyCopy;
@@ -65,6 +72,8 @@ import tools.jackson.databind.json.JsonMapper;
 @DisplayName("평가 실행과 사이트 관측의 분리")
 class EvaluationIsolationTest {
 
+    private static final String POLICY_HOST = "policy.example.test";
+    private static final String COMPANY = "careers.career.companyName";
     private static final String DATASET_CASE =
         "evaluation/datasets/generic-matching/v4/cases/nhn-presales-initial-synthetic-01.json";
 
@@ -90,23 +99,54 @@ class EvaluationIsolationTest {
     void evaluationCallsAreNotObserved() throws Exception {
         JsonNode request = fieldsRequest();
         String siteId = SiteKey.of(request.path("site").path("host").asString()).siteId();
-        ServiceProductCallGateway gateway = new ServiceProductCallGateway(mapper, validator,
-            new EvaluationProviders(List.of(new Provider("fake", List.of("fake-1"), Map.of(), List.of(),
-                model -> new Abstaining()))), parts);
         assertThat(copy.loaded()).isTrue();
+        RecorderQueues.drain(queue);
+        List<ReviewDaily> before = store.dailySince("2000-01-01");
 
-        JsonNode evaluated = gateway.call(CallKind.GENERIC_FIELDS, request,
-            new CallTarget("fake", "fake-1", Map.of("field-batch-size", "128", "section-concurrency", "3")));
+        JsonNode evaluated = evaluate(request);
 
         assertThat(evaluated.path("fields")).isNotEmpty();
         RecorderQueues.drain(queue);
         assertThat(store.activeObservation(siteId)).isEmpty();
-        assertThat(store.dailySince("2000-01-01")).isEmpty();
+        assertThat(store.dailySince("2000-01-01")).isEqualTo(before);
 
         productService.analyze(mapper.treeToValue(request, GenericFieldsRequest.class));
 
         await().atMost(Duration.ofSeconds(3)).untilAsserted(() ->
             assertThat(store.activeObservation(siteId).map(SiteObservation::requests)).contains(1L));
+    }
+
+    @Test
+    @DisplayName("사이트에 정책이 있어도 평가 실행은 정책을 보지 않고 제품 요청만 정책으로 답한다")
+    void evaluationCallsIgnorePolicies() throws Exception {
+        GenericFieldsRequest dataset = mapper.treeToValue(fieldsRequest(), GenericFieldsRequest.class);
+        GenericFieldsRequest request = new GenericFieldsRequest(dataset.schemaVersion(), dataset.snapshotId(),
+            new Site(POLICY_HOST, dataset.site().pathPattern()), dataset.sections(),
+            dataset.supportedWriteCommands());
+        String candidateId = request.fieldCandidateIdsInTraversalOrder().getFirst();
+        ReviewAnswer answer = ReviewAnswer.of(COMPANY, null, null);
+        SiteKey site = SiteKey.of(POLICY_HOST);
+        store.insert(SitePolicy.decide(site.siteId(), site.host(), 1, "2030-01-03", List.of(
+            PolicyField.decided(copy.lookUp(request).signatures().get(candidateId), Decision.APPROVED, "회사명", "경력",
+                "CAREER", "TEXT", answer, 0.9, answer))));
+        copy.refresh();
+
+        JsonNode evaluated = evaluate(mapper.valueToTree(request));
+        GenericFieldsResponse product = productService.analyze(request);
+
+        assertThat(evaluated.path("fields").get(0).path("candidateId").asString()).isEqualTo(candidateId);
+        assertThat(evaluated.path("fields").get(0).path("profileFieldKey").isNull()).isTrue();
+        assertThat(product.fields().getFirst().profileFieldKey()).isEqualTo(COMPANY);
+        assertThat(product.fields().getFirst().confidence()).isEqualTo(1.0);
+    }
+
+    /** 평가 실행이 쓰는 길로 칸 매칭을 부른다. 모델은 모든 질문에 답하지 않는다. */
+    private JsonNode evaluate(JsonNode request) {
+        ServiceProductCallGateway gateway = new ServiceProductCallGateway(mapper, validator,
+            new EvaluationProviders(List.of(new Provider("fake", List.of("fake-1"), Map.of(), List.of(),
+                model -> new Abstaining()))), parts);
+        return gateway.call(CallKind.GENERIC_FIELDS, request,
+            new CallTarget("fake", "fake-1", Map.of("field-batch-size", "128", "section-concurrency", "3")));
     }
 
     private JsonNode fieldsRequest() throws Exception {

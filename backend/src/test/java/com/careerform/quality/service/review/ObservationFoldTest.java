@@ -19,6 +19,10 @@ import com.careerform.formanalysis.generic.field.application.port.Exchange;
 import com.careerform.formanalysis.generic.field.domain.binding.DatePart;
 import com.careerform.formanalysis.generic.field.domain.binding.DatePartBinding;
 import com.careerform.formanalysis.generic.field.domain.decision.Inference;
+import com.careerform.formanalysis.generic.field.domain.sitepolicy.Decision;
+import com.careerform.formanalysis.generic.field.domain.sitepolicy.FieldAnswer;
+import com.careerform.formanalysis.generic.field.domain.sitepolicy.FieldDecision;
+import com.careerform.formanalysis.generic.field.domain.sitepolicy.SiteDecisions;
 import com.careerform.quality.domain.review.AnswerCount;
 import com.careerform.quality.domain.review.ObservedField;
 import com.careerform.quality.domain.review.ReviewAnswer;
@@ -189,6 +193,25 @@ class ObservationFoldTest {
         assertThat(folded.fields()).hasSize(1_000);
         assertThat(folded.fields()).allSatisfy(field -> assertThat(field.seen()).isEqualTo(2));
         assertThat(folded.requests()).isEqualTo(3);
+    }
+
+    @Test
+    @DisplayName("정책이 정한 칸은 AI에 묻지 않았으므로 적지 않고 요청 수만 센다")
+    void skipsFieldsDecidedByPolicy() {
+        FieldAnswer company = FieldAnswer.of(COMPANY, null, null);
+        SiteDecisions decisions = SiteDecisions.of(1, 1, Map.of(SIGNATURE.get("company"),
+            new FieldDecision(Decision.APPROVED, company, 0.91, company)));
+        Exchange exchange = Exchanges.of(REQUEST)
+            .answered("company", COMPANY, 1.0)
+            .answered("start", START, 0.72)
+            .complete("career")
+            .decisions(decisions)
+            .build();
+
+        SiteObservation folded = fold(empty, exchange, "2030-01-03");
+
+        assertThat(folded.requests()).isEqualTo(1);
+        assertThat(folded.fields()).extracting(ObservedField::signature).containsExactly(SIGNATURE.get("start"));
     }
 
     private static SiteObservation fold(SiteObservation observation, Exchange exchange, String today) {

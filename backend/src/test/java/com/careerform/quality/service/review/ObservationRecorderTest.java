@@ -10,6 +10,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.Map;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -20,6 +21,10 @@ import org.junit.jupiter.api.Test;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest;
 import com.careerform.formanalysis.generic.field.application.port.Exchange;
 import com.careerform.formanalysis.generic.field.domain.signature.SiteKey;
+import com.careerform.formanalysis.generic.field.domain.sitepolicy.Decision;
+import com.careerform.formanalysis.generic.field.domain.sitepolicy.FieldAnswer;
+import com.careerform.formanalysis.generic.field.domain.sitepolicy.FieldDecision;
+import com.careerform.formanalysis.generic.field.domain.sitepolicy.SiteDecisions;
 import com.careerform.quality.domain.review.ReviewDaily;
 import com.careerform.quality.domain.review.SiteObservation;
 import com.careerform.quality.repository.review.InMemoryReviewStore;
@@ -59,6 +64,21 @@ class ObservationRecorderTest {
             assertThat(observation.fields()).hasSize(2);
             assertThat(store.dailySince("2030-01-01")).containsExactly(ReviewDaily.of("2030-01-04", 2, 0));
         });
+    }
+
+    @Test
+    @DisplayName("일별 집계에 요청의 칸 수와 그 가운데 정책이 정한 칸 수를 더한다")
+    void talliesFieldsDecidedByPolicy() {
+        FieldAnswer company = FieldAnswer.of(COMPANY, null, null);
+        SiteDecisions decisions = SiteDecisions.of(1, 1, Map.of(Exchanges.SIGNATURES.of(REQUEST).get("company"),
+            new FieldDecision(Decision.APPROVED, company, 0.9, company)));
+
+        recorder.record(Exchanges.of(REQUEST).answered("role", "careers.career.position", 0.9).complete("career")
+            .decisions(decisions).build());
+        recorder.record(answered(REQUEST));
+
+        assertThat(store.dailySince("2030-01-01")).containsExactly(ReviewDaily.of("2030-01-04", 4, 1));
+        assertThat(store.activeObservation(SITE).orElseThrow().requests()).isEqualTo(2);
     }
 
     @Test

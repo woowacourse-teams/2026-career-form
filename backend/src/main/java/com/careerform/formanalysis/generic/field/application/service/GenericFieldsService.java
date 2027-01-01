@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
 
 import org.slf4j.Logger;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Service;
 
 import com.careerform.formanalysis.common.domain.FieldInteractionPolicy;
 import com.careerform.formanalysis.common.domain.ProfileFields;
+import com.careerform.formanalysis.common.domain.SectionCategories;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest;
 import com.careerform.formanalysis.generic.field.api.dto.response.GenericFieldsResponse.Diagnostics;
 import com.careerform.formanalysis.generic.field.api.dto.response.GenericFieldsResponse.Field;
@@ -40,6 +42,7 @@ public final class GenericFieldsService {
     private final Optional<FieldAnalyzer> analyzer;
     private final FormAnalysisRouter router;
     private final CorrectionPipeline pipeline;
+    private final SectionCategories categories;
     private final GenericFieldsMapper mapper;
     private final Optional<FieldPolicies> policies;
     private final Optional<FieldObservations> observations;
@@ -55,6 +58,7 @@ public final class GenericFieldsService {
         this.analyzer = analyzer;
         this.router = router;
         this.pipeline = new CorrectionPipeline(profileFields);
+        this.categories = new SectionCategories(profileFields);
         this.mapper = new GenericFieldsMapper(new GenericFieldPolicy(interactionPolicy, profileFields));
         this.policies = policies;
         this.observations = observations;
@@ -86,14 +90,16 @@ public final class GenericFieldsService {
     private GenericFieldsResponse analyzeGeneric(GenericFieldsRequest request) {
         long startedAt = System.nanoTime();
         PolicyLookup lookup = lookUp(request);
+        PolicyAnswers policy = PolicyAnswers.of(lookup, request, categories);
         Map<String, FieldMapping> mappings = new HashMap<>();
         pipeline.beforeModel(request, mappings);
-        FieldMappings answer = askModel(request);
-        // 구조만으로 정한 답은 모델의 답이 덮어쓰지 않는다.
+        // 구조만으로 정한 답은 정책의 답도 모델의 답도 덮어쓰지 않고, 정책이 정한 칸은 모델의 답이 덮어쓰지 않는다.
+        policy.aiSlot().forEach(mappings::putIfAbsent);
+        FieldMappings answer = askModel(request, policy.candidateIds());
         answer.mappings().forEach(mappings::putIfAbsent);
         Map<String, FieldMapping> aiSlot = Map.copyOf(mappings);
         Inferences inferences = pipeline.afterModel(request, mappings);
-        List<Field> fields = mapper.inRequestOrder(request, mappings, inferences);
+        List<Field> fields = mapper.inRequestOrder(request, policy.fixed(mappings), policy.fixed(inferences));
         Diagnostics diagnostics = new Diagnostics(answer.modelCalls(), elapsedMs(startedAt));
         handOff(new Exchange(lookup, request, aiSlot, fields, answer.completeSections(), answer.callFailed()));
         return GenericFieldsResponse.complete(request.snapshotId(), fields, diagnostics);
@@ -103,11 +109,15 @@ public final class GenericFieldsService {
         return TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - startedAt);
     }
 
-    private FieldMappings askModel(GenericFieldsRequest request) {
+    /** 정책이 정한 칸이 없으면 지금처럼 요청 전체를 묻고, 있으면 그 칸을 빼고 묻는다. */
+    private FieldMappings askModel(GenericFieldsRequest request, Set<String> decidedCandidateIds) {
         if (analyzer.isEmpty()) {
             return FieldMappings.empty();
         }
-        return analyzer.get().resolve(request);
+        if (decidedCandidateIds.isEmpty()) {
+            return analyzer.get().resolve(request);
+        }
+        return analyzer.get().resolveUndecided(request, decidedCandidateIds);
     }
 
     /** 사이트 정책을 읽는다. 읽다가 실패해도 요청은 AI의 답으로 끝내야 하므로 정책이 없는 것으로 본다. */

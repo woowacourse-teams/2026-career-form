@@ -11,9 +11,28 @@ import java.util.Objects;
  */
 public record FieldDecision(Decision decision, FieldAnswer aiAnswer, double aiConfidence, FieldAnswer shownAnswer) {
 
+    private static final double APPROVED_CONFIDENCE = 1.0;
+    private static final double NO_ANSWER_CONFIDENCE = 0.0;
+
     public FieldDecision {
         Objects.requireNonNull(decision);
         Objects.requireNonNull(aiAnswer);
         Objects.requireNonNull(shownAnswer);
+    }
+
+    /** 응답에 나갈 답. 통과시킨 칸은 사람이 한 장에서 본 답이고, 뺀 칸과 채우지 않는 칸은 무응답이다. */
+    public FieldAnswer fixedAnswer() {
+        if (decision == Decision.APPROVED) {
+            return shownAnswer;
+        }
+        return FieldAnswer.NONE;
+    }
+
+    /** 응답에 나갈 확신도. 사람이 통과시킨 답은 1.0이고 무응답은 AI의 답이 빠진 칸처럼 0.0이다. */
+    public double fixedConfidence() {
+        if (decision == Decision.APPROVED) {
+            return APPROVED_CONFIDENCE;
+        }
+        return NO_ANSWER_CONFIDENCE;
     }
 }

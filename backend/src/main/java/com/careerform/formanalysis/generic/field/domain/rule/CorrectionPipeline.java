@@ -39,6 +39,16 @@ public final class CorrectionPipeline {
             }
             return resultTargets.get(candidateId);
         }
+
+        /** 고른 칸의 추론 표시를 보정 결과와 상관없이 정해 둔 표시로 바꾼다. 정해 둔 표시가 없는 칸은 표시를 뗀다. */
+        public Inferences fixed(Set<String> candidateIds, Map<String, Inference> marks) {
+            Set<String> paired = new HashSet<>(pairedDates);
+            paired.removeAll(candidateIds);
+            Map<String, Inference> targets = new HashMap<>(resultTargets);
+            targets.keySet().removeAll(candidateIds);
+            targets.putAll(marks);
+            return new Inferences(paired, targets);
+        }
     }
 
     /** 모델에 묻기 전에 구조만으로 정해지는 답을 먼저 둔다. */

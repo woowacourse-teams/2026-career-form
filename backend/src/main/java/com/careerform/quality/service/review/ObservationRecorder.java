@@ -52,7 +52,7 @@ public final class ObservationRecorder implements FieldObservations {
     void record(Exchange exchange) {
         String today = LocalDate.now(clock.withZone(SEOUL)).toString();
         observe(exchange.lookup().site(), today, ObservationFold.sightings(exchange));
-        store.addDaily(today, exchange.fields().size(), 0);
+        store.addDaily(today, exchange.fields().size(), exchange.lookup().decidedCandidateIds().size());
     }
 
     private void observe(SiteKey site, String today, List<Sighting> sightings) {
