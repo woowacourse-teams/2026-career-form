@@ -30,6 +30,7 @@ import com.careerform.formanalysis.generic.field.api.dto.response.GenericFieldsR
 import com.careerform.formanalysis.generic.field.application.port.Exchange;
 import com.careerform.formanalysis.generic.field.application.port.FieldObservations;
 import com.careerform.formanalysis.generic.field.application.service.GenericFieldsService;
+import com.careerform.formanalysis.generic.field.domain.sitepolicy.Decision;
 import com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProvider;
 import com.careerform.formanalysis.policy.application.routing.FormAnalysisRouter;
 import com.careerform.formanalysis.policy.application.routing.TestRouters;
@@ -38,6 +39,7 @@ import com.careerform.quality.domain.QualityExecution.ClientState;
 import com.careerform.quality.domain.QualityExecution.Reason;
 import com.careerform.quality.domain.QualityExecution.Status;
 import com.careerform.quality.domain.review.PolicyField;
+import com.careerform.quality.domain.review.ReviewAnswer;
 import com.careerform.quality.domain.review.ReviewCause;
 import com.careerform.quality.domain.review.SitePolicy;
 import com.careerform.quality.dto.request.ReviewDecisionRequest;
@@ -231,28 +233,38 @@ class ReviewFlowTest {
     }
 
     @Test
-    @DisplayName("저장소가 막힌 채 시작하면 칸 매칭은 그대로 답하고 검토 흐름만 멈췄다가, 저장소가 돌아온 뒤 갱신 한 번으로 되찾는다")
+    @DisplayName("저장소가 막힌 채 시작하면 칸 매칭은 AI의 답으로 응답하고 검토 흐름만 멈췄다가, 저장소가 돌아온 뒤 갱신 한 번으로 정책을 되찾는다")
     void startsWithTheStoreDownAndRecovers() throws InterruptedException {
         ReviewScenario down = ReviewScenario.notLoaded();
         GenericFieldsService whileDown = service(down);
         try {
+            // 앞서 확인해 둔 정책이 저장소에 있다. 정책은 회사명을 통과시켰고 지금 AI는 다른 답을 낸다.
+            down.store().insert(approvedCompany());
+            analyzer.answer("company", DEPARTMENT, 0.9);
             down.store().unavailable(true);
             assertThatThrownBy(() -> down.copy().refresh()).isInstanceOf(DataAccessException.class);
 
-            assertThat(keyOf(whileDown.analyze(FORM), "company")).isEqualTo(COMPANY);
+            assertThat(keyOf(whileDown.analyze(FORM), "company")).isEqualTo(DEPARTMENT);
             down.drain();
             down.store().unavailable(false);
             assertThat(down.store().allObservations()).isEmpty();
+            assertThat(down.watch().calls()).isZero();
             assertThatThrownBy(() -> down.sheets().sheets()).isInstanceOf(ReviewException.class)
                 .satisfies(thrown -> assertThat(((ReviewException) thrown).reason())
                     .isEqualTo(ReviewException.Reason.NOT_LOADED));
 
-            // 60초마다 도는 갱신이 하는 일이다.
+            // 60초마다 도는 갱신이 하는 일이다. 그때부터 정책이 답하고 기록과 검토 API가 돈다.
             down.copy().refresh();
             assertThat(keyOf(whileDown.analyze(FORM), "company")).isEqualTo(COMPANY);
             down.drain();
             assertThat(down.store().activeObservation(SITE).orElseThrow().requests()).isEqualTo(1);
-            assertThat(down.sheets().sheets().sheets()).isEmpty();
+            assertThat(down.sheets().policies().policies()).hasSize(1);
+
+            // 정책을 올린 뒤에 저장소가 멈추면 메모리에 있는 정책으로 계속 답한다.
+            down.store().unavailable(true);
+            assertThatThrownBy(() -> down.copy().refresh()).isInstanceOf(DataAccessException.class);
+            assertThat(keyOf(whileDown.analyze(FORM), "company")).isEqualTo(COMPANY);
+            down.store().unavailable(false);
         }
         finally {
             down.close();
@@ -290,6 +302,14 @@ class ReviewFlowTest {
         };
         return new GenericFieldsService(Optional.of(analyzer), router(), new FieldInteractionPolicy(),
             new ProfileFields(), Optional.of(parts.copy()), Optional.of(observations));
+    }
+
+    /** 회사명 한 칸을 통과시킨 첫 세대의 정책. */
+    private static SitePolicy approvedCompany() {
+        ReviewAnswer company = ReviewAnswer.of(COMPANY, null, null);
+        PolicyField approved = PolicyField.decided(SIGNATURE.get("company"), Decision.APPROVED, "company name",
+            "career", "CAREER", "TEXT", company, 0.91, company);
+        return SitePolicy.decide(SITE, HOST, 1, "2030-01-03", List.of(approved));
     }
 
     private static FormAnalysisRouter router() {
