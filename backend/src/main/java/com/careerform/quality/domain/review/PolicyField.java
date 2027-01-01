@@ -60,6 +60,21 @@ public record PolicyField(
         return reviewAnswer != null;
     }
 
+    /**
+     * 다시 볼 칸을 사람이 그대로 통과시킨 결과. 응답에 나가는 답과 보정에 넣는 AI 자리의 답은 그대로 두고,
+     * 감시가 견주는 기준만 사람이 본 AI의 새 답으로 바꿔 같은 차이로 다시 알리지 않게 한다.
+     */
+    public PolicyField keptAfterReview() {
+        return new PolicyField(signature, decision, name, sectionName, category, control, aiAnswer, aiConfidence,
+            shownAnswer, reviewAnswer, null, 0, skippedAlone);
+    }
+
+    /** 다시 볼 칸을 사람이 뺀 결과. 뺀 칸은 감시하지 않는다. */
+    public PolicyField excludedAfterReview() {
+        return new PolicyField(signature, Decision.EXCLUDED, name, sectionName, category, control, aiAnswer,
+            aiConfidence, shownAnswer, watchAnswer, null, 0, skippedAlone);
+    }
+
     public FieldDecision toDecision() {
         return new FieldDecision(decision, aiAnswer.toFieldAnswer(), aiConfidence, shownAnswer.toFieldAnswer());
     }

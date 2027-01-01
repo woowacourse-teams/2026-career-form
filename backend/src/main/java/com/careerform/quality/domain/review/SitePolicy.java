@@ -9,6 +9,7 @@ import java.util.Objects;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
+import com.careerform.formanalysis.generic.field.domain.sitepolicy.Decision;
 import com.careerform.formanalysis.generic.field.domain.sitepolicy.FieldDecision;
 import com.careerform.formanalysis.generic.field.domain.sitepolicy.SiteDecisions;
 
@@ -63,6 +64,15 @@ public record SitePolicy(
 
     public boolean archived() {
         return archivedAt != null;
+    }
+
+    public long count(Decision decision) {
+        return fields.stream().filter(field -> field.decision() == decision).count();
+    }
+
+    /** 통과시킨 칸이 사용자의 검토에서 혼자 빠진 횟수의 합. */
+    public long skippedAlone() {
+        return fields.stream().mapToLong(PolicyField::skippedAlone).sum();
     }
 
     /** 칸 매칭이 읽는 형태. 보관한 정책은 결정 없이 버전만 남긴다. */

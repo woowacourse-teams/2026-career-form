@@ -160,6 +160,18 @@ abstract class ReviewStoreContract {
     }
 
     @Test
+    @DisplayName("적용 중인 정책만 칸까지 통째로 읽는다")
+    void activePoliciesListOnlyAppliedOnes() {
+        SitePolicy kept = policy(SITE, 1);
+        SitePolicy removed = policy(OTHER_SITE, 1);
+        store().insert(kept);
+        store().insert(removed);
+        store().replace(removed, removed.archived(NOW), Durability.JOURNALED);
+
+        assertThat(store().activePolicies()).containsExactly(kept);
+    }
+
+    @Test
     @DisplayName("정책의 칸 결정과 답은 저장했다 읽어도 그대로다")
     void policyFieldsSurviveRoundTrip() {
         SitePolicy policy = policy(SITE, 1);

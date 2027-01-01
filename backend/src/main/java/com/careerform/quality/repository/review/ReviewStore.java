@@ -25,6 +25,9 @@ public interface ReviewStore {
 
     Optional<SitePolicy> activePolicy(String siteId);
 
+    /** 적용 중인 정책 전부. 칸까지 통째로 읽는다. 검토 화면의 목록과 요약이 쓴다. */
+    List<SitePolicy> activePolicies();
+
     /** 보관한 정책까지 모든 정책 문서의 세대와 결정 버전. 칸별 결정은 읽지 않는다. */
     List<PolicyVersion> policyVersions();
 

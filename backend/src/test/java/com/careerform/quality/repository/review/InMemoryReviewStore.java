@@ -23,6 +23,8 @@ public final class InMemoryReviewStore implements ReviewStore {
     private final Map<String, ReviewDaily> daily = new TreeMap<>();
     private boolean unavailable;
     private int observationConflicts;
+    private boolean observationWritesFail;
+    private Runnable beforePolicyWrite;
     private int policyReads;
 
     @Override
@@ -52,6 +54,9 @@ public final class InMemoryReviewStore implements ReviewStore {
     public synchronized boolean replace(SiteObservation previous, SiteObservation next, Durability durability) {
         requireAvailable();
         ReviewStore.requireNextVersion(previous.id(), previous.docVersion(), next.id(), next.docVersion());
+        if (observationWritesFail) {
+            throw new DataAccessResourceFailureException("synthetic observation write failure");
+        }
         if (observationConflicts > 0) {
             observationConflicts--;
             return false;
@@ -74,6 +79,12 @@ public final class InMemoryReviewStore implements ReviewStore {
     }
 
     @Override
+    public synchronized List<SitePolicy> activePolicies() {
+        requireAvailable();
+        return policies.values().stream().filter(policy -> policy.archivedAt() == null).toList();
+    }
+
+    @Override
     public synchronized List<PolicyVersion> policyVersions() {
         requireAvailable();
         return policies.values().stream().map(PolicyVersion::from).toList();
@@ -81,14 +92,16 @@ public final class InMemoryReviewStore implements ReviewStore {
 
     @Override
     public synchronized boolean insert(SitePolicy policy) {
+        runBeforePolicyWrite();
         requireAvailable();
         return policies.putIfAbsent(policy.id(), policy) == null;
     }
 
     @Override
     public synchronized boolean replace(SitePolicy previous, SitePolicy next, Durability durability) {
-        requireAvailable();
         ReviewStore.requireNextVersion(previous.id(), previous.docVersion(), next.id(), next.docVersion());
+        runBeforePolicyWrite();
+        requireAvailable();
         SitePolicy stored = policies.get(previous.id());
         if (stored == null || stored.docVersion() != previous.docVersion()) {
             return false;
@@ -130,6 +143,16 @@ public final class InMemoryReviewStore implements ReviewStore {
         this.observationConflicts = times;
     }
 
+    /** 켜면 관측을 바꿔 쓰는 쓰기만 실패한다. 삭제가 정책만 보관하고 멈춘 상태를 만든다. */
+    public synchronized void failObservationWrites(boolean fail) {
+        this.observationWritesFail = fail;
+    }
+
+    /** 다음 정책 쓰기 직전에 한 번 돌린다. 같은 장에 먼저 도착한 다른 확인을 흉내 낸다. */
+    public synchronized void beforeNextPolicyWrite(Runnable action) {
+        this.beforePolicyWrite = action;
+    }
+
     /** 정책 문서를 통째로 읽은 횟수. */
     public synchronized int policyReads() {
         return policyReads;
@@ -148,5 +171,13 @@ public final class InMemoryReviewStore implements ReviewStore {
 
     public synchronized List<SitePolicy> allPolicies() {
         return List.copyOf(policies.values());
+    }
+
+    private void runBeforePolicyWrite() {
+        Runnable action = beforePolicyWrite;
+        beforePolicyWrite = null;
+        if (action != null) {
+            action.run();
+        }
     }
 }

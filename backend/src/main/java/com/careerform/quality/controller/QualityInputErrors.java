@@ -11,8 +11,10 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+import com.careerform.quality.controller.review.QualityReviewController;
+
 @RestControllerAdvice(assignableTypes = {QualityLoginController.class, QualityReportingController.class,
-    QualityRegistryController.class, QualityStatsController.class})
+    QualityRegistryController.class, QualityStatsController.class, QualityReviewController.class})
 @ConditionalOnProperty(prefix = "career-form.quality", name = "enabled", havingValue = "true")
 public final class QualityInputErrors {
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentNotValidException.class,

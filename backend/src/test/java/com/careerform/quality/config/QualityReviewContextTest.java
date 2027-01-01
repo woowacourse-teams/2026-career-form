@@ -5,8 +5,13 @@ import static com.careerform.formanalysis.generic.field.domain.signature.FieldRe
 import static com.careerform.formanalysis.generic.field.domain.signature.FieldRequests.text;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Base64;
 import java.util.List;
 
 import org.junit.jupiter.api.DisplayName;
@@ -15,10 +20,13 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.context.ApplicationContext;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.context.annotation.Primary;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
 
 import com.careerform.formanalysis.common.domain.SectionCategories;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest;
@@ -26,6 +34,7 @@ import com.careerform.formanalysis.generic.field.application.port.FieldPolicies;
 import com.careerform.formanalysis.generic.field.domain.signature.FieldSignatures;
 import com.careerform.formanalysis.generic.field.domain.signature.SiteKey;
 import com.careerform.formanalysis.generic.field.domain.sitepolicy.Decision;
+import com.careerform.quality.controller.review.QualityReviewController;
 import com.careerform.quality.domain.review.PolicyField;
 import com.careerform.quality.domain.review.ReviewAnswer;
 import com.careerform.quality.domain.review.SitePolicy;
@@ -38,9 +47,12 @@ import com.careerform.quality.service.review.PolicyCopy;
     "career-form.llm.enabled=false",
     "management.health.mongodb.enabled=false",
     "career-form.quality.enabled=true",
+    "career-form.quality.password-hash=pbkdf2-sha256$600000$cXVhbGl0eS10ZXN0LXNhbHQ="
+        + "$/lpJNQ22MGBxyHPYyp6YAZCUPj5Wxy6qAUnA421bHCk=",
     "career-form.quality.review.refresh-ms=100",
     "career-form.quality.review.no-policy-hosts=Shared.Example.Test, other-shared.example.test"
 })
+@AutoConfigureMockMvc
 @MockitoBean(name = "startupPolicySeeder", types = ApplicationRunner.class)
 @MockitoBean(name = "hplaceFormPolicySeeder", types = ApplicationRunner.class)
 @Import(QualityReviewContextTest.Fakes.class)
@@ -50,6 +62,15 @@ class QualityReviewContextTest {
     private static final String HOST = "careers.example.test";
     private static final GenericFieldsRequest REQUEST = request(
         section("career", "경력", "CAREER", text("company", "회사명")));
+
+    private static final String LOGIN = "Basic " + Base64.getEncoder()
+        .encodeToString("quality:synthetic-only".getBytes(StandardCharsets.UTF_8));
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ApplicationContext context;
 
     @Autowired
     private PolicyCopy copy;
@@ -91,6 +112,17 @@ class QualityReviewContextTest {
 
         await().atMost(Duration.ofSeconds(5))
             .untilAsserted(() -> assertThat(policies.lookUp(REQUEST).decisionOf("company")).isPresent());
+    }
+
+    @Test
+    @DisplayName("검토 API가 조립되고 기존 quality 로그인 뒤에 놓인다")
+    void reviewApiIsAssembledBehindLogin() throws Exception {
+        assertThat(context.getBeansOfType(QualityReviewController.class)).hasSize(1);
+
+        mockMvc.perform(get("/api/v1/quality/review/summary")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/quality/review/summary").header("Authorization", LOGIN))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.policyShare.days").value(7));
     }
 
     @Test

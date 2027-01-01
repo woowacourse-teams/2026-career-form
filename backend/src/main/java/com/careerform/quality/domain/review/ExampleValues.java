@@ -77,6 +77,11 @@ public final class ExampleValues {
         return binding.datePart().map(part -> datePiece(profileFieldKey, part)).orElse(NONE);
     }
 
+    /** 저장된 답 하나를 화면에 보일 값으로 바꾼다. */
+    public String exampleOf(ReviewAnswer answer) {
+        return exampleOf(answer.key(), answer.toFieldAnswer().binding());
+    }
+
     public Set<String> keys() {
         return new TreeSet<>(values.keySet());
     }

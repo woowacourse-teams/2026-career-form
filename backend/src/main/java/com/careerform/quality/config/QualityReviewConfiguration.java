@@ -15,6 +15,7 @@ import com.careerform.formanalysis.common.domain.SectionCategories;
 import com.careerform.formanalysis.generic.field.domain.signature.FieldSignatures;
 import com.careerform.monitoring.mongo.MongoMetrics;
 import com.careerform.monitoring.mongo.MongoOperationObservation;
+import com.careerform.quality.domain.review.ExampleValues;
 import com.careerform.quality.repository.QualityMongoTemplate;
 import com.careerform.quality.repository.review.JournaledMongoTemplate;
 import com.careerform.quality.repository.review.MongoReviewStore;
@@ -22,7 +23,10 @@ import com.careerform.quality.repository.review.ReviewStore;
 import com.careerform.quality.service.review.ObservationRecorder;
 import com.careerform.quality.service.review.PolicyCopy;
 import com.careerform.quality.service.review.RecorderQueue;
+import com.careerform.quality.service.review.ReviewDecisions;
 import com.careerform.quality.service.review.ReviewSchedule;
+import com.careerform.quality.service.review.ReviewSheets;
+import com.careerform.quality.service.review.SiteDeletion;
 
 import io.micrometer.core.instrument.MeterRegistry;
 
@@ -64,6 +68,21 @@ public class QualityReviewConfiguration {
     @Bean
     public ObservationRecorder observationRecorder(ReviewStore store, RecorderQueue queue) {
         return new ObservationRecorder(store, queue, Clock.systemUTC());
+    }
+
+    @Bean
+    public ReviewSheets reviewSheets(ReviewStore store, PolicyCopy copy) {
+        return new ReviewSheets(store, copy, ExampleValues.load(), Clock.systemUTC());
+    }
+
+    @Bean
+    public ReviewDecisions reviewDecisions(ReviewStore store, PolicyCopy copy, ReviewSheets sheets) {
+        return new ReviewDecisions(store, copy, sheets, Clock.systemUTC());
+    }
+
+    @Bean
+    public SiteDeletion siteDeletion(ReviewStore store, PolicyCopy copy) {
+        return new SiteDeletion(store, copy, Clock.systemUTC());
     }
 
     @Bean
