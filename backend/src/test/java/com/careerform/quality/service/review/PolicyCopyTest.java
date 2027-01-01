@@ -230,6 +230,18 @@ class PolicyCopyTest {
     }
 
     @Test
+    @DisplayName("이 버전이 모르는 추론 표시가 든 정책도 그 사이트만 결정 없이 둔다")
+    void unknownInferenceIsNotAnswered() {
+        store.insert(brokenPolicy(ReviewAnswer.of("careers.career.companyName", null, "INFERENCE_REMOVED_LATER")));
+        store.insert(policy(1));
+
+        copy.refresh();
+
+        assertThat(copy.lookUp(REQUEST).decisionOf("company")).isPresent();
+        assertThat(copy.lookUp(OTHER_REQUEST).decisionOf("company")).isEmpty();
+    }
+
+    @Test
     @DisplayName("이 버전에 없는 프로필 항목이 든 정책도 그 사이트만 결정 없이 둔다")
     void unknownProfileFieldIsNotAnswered() {
         store.insert(brokenPolicy(ReviewAnswer.of("careers.career.fieldRemovedLater", null, null)));

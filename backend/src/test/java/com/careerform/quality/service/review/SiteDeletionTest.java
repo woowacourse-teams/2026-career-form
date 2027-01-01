@@ -165,6 +165,20 @@ class SiteDeletionTest {
         assertThat(scenario.store().activeObservation(SITE)).isEmpty();
     }
 
+    @Test
+    @DisplayName("다시 지울 때 관측 보관이 계속 어긋나 실패로 끝나도 사본에서는 먼저 빠진다")
+    void retryDropsTheCopyBeforeArchivingTheObservation() {
+        confirm();
+        SitePolicy policy = scenario.store().activePolicy(SITE).orElseThrow();
+        scenario.store().replace(policy, policy.archived(scenario.clock().instant()), Durability.JOURNALED);
+        scenario.store().conflictObservationWrites(100);
+
+        assertThatThrownBy(() -> scenario.deletion().delete(SITE)).isInstanceOfSatisfying(ReviewException.class,
+            exception -> assertThat(exception.reason()).isEqualTo(Reason.NOT_ARCHIVED));
+
+        assertThat(scenario.siteDecisions().of(SIGNATURE.get("company"))).isEmpty();
+    }
+
     private void confirm() {
         String revision = scenario.sheets().sheet(SITE).revision();
         scenario.decisions().decide(SITE, new ReviewDecisionRequest(revision, List.of()));
