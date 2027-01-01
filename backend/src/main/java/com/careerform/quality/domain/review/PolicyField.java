@@ -1,0 +1,61 @@
+package com.careerform.quality.domain.review;
+
+import java.util.Objects;
+
+import com.careerform.formanalysis.generic.field.domain.sitepolicy.Decision;
+
+/**
+ * 사이트 정책이 정한 칸 하나.
+ *
+ * @param aiAnswer 관측된 AI 자리의 답(보정 전). 정책이 답할 때 AI의 답이 들어가던 자리에 넣는다
+ * @param aiConfidence 그 답의 확신도 최솟값. 보정이 관측 때와 같게 돌도록 함께 넣는다
+ * @param shownAnswer 한 장에 보였던 답. 통과시킨 칸은 보정 뒤 이 답으로 고정한다
+ * @param watchAnswer 감시가 AI의 새 답과 견주는 기준
+ * @param reviewAnswer 다시 보기가 붙었을 때 감시가 본 AI의 새 답. 없으면 다시 볼 칸이 아니다
+ * @param mismatches 감시에서 AI가 기준과 다른 답을 연속으로 낸 횟수
+ * @param skippedAlone 통과시킨 칸 가운데 이 칸만 사용자의 검토에서 빠진 횟수
+ */
+public record PolicyField(
+    String signature,
+    Decision decision,
+    String name,
+    String sectionName,
+    String category,
+    String control,
+    ReviewAnswer aiAnswer,
+    double aiConfidence,
+    ReviewAnswer shownAnswer,
+    ReviewAnswer watchAnswer,
+    ReviewAnswer reviewAnswer,
+    int mismatches,
+    long skippedAlone
+) {
+
+    public PolicyField {
+        Objects.requireNonNull(signature);
+        Objects.requireNonNull(decision);
+        aiAnswer = aiAnswer == null ? ReviewAnswer.NONE : aiAnswer;
+        shownAnswer = shownAnswer == null ? ReviewAnswer.NONE : shownAnswer;
+        watchAnswer = watchAnswer == null ? aiAnswer : watchAnswer;
+    }
+
+    /** 사람이 방금 정한 칸. 감시는 관측된 AI 자리의 답을 기준으로 삼는다. */
+    public static PolicyField decided(
+        String signature,
+        Decision decision,
+        String name,
+        String sectionName,
+        String category,
+        String control,
+        ReviewAnswer aiAnswer,
+        double aiConfidence,
+        ReviewAnswer shownAnswer
+    ) {
+        return new PolicyField(signature, decision, name, sectionName, category, control, aiAnswer, aiConfidence,
+            shownAnswer, aiAnswer, null, 0, 0);
+    }
+
+    public boolean review() {
+        return reviewAnswer != null;
+    }
+}
