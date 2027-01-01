@@ -1,17 +1,20 @@
 package com.careerform.formanalysis.policy.domain;
 
 import java.util.List;
+import java.util.Set;
 
 import com.careerform.formanalysis.adapter.field.api.dto.request.FieldsAnalysisRequest;
 import com.careerform.formanalysis.adapter.preparation.api.dto.request.PreparationAnalysisRequest;
 
 /**
- * 삼성 확장 모듈이 보낸 요청인지 본다. 이 모듈은 단계마다 기본정보 또는 학력사항 섹션 하나만 보낸다.
- * 두 섹션을 함께 보내거나 다른 섹션이 섞이면 삼성 요청이 아니다.
+ * 삼성 확장 모듈이 보낸 요청인지 본다. 이 모듈은 단계마다 기본정보, 학력사항, 경력사항 중 섹션 하나만 보낸다.
+ * 삼성 섹션 둘 이상을 함께 보내거나 다른 섹션이 섞이면 삼성 요청이 아니다.
  */
 public final class SamsungFormFingerprint {
     public static final String BASIC_SECTION = "samsung-basic";
     public static final String EDUCATION_SECTION = "samsung-education";
+    public static final String CAREER_SECTION = "samsung-career";
+    private static final Set<String> SECTIONS = Set.of(BASIC_SECTION, EDUCATION_SECTION, CAREER_SECTION);
 
     boolean matches(FieldsAnalysisRequest request) {
         return oneSamsungSection(request.sections().stream().map(FieldsAnalysisRequest.Section::sectionId).toList());
@@ -23,6 +26,6 @@ public final class SamsungFormFingerprint {
     }
 
     private static boolean oneSamsungSection(List<String> sectionIds) {
-        return sectionIds.equals(List.of(BASIC_SECTION)) || sectionIds.equals(List.of(EDUCATION_SECTION));
+        return sectionIds.size() == 1 && SECTIONS.contains(sectionIds.get(0));
     }
 }

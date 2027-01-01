@@ -20,13 +20,18 @@ import com.careerform.formanalysis.policy.domain.CompanyFormPolicy.FieldsFingerp
 import com.careerform.formanalysis.policy.domain.CompanyFormPolicy.PreparationFingerprint;
 import com.careerform.formanalysis.policy.domain.SamsungFormFingerprint;
 
-/** 삼성 채용 지원서({@code www.samsungcareers.com/resume/modify}) 기본정보·학력사항의 코드 안 정책. 저장하지 않는다. */
+/**
+ * 삼성 채용 지원서({@code www.samsungcareers.com/resume/modify}) 기본정보·학력사항·경력사항(병역)의 코드 안 정책.
+ * 저장하지 않는다.
+ */
 public final class SamsungCompanyFormPolicyFactory {
     private static final String COMPANY_KEY = "samsung";
     private static final long VERSION = 1;
     private static final String NAME_PREFIX = "samsung.basic.";
     private static final String FAMILY_NAME = NAME_PREFIX + "familyName";
     private static final String EDUCATION_PREFIX = "samsung.education.";
+    private static final String CAREER_PREFIX = "samsung.career.";
+    private static final String MILITARY = "military.military.";
 
     private SamsungCompanyFormPolicyFactory() {
     }
@@ -36,6 +41,7 @@ public final class SamsungCompanyFormPolicyFactory {
             List.of(new FieldStructure(FAMILY_NAME, FormElement.INPUT, FormControl.TEXT)));
         List<FieldRule> rules = new ArrayList<FieldRule>(basicRules());
         rules.addAll(educationRules());
+        rules.addAll(careerRules());
         return CompanyFormPolicy.create(COMPANY_KEY, VERSION, PreparationFingerprint.noActions(), fields, List.of(),
             rules, isSupportedProfileKey);
     }
@@ -81,6 +87,36 @@ public final class SamsungCompanyFormPolicyFactory {
                 new DerivedBinding(DerivedRecipe.YEAR_MONTH, highSchool + "endDate")),
             rule(EDUCATION_PREFIX + "detailMajor", new DirectBinding("education.graduateSchool.researchField")),
             rule(EDUCATION_PREFIX + "thesisTitle", new DirectBinding("education.graduateSchool.thesisTitle")));
+    }
+
+    private static List<FieldRule> careerRules() {
+        String served = "복무완료(병역필)/복무중(완료예정)";
+        return List.of(
+            rule(CAREER_PREFIX + "militaryStatus", new LookupBinding(MILITARY + "militaryStatus",
+                Map.of("군필", served, "복무중", served, "미필", "미필", "비대상", "비대상", "면제", "면제"))),
+            rule(CAREER_PREFIX + "dischargeType", new LookupBinding(MILITARY + "dischargeType", dischargeTypes())),
+            // 해양경찰은 화면에 선택지가 없어 고르지 않는다.
+            rule(CAREER_PREFIX + "militaryBranch", new LookupBinding(MILITARY + "militaryBranch", Map.of(
+                "육군", "육군", "해군", "해군", "공군", "공군", "해병대", "해병", "전투경찰", "전경",
+                "의무경찰", "의경", "의무소방", "의무소방"))),
+            rule(CAREER_PREFIX + "militaryRank", new LookupBinding(MILITARY + "militaryRank",
+                Map.of("이병", "이병", "일병", "일병", "상병", "상병", "병장", "병장"))),
+            rule(CAREER_PREFIX + "serviceStart", new DirectBinding(MILITARY + "serviceStartDate")),
+            rule(CAREER_PREFIX + "serviceEnd", new DirectBinding(MILITARY + "serviceEndDate")),
+            rule(CAREER_PREFIX + "exemptionReason", new DirectBinding(MILITARY + "exemptionReason")));
+    }
+
+    /**
+     * 화면의 전역 구분 목록. 확장은 전역 유형이 비면 병역 여부를 이 표에서 찾으므로 복무중만 더한다.
+     * "전역"으로 끝나는 키는 두지 않는다. 확장은 표에 그런 키가 없을 때만 "만기전역"을 "만기제대"로 바꾼다.
+     */
+    private static Map<String, String> dischargeTypes() {
+        return Map.ofEntries(
+            Map.entry("만기제대", "만기제대"), Map.entry("명예제대", "명예제대"), Map.entry("불명예제대", "불명예제대"),
+            Map.entry("상이제대", "상이제대"), Map.entry("의가사제대", "의가사제대"), Map.entry("의병제대", "의병제대"),
+            Map.entry("부선망제대", "부선망제대"), Map.entry("소집해제", "소집해제"), Map.entry("예편", "예편"),
+            Map.entry("공익근무소집해제", "공익근무소집해제"), Map.entry("방위소집해제", "방위소집해제"),
+            Map.entry("복무중", "군복무중"));
     }
 
     /**
