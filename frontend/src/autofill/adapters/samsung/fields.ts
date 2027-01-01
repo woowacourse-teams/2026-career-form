@@ -11,16 +11,20 @@ import { lotteMutationAllowed, writeLotteText } from "../lotte/text";
 import { searchSamsungAddress, showsSamsungAddress } from "./address";
 import { basicSpecs } from "./basic-specs";
 import { careerSpecs } from "./career-specs";
+import { certificateTable, examTable } from "./certificate-rows";
 import { educationSpecs } from "./education-specs";
 import { isSamsungDocument, samsungStep } from "./fingerprint";
 import { chooseFromSearch } from "./search";
 import { chooseOption, selectedLabel, selectMenu } from "./select";
 import type { SamsungSpec } from "./spec";
+import type { SamsungTable } from "./table";
 
 interface Step {
   section: string;
   prefix: string;
   specs: readonly SamsungSpec[];
+  /** 열 이름이 같은 표가 여럿이면 빈 칸의 이름에 표의 이름을 붙인다. */
+  tables?: readonly SamsungTable[];
 }
 
 const steps: Readonly<Record<string, Step>> = {
@@ -38,6 +42,13 @@ const steps: Readonly<Record<string, Step>> = {
     section: "samsung-career",
     prefix: "samsung.career.",
     specs: careerSpecs,
+  },
+  // 줄밖에 없는 화면이라 서버에 보낼 칸이 없다.
+  car_cert: {
+    section: "samsung-certificate",
+    prefix: "samsung.certificate.",
+    specs: [],
+    tables: [examTable, certificateTable],
   },
 };
 
@@ -288,7 +299,7 @@ const uncollectedLabels: Readonly<Record<string, string>> = {
 };
 
 /** 줄로 된 칸은 표의 머리글, 그 밖의 칸은 묶음의 라벨이 이름이다. */
-function requiredLabel(element: Element): string {
+function requiredLabel(element: Element, tables: Step["tables"] = []): string {
   const cell = element.closest("td");
   const label = cell
     ? cell.closest("table")?.querySelectorAll("th")[cell.cellIndex]
@@ -297,9 +308,17 @@ function requiredLabel(element: Element): string {
     .filter((node) => node.nodeType === Node.TEXT_NODE)
     .map((node) => node.textContent!.trim())
     .join("");
+  // `점수/만점`처럼 한 열에 칸이 여럿이면 차례대로 나눈다.
+  const controls = [...(cell?.querySelectorAll("input") ?? [])];
+  const parts = name.split("/");
+  const own =
+    controls.length > 1 && controls.length === parts.length
+      ? parts[controls.indexOf(element as HTMLInputElement)]
+      : name;
   const row = cell?.closest("tr");
+  const table = tables.find(({ form }) => element.closest(form));
   return row
-    ? `${name} (${[...row.parentElement!.children].indexOf(row) + 1})`
+    ? `${table ? `${table.title} ` : ""}${own} (${[...row.parentElement!.children].indexOf(row) + 1})`
     : name;
 }
 
@@ -308,6 +327,7 @@ export function samsungEmptyRequired(
   document: Document,
 ): { label: string; element: Element }[] {
   const owned = samsungControls(document);
+  const tables = currentStep(document)?.tables;
   return [
     ...document.querySelectorAll<
       HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
@@ -332,7 +352,7 @@ export function samsungEmptyRequired(
         label:
           control?.spec.label ??
           uncollectedLabels[element.id] ??
-          (requiredLabel(element) || v1Text(visible)),
+          (requiredLabel(element, tables) || v1Text(visible)),
         element: control?.shown ?? visible,
       },
     ];
