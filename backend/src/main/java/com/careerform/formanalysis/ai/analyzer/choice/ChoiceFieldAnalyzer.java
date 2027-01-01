@@ -61,7 +61,7 @@ import com.careerform.formanalysis.generic.field.domain.decision.Reason;
 /**
  * 섹션 범주 키로 선택지를 좁혀 칸을 선택 모델 포트의 answer()로 매칭한다(공급자 중립).
  * 이 클래스는 질문 구성과 답 해석, 섹션 단위 병렬과 섹션 안 배치를 맡는다.
- * 토큰 초과 반분은 {@link TokenLimitSplitter}가, 답 저장은 {@link ChoiceAnswerCache}가 맡는다.
+ * 토큰 초과 반분은 {@link TokenLimitSplitter}가 맡는다. 답은 저장해 두지 않고 요청마다 공급자에 묻는다.
  */
 @RequiredArgsConstructor
 public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
@@ -97,7 +97,6 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
     private final ProfileFields fields;
     private final int sectionConcurrency;
     private final int fieldBatchSize;
-    private final ChoiceAnswerCache answerCache;
     private final TimeBudget timeBudget;
 
     @Override
@@ -199,50 +198,27 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
     }
 
     /**
-     * 섹션 하나를 공급자에 묻는다. 캐시가 붙어 있으면 공급자에 보낼 내용의 키로 먼저 찾고, 모든 질문에 답을 받았을 때만
-     * 넣는다. 공급자 실패나 토큰 한도로 답이 빠진 섹션을 넣으면 그 빈 결과가 기한까지 굳는다.
-     * 폴백 모델이 묶음 하나라도 답한 섹션도 넣지 않는다. 넣으면 주 모델이 돌아온 뒤에도 폴백 답이 기한까지 나간다.
-     * 시한이 지나 멈추라는 알림을 받으면 남은 묶음을 보내지 않는다. 응답은 이미 나갔다.
+     * 섹션 하나를 공급자에 묻는다. 시한이 지나 멈추라는 알림을 받으면 남은 묶음을 보내지 않는다. 응답은 이미 나갔다.
      */
     private Map<String, FieldMapping> resolveSection(SectionWork work, AtomicInteger modelCalls) {
-        String cacheKey = answerCache.enabled()
-            ? answerCache.key(model.model(), state(work, work.questions(), false), work.criteria())
-            : null;
-        Map<String, Judgement> cached = answerCache.find(cacheKey);
-        Map<String, Judgement> answers = cached == null ? new HashMap<>() : cached;
-        if (cached == null) {
-            Set<String> answeredBy = new HashSet<>();
-            try {
-                for (int start = 0; start < work.questions().size(); start += fieldBatchSize) {
-                    if (Thread.currentThread().isInterrupted()) {
-                        return unavailable(work);
-                    }
-                    List<Question> batch = List.copyOf(work.questions()
-                        .subList(start, Math.min(start + fieldBatchSize, work.questions().size())));
-                    SPLITTER.ask(batch,
-                        questions -> {
-                            Answers reply = call(work, questions, state(work, work.questions(), false), modelCalls);
-                            answeredBy.add(reply.provider());
-                            return reply.judgements();
-                        },
-                        question -> {
-                            Answers reply = askReduced(work, question, modelCalls);
-                            answeredBy.add(reply.provider());
-                            return reply.judgements();
-                        },
-                        answers);
+        Map<String, Judgement> answers = new HashMap<>();
+        try {
+            for (int start = 0; start < work.questions().size(); start += fieldBatchSize) {
+                if (Thread.currentThread().isInterrupted()) {
+                    return unavailable(work);
                 }
+                List<Question> batch = List.copyOf(work.questions()
+                    .subList(start, Math.min(start + fieldBatchSize, work.questions().size())));
+                SPLITTER.ask(batch,
+                    questions -> call(work, questions, state(work, work.questions(), false), modelCalls).judgements(),
+                    question -> askReduced(work, question, modelCalls).judgements(),
+                    answers);
             }
-            catch (AnalysisFailedException exception) {
-                log.warn("GENERIC_FIELDS_SECTION_UNAVAILABLE reason={} fields={}",
-                    exception.getClass().getSimpleName(), work.assignment().size());
-                return unavailable(work);
-            }
-            boolean complete = work.questions().stream().allMatch(question -> answers.containsKey(question.id()));
-            boolean byPrimary = answeredBy.stream().allMatch(model.provider()::equals);
-            if (complete && byPrimary) {
-                answerCache.store(cacheKey, answers);
-            }
+        }
+        catch (AnalysisFailedException exception) {
+            log.warn("GENERIC_FIELDS_SECTION_UNAVAILABLE reason={} fields={}",
+                exception.getClass().getSimpleName(), work.assignment().size());
+            return unavailable(work);
         }
         Map<String, FieldMapping> mappings = new LinkedHashMap<>();
         work.assignment().forEach((candidateId, questionId) -> {
@@ -659,21 +635,19 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
 
     /**
      * 평가 실행용 배치 설정 사본. 모델과 선택지는 원본과 공유하고
-     * 섹션 병렬 수와 배치 크기만 바꾼다. 섹션 답 캐시는 넘기지 않고 시한도 걸지 않는다.
-     * 평가는 같은 입력을 되풀이해 공급자의 흔들림을 재므로 저장한 답이 나오면 안 된다.
+     * 섹션 병렬 수와 배치 크기만 바꾼다. 시한은 걸지 않는다.
      */
     public ChoiceFieldAnalyzer withBatching(int sectionConcurrency, int fieldBatchSize) {
         return new ChoiceFieldAnalyzer(model, categories, fields, sectionConcurrency, fieldBatchSize,
-            ChoiceAnswerCache.disabled(), TimeBudget.unlimited());
+            TimeBudget.unlimited());
     }
 
     /**
      * 평가 실행용 공급자 사본. 질문 구성과 배치는 원본과 같고 모델 호출만 {@code model}로 보낸다.
-     * 섹션 답 캐시는 넘기지 않는다.
      */
     public ChoiceFieldAnalyzer withModel(ChoiceModel model, int sectionConcurrency, int fieldBatchSize) {
         return new ChoiceFieldAnalyzer(model, categories, fields, sectionConcurrency, fieldBatchSize,
-            ChoiceAnswerCache.disabled(), TimeBudget.unlimited());
+            TimeBudget.unlimited());
     }
 
     private record Question(String id, Map<String, Object> observation) {

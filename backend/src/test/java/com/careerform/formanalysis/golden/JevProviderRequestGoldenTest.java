@@ -23,8 +23,7 @@ import com.careerform.formanalysis.generic.GenericFieldsJevHttp;
     "career-form.analysis.enabled=true",
     "career-form.analysis.provider=jev",
     "career-form.analysis.jev.api-key=synthetic-test-key",
-    "career-form.analysis.jev.data-policy-reviewed=true",
-    "career-form.analysis.jev.section-cache.enabled=false"
+    "career-form.analysis.jev.data-policy-reviewed=true"
 })
 @AutoConfigureMockMvc
 @Import(JevProviderRequestGoldenTest.Doubles.class)

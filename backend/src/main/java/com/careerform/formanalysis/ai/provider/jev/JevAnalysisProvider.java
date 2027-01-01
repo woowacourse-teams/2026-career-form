@@ -9,7 +9,6 @@ import com.careerform.formanalysis.ai.analyzer.choice.ChoiceAnalysisSettings;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceInteractionAnalyzer;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceSectionAnalyzer;
-import com.careerform.formanalysis.ai.analyzer.choice.ChoiceAnswerCache;
 import com.careerform.formanalysis.ai.config.AnalysisProviderConditions.UsesJev;
 import com.careerform.formanalysis.ai.provider.AnalysisProvider;
 import com.careerform.formanalysis.common.domain.ProfileFields;
@@ -32,13 +31,12 @@ public final class JevAnalysisProvider implements AnalysisProvider {
         JevCircuitModel model,
         ProfileFields fields,
         SectionCategories categories,
-        ChoiceAnalysisSettings settings,
-        ChoiceAnswerCache answerCache
+        ChoiceAnalysisSettings settings
     ) {
         this.provider = model.provider();
         this.section = new ChoiceSectionAnalyzer(model, categories, settings.sectionTimeBudget());
         this.field = new ChoiceFieldAnalyzer(model, categories, fields, settings.sectionConcurrency(),
-            settings.fieldBatchSize(), answerCache, settings.fieldsTimeBudget());
+            settings.fieldBatchSize(), settings.fieldsTimeBudget());
         this.interaction = new ChoiceInteractionAnalyzer(model, settings.interactionTimeBudget());
     }
 
