@@ -1638,3 +1638,11 @@
 - 사용자가 지식 후보의 판단을 에이전트에 맡겨, 에이전트가 정한 후보 6개를 [CF-661 bundle](../raw/issues/CF-661/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
 - [삼성 어댑터](topics/adapter-samsung.md)의 Current를 CF-661로 바꾸고 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 삼성 표에 외국어와 자격사항을 더했다.
 - 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
+
+## [2027-01-02] ingest | CF-665 저장본의 목록표와 빠짐 검사
+
+- Approval-Digest: b04e3f911f5db49c21e9e6ac006119847c35519e0860c534377838f9baaee96c
+- Source-Revision: daab0393
+- 사용자가 지식 후보의 판단을 에이전트에 맡겨, 에이전트가 정한 후보 6개를 [CF-665 bundle](../raw/issues/CF-665/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
+- [프론트 브라우저 테스트](topics/frontend-browser-testing.md)의 Current를 CF-665로 바꿨다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
