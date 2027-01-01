@@ -1,7 +1,9 @@
 import { expect, it } from "vitest";
 import {
+  companyQuery,
   majorQueries,
   pickMajor,
+  sameCompany,
   sameHighSchool,
   schoolQueries,
   shortSchool,
@@ -44,4 +46,14 @@ it.each([
 it("looks for the longer form first", () => {
   expect(majorQueries("경제금융학부")).toEqual(["경제금융학", "경제금융"]);
   expect(majorQueries("컴퓨터공학과")).toEqual(["컴퓨터공학"]);
+});
+
+it.each([
+  ["삼성전자", "삼성전자(주)", true],
+  ["(주)STX", "주식회사 stx", true],
+  ["㈜세창", "세창", true],
+  ["삼성전자판매", "삼성전자", false],
+])("compares the company %s with %s", (shown, name, same) => {
+  expect(sameCompany(shown, name)).toBe(same);
+  expect(companyQuery("㈜ 세창")).toBe("세창");
 });

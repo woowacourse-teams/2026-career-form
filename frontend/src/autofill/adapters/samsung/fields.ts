@@ -10,6 +10,7 @@ import { v1Text } from "../hplace/v1-dialog";
 import { lotteMutationAllowed, writeLotteText } from "../lotte/text";
 import { searchSamsungAddress, showsSamsungAddress } from "./address";
 import { basicSpecs } from "./basic-specs";
+import { careerSpecs } from "./career-specs";
 import { educationSpecs } from "./education-specs";
 import { isSamsungDocument, samsungStep } from "./fingerprint";
 import { chooseFromSearch } from "./search";
@@ -32,6 +33,11 @@ const steps: Readonly<Record<string, Step>> = {
     section: "samsung-education",
     prefix: "samsung.education.",
     specs: educationSpecs,
+  },
+  car_carr: {
+    section: "samsung-career",
+    prefix: "samsung.career.",
+    specs: careerSpecs,
   },
 };
 
@@ -170,7 +176,7 @@ export function samsungSameValue(
   return target !== undefined && shows(control, shown, target);
 }
 
-/** 장애와 보훈은 종류와 해당없음을 한 칸에서 고른다. */
+/** 장애와 보훈은 종류와 해당없음을, 병역구분은 전역구분과 군복무중을 한 칸에서 고른다. */
 export function withSamsungStatus(
   analysis: FieldAnalysis,
   handle: FieldCandidateHandle | undefined,
