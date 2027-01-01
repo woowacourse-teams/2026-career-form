@@ -196,4 +196,45 @@ export const careerlinkRequired = (snapshots, company) =>
       .map(({ name }) => name),
   );
 
-export const siteOptions = { hplaceMrs2, hplaceV1, lotte, careerlink };
+/** 공통 목록은 모든 회사가 같이 쓴다. 화면 코드에 직접 적힌 목록은 `static.json`에 있다. */
+function samsung(snapshots) {
+  const { lists, put } = collector();
+  const shared = ["samsung", "shared"];
+  const fixed = JSON.parse(snapshots.text(...shared, "lists", "static.json"));
+  const table = JSON.parse(snapshots.text(...shared, "lists.json"));
+  const names = (rows) =>
+    rows.filter(({ code }) => code !== "").map(({ codenm }) => codenm);
+  const saved = (name, parent) => {
+    const list = table.find((entry) => entry.name === name);
+    const { file } = parent ? list.files[parent] : list;
+    return names(JSON.parse(snapshots.text(...shared, file)));
+  };
+  for (const [title, name, parent] of [
+    ["현재 상태", "grpcd=RC170"],
+    ["장애 여부", "cvid=disabledCode"],
+    ["장애정도", "grpcd=HA641"],
+    ["보훈구분", "cvid=vertCode"],
+    ["고등학교 졸업구분", "grpcd=RC320"],
+    ["병역구분", "grpcd=HA503"],
+    ["학력 졸업구분", "cvid=schlgradcd", "5"],
+    ["학력 학교소재국가", "cvid=schl5area"],
+    ["학력 전공계열", "grpcd=RC120"],
+    ["학력 학위구분", "grpcd=RC380"],
+  ])
+    put(title, saved(name, parent));
+  for (const [title, name] of [
+    ["최종학력", "education"],
+    ["병역사항", "military"],
+    ["군별구분", "militaryBranch"],
+    ["제대계급", "militaryRank"],
+    ["학력 학력", "schlcarr"],
+    ["경력 현재 근무여부", "inofficeyn"],
+    ["어학 응시장소", "flexareacd"],
+    ["활동구분", "actcd"],
+    ["기타 학교 소재지", "schoolRegion"],
+  ])
+    put(title, names(fixed[name]));
+  return lists;
+}
+
+export const siteOptions = { hplaceMrs2, hplaceV1, lotte, careerlink, samsung };

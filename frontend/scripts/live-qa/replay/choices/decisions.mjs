@@ -4,8 +4,9 @@ import { careerlink } from "./careerlink.mjs";
 import { hplaceMrs2 } from "./hplace-mrs2.mjs";
 import { hplaceV1 } from "./hplace-v1.mjs";
 import { lotte } from "./lotte.mjs";
+import { samsung } from "./samsung.mjs";
 
-export const forms = { hplaceMrs2, hplaceV1, lotte, careerlink };
+export const forms = { hplaceMrs2, hplaceV1, lotte, careerlink, samsung };
 
 /** 회사마다 다른 정답을 합친다. */
 export const answersOf = (field, company) => ({
