@@ -1599,3 +1599,11 @@
 - 사용자가 지식 후보의 판단을 에이전트에 맡겨, 에이전트가 정한 후보 4개를 [CF-631 bundle](../raw/issues/CF-631/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
 - [Hplace 공통 어댑터](topics/adapter-hplace.md)의 Current를 CF-631로 바꾸고 이미 고른 주소, 대학원 입학구분, 검정고시의 현재 동작을 적었다. [어댑터 필드 현황](topics/adapter-field-inventory.md)의 학업과정 줄을 고쳤다.
 - 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
+
+## [2027-01-01] ingest | CF-657 삼성 채용 경력 지원서의 기본인적사항
+
+- Approval-Digest: 2ab805c08e2839a5483501be3f51f1ebf1bcfafb7ff59ce63ca40b518dbcf63e
+- Source-Revision: fd4fefe4
+- 사용자가 지식 후보의 판단을 에이전트에 맡겨, 에이전트가 정한 후보 6개를 [CF-657 bundle](../raw/issues/CF-657/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
+- [삼성 어댑터](topics/adapter-samsung.md)를 새로 만들고 [어댑터 필드 현황](topics/adapter-field-inventory.md)에 삼성 표를 더했다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
