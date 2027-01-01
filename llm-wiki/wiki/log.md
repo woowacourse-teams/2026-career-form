@@ -1623,3 +1623,11 @@
 - 사용자가 지식 후보의 판단을 에이전트에 맡겨, 에이전트가 정한 후보 5개를 [CF-660 bundle](../raw/issues/CF-660/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
 - [삼성 어댑터](topics/adapter-samsung.md)의 Current를 CF-660으로 바꾸고 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 삼성 표에 경력사항을 더했다.
 - 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
+
+## [2027-01-01] ingest | CF-661 삼성 경력 지원서의 외국어와 자격사항
+
+- Approval-Digest: 9df6a3409c324ebd9d50ffa175bc83fcf0d9ebdd0cbd54d81f8f10154a01f140
+- Source-Revision: 210a37d7
+- 사용자가 지식 후보의 판단을 에이전트에 맡겨, 에이전트가 정한 후보 6개를 [CF-661 bundle](../raw/issues/CF-661/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
+- [삼성 어댑터](topics/adapter-samsung.md)의 Current를 CF-661로 바꾸고 [어댑터 필드 현황](topics/adapter-field-inventory.md)의 삼성 표에 외국어와 자격사항을 더했다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
