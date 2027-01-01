@@ -91,6 +91,13 @@ import {
   fillCareerlinkEntries,
   planCareerlinkEntries,
 } from "./careerlink/entries";
+import {
+  prepareSamsungBasic,
+  samsungEmptyRequired,
+  samsungRetained,
+  samsungStage,
+  writeSamsungBasic,
+} from "./samsung/basic";
 import { startLocalTiming } from "../debug/local-timing";
 import { hiddenCodeAdapters } from "../policy/hidden-code";
 import { componentWorkflowAdapter } from "../policy/components/workflow";
@@ -566,6 +573,28 @@ const careerlinkWorkflowAdapter: WorkflowAdapter = {
   fillEntries: fillCareerlinkEntries,
 };
 
+// Every Samsung basic field is a state driver: the detail address and the postal
+// code the address search fills come after the address itself.
+const samsungWorkflowAdapter: WorkflowAdapter = {
+  ...genericWorkflowAdapter,
+  isStateDriver: (_item, name) => name?.startsWith("samsung.basic.") === true,
+  stateDriverStage: (item, handle) => samsungStage(handle, item),
+  prepareStateDrivers: (_drivers, { document, profile }) =>
+    prepareSamsungBasic(document, profile),
+  executeStateDriver: (
+    _document,
+    handle,
+    item,
+    signal,
+    report,
+    beforeMutation,
+  ) => writeSamsungBasic(handle, item, signal, report, beforeMutation),
+  settleStateDriver: async (_document, handle, _report, context) =>
+    !!context && samsungRetained(handle, context.item),
+  continueAfterDriverFailure: () => true,
+  emptyRequiredFields: samsungEmptyRequired,
+};
+
 function resolveWorkflowAdapter(source: string | Document): WorkflowAdapter {
   if (typeof source !== "string") {
     const configured = hiddenCodeAdapters(source);
@@ -613,6 +642,8 @@ function resolveWorkflowAdapter(source: string | Document): WorkflowAdapter {
       return lotteWorkflowAdapter;
     case "careerlink":
       return careerlinkWorkflowAdapter;
+    case "samsung":
+      return samsungWorkflowAdapter;
     case "components":
       return typeof source === "string"
         ? genericWorkflowAdapter

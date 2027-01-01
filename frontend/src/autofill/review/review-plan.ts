@@ -35,6 +35,7 @@ import {
 import { lotteHistorySameExistingValue } from "../adapters/lotte/history-write";
 import { lotteProfileAssignment } from "../adapters/lotte/profile-rows";
 import { careerlinkPersonalSameValue } from "../adapters/careerlink/personal";
+import { samsungSameValue, withSamsungStatus } from "../adapters/samsung/basic";
 import {
   approveComponentGpaPairs,
   type ComponentGpaApproval,
@@ -686,8 +687,12 @@ function itemForAnalysis(
   const handle = "handle" in lookup ? lookup.handle : undefined;
   const item = itemForResolvedAnalysis(
     withHplaceDisabilityNames(
-      withLotteMilitaryStatus(
-        withYearMonthWritePlan(analysis, registry, generic),
+      withSamsungStatus(
+        withLotteMilitaryStatus(
+          withYearMonthWritePlan(analysis, registry, generic),
+          handle,
+          profile,
+        ),
         handle,
         profile,
       ),
@@ -1644,6 +1649,12 @@ function itemForResolvedAnalysis(
           resolvedProfileValue.value,
         ) &&
         !careerlinkPersonalSameValue(
+          lookup.handle,
+          { analysis },
+          pageValue,
+          resolvedProfileValue.value,
+        ) &&
+        !samsungSameValue(
           lookup.handle,
           { analysis },
           pageValue,

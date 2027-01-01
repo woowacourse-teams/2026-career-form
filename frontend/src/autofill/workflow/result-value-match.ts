@@ -18,6 +18,7 @@ import { ownedDetailControl } from "../adapters/hplace/detail";
 import { lotteHistoryResultMatches } from "../adapters/lotte/history-write";
 import { lotteAddressResultMatches } from "../adapters/lotte/personal-write";
 import { careerlinkPersonalSameValue } from "../adapters/careerlink/personal";
+import { samsungSameValue } from "../adapters/samsung/basic";
 import { detailTargetValue } from "../adapters/hplace/detail-write";
 import { componentRules } from "../policy/runtime-rules";
 import { componentSelector } from "../policy/component-dom";
@@ -168,6 +169,10 @@ export function matchesResultValue(
   const careerlink =
     handle && right && careerlinkPersonalSameValue(handle, item, left, right);
   if (typeof careerlink === "boolean") return careerlink;
+  // Samsung: names, the phone number and the address keep the page's own form.
+  const samsung =
+    handle && right && samsungSameValue(handle, item, left, right);
+  if (typeof samsung === "boolean") return samsung;
   if (!left || !right) return false;
   // v1 step-2 본교/분교: bound to the school name but compared as the
   // campus label, before the school's catalog selection is consulted.

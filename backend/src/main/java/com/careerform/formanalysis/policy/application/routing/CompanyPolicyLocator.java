@@ -17,10 +17,12 @@ import com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProv
 import com.careerform.formanalysis.policy.application.port.GreetingPolicyProvider;
 import com.careerform.formanalysis.policy.application.port.HplacePolicyProvider;
 import com.careerform.formanalysis.policy.application.port.LottePolicyProvider;
+import com.careerform.formanalysis.policy.application.port.SamsungPolicyProvider;
 import com.careerform.formanalysis.policy.domain.CareerlinkApplicantSite;
 import com.careerform.formanalysis.policy.domain.CompanyFormPolicy;
 import com.careerform.formanalysis.policy.domain.HplaceApplicantSite;
 import com.careerform.formanalysis.policy.domain.LotteApplicantSite;
+import com.careerform.formanalysis.policy.domain.SamsungApplicantSite;
 
 /** 사이트에 적용할 회사 정책을 찾는다. 회사 정책이 없으면 공용 플랫폼 정책을 본다. */
 @Component
@@ -33,6 +35,7 @@ public final class CompanyPolicyLocator {
     private final HplacePolicyProvider hplacePolicyProvider;
     private final LottePolicyProvider lottePolicyProvider;
     private final CareerlinkPolicyProvider careerlinkPolicyProvider;
+    private final SamsungPolicyProvider samsungPolicyProvider;
 
     /** 세 경로가 함께 쓰는 정책 조회. 회사 정책이 없으면 공용 플랫폼 정책을 찾는다. */
     public LocatedPolicy locate(String host, String pathPattern) {
@@ -73,13 +76,17 @@ public final class CompanyPolicyLocator {
         if (CareerlinkApplicantSite.matches(host, pathPattern)) {
             return availableOnly(careerlinkPolicyProvider.find());
         }
+        if (SamsungApplicantSite.matches(host, pathPattern)) {
+            return availableOnly(samsungPolicyProvider.find());
+        }
         return greetingLookup(host, pathPattern);
     }
 
     private static boolean greetingLookupApplies(String host, String pathPattern) {
         return !isHplaceApplicant(host, pathPattern)
             && !LotteApplicantSite.matches(host, pathPattern)
-            && !CareerlinkApplicantSite.matches(host, pathPattern);
+            && !CareerlinkApplicantSite.matches(host, pathPattern)
+            && !SamsungApplicantSite.matches(host, pathPattern);
     }
 
     private LookupResult hplaceLookup(String pathPattern) {

@@ -31,6 +31,10 @@ import {
   collectCareerlinkFields,
   collectCareerlinkPreparation,
 } from "../adapters/careerlink/collection";
+import {
+  collectSamsungFields,
+  collectSamsungPreparation,
+} from "../adapters/samsung/collection";
 import type { CompanyId } from "../adapters/company";
 import type {
   ActionCandidate,
@@ -474,6 +478,12 @@ function collectFieldsSnapshotInternal(
         );
       if (companyId === "careerlink")
         return collectCareerlinkFields(
+          document,
+          createSnapshotId("fields"),
+          siteOf(document),
+        );
+      if (companyId === "samsung")
+        return collectSamsungFields(
           document,
           createSnapshotId("fields"),
           siteOf(document),
@@ -1332,6 +1342,11 @@ function collectPreparationSnapshotInternal(
     );
   if (companyId === "careerlink")
     return collectCareerlinkPreparation(
+      createSnapshotId("preparation"),
+      siteOf(document),
+    );
+  if (companyId === "samsung")
+    return collectSamsungPreparation(
       createSnapshotId("preparation"),
       siteOf(document),
     );

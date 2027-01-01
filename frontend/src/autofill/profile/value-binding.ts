@@ -240,6 +240,35 @@ function derivedValue(
         }
       : { status: "missing", sensitive: false };
   }
+  if (recipe === "CURRENT_OCCUPATION_STATUS") {
+    const has = (
+      entries: readonly ProfileEntry[],
+      fieldId: string,
+      words: readonly string[] = [],
+    ) =>
+      entries.some(({ values }) =>
+        words.includes((values[fieldId] ?? "").replace(/\s+/g, "")),
+      );
+    const employed = has(
+      profile.careers,
+      "employmentStatus",
+      EMPLOYMENT_STATUS_SYNONYMS.재직중,
+    );
+    const student = has(profile.education, "completionStatus", [
+      "재학중",
+      "재학",
+    ]);
+    // Both or neither: the profile does not say which one the applicant is.
+    const value =
+      employed === student
+        ? undefined
+        : employed
+          ? binding.trueLabel
+          : binding.falseLabel;
+    return value
+      ? { status: "resolved", value, sensitive: false }
+      : { status: "missing", sensitive: false };
+  }
   if (recipe === "BOOLEAN_YN") {
     if (!binding.profileFieldKey)
       return { status: "unknown", sensitive: false };
