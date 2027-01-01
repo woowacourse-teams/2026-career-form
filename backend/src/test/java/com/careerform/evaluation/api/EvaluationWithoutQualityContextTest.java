@@ -25,6 +25,7 @@ import com.careerform.formanalysis.generic.field.application.service.GenericFiel
 import com.careerform.formanalysis.policy.infrastructure.mongo.FormAnalysisCompanyMongoRepository;
 import com.careerform.quality.controller.review.QualityReviewController;
 import com.careerform.quality.repository.review.ReviewStore;
+import com.careerform.quality.service.review.ExecutionLedger;
 import com.careerform.quality.service.review.PolicyWatch;
 import com.careerform.quality.service.review.RecorderQueue;
 
@@ -65,6 +66,7 @@ class EvaluationWithoutQualityContextTest {
         assertThat(context.getBeansOfType(ReviewStore.class)).isEmpty();
         assertThat(context.getBeansOfType(RecorderQueue.class)).isEmpty();
         assertThat(context.getBeansOfType(PolicyWatch.class)).isEmpty();
+        assertThat(context.getBeansOfType(ExecutionLedger.class)).isEmpty();
         assertThat(context.getBeansOfType(QualityReviewController.class)).isEmpty();
         assertThat(context.getBeansOfType(GenericFieldsService.class)).hasSize(1);
     }

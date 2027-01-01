@@ -34,12 +34,14 @@ import com.careerform.formanalysis.generic.field.application.port.FieldPolicies;
 import com.careerform.formanalysis.generic.field.domain.signature.FieldSignatures;
 import com.careerform.formanalysis.generic.field.domain.signature.SiteKey;
 import com.careerform.formanalysis.generic.field.domain.sitepolicy.Decision;
+import com.careerform.quality.controller.QualityReportingController;
 import com.careerform.quality.controller.review.QualityReviewController;
 import com.careerform.quality.domain.review.PolicyField;
 import com.careerform.quality.domain.review.ReviewAnswer;
 import com.careerform.quality.domain.review.SitePolicy;
 import com.careerform.quality.repository.review.InMemoryReviewStore;
 import com.careerform.quality.repository.review.ReviewStore;
+import com.careerform.quality.service.review.ExecutionLedger;
 import com.careerform.quality.service.review.PolicyCopy;
 
 @SpringBootTest(properties = {
@@ -123,6 +125,13 @@ class QualityReviewContextTest {
         mockMvc.perform(get("/api/v1/quality/review/summary").header("Authorization", LOGIN))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.policyShare.days").value(7));
+    }
+
+    @Test
+    @DisplayName("실행 결과 보고 수신이 실행 대응표와 함께 조립된다")
+    void executionReportsAreAssembledWithTheLedger() {
+        assertThat(context.getBeansOfType(ExecutionLedger.class)).hasSize(1);
+        assertThat(context.getBeansOfType(QualityReportingController.class)).hasSize(1);
     }
 
     @Test

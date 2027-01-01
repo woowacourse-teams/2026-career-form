@@ -109,6 +109,15 @@ public record PolicyField(
             aiConfidence, shownAnswer, watchAnswer, null, 0, skippedAlone);
     }
 
+    /** 이 칸만 사용자의 검토에서 빠진 횟수를 더한다. 통과시킨 칸만 센다. */
+    public PolicyField skipped(int times) {
+        if (times == 0 || decision != Decision.APPROVED) {
+            return this;
+        }
+        return new PolicyField(signature, decision, name, sectionName, category, control, aiAnswer, aiConfidence,
+            shownAnswer, watchAnswer, reviewAnswer, mismatches, skippedAlone + times);
+    }
+
     private PolicyField mismatched(ReviewAnswer fresh) {
         int next = mismatches + 1;
         if (decision == Decision.APPROVED && next >= MISMATCH_LIMIT) {

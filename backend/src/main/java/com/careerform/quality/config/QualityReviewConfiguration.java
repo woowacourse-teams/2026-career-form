@@ -20,6 +20,7 @@ import com.careerform.quality.repository.QualityMongoTemplate;
 import com.careerform.quality.repository.review.JournaledMongoTemplate;
 import com.careerform.quality.repository.review.MongoReviewStore;
 import com.careerform.quality.repository.review.ReviewStore;
+import com.careerform.quality.service.review.ExecutionLedger;
 import com.careerform.quality.service.review.ObservationRecorder;
 import com.careerform.quality.service.review.PolicyCopy;
 import com.careerform.quality.service.review.PolicyWatch;
@@ -73,8 +74,18 @@ public class QualityReviewConfiguration {
     }
 
     @Bean
-    public ObservationRecorder observationRecorder(ReviewStore store, RecorderQueue queue, PolicyWatch watch) {
-        return new ObservationRecorder(store, queue, Clock.systemUTC(), watch);
+    public ExecutionLedger executionLedger(ReviewStore store, RecorderQueue queue) {
+        return new ExecutionLedger(store, queue, Clock.systemUTC());
+    }
+
+    @Bean
+    public ObservationRecorder observationRecorder(
+        ReviewStore store,
+        RecorderQueue queue,
+        PolicyWatch watch,
+        ExecutionLedger ledger
+    ) {
+        return new ObservationRecorder(store, queue, Clock.systemUTC(), watch, ledger);
     }
 
     @Bean

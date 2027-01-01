@@ -69,6 +69,7 @@ public final class ReviewScenario {
     private final InMemoryReviewStore store = new InMemoryReviewStore();
     private final PolicyCopy copy;
     private final PolicyWatch watch;
+    private final ExecutionLedger ledger;
     private final ObservationRecorder recorder;
     private final RecorderQueue queue = new RecorderQueue(100);
     private final ReviewSheets sheets;
@@ -78,7 +79,8 @@ public final class ReviewScenario {
     private ReviewScenario(List<String> noPolicyHosts) {
         this.copy = new PolicyCopy(store, Exchanges.SIGNATURES, noPolicyHosts);
         this.watch = new PolicyWatch(store, copy, new WatchTurns());
-        this.recorder = new ObservationRecorder(store, queue, clock, watch);
+        this.ledger = new ExecutionLedger(store, queue, clock);
+        this.recorder = new ObservationRecorder(store, queue, clock, watch, ledger);
         this.sheets = new ReviewSheets(store, copy, ExampleValues.load(), clock);
         this.decisions = new ReviewDecisions(store, copy, sheets, clock);
         this.deletion = new SiteDeletion(store, copy, clock);
@@ -114,7 +116,12 @@ public final class ReviewScenario {
 
     /** 표준 양식의 답에 이 사이트의 지금 결정을 붙인 요청. 정책이 답한 요청을 흉내 낸다. */
     public Exchanges decided() {
-        return answers().decisions(copy.decisionsOf(SITE));
+        return decided(FORM);
+    }
+
+    /** 같은 사이트의 다른 요청. 스냅숏 식별자만 다른 요청을 만들 때 쓴다. */
+    public Exchanges decided(GenericFieldsRequest request) {
+        return answers(request).decisions(copy.decisionsOf(SITE));
     }
 
     /**
@@ -159,6 +166,10 @@ public final class ReviewScenario {
         now = now.plus(Duration.ofDays(1));
     }
 
+    public void advance(Duration duration) {
+        now = now.plus(duration);
+    }
+
     public String today() {
         return LocalDate.ofInstant(now, ZoneId.of("Asia/Seoul")).toString();
     }
@@ -189,6 +200,10 @@ public final class ReviewScenario {
 
     public PolicyWatch watch() {
         return watch;
+    }
+
+    public ExecutionLedger ledger() {
+        return ledger;
     }
 
     public void close() {

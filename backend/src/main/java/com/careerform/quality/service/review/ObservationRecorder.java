@@ -35,6 +35,7 @@ public final class ObservationRecorder implements FieldObservations {
     private final RecorderQueue queue;
     private final Clock clock;
     private final PolicyWatch watch;
+    private final ExecutionLedger ledger;
     private final AtomicLong droppedWrites = new AtomicLong();
 
     @Override
@@ -42,6 +43,8 @@ public final class ObservationRecorder implements FieldObservations {
         if (!exchange.lookup().recordable()) {
             return;
         }
+        // 실행 결과 보고가 대응표보다 먼저 오지 않도록, 대응표는 기록 스레드를 기다리지 않고 바로 적는다.
+        ledger.answered(exchange);
         queue.offer(() -> record(exchange));
     }
 

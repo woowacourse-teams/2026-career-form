@@ -79,6 +79,16 @@ public record SitePolicy(
         return new SitePolicy(id, siteId, host, generation, nextVersion, docVersion + 1, archivedAt, decidedOn, next);
     }
 
+    /**
+     * `이 칸만 빠진 횟수`를 칸 서명별로 더한 정책. 사람이 보는 참고 값이라 결정 버전은 그대로 두고 문서 버전만 올린다.
+     */
+    public SitePolicy skipped(Map<String, Integer> timesBySignature) {
+        List<PolicyField> next = fields.stream()
+            .map(field -> field.skipped(timesBySignature.getOrDefault(field.signature(), 0)))
+            .toList();
+        return new SitePolicy(id, siteId, host, generation, version, docVersion + 1, archivedAt, decidedOn, next);
+    }
+
     /** 감시가 견주는 칸 가운데 이 요청에 나온 칸의 서명. */
     public Set<String> watchedAmong(Collection<String> signatures) {
         return fields.stream()
