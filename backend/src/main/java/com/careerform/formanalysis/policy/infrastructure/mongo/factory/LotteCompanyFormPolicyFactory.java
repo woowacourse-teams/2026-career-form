@@ -97,6 +97,9 @@ public final class LotteCompanyFormPolicyFactory {
             new DerivedBinding(DerivedRecipe.ENGLISH_FULL_NAME_FAMILY_FIRST)));
         rules.add(rule(personal("nationality"), FormControl.SELECT,
             new LookupBinding("personal.personal.nationality", identity(ASIA_NATIONS))));
+        rules.add(rule(personal("address"), FormControl.TEXT, new DirectBinding("contact.contact.addressLine1")));
+        rules.add(rule(personal("addressDetail"), FormControl.TEXT,
+            new DirectBinding("contact.contact.addressLine2")));
         // 가점 비율(5%·10%)은 프로필에 없어 비대상만 고른다.
         rules.add(rule(personal("veteranRate"), FormControl.RADIO,
             new LookupBinding("veteran.veteran.veteranStatus", Map.of("비대상", "비대상"))));

@@ -8,6 +8,7 @@ import { v1Value } from "../adapters/hplace/v1-basic-controls";
 import { v1HistoryValue } from "../adapters/hplace/v1-history-controls";
 import { v1ExtraValue } from "../adapters/hplace/v1-extra-controls";
 import { lotteSearchValue } from "../adapters/lotte/history-controls";
+import { lotteAddressValue } from "../adapters/lotte/personal-controls";
 import { careerlinkCustomValue } from "../adapters/careerlink/personal";
 import { samsungCustomValue } from "../adapters/samsung/fields";
 
@@ -27,7 +28,7 @@ export function customFieldValue(
   if (extra !== undefined) return extra;
   const registration = registrationValue(handle);
   if (registration !== undefined) return registration;
-  const lotteSearch = lotteSearchValue(handle);
+  const lotteSearch = lotteSearchValue(handle) ?? lotteAddressValue(handle);
   if (lotteSearch !== undefined) return lotteSearch;
   const careerlink = careerlinkCustomValue(handle);
   if (careerlink !== undefined) return careerlink;

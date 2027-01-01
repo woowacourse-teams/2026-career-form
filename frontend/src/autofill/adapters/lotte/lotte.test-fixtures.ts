@@ -73,6 +73,10 @@ export function mountLottePersonal(url = lotteUrl) {
         "10040",
       )}
       <input type="text" id="mobile" readonly value="01000000000">
+      <input type="hidden" id="zipcd" readonly value="">
+      <input type="text" id="address" title="주소" readonly value="">
+      <button type="button" id="goPopAddr" title="새창열림">주소찾기</button>
+      <input type="text" id="addrdetail" title="상세주소" maxlength="50" readonly value="">
       ${select("approute", [
         ["", "지원경로를 선택해주세요."],
         ["03", "롯데그룹 홈페이지"],
@@ -179,6 +183,12 @@ export function lottePersonalProfile(): Profile {
     englishFamilyName: "Tester",
     englishGivenName: "Synth",
     nationality: "대한민국",
+  });
+  Object.assign(profile.contact, {
+    postalCode: "63309",
+    addressLine1: "제주특별자치도 제주시 첨단로 242 (영평동)",
+    addressLine2: "101호",
+    addressVerified: "true",
   });
   Object.assign(profile.veteran, { veteranStatus: "비대상" });
   Object.assign(profile.disability, { disabilityStatus: "비대상" });

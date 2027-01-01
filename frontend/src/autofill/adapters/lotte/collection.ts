@@ -59,7 +59,9 @@ function personalCandidate(
     domId: name,
     domName: name,
     element: spec.kind === "select" ? "select" : "input",
-    control: spec.kind === "date" ? "text" : spec.kind,
+    // 주소 칸에는 값을 직접 치지 않고 주소 창처럼 세 칸을 함께 채운다.
+    control:
+      spec.kind === "date" || spec.kind === "address" ? "text" : spec.kind,
     displayName: spec.label,
     visibility: "visible",
     ...(spec.kind === "select"
