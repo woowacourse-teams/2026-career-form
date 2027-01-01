@@ -18,6 +18,34 @@
       }
     },
     {
+      "candidateId": "address",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DIRECT",
+        "profileFieldKey": "contact.contact.addressLine1"
+      },
+      "autofillPolicy": "CONDITIONAL",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    },
+    {
+      "candidateId": "addressDetail",
+      "matchType": "MATCH",
+      "valueBinding": {
+        "type": "DIRECT",
+        "profileFieldKey": "contact.contact.addressLine2"
+      },
+      "autofillPolicy": "ALLOWED",
+      "mappingStatus": "ADAPTER_VERIFIED",
+      "interactionStatus": "READY",
+      "writePlan": {
+        "command": "SET_TEXT"
+      }
+    },
+    {
       "candidateId": "nationality",
       "matchType": "MATCH",
       "valueBinding": {

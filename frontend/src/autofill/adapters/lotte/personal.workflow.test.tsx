@@ -71,6 +71,40 @@ it("writes the personal step: service type first, then its details", async () =>
   expect(page.forbiddenClicks()).toBe(0);
 });
 
+const address = () =>
+  ["zipcd", "address", "addrdetail"].map((id) => input(id).value);
+
+it("writes the searched address as the site's address window does", async () => {
+  await run(lottePersonalProfile());
+
+  expect(address()).toEqual([
+    "63309",
+    "제주특별자치도 제주시 첨단로 242",
+    "101호",
+  ]);
+  expect(screen.getByLabelText("확인 필요 0개")).toBeVisible();
+});
+
+it("leaves an address the user typed without a search and reports it", async () => {
+  const profile = lottePersonalProfile();
+  delete profile.contact.addressVerified;
+  await run(profile);
+
+  expect(address()).toEqual(["", "", ""]);
+  expect(screen.getByLabelText("확인 필요 2개")).toBeVisible();
+});
+
+it("keeps another address already on the page and reports it", async () => {
+  const written = ["06236", "서울특별시 강남구 테헤란로 1", ""];
+  await run(lottePersonalProfile(), () => {
+    input("zipcd").value = written[0];
+    input("address").value = written[1];
+  });
+
+  expect(address()).toEqual(written);
+  expect(screen.getByLabelText("확인 필요 2개")).toBeVisible();
+});
+
 it("writes the remaining controls of a posting without the English-name input", async () => {
   const page = await run(lottePersonalProfile(), removeLotteOptionalControls);
 
