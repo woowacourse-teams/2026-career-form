@@ -261,3 +261,123 @@ export const education = {
     blank: applicantOnly,
   },
 };
+
+const served = {
+  병역사항: "복무완료(병역필)/복무중(완료예정)",
+  병역구분: "만기제대",
+  군별구분: "육군",
+  제대계급: "병장",
+  "병역 시작일": "2018-03-05",
+  "병역 종료일": "2019-10-04",
+  // 사이트는 본인이 쓰는 글을 요구한다.
+  주요활동사항: "",
+};
+// 프로필에는 근무지와 직무가 없다.
+const job = (values) => ({
+  "현재 근무여부": "아니요",
+  소재지: "",
+  직무: "",
+  ...values,
+});
+const firstJob = job({
+  근무처: "[기타]테스트상사",
+  입사일: "2023-03",
+  퇴사일: "2024-02",
+  부서명: "개발팀",
+  "경력 상세설명": "가상 업무 1",
+});
+const notInProfile = (number) => [`소재지 (${number})`, `직무 (${number})`];
+/** 재직중을 고르면 사이트가 퇴사일에 이번 달을 넣는다. */
+const now = new Date();
+const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+
+export const careers = {
+  "군필이고 목록에 없는 회사 두 곳": {
+    profile: person,
+    expected: {
+      ...served,
+      경력: {
+        length: 2,
+        0: firstJob,
+        1: job({
+          근무처: "[기타]샘플테크",
+          입사일: "2024-04",
+          퇴사일: "2025-10",
+          부서명: "운영팀",
+          "경력 상세설명": "가상 업무 2",
+        }),
+      },
+      pending: pending("주요활동사항", ...notInProfile(1), ...notInProfile(2)),
+    },
+  },
+  "면제이고 목록에 있는 회사에 재직중": {
+    profile: {
+      ...eligibleProfile(),
+      careers: [
+        withValues(career, {
+          companyName: "삼성전자(주)",
+          employmentStatus: "재직중",
+          endDate: "",
+        }),
+      ],
+    },
+    expected: {
+      병역사항: "면제",
+      면제사유: eligibleProfile().military.exemptionReason,
+      경력: {
+        length: 1,
+        0: {
+          ...firstJob,
+          근무처: "삼성전자",
+          "현재 근무여부": "예",
+          퇴사일: thisMonth,
+        },
+      },
+      pending: pending(...notInProfile(1)),
+    },
+  },
+  "복무중이고 담당업무가 긴 사람": {
+    profile: {
+      ...person,
+      military: {
+        ...person.military,
+        militaryStatus: "military-status:serving",
+        dischargeType: "",
+      },
+      careers: [withValues(career, { responsibilities: "가".repeat(501) })],
+    },
+    expected: {
+      ...served,
+      병역구분: "군복무중",
+      경력: { length: 1, 0: { ...firstJob, "경력 상세설명": "" } },
+      pending: pending("주요활동사항", ...notInProfile(1), "경력 상세설명 (1)"),
+    },
+  },
+  "사용자가 먼저 고른 병역과 만든 줄": {
+    profile: person,
+    before: async (page) => {
+      await page.locator("#militaryDropdown-button").click();
+      await page.getByRole("option", { name: "미필", exact: true }).click();
+      await page.locator("#addCareersBtn").click();
+      await page
+        .locator("#careersForm .inoffice + .ui-selectmenu-button")
+        .waitFor();
+    },
+    expected: {
+      병역사항: "미필",
+      경력: {
+        length: 1,
+        0: {
+          근무처: "",
+          "현재 근무여부": "",
+          입사일: "",
+          퇴사일: "",
+          소재지: "",
+          부서명: "",
+          직무: "",
+          "경력 상세설명": "",
+        },
+      },
+    },
+  },
+};

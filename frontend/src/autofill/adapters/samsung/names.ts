@@ -63,3 +63,18 @@ export function pickMajor(
   }
   return undefined;
 }
+
+/** (주)와 주식회사는 화면마다 붙이는 방법이 달라 빼고 찾고 비교한다. */
+export const companyQuery = (name: string): string =>
+  name
+    .normalize("NFKC")
+    .replace(/\((?:주|유)\)|주식회사|유한회사/g, " ")
+    .replace(/\s+/g, " ")
+    .trim() || name.trim();
+
+export const sameCompany = (shown: string, name: string): boolean => {
+  const [left, right] = [shown, name].map((text) =>
+    compact(companyQuery(text)).toLowerCase(),
+  );
+  return left === right;
+};

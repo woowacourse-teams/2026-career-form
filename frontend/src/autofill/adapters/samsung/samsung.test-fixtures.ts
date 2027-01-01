@@ -253,6 +253,33 @@ const bindings: Readonly<Record<string, ValueBinding>> = {
   },
   detailMajor: direct("education.graduateSchool.researchField"),
   thesisTitle: direct("education.graduateSchool.thesisTitle"),
+  militaryStatus: {
+    type: "LOOKUP",
+    profileFieldKey: "military.military.militaryStatus",
+    optionMap: {
+      군필: "복무완료/복무중",
+      복무중: "복무완료/복무중",
+      면제: "면제",
+    },
+  },
+  dischargeType: {
+    type: "LOOKUP",
+    profileFieldKey: "military.military.dischargeType",
+    optionMap: { 만기제대: "만기제대", 복무중: "군복무중" },
+  },
+  militaryBranch: {
+    type: "LOOKUP",
+    profileFieldKey: "military.military.militaryBranch",
+    optionMap: { 육군: "육군", 해병대: "해병" },
+  },
+  militaryRank: {
+    type: "LOOKUP",
+    profileFieldKey: "military.military.militaryRank",
+    optionMap: { 병장: "병장" },
+  },
+  serviceStart: direct("military.military.serviceStartDate"),
+  serviceEnd: direct("military.military.serviceEndDate"),
+  exemptionReason: direct("military.military.exemptionReason"),
 };
 
 export function samsungAnalysis(
@@ -283,7 +310,7 @@ const searchHtml = (name: string, attributes: string) => `
   <div class="full">
     <div class="input search"><input type="text" name="${name}" ${attributes} require><button class="searchHandlerOn">검색</button></div>
     <div class="dropSearchWrap" style="display: none"><button class="searchHandlerOff"></button>
-      <input type="text" class="searchHandlerText"><div class="resultWrap2"></div></div>
+      <input type="text" class="searchHandlerText"><div class="resultWrap2"></div><button class="searchEtc">기타검색</button></div>
   </div>`;
 
 const schools = [
@@ -293,9 +320,13 @@ const schools = [
   "합성고(서울)",
   "합성고(부산)",
 ];
-const majors = ["경영학", "경영학(협상)", "컴퓨터공학", "없는계열학"];
+const searchable: Readonly<Record<string, readonly string[]>> = {
+  schlcd: schools,
+  majCd: ["경영학", "경영학(협상)", "컴퓨터공학", "없는계열학"],
+  wpcd: ["(주)합성전자", "합성전자판매", "겹침상사", "겹침상사(주)"],
+};
 
-/** 사이트처럼 엔터를 쳐야 찾고, 결과를 눌러야 코드를 기억한다. */
+/** 사이트처럼 엔터를 쳐야 찾고, 결과를 눌러야 코드를 기억한다. 기타는 이름을 묻는 창을 연다. */
 function wireSearches(root: ParentNode): void {
   for (const cell of root.querySelectorAll<HTMLElement>(
     ".full:has(.dropSearchWrap)",
@@ -304,26 +335,42 @@ function wireSearches(root: ParentNode): void {
     const panel = cell.querySelector<HTMLElement>(".dropSearchWrap")!;
     const box = cell.querySelector<HTMLInputElement>(".searchHandlerText")!;
     const results = cell.querySelector<HTMLElement>(".resultWrap2")!;
+    const on = (selector: string, run: () => void) =>
+      cell.querySelector(selector)!.addEventListener("click", run);
     const open = (shown: boolean) =>
       (panel.style.display = shown ? "" : "none");
-    cell
-      .querySelector(".searchHandlerOn")!
-      .addEventListener("click", () => open(true));
-    cell
-      .querySelector(".searchHandlerOff")!
-      .addEventListener("click", () => open(false));
-    box.addEventListener("keyup", (event) => {
-      if ((event as KeyboardEvent).key !== "Enter") return;
-      const names = input.name === "majCd" ? majors : schools;
-      const found = names.filter((name) => name.includes(box.value));
-      results.innerHTML = found.length
-        ? `<ul>${found.map((name) => `<li><button data-value="c">${name}</button></li>`).join("")}</ul>`
+    const list = (names: readonly string[], code: string) => {
+      results.innerHTML = names.length
+        ? `<ul>${names.map((name) => `<li><button data-value="${code}">${name}</button></li>`).join("")}</ul>`
         : '<p class="noData"></p>';
+    };
+    const choose = (name: string, code: string) => {
+      input.value = name;
+      input.dataset.value = code;
+      open(false);
+    };
+    on(".searchHandlerOn", () => open(true));
+    on(".searchHandlerOff", () => open(false));
+    on(".searchEtc", () => list(["도매무역업기타", "기타"], "other"));
+    box.addEventListener("keyup", (event) => {
+      if ((event as KeyboardEvent).key === "Enter")
+        list(
+          searchable[input.name].filter((name) => name.includes(box.value)),
+          "c",
+        );
     });
     results.addEventListener("click", (event) => {
-      input.value = (event.target as HTMLElement).textContent!;
-      input.dataset.value = (event.target as HTMLElement).dataset.value;
-      open(false);
+      const { textContent, dataset } = event.target as HTMLElement;
+      if (dataset.value !== "other") return choose(textContent!, "c");
+      const dialog = document.createElement("div");
+      dialog.className = "modalWrap";
+      dialog.innerHTML =
+        '<input type="text"><button class="btnSearch">확인</button>';
+      document.body.append(dialog);
+      dialog.querySelector("button")!.addEventListener("click", () => {
+        choose(`[기타]${dialog.querySelector("input")!.value}`, "other");
+        dialog.remove();
+      });
     });
   }
 }
@@ -461,6 +508,111 @@ export function samsungEducationProfile(): Profile {
         thesisTitle: "합성 논문",
         startDate: "2019-04-01",
         endDate: "2021-02-20",
+      },
+    },
+  ];
+  return profile;
+}
+
+/** 재직중을 고르면 사이트가 퇴사일에 이번 달을 넣고 잠그고, 아니면 비운다. */
+function addCareerRow(saved: Record<string, string>, id: number): void {
+  const row = document.createElement("tr");
+  row.className = "formBox";
+  const text = (name: string) =>
+    `<input type="text" name="${name}" maxlength="40" require>`;
+  row.innerHTML = [
+    `${id}`,
+    searchHtml("wpcd", "disabled"),
+    selectHtml(`c${id}-inoffice`, ["예", "아니요"], "inoffice"),
+    text("carrym1"),
+    text("carrym2"),
+    text("workareanm"),
+    text("deptnm"),
+    text("jobnm"),
+    '<textarea name="carrdescs" maxlength="20" require></textarea>',
+  ]
+    .map((cell) => `<td>${cell}</td>`)
+    .join("");
+  document.querySelector("#careersForm tbody")!.append(row);
+  wireSelects(row, saved);
+  // 사이트는 선택 칸을 만든 뒤에 검색 창을 연결한다.
+  setTimeout(() => wireSearches(row), 150);
+  const status = row.querySelector<HTMLSelectElement>(".inoffice")!;
+  const end = row.querySelector<HTMLInputElement>('[name="carrym2"]')!;
+  status.addEventListener("selectmenuchange", () => {
+    end.disabled = status.selectedOptions[0].textContent === "예";
+    end.value = end.disabled ? "2027-01" : "";
+  });
+}
+
+/** 경력사항의 골격. 병역사항을 골라야 나머지 병역 칸이 보인다. */
+export function mountSamsungCareer() {
+  setHplacePage(samsungUrl);
+  const dates = ["milstartdt", "milenddt"]
+    .map((id) => `<input type="text" id="${id}" require>`)
+    .join("");
+  document.body.innerHTML = `
+    <div id="contents">
+      ${group("병역사항", selectHtml("militaryDropdown", ["복무완료/복무중", "미필", "비대상", "면제"]))}
+      <div class="served" style="display: none">
+        ${group("병역구분", selectHtml("etscdDeropdown", ["군복무중", "만기제대"]))}
+        ${group("군별구분", selectHtml("milcdDropdown", ["육군", "해병"]))}
+        ${group("제대계급", selectHtml("rankcdDropdown", ["병장"]))}
+        ${group("병역기간", dates)}
+        ${group("주요활동사항", '<textarea id="milrmkArea" require></textarea>')}
+      </div>
+      <div class="exempt" style="display: none">
+        ${group("면제사유", '<input type="text" id="milreason" require>')}
+      </div>
+      <div id="careersForm"><table><thead><tr>${["NO.", "근무처", "현재 근무여부", "입사일", "퇴사일", "소재지", "부서명", "직무", "경력 상세설명"].map((name) => `<th>${name}</th>`).join("")}</tr></thead><tbody></tbody></table></div>
+      <button id="addCareersBtn">경력 추가</button>
+      <button id="nextBtn" class="forbidden">외국어/자격사항</button>
+    </div>
+    <ul id="remoteSideBar"><li class="current" data-target="car_carr">경력사항</li></ul>`;
+  let forbidden = 0;
+  document
+    .querySelector(".forbidden")!
+    .addEventListener("click", () => forbidden++);
+  const saved = wireSelects();
+  const status = byId<HTMLSelectElement>("militaryDropdown");
+  status.addEventListener("selectmenuchange", () => {
+    const label = status.selectedOptions[0].textContent;
+    for (const [name, shown] of [
+      ["served", "복무완료/복무중"],
+      ["exempt", "면제"],
+    ])
+      document.querySelector<HTMLElement>(`.${name}`)!.style.display =
+        label === shown ? "" : "none";
+  });
+  let rows = 0;
+  byId("addCareersBtn").addEventListener("click", () =>
+    addCareerRow(saved, ++rows),
+  );
+  return { saved, forbiddenClicks: () => forbidden };
+}
+
+export function samsungCareerProfile(): Profile {
+  const profile = createEmptyProfile();
+  Object.assign(profile.military, {
+    militaryStatus: "military-status:served",
+    militaryBranch: "military-branch:marine-corps",
+    militaryRank: "military-rank:byeongjang",
+    serviceStartDate: "2018-03-05",
+    serviceEndDate: "2019-10-04",
+    dischargeType: "만기전역",
+  });
+  profile.careers = [
+    {
+      id: "c1",
+      sectionId: "career",
+      values: {
+        companyName: "주식회사 합성전자",
+        employmentStatus: "퇴직",
+        startDate: "2020-01-02",
+        endDate: "2021-02-03",
+        department: "합성팀",
+        position: "사원",
+        responsibilities: "합성 업무",
       },
     },
   ];
