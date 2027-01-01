@@ -59,25 +59,41 @@ export function selectOptions(select: CustomSelect): HTMLOptionElement[] {
   return [...select.native.options].filter((option) => !isPlaceholder(option));
 }
 
+/** 버튼을 누른다. 사이트는 누르는 즉시 `aria-expanded`를 바꾼다. 그대로면 동작이 없는 버튼이다. */
+function pressTrigger({ trigger }: CustomSelect): boolean {
+  const before = trigger.getAttribute("aria-expanded");
+  trigger.click();
+  return trigger.getAttribute("aria-expanded") !== before;
+}
+
 /**
  * 버튼으로 목록을 열고 `target`과 글자가 같은 항목 하나를 누른다. native
  * select와 버튼 글자가 모두 `target`이 돼야 성공이다. 목록에 없으면
  * option-unmatched, 둘 이상이면 실패다.
+ *
+ * 사이트는 행을 복사한 뒤 임의 번호로 만든 id로 칸을 찾아 버튼을 새로 만든다. 번호가 다른 칸과
+ * 겹치면 복사된 버튼이 동작 없이 남는다(CF-641). 그때는 사이트가 하는 것처럼 select와 버튼
+ * 글자를 직접 바꾼다.
  */
 export async function writeCustomSelect(
   select: CustomSelect,
   target: string,
   owned: () => boolean,
 ): Promise<LotteWriteResult> {
-  if (!selectOptions(select).some((option) => text(option) === target))
-    return "option-unmatched";
+  const option = selectOptions(select).find((o) => text(o) === target);
+  if (!option) return "option-unmatched";
   const matches = Array.from(
     select.listbox.querySelectorAll<HTMLElement>('[role="option"]'),
   ).filter((option) => text(option) === target);
   if (matches.length !== 1) return "failed";
-  select.trigger.click();
+  const responds = pressTrigger(select);
   if (!owned()) return "failed";
-  matches[0].click();
+  if (responds) matches[0].click();
+  else {
+    select.native.selectedIndex = option.index;
+    select.trigger.textContent = target;
+    select.native.dispatchEvent(new Event("change", { bubbles: true }));
+  }
   const shows = () =>
     selectLabel(select) === target && text(select.trigger) === target;
   const done = await waitFor(shows, owned);
