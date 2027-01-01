@@ -1,7 +1,9 @@
 package com.careerform.quality.domain.review;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * 사이트 관측에 쌓인 칸 하나.
@@ -38,8 +40,35 @@ public record ObservedField(
         shownAnswers = shownAnswers == null ? List.of() : List.copyOf(shownAnswers);
     }
 
+    /** 처음 보인 칸. */
+    public static ObservedField first(Sighting sighting) {
+        return new ObservedField(sighting.signature(), sighting.name(), sighting.sectionName(), sighting.category(),
+            sighting.control(), 1, sighting.minConfidence(), counted(List.of(), sighting.aiAnswers()),
+            counted(List.of(), sighting.shownAnswers()));
+    }
+
+    /** 요청 하나에서 다시 보인 칸. 요청 하나는 한 번만 세고 답은 가짓수마다 한 번씩 센다. */
+    public ObservedField seenAgain(Sighting sighting) {
+        return new ObservedField(signature, name, sectionName, category, control, seen + 1,
+            Math.min(minConfidence, sighting.minConfidence()), counted(aiAnswers, sighting.aiAnswers()),
+            counted(shownAnswers, sighting.shownAnswers()));
+    }
+
     /** 2회 이상 관측됐고 두 답이 모든 관측에서 한 가지였으며 이름이 있는 칸만 사람에게 보인다. */
     public boolean candidate() {
         return seen >= CANDIDATE_SEEN && aiAnswers.size() == 1 && shownAnswers.size() == 1 && !name.isEmpty();
+    }
+
+    private static List<AnswerCount> counted(List<AnswerCount> current, Set<ReviewAnswer> seenNow) {
+        List<AnswerCount> next = new ArrayList<>();
+        for (AnswerCount count : current) {
+            long added = seenNow.contains(count.answer()) ? 1 : 0;
+            next.add(AnswerCount.of(count.answer(), count.count() + added));
+        }
+        seenNow.stream()
+            .filter(answer -> current.stream().noneMatch(count -> count.answer().equals(answer)))
+            .sorted(ReviewAnswer.ORDER)
+            .forEach(answer -> next.add(AnswerCount.of(answer, 1)));
+        return next;
     }
 }

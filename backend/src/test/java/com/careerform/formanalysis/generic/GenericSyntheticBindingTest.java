@@ -157,7 +157,7 @@ class GenericSyntheticBindingTest {
     }
 
     private GenericFieldsService service() {
-        return new GenericFieldsService(Optional.of(ChoiceFieldAnalyzers.of(
+        return GenericFieldsService.withoutPolicies(Optional.of(ChoiceFieldAnalyzers.of(
             client(http), FIELDS, CATEGORIES, 3, 5)), TestRouters.router(POLICIES),
             new FieldInteractionPolicy(), FIELDS);
     }

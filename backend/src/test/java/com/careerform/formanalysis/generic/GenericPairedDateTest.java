@@ -216,7 +216,7 @@ class GenericPairedDateTest {
             List.of(WriteCommand.SELECT_DATE));
         var resolver = mock(ChoiceFieldAnalyzer.class);
         when(resolver.resolve(request)).thenReturn(FieldMappings.of(mappings, 1));
-        return new GenericFieldsService(Optional.of(resolver),
+        return GenericFieldsService.withoutPolicies(Optional.of(resolver),
             TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
             new FieldInteractionPolicy(), new ProfileFields()).analyze(request);
     }

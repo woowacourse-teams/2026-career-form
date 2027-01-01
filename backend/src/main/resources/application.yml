@@ -45,6 +45,11 @@ career-form:
     selection:
       days: ${CAREER_FORM_QUALITY_SELECTION_DAYS:7}
       minimum-sample: ${CAREER_FORM_QUALITY_SELECTION_MINIMUM_SAMPLE:20}
+    # 범용 칸 매칭 결과를 사이트별로 모아 사람이 확인한 뒤 정책으로 쓰는 흐름. quality가 켜진 환경에서만 돈다.
+    review:
+      # 정책을 쓰지 않는 host(쉼표로 구분). 여러 회사가 host 하나를 같이 쓰는 채용 플랫폼을 적는다.
+      # 적은 host는 관측과 정책을 만들지 않고 계속 AI가 답한다. 이미 쌓인 관측과 정책은 지우지 않는다.
+      no-policy-hosts:
   notification:
     enabled: ${CAREER_FORM_NOTIFICATION_ENABLED:false}
     push:

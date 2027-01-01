@@ -1,5 +1,6 @@
 package com.careerform.quality.config;
 
+import java.time.Clock;
 import java.util.List;
 
 import org.slf4j.LoggerFactory;
@@ -18,7 +19,9 @@ import com.careerform.quality.repository.QualityMongoTemplate;
 import com.careerform.quality.repository.review.JournaledMongoTemplate;
 import com.careerform.quality.repository.review.MongoReviewStore;
 import com.careerform.quality.repository.review.ReviewStore;
+import com.careerform.quality.service.review.ObservationRecorder;
 import com.careerform.quality.service.review.PolicyCopy;
+import com.careerform.quality.service.review.RecorderQueue;
 import com.careerform.quality.service.review.ReviewSchedule;
 
 import io.micrometer.core.instrument.MeterRegistry;
@@ -27,6 +30,9 @@ import io.micrometer.core.instrument.MeterRegistry;
 @Configuration
 @ConditionalOnProperty(prefix = "career-form.quality", name = "enabled", havingValue = "true")
 public class QualityReviewConfiguration {
+
+    /** 관측 기록이 기다릴 수 있는 수. 이보다 밀리면 새 기록을 버려 요청 스레드와 메모리를 지킨다. */
+    private static final int RECORDER_QUEUE_CAPACITY = 100;
 
     @Bean
     public MongoReviewStore reviewStore(
@@ -48,6 +54,16 @@ public class QualityReviewConfiguration {
         @Value("${career-form.quality.review.no-policy-hosts:}") List<String> noPolicyHosts
     ) {
         return new PolicyCopy(store, new FieldSignatures(categories), noPolicyHosts);
+    }
+
+    @Bean(destroyMethod = "close")
+    public RecorderQueue reviewRecorderQueue() {
+        return new RecorderQueue(RECORDER_QUEUE_CAPACITY);
+    }
+
+    @Bean
+    public ObservationRecorder observationRecorder(ReviewStore store, RecorderQueue queue) {
+        return new ObservationRecorder(store, queue, Clock.systemUTC());
     }
 
     @Bean

@@ -171,7 +171,7 @@ class GenericFieldPolicyContractTest {
         http.respond(call -> answerAll(call, testCase.key(), 0.9));
         ChoiceFieldAnalyzer analyzer =
             ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 3, 5);
-        var service = new GenericFieldsService(Optional.of(analyzer), TestRouters.router(notRegistered()),
+        var service = GenericFieldsService.withoutPolicies(Optional.of(analyzer), TestRouters.router(notRegistered()),
             new FieldInteractionPolicy(), new ProfileFields());
 
         var field = service.analyze(request).fields().getFirst();

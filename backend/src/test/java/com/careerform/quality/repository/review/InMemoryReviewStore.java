@@ -22,6 +22,7 @@ public final class InMemoryReviewStore implements ReviewStore {
     private final Map<String, SitePolicy> policies = new LinkedHashMap<>();
     private final Map<String, ReviewDaily> daily = new TreeMap<>();
     private boolean unavailable;
+    private int observationConflicts;
     private int policyReads;
 
     @Override
@@ -51,6 +52,10 @@ public final class InMemoryReviewStore implements ReviewStore {
     public synchronized boolean replace(SiteObservation previous, SiteObservation next, Durability durability) {
         requireAvailable();
         ReviewStore.requireNextVersion(previous.id(), previous.docVersion(), next.id(), next.docVersion());
+        if (observationConflicts > 0) {
+            observationConflicts--;
+            return false;
+        }
         SiteObservation stored = observations.get(previous.id());
         if (stored == null || stored.docVersion() != previous.docVersion()) {
             return false;
@@ -118,6 +123,11 @@ public final class InMemoryReviewStore implements ReviewStore {
     /** MongoDB를 읽고 쓰지 못하는 동안을 흉내 낸다. */
     public synchronized void unavailable(boolean unavailable) {
         this.unavailable = unavailable;
+    }
+
+    /** 다음 관측 바꿔 쓰기를 정한 횟수만큼 다른 쓰기와 어긋난 것으로 돌려준다. */
+    public synchronized void conflictObservationWrites(int times) {
+        this.observationConflicts = times;
     }
 
     /** 정책 문서를 통째로 읽은 횟수. */

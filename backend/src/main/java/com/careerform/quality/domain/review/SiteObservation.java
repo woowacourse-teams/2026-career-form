@@ -1,8 +1,11 @@
 package com.careerform.quality.domain.review;
 
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
@@ -35,6 +38,9 @@ public record SiteObservation(
     List<ObservedField> archivedFields
 ) {
 
+    /** 사이트 하나에 모으는 칸의 상한. 문서 하나가 약 500KB를 넘지 않게 한다. */
+    public static final int MAX_FIELDS = 1_000;
+
     public SiteObservation {
         Objects.requireNonNull(id);
         Objects.requireNonNull(siteId);
@@ -54,6 +60,27 @@ public record SiteObservation(
             List.of(), List.of(), null, List.of());
     }
 
+    /**
+     * 요청 하나를 더한 관측. 요청 수와 날짜를 세고, 본 칸마다 횟수와 답을 더한다.
+     * 칸이 상한에 닿으면 처음 보는 칸은 더하지 않는다.
+     */
+    public SiteObservation observed(String today, List<Sighting> sightings) {
+        Map<String, ObservedField> bySignature = new LinkedHashMap<>();
+        fields.forEach(field -> bySignature.put(field.signature(), field));
+        for (Sighting sighting : sightings) {
+            merged(bySignature.get(sighting.signature()), sighting, bySignature.size())
+                .ifPresent(field -> bySignature.put(field.signature(), field));
+        }
+        List<ObservedField> nextFields = List.copyOf(bySignature.values());
+        List<String> nextCandidates = nextFields.stream()
+            .filter(ObservedField::candidate)
+            .map(ObservedField::signature)
+            .toList();
+        int nextDays = today.equals(lastRequestedOn) ? days : days + 1;
+        return new SiteObservation(id, siteId, host, generation, docVersion + 1, archivedAt, requests + 1, nextDays,
+            today, nextFields, nextCandidates, notified, archivedFields);
+    }
+
     public SiteObservation archived(Instant now) {
         return new SiteObservation(id, siteId, host, generation, docVersion + 1, now, requests, days,
             lastRequestedOn, fields, candidates, notified, archivedFields);
@@ -62,5 +89,16 @@ public record SiteObservation(
     public SiteObservation marked(NotifiedMark mark) {
         return new SiteObservation(id, siteId, host, generation, docVersion + 1, archivedAt, requests, days,
             lastRequestedOn, fields, candidates, mark, archivedFields);
+    }
+
+    /** 이미 모으던 칸이면 횟수를 더하고, 처음 보는 칸이면 상한 안에서만 새로 만든다. */
+    private static Optional<ObservedField> merged(ObservedField known, Sighting sighting, int size) {
+        if (known != null) {
+            return Optional.of(known.seenAgain(sighting));
+        }
+        if (size >= MAX_FIELDS) {
+            return Optional.empty();
+        }
+        return Optional.of(ObservedField.first(sighting));
     }
 }

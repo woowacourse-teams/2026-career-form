@@ -6,6 +6,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.TimeUnit;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import com.careerform.formanalysis.common.domain.FieldInteractionPolicy;
@@ -15,34 +17,58 @@ import com.careerform.formanalysis.generic.field.api.dto.response.GenericFieldsR
 import com.careerform.formanalysis.generic.field.api.dto.response.GenericFieldsResponse.Field;
 import com.careerform.formanalysis.generic.field.api.dto.response.GenericFieldsResponse;
 import com.careerform.formanalysis.generic.field.application.mapper.GenericFieldsMapper;
+import com.careerform.formanalysis.generic.field.application.port.Exchange;
 import com.careerform.formanalysis.generic.field.application.port.FieldAnalyzer;
+import com.careerform.formanalysis.generic.field.application.port.FieldObservations;
+import com.careerform.formanalysis.generic.field.application.port.FieldPolicies;
+import com.careerform.formanalysis.generic.field.application.port.PolicyLookup;
 import com.careerform.formanalysis.generic.field.application.validator.GenericFieldsRequestValidator;
 import com.careerform.formanalysis.generic.field.domain.FieldMapping;
 import com.careerform.formanalysis.generic.field.domain.FieldMappings;
 import com.careerform.formanalysis.generic.field.domain.GenericFieldPolicy;
 import com.careerform.formanalysis.generic.field.domain.rule.CorrectionPipeline.Inferences;
 import com.careerform.formanalysis.generic.field.domain.rule.CorrectionPipeline;
+import com.careerform.formanalysis.generic.field.domain.signature.SiteKey;
 import com.careerform.formanalysis.policy.application.routing.FormAnalysisRouter;
 import com.careerform.formanalysis.policy.application.routing.GenericRouteKind;
 
 @Service
 public final class GenericFieldsService {
 
+    private static final Logger log = LoggerFactory.getLogger(GenericFieldsService.class);
+
     private final Optional<FieldAnalyzer> analyzer;
     private final FormAnalysisRouter router;
     private final CorrectionPipeline pipeline;
     private final GenericFieldsMapper mapper;
+    private final Optional<FieldPolicies> policies;
+    private final Optional<FieldObservations> observations;
 
     public GenericFieldsService(
         Optional<FieldAnalyzer> analyzer,
         FormAnalysisRouter router,
         FieldInteractionPolicy interactionPolicy,
-        ProfileFields profileFields
+        ProfileFields profileFields,
+        Optional<FieldPolicies> policies,
+        Optional<FieldObservations> observations
     ) {
         this.analyzer = analyzer;
         this.router = router;
         this.pipeline = new CorrectionPipeline(profileFields);
         this.mapper = new GenericFieldsMapper(new GenericFieldPolicy(interactionPolicy, profileFields));
+        this.policies = policies;
+        this.observations = observations;
+    }
+
+    /** 사이트 정책을 보지 않고 관측도 넘기지 않는 서비스. 평가 실행은 AI의 답만 재야 하므로 이것을 쓴다. */
+    public static GenericFieldsService withoutPolicies(
+        Optional<FieldAnalyzer> analyzer,
+        FormAnalysisRouter router,
+        FieldInteractionPolicy interactionPolicy,
+        ProfileFields profileFields
+    ) {
+        return new GenericFieldsService(analyzer, router, interactionPolicy, profileFields, Optional.empty(),
+            Optional.empty());
     }
 
     public GenericFieldsResponse analyze(GenericFieldsRequest request) {
@@ -59,14 +85,17 @@ public final class GenericFieldsService {
 
     private GenericFieldsResponse analyzeGeneric(GenericFieldsRequest request) {
         long startedAt = System.nanoTime();
+        PolicyLookup lookup = lookUp(request);
         Map<String, FieldMapping> mappings = new HashMap<>();
         pipeline.beforeModel(request, mappings);
         FieldMappings answer = askModel(request);
         // 구조만으로 정한 답은 모델의 답이 덮어쓰지 않는다.
         answer.mappings().forEach(mappings::putIfAbsent);
+        Map<String, FieldMapping> aiSlot = Map.copyOf(mappings);
         Inferences inferences = pipeline.afterModel(request, mappings);
         List<Field> fields = mapper.inRequestOrder(request, mappings, inferences);
         Diagnostics diagnostics = new Diagnostics(answer.modelCalls(), elapsedMs(startedAt));
+        handOff(new Exchange(lookup, request, aiSlot, fields, answer.completeSections(), answer.callFailed()));
         return GenericFieldsResponse.complete(request.snapshotId(), fields, diagnostics);
     }
 
@@ -79,5 +108,33 @@ public final class GenericFieldsService {
             return FieldMappings.empty();
         }
         return analyzer.get().resolve(request);
+    }
+
+    /** 사이트 정책을 읽는다. 읽다가 실패해도 요청은 AI의 답으로 끝내야 하므로 정책이 없는 것으로 본다. */
+    private PolicyLookup lookUp(GenericFieldsRequest request) {
+        SiteKey site = SiteKey.from(request.site());
+        if (policies.isEmpty()) {
+            return PolicyLookup.unavailable(site);
+        }
+        try {
+            return policies.get().lookUp(request);
+        }
+        catch (RuntimeException exception) {
+            log.warn("GENERIC_FIELDS_POLICY_LOOKUP_FAILED failure={}", exception.getClass().getSimpleName());
+            return PolicyLookup.unavailable(site);
+        }
+    }
+
+    /** 끝난 요청을 관측에 넘긴다. 넘기다 실패해도 응답은 그대로 나간다. */
+    private void handOff(Exchange exchange) {
+        if (observations.isEmpty() || !exchange.lookup().recordable()) {
+            return;
+        }
+        try {
+            observations.get().handOff(exchange);
+        }
+        catch (RuntimeException exception) {
+            log.warn("GENERIC_FIELDS_OBSERVATION_HANDOFF_FAILED failure={}", exception.getClass().getSimpleName());
+        }
     }
 }

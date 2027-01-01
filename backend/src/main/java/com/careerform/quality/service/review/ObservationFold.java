@@ -1,0 +1,111 @@
+package com.careerform.quality.service.review;
+
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FieldCandidate;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Item;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Section;
+import com.careerform.formanalysis.generic.field.api.dto.response.GenericFieldsResponse.Field;
+import com.careerform.formanalysis.generic.field.application.port.Exchange;
+import com.careerform.formanalysis.generic.field.domain.FieldMapping;
+import com.careerform.formanalysis.generic.field.domain.signature.FieldName;
+import com.careerform.quality.domain.review.ReviewAnswer;
+import com.careerform.quality.domain.review.Sighting;
+
+/**
+ * 칸 매칭이 끝난 요청 하나에서 관측에 적을 칸을 고른다. 주 공급자가 모든 질문에 답한 섹션의 칸만 고르고,
+ * 화면 글자는 정해진 낱말로 바꾼 이름만 남긴다. 서명이 같은 칸은 하나로 합쳐 요청 하나에 한 번만 세게 한다.
+ */
+public final class ObservationFold {
+
+    private final Exchange exchange;
+    private final Map<String, Field> shown = new LinkedHashMap<>();
+    private final Map<String, Seen> bySignature = new LinkedHashMap<>();
+
+    private ObservationFold(Exchange exchange) {
+        this.exchange = exchange;
+        exchange.fields().forEach(field -> shown.put(field.candidateId(), field));
+    }
+
+    public static List<Sighting> sightings(Exchange exchange) {
+        ObservationFold fold = new ObservationFold(exchange);
+        for (Section section : exchange.request().sections()) {
+            fold.seeSection(section);
+        }
+        return fold.bySignature.values().stream().map(Seen::toSighting).toList();
+    }
+
+    private void seeSection(Section section) {
+        if (!exchange.completeSections().contains(section.sectionId())) {
+            return;
+        }
+        candidatesOf(section).forEach(candidate -> see(section, candidate));
+    }
+
+    private void see(Section section, FieldCandidate candidate) {
+        String signature = exchange.lookup().signatures().get(candidate.candidateId());
+        FieldMapping ai = exchange.aiSlot().get(candidate.candidateId());
+        Field field = shown.get(candidate.candidateId());
+        if (signature == null || ai == null || field == null) {
+            return;
+        }
+        ReviewAnswer aiAnswer = ReviewAnswer.of(ai.profileFieldKey(), ReviewAnswer.text(ai.binding()), null);
+        ReviewAnswer shownAnswer = ReviewAnswer.of(field.profileFieldKey(), ReviewAnswer.text(field.binding()),
+            ReviewAnswer.text(field.inference()));
+        bySignature.computeIfAbsent(signature, ignored -> Seen.of(signature, section, candidate))
+            .add(aiAnswer, shownAnswer, ai.confidence());
+    }
+
+    private static List<FieldCandidate> candidatesOf(Section section) {
+        List<FieldCandidate> candidates = new ArrayList<>(section.fields());
+        if (section.items() == null) {
+            return candidates;
+        }
+        for (Item item : section.items()) {
+            candidates.addAll(item.fields());
+        }
+        return candidates;
+    }
+
+    /** 요청 하나 안에서 서명 하나에 모인 답. */
+    private static final class Seen {
+
+        private final String signature;
+        private final String name;
+        private final String sectionName;
+        private final String category;
+        private final String control;
+        private final Set<ReviewAnswer> aiAnswers = new HashSet<>();
+        private final Set<ReviewAnswer> shownAnswers = new HashSet<>();
+        private double minConfidence = 1.0;
+
+        private Seen(String signature, String name, String sectionName, String category, String control) {
+            this.signature = signature;
+            this.name = name;
+            this.sectionName = sectionName;
+            this.category = category;
+            this.control = control;
+        }
+
+        private static Seen of(String signature, Section section, FieldCandidate candidate) {
+            return new Seen(signature, FieldName.of(candidate), FieldName.ofSection(section.displayName()),
+                section.category(), candidate.control().name());
+        }
+
+        private void add(ReviewAnswer aiAnswer, ReviewAnswer shownAnswer, double confidence) {
+            aiAnswers.add(aiAnswer);
+            shownAnswers.add(shownAnswer);
+            minConfidence = Math.min(minConfidence, confidence);
+        }
+
+        private Sighting toSighting() {
+            return new Sighting(signature, name, sectionName, category, control, aiAnswers, shownAnswers,
+                minConfidence);
+        }
+    }
+}

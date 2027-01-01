@@ -64,7 +64,7 @@ class GenericMilitaryCompositeTest {
         org.mockito.Mockito.when(resolver.resolve(request)).thenReturn(FieldMappings.of(
             java.util.Map.of("m", new FieldMapping("military.military.militaryType", 0.32, true,
                 null)), 1));
-        var response = new GenericFieldsService(java.util.Optional.of(resolver),
+        var response = GenericFieldsService.withoutPolicies(java.util.Optional.of(resolver),
             com.careerform.formanalysis.policy.application.routing.TestRouters.router(
                 (host, path) -> new com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProvider.NotRegistered()),
             new com.careerform.formanalysis.common.domain.FieldInteractionPolicy(),

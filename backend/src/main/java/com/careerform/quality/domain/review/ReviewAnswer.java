@@ -1,5 +1,7 @@
 package com.careerform.quality.domain.review;
 
+import java.util.Comparator;
+
 import com.careerform.formanalysis.common.domain.binding.DerivedRecipe;
 import com.careerform.formanalysis.generic.field.domain.binding.Binding;
 import com.careerform.formanalysis.generic.field.domain.binding.DatePart;
@@ -18,6 +20,12 @@ import com.careerform.formanalysis.generic.field.domain.sitepolicy.FieldAnswer;
 public record ReviewAnswer(String key, String binding, String inference) {
 
     public static final ReviewAnswer NONE = new ReviewAnswer(null, null, null);
+
+    /** 답 목록을 늘 같은 차례로 적기 위한 순서. 무응답이 앞선다. */
+    public static final Comparator<ReviewAnswer> ORDER = Comparator
+        .comparing(ReviewAnswer::key, Comparator.nullsFirst(Comparator.naturalOrder()))
+        .thenComparing(ReviewAnswer::binding, Comparator.nullsFirst(Comparator.naturalOrder()))
+        .thenComparing(ReviewAnswer::inference, Comparator.nullsFirst(Comparator.naturalOrder()));
 
     private static final String NAME = "NAME:";
     private static final String DATE_PART = "DATE_PART:";
@@ -58,7 +66,8 @@ public record ReviewAnswer(String key, String binding, String inference) {
         return Inference.valueOf(inference);
     }
 
-    private static String text(Binding binding) {
+    /** 조합 방식을 저장하는 글자로 바꾼다. 없으면 null이다. */
+    public static String text(Binding binding) {
         if (binding == null) {
             return null;
         }
@@ -68,7 +77,7 @@ public record ReviewAnswer(String key, String binding, String inference) {
         };
     }
 
-    private static String text(Inference inference) {
+    public static String text(Inference inference) {
         if (inference == null) {
             return null;
         }

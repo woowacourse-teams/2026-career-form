@@ -42,7 +42,7 @@ class GenericChoiceSemanticsTest {
         http.respond(call -> answerAll(call, "personal.personal.gender", 0.99));
         ChoiceFieldAnalyzer analyzer = ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES,
             3, 5);
-        var service = new GenericFieldsService(Optional.of(analyzer),
+        var service = GenericFieldsService.withoutPolicies(Optional.of(analyzer),
             TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
             new FieldInteractionPolicy(), FIELDS);
         var response = service.analyze(new GenericFieldsRequest(2, "synthetic-choice",
