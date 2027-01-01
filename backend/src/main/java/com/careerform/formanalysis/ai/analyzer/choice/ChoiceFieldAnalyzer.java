@@ -1,15 +1,11 @@
 package com.careerform.formanalysis.ai.analyzer.choice;
 
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
@@ -20,7 +16,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.regex.Pattern;
 
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
@@ -37,16 +32,12 @@ import com.careerform.ai.policy.TokenLimitSplitter;
 import com.careerform.formanalysis.common.domain.ProfileFields;
 import com.careerform.formanalysis.common.domain.SectionCategories;
 import com.careerform.formanalysis.common.domain.binding.DerivedRecipe;
-import com.careerform.formanalysis.common.masking.RawLabelMask;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FieldCandidate;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormControl;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormElement;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Item;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Option;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Section;
-import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.SemanticContext;
-import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.SemanticLabel;
-import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.SemanticSource;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest;
 import com.careerform.formanalysis.generic.field.application.port.FieldAnalyzer;
 import com.careerform.formanalysis.generic.field.domain.FieldMapping;
@@ -57,6 +48,8 @@ import com.careerform.formanalysis.generic.field.domain.binding.DatePart;
 import com.careerform.formanalysis.generic.field.domain.binding.DatePartBinding;
 import com.careerform.formanalysis.generic.field.domain.binding.NameBinding;
 import com.careerform.formanalysis.generic.field.domain.decision.Reason;
+import com.careerform.formanalysis.generic.field.domain.signature.FieldAppearance;
+import com.careerform.formanalysis.generic.field.domain.signature.SectionContext;
 
 /**
  * 섹션 범주 키로 선택지를 좁혀 칸을 선택 모델 포트의 answer()로 매칭한다(공급자 중립).
@@ -352,9 +345,8 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
 
     private SectionWork plan(Section section, Section parent) {
         String category = section.category();
-        boolean confirmed = categories.contains(category)
-            && !SectionCategories.MIXED.equals(category)
-            && !SectionCategories.ABSTAIN.equals(category);
+        SectionContext sectionContext = SectionContext.of(section, parent, categories);
+        boolean confirmed = sectionContext.confirmed();
         List<String> keys = confirmed
             ? recordKeys(categories.keysOf(category), section.recordSectionId())
             : fields.keys().stream()
@@ -390,28 +382,18 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
         });
         criteria.put(ChoiceModel.ABSTAIN, ABSTAIN_CRITERION);
 
-        Map<String, Object> context = new LinkedHashMap<>();
-        text(context, "label", section.displayName());
-        if (confirmed) {
-            context.put("category", category);
-        }
-        if (parent != null) {
-            Map<String, Object> parentContext = new LinkedHashMap<>();
-            text(parentContext, "label", parent.displayName());
-            context.put("parent", parentContext);
-        }
-
-        boolean extended = confirmed && GenericProfileSemantics.extendsVocabulary(category);
+        Map<String, Object> context = sectionContext.provider();
+        boolean extended = sectionContext.extended();
         List<Question> questions = new ArrayList<>();
         Map<String, String> assignment = new LinkedHashMap<>();
         for (FieldCandidate field : section.fields()) {
-            assignment.put(field.candidateId(), add(questions, observation(field, -1, extended)));
+            assignment.put(field.candidateId(), add(questions, FieldAppearance.observation(field, -1, extended)));
         }
         if (section.items() != null) {
             Map<String, List<String>> askedRows = new HashMap<>();
             for (int row = 0; row < section.items().size(); row++) {
                 Item item = section.items().get(row);
-                String fingerprint = fingerprint(item, extended);
+                String fingerprint = FieldAppearance.ofRow(item, extended);
                 List<String> asked = askedRows.get(fingerprint);
                 if (asked != null) {
                     for (int index = 0; index < item.fields().size(); index++) {
@@ -421,7 +403,7 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
                 }
                 List<String> ids = new ArrayList<>();
                 for (FieldCandidate field : item.fields()) {
-                    String id = add(questions, observation(field, row, extended));
+                    String id = add(questions, FieldAppearance.observation(field, row, extended));
                     ids.add(id);
                     assignment.put(field.candidateId(), id);
                 }
@@ -483,136 +465,6 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
         String id = "field_" + questions.size();
         questions.add(new Question(id, observation));
         return id;
-    }
-
-    /** 행 번호와 후보 id를 뺀 라벨·칸 종류 순서. 같으면 같은 구조의 반복 행으로 본다. */
-    private static String fingerprint(Item item, boolean extended) {
-        List<String> parts = new ArrayList<>();
-        parts.add(String.valueOf(item.itemGroupId()));
-        for (FieldCandidate field : item.fields()) {
-            Map<String, Object> observation = observation(field, -1, extended);
-            observation.remove("repeat");
-            parts.add(observation.toString());
-        }
-        return String.join("\u0001", parts);
-    }
-
-    private static Map<String, Object> observation(FieldCandidate field, int row, boolean extended) {
-        Map<String, Object> result = new LinkedHashMap<>();
-        if (row >= 0) {
-            result.put("rowIndex", row);
-        }
-        put(result, "label", GenericProfileSemantics.project(field.displayName(), extended));
-        put(result, "placeholder", GenericProfileSemantics.project(field.placeholder(), extended));
-        String orderEvidence = englishNameOrderEvidence(field);
-        if (orderEvidence != null) {
-            result.put("englishNameOrderEvidence", orderEvidence);
-        }
-        result.put("element", field.element());
-        result.put("control", field.control());
-        result.put("visibility", field.visibility());
-        SemanticContext context = field.semanticContext();
-        if (context != null) {
-            if (context.labels() != null) {
-                List<String> labels = context.labels().stream()
-                    .map(label -> GenericProfileSemantics.project(label.text(), extended))
-                    .filter(Objects::nonNull).distinct().toList();
-                if (!labels.isEmpty()) {
-                    result.put("labels", labels);
-                    result.put("labelSources", context.labels().stream()
-                        .filter(label -> GenericProfileSemantics.project(label.text(), extended) != null)
-                        .map(SemanticLabel::source).distinct().toList());
-                }
-            }
-            if (context.inputType() != null) {
-                result.put("inputType", context.inputType());
-            }
-            if (context.inputMode() != null) {
-                result.put("inputMode", context.inputMode());
-            }
-            if (context.autocomplete() != null) {
-                result.put("autocomplete", context.autocomplete());
-            }
-            if (context.required() != null) {
-                result.put("required", context.required());
-            }
-            if (context.multiple() != null) {
-                result.put("multiple", context.multiple());
-            }
-            if (context.maxLength() != null) {
-                result.put("maxLength", context.maxLength());
-            }
-            if (context.repeat() != null) {
-                result.put("repeat", Map.of("rowIndex", context.repeat().rowIndex()));
-            }
-        }
-        if (field.options() != null) {
-            result.put("options", field.options().stream()
-                .map(option -> RawLabelMask.mask(option.displayName()))
-                .filter(Objects::nonNull).distinct().toList());
-        }
-        return result;
-    }
-
-    /**
-     * Preserve only explicit, complete fixed ordering statements, never their raw text or arbitrary token order.
-     * Without such a statement, the standard Hong Gildong example shown in one order is that order; mixed orders
-     * conflict and any other example name is no evidence.
-     */
-    private static String englishNameOrderEvidence(FieldCandidate field) {
-        List<String> statements = new ArrayList<>();
-        statements.add(field.displayName());
-        statements.add(field.placeholder());
-        if (field.semanticContext() != null && field.semanticContext().labels() != null) {
-            field.semanticContext().labels().stream()
-                .filter(label -> label.source() != SemanticSource.LEGEND
-                    && label.source() != SemanticSource.SECTION_HEADING)
-                .forEach(label -> statements.add(label.text()));
-        }
-        Set<String> orders = new HashSet<>();
-        Set<String> examples = new HashSet<>();
-        for (String statement : statements) {
-            if (statement == null) {
-                continue;
-            }
-            String normalized = Normalizer.normalize(statement, Normalizer.Form.NFKC)
-                .toLowerCase(Locale.ROOT).replaceAll("\\s+", " ").trim();
-            String wrapper = "(?:(?:english )?full name(?:\\s*:\\s*|\\s*\\(\\s*))?";
-            if (normalized.matches(wrapper
-                + "(?:given name then family name|given name first,? family name last)\\)?")) {
-                orders.add("GIVEN_FIRST");
-            }
-            else if (normalized.matches(wrapper
-                + "(?:family name then given name|family name first,? given name last)\\)?")) {
-                orders.add("FAMILY_FIRST");
-            }
-            if (HONG_FAMILY_FIRST.matcher(normalized).find()) {
-                examples.add("FAMILY_FIRST");
-            }
-            if (HONG_GIVEN_FIRST.matcher(normalized).find()) {
-                examples.add("GIVEN_FIRST");
-            }
-        }
-        Set<String> evidence = orders.isEmpty() ? examples : orders;
-        return evidence.size() > 1 ? "CONFLICT" : evidence.stream().findFirst().orElse(null);
-    }
-
-    private static final Pattern HONG_FAMILY_FIRST =
-        Pattern.compile("(?<![a-z])hong\\s*,?\\s*gil[\\s-]?dong(?![a-z])");
-    private static final Pattern HONG_GIVEN_FIRST =
-        Pattern.compile("(?<![a-z])gil[\\s-]?dong\\s*,?\\s*hong(?![a-z])");
-
-    private static void put(Map<String, Object> target, String key, String safe) {
-        if (safe != null) {
-            target.put(key, safe);
-        }
-    }
-
-    private static void text(Map<String, Object> target, String key, String raw) {
-        String safe = RawLabelMask.mask(raw);
-        if (safe != null) {
-            target.put(key, safe);
-        }
     }
 
     /** 작업자가 시한 안에 끝났는지 알린다. 시한이 지났으면 기다리지 않는다. */
