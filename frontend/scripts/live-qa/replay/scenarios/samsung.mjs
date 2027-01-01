@@ -107,3 +107,157 @@ export const basic = {
     blank: noTelephone,
   },
 };
+
+const [highSchool, college, university, graduate] = [
+  ["highSchool"],
+  ["university", "전문대학"],
+  ["university", "대학교"],
+  ["graduateSchool"],
+].map(([section, type]) =>
+  person.education.find(
+    ({ sectionId, values }) =>
+      sectionId === section && (!type || values.schoolType === type),
+  ),
+);
+const highSchoolFilled = {
+  고등학교: "서울고(서울)",
+  "고등학교 졸업구분": "졸업",
+  "고등학교 입학년월": "2012-03",
+  "고등학교 졸업년월": "2015-02",
+};
+const row = (values) => ({
+  학교소재국가: "대한민국(서울)",
+  졸업구분: "졸업",
+  학위구분: "주전공",
+  ...values,
+});
+const hanyang = (values) =>
+  row({
+    학력: "학사",
+    학교명: "한양대",
+    입학년월: "2017-03",
+    졸업년월: "2021-02",
+    ...values,
+  });
+const applicantOnly = { "학업과정 중 특기사항": BLANK.applicant };
+
+export const education = {
+  "고등학교부터 대학원까지": {
+    profile: person,
+    expected: {
+      최종학력: "석사",
+      ...highSchoolFilled,
+      학력: {
+        length: 4,
+        // 삼성 전공 목록에 없는 이름이라 고르지 않는다.
+        0: row({
+          학력: "전문학사",
+          학교명: "동양미래대",
+          전공명: "",
+          전공계열: "",
+          입학년월: "2015-03",
+          졸업년월: "2017-02",
+        }),
+        1: hanyang({ 전공명: "경영학", 전공계열: "상경" }),
+        // 경제금융에는 삼성이 전공계열을 붙이지 않았다.
+        2: hanyang({
+          전공명: "경제금융",
+          전공계열: "",
+          학위구분: "복수전공",
+        }),
+        // 전문대학원은 같은 이름이 목록에 없다.
+        3: row({
+          학력: "석사",
+          학교명: "",
+          전공명: "건축설계",
+          전공계열: "건축",
+          입학년월: "2021-03",
+          졸업년월: "2023-02",
+        }),
+      },
+      세부전공: "가상 연구",
+      논문제목: "가상 논문",
+      pending: pending(
+        "전공계열 (1)",
+        "전공명 (1)",
+        "전공계열 (3)",
+        "학교명 (4)",
+        "전공 소개서",
+      ),
+    },
+    blank: { ...applicantOnly, "전공 소개서": BLANK.file },
+  },
+  "졸업예정과 부전공, 받지 않는 달": {
+    profile: {
+      ...person,
+      education: [
+        highSchool,
+        withValues(university, {
+          latestEducationType: "대학(학사)",
+          completionStatus: "졸업예정",
+          startDate: "2023-04-01",
+          endDate: "2027-02-20",
+          doubleMajorStatus: "없음",
+          additionalMajorName: "",
+          minorStatus: "있음",
+          minorName: "컴퓨터공학과",
+        }),
+      ],
+    },
+    expected: {
+      최종학력: "학사",
+      ...highSchoolFilled,
+      학력: {
+        length: 2,
+        0: hanyang({
+          졸업구분: "졸업 예정",
+          전공명: "경영학",
+          전공계열: "상경",
+          입학년월: "",
+          졸업년월: "2027-02",
+        }),
+        1: hanyang({
+          졸업구분: "졸업 예정",
+          전공명: "컴퓨터공학",
+          전공계열: "전산/컴퓨터",
+          입학년월: "",
+          졸업년월: "2027-02",
+          학위구분: "부전공",
+        }),
+      },
+      pending: pending("입학년월 (1)", "입학년월 (2)"),
+    },
+    blank: applicantOnly,
+  },
+  "사용자가 먼저 만든 줄": {
+    profile: { ...person, education: [highSchool, college, graduate] },
+    before: async (page) => {
+      await page.locator("#education-button").click();
+      await page.getByRole("option", { name: "학사", exact: true }).click();
+      await page.locator("#addEducationBtn").click();
+      await page
+        .locator("#educationForm .adtype + .ui-selectmenu-button")
+        .waitFor();
+    },
+    expected: {
+      // 최종학력은 이미 골라 두었으므로 바꾸지 않는다.
+      최종학력: "학사",
+      ...highSchoolFilled,
+      학력: {
+        length: 1,
+        0: {
+          학력: "",
+          학교소재국가: "",
+          학교명: "",
+          졸업구분: "",
+          전공계열: "",
+          전공명: "",
+          입학년월: "",
+          졸업년월: "",
+          학위구분: "",
+        },
+      },
+    },
+    blank: applicantOnly,
+  },
+};

@@ -16,7 +16,11 @@ import { samsung } from "./sites/samsung.mjs";
 import { snapshotReader } from "./snapshot.mjs";
 
 const SUITES = {
-  "samsung-basic": { site: samsung, scenarios: samsungScenarios.basic },
+  "samsung-basic": { site: samsung(), scenarios: samsungScenarios.basic },
+  "samsung-education": {
+    site: samsung("car_schl"),
+    scenarios: samsungScenarios.education,
+  },
   "lotte-history": { site: lotte, scenarios: lotteHistory },
   "hplace-v1-basic": {
     site: hplaceV1("wonik", 1),
