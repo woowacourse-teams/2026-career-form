@@ -9,6 +9,7 @@ import { v1HistoryValue } from "../adapters/hplace/v1-history-controls";
 import { v1ExtraValue } from "../adapters/hplace/v1-extra-controls";
 import { lotteSearchValue } from "../adapters/lotte/history-controls";
 import { careerlinkCustomValue } from "../adapters/careerlink/personal";
+import { samsungCustomValue } from "../adapters/samsung/basic";
 
 /** Reads only custom controls already bound by the collector. */
 export function customFieldValue(
@@ -30,6 +31,8 @@ export function customFieldValue(
   if (lotteSearch !== undefined) return lotteSearch;
   const careerlink = careerlinkCustomValue(handle);
   if (careerlink !== undefined) return careerlink;
+  const samsung = samsungCustomValue(handle);
+  if (samsung !== undefined) return samsung;
   if (handle.buttonDropdown) return dropdownValue(handle.buttonDropdown);
   const element = handle.customElements?.[0];
   if (!element) return undefined;

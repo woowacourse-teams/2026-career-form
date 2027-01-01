@@ -11,9 +11,16 @@ import { isV1HistoryPage } from "./hplace/v1-history-controls";
 import { isV1ExtraPage } from "./hplace/v1-extra-controls";
 import { isLotteDocument } from "./lotte/fingerprint";
 import { isCareerlinkDocument } from "./careerlink/fingerprint";
+import { isSamsungDocument } from "./samsung/fingerprint";
 
 export type CompanyId =
-  "policy" | "generic" | "components" | "hplace" | "lotte" | "careerlink";
+  | "policy"
+  | "generic"
+  | "components"
+  | "hplace"
+  | "lotte"
+  | "careerlink"
+  | "samsung";
 
 export function resolveCompany(_host: string): CompanyId {
   return "generic";
@@ -60,6 +67,7 @@ export function resolveDocumentCompany(document: Document): CompanyId {
   if (nativePolicyRequired(document)) return "hplace";
   if (isLotteDocument(document)) return "lotte";
   if (isCareerlinkDocument(document)) return "careerlink";
+  if (isSamsungDocument(document)) return "samsung";
   const identity = { url: document.URL, host: document.location?.host ?? "" };
   if (isHplaceDocument(document)) {
     hplaceDocuments.set(document, identity);
@@ -77,6 +85,7 @@ const adapterOnlyCompanies: ReadonlySet<CompanyId> = new Set([
   "hplace",
   "lotte",
   "careerlink",
+  "samsung",
 ]);
 
 export function requiresAdapterAnswer(document: Document): boolean {

@@ -51,6 +51,7 @@ export function collectionAdapterForHost(
     case "hplace":
     case "lotte":
     case "careerlink":
+    case "samsung":
     case "generic":
       return genericCollectionAdapter;
   }

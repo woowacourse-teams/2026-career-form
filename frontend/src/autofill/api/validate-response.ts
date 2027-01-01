@@ -400,6 +400,7 @@ function validateFieldAnalysis(
             "UNIVERSITY_ADDITIONAL_MAJOR_1_FIELD",
             "UNIVERSITY_ADDITIONAL_MAJOR_2_FIELD",
             "UNIVERSITY_CAMPUS_TYPE",
+            "CURRENT_OCCUPATION_STATUS",
           ]) ||
           (value.valueBinding.profileFieldKey !== undefined &&
             (!isNonEmptyString(value.valueBinding.profileFieldKey) ||
