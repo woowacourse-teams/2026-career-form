@@ -7,13 +7,16 @@ import * as careerlinkScenarios from "./scenarios/careerlink.mjs";
 import * as mrs2Scenarios from "./scenarios/hplace-mrs2.mjs";
 import * as hplaceScenarios from "./scenarios/hplace-v1.mjs";
 import { scenarios as lotteHistory } from "./scenarios/lotte-history.mjs";
+import * as samsungScenarios from "./scenarios/samsung.mjs";
 import { careerlink } from "./sites/careerlink.mjs";
 import { hplaceV1 } from "./sites/hplace-v1.mjs";
 import { hplaceMrs2 } from "./sites/hplace-mrs2.mjs";
 import { lotte } from "./sites/lotte.mjs";
+import { samsung } from "./sites/samsung.mjs";
 import { snapshotReader } from "./snapshot.mjs";
 
 const SUITES = {
+  "samsung-basic": { site: samsung, scenarios: samsungScenarios.basic },
   "lotte-history": { site: lotte, scenarios: lotteHistory },
   "hplace-v1-basic": {
     site: hplaceV1("wonik", 1),

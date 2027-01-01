@@ -36,7 +36,7 @@ jobs:
           fi
 
   replay:
-    name: 롯데, 에이치닷, 커리어링크 저장본에 자동 기입
+    name: 롯데, 에이치닷, 커리어링크, 삼성 저장본에 자동 기입
     needs: access
     if: ${{ needs.access.outputs.available == 'true' }}
     runs-on: ubuntu-latest
@@ -58,7 +58,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: career-form/site-snapshots
-          ref: 3523078dcd6b0333c28b93a701c7167daa7545cd
+          ref: 244654929d2b4921ba85c4f64511e19b83e37c9e
           ssh-key: ${{ secrets.SITE_SNAPSHOTS_DEPLOY_KEY }}
           path: site-snapshots
           persist-credentials: false
@@ -74,7 +74,7 @@ jobs:
           node-version: "22"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
-      # 롯데, 에이치닷, 커리어링크는 정해진 규칙으로 분석하므로 AI 키가 필요 없다.
+      # 롯데, 에이치닷, 커리어링크, 삼성은 정해진 규칙으로 분석하므로 AI 키가 필요 없다.
       - name: 서버 빌드와 실행
         working-directory: backend
         env:
