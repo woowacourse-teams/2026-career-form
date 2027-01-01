@@ -25,7 +25,8 @@ public interface ReviewStore {
 
     Optional<SitePolicy> activePolicy(String siteId);
 
-    List<PolicyVersion> activePolicyVersions();
+    /** 보관한 정책까지 모든 정책 문서의 세대와 결정 버전. 칸별 결정은 읽지 않는다. */
+    List<PolicyVersion> policyVersions();
 
     /** 정책은 사람의 확인으로만 생기므로 저널 기록을 기다린다. */
     boolean insert(SitePolicy policy);

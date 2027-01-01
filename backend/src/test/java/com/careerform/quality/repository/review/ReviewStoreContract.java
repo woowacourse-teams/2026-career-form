@@ -143,18 +143,20 @@ abstract class ReviewStoreContract {
         store().replace(original, original.archived(NOW), Durability.JOURNALED);
 
         assertThat(store().activePolicy(SITE)).isEmpty();
-        assertThat(store().activePolicyVersions()).isEmpty();
         assertThat(store().latestGeneration(SITE)).isEqualTo(4);
     }
 
     @Test
-    @DisplayName("적용 중인 정책의 세대와 결정 버전만 따로 읽을 수 있다")
-    void policyVersionsListActivePolicies() {
-        store().insert(policy(SITE, 1));
+    @DisplayName("정책의 세대와 결정 버전은 보관한 정책까지 따로 읽을 수 있다")
+    void policyVersionsListEveryPolicy() {
+        SitePolicy deleted = policy(SITE, 1);
+        store().insert(deleted);
+        store().replace(deleted, deleted.archived(NOW), Durability.JOURNALED);
+        store().insert(policy(SITE, 2));
         store().insert(policy(OTHER_SITE, 2));
 
-        assertThat(store().activePolicyVersions()).containsExactlyInAnyOrder(
-            PolicyVersion.of(SITE, 1, 1), PolicyVersion.of(OTHER_SITE, 2, 1));
+        assertThat(store().policyVersions()).containsExactlyInAnyOrder(PolicyVersion.of(SITE, 1, 2, true),
+            PolicyVersion.of(SITE, 2, 1, false), PolicyVersion.of(OTHER_SITE, 2, 1, false));
     }
 
     @Test

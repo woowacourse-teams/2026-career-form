@@ -3,6 +3,7 @@ package com.careerform.quality.domain.review;
 import java.util.Objects;
 
 import com.careerform.formanalysis.generic.field.domain.sitepolicy.Decision;
+import com.careerform.formanalysis.generic.field.domain.sitepolicy.FieldDecision;
 
 /**
  * 사이트 정책이 정한 칸 하나.
@@ -57,5 +58,9 @@ public record PolicyField(
 
     public boolean review() {
         return reviewAnswer != null;
+    }
+
+    public FieldDecision toDecision() {
+        return new FieldDecision(decision, aiAnswer.toFieldAnswer(), aiConfidence, shownAnswer.toFieldAnswer());
     }
 }

@@ -1,0 +1,71 @@
+package com.careerform.quality.config;
+
+import java.util.List;
+
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.data.mongodb.core.MongoTemplate;
+
+import com.careerform.formanalysis.common.domain.SectionCategories;
+import com.careerform.formanalysis.generic.field.domain.signature.FieldSignatures;
+import com.careerform.monitoring.mongo.MongoMetrics;
+import com.careerform.monitoring.mongo.MongoOperationObservation;
+import com.careerform.quality.repository.QualityMongoTemplate;
+import com.careerform.quality.repository.review.JournaledMongoTemplate;
+import com.careerform.quality.repository.review.MongoReviewStore;
+import com.careerform.quality.repository.review.ReviewStore;
+import com.careerform.quality.service.review.PolicyCopy;
+import com.careerform.quality.service.review.ReviewSchedule;
+
+import io.micrometer.core.instrument.MeterRegistry;
+
+/** 사람이 검토해 통과시킨 정책을 쓰는 흐름의 조립. quality가 켜진 환경에서만 뜬다. */
+@Configuration
+@ConditionalOnProperty(prefix = "career-form.quality", name = "enabled", havingValue = "true")
+public class QualityReviewConfiguration {
+
+    @Bean
+    public MongoReviewStore reviewStore(
+        MongoTemplate mongo,
+        MeterRegistry meters,
+        @Value("${management.metrics.tags.env:local}") String environment,
+        @Value("${career-form.quality.db-timeout-ms:2000}") long timeoutMs
+    ) {
+        MongoOperationObservation observation = new MongoOperationObservation(new MongoMetrics(meters), environment);
+        MongoTemplate bounded = (MongoTemplate) observation.proxy(new QualityMongoTemplate(mongo, timeoutMs));
+        MongoTemplate journaled = (MongoTemplate) observation.proxy(new JournaledMongoTemplate(mongo, timeoutMs));
+        return new MongoReviewStore(bounded, journaled);
+    }
+
+    @Bean
+    public PolicyCopy policyCopy(
+        ReviewStore store,
+        SectionCategories categories,
+        @Value("${career-form.quality.review.no-policy-hosts:}") List<String> noPolicyHosts
+    ) {
+        return new PolicyCopy(store, new FieldSignatures(categories), noPolicyHosts);
+    }
+
+    @Bean
+    public ReviewSchedule reviewSchedule(PolicyCopy copy) {
+        return new ReviewSchedule(copy);
+    }
+
+    /** 시작할 때 인덱스를 확인하고 정책을 한 번 올린다. 저장소를 쓸 수 없어도 서버는 뜬다. */
+    @Bean
+    public ApplicationRunner reviewStartup(MongoReviewStore store, ReviewSchedule schedule) {
+        return arguments -> {
+            try {
+                store.ensureIndexes();
+            }
+            catch (RuntimeException exception) {
+                LoggerFactory.getLogger(QualityReviewConfiguration.class).warn("REVIEW_INDEXES_UNAVAILABLE");
+            }
+            schedule.refreshPolicies();
+        };
+    }
+}

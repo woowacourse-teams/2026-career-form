@@ -1,0 +1,103 @@
+package com.careerform.quality.config;
+
+import static com.careerform.formanalysis.generic.field.domain.signature.FieldRequests.request;
+import static com.careerform.formanalysis.generic.field.domain.signature.FieldRequests.section;
+import static com.careerform.formanalysis.generic.field.domain.signature.FieldRequests.text;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
+
+import java.time.Duration;
+import java.util.List;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.ApplicationRunner;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
+import org.springframework.context.annotation.Primary;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+
+import com.careerform.formanalysis.common.domain.SectionCategories;
+import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest;
+import com.careerform.formanalysis.generic.field.application.port.FieldPolicies;
+import com.careerform.formanalysis.generic.field.domain.signature.FieldSignatures;
+import com.careerform.formanalysis.generic.field.domain.signature.SiteKey;
+import com.careerform.formanalysis.generic.field.domain.sitepolicy.Decision;
+import com.careerform.quality.domain.review.PolicyField;
+import com.careerform.quality.domain.review.ReviewAnswer;
+import com.careerform.quality.domain.review.SitePolicy;
+import com.careerform.quality.repository.review.InMemoryReviewStore;
+import com.careerform.quality.repository.review.ReviewStore;
+import com.careerform.quality.service.review.PolicyCopy;
+
+@SpringBootTest(properties = {
+    "spring.mongodb.uri=mongodb://localhost/career-form-test?serverSelectionTimeoutMS=200",
+    "career-form.llm.enabled=false",
+    "management.health.mongodb.enabled=false",
+    "career-form.quality.enabled=true",
+    "career-form.quality.review.refresh-ms=100",
+    "career-form.quality.review.no-policy-hosts=Shared.Example.Test, other-shared.example.test"
+})
+@MockitoBean(name = "startupPolicySeeder", types = ApplicationRunner.class)
+@MockitoBean(name = "hplaceFormPolicySeeder", types = ApplicationRunner.class)
+@Import(QualityReviewContextTest.Fakes.class)
+@DisplayName("quality가 켜진 환경의 정책 사본")
+class QualityReviewContextTest {
+
+    private static final String HOST = "careers.example.test";
+    private static final GenericFieldsRequest REQUEST = request(
+        section("career", "경력", "CAREER", text("company", "회사명")));
+
+    @Autowired
+    private PolicyCopy copy;
+
+    @Autowired
+    private FieldPolicies policies;
+
+    @Autowired
+    private ReviewStore store;
+
+    @Autowired
+    private SectionCategories categories;
+
+    @TestConfiguration(proxyBeanMethods = false)
+    static class Fakes {
+
+        @Bean
+        @Primary
+        ReviewStore memoryReviewStore() {
+            return new InMemoryReviewStore();
+        }
+    }
+
+    @Test
+    @DisplayName("칸 매칭이 읽는 정책은 정책 사본이고 시작할 때 저장소에서 올라와 있다")
+    void copyIsLoadedAtStartup() {
+        assertThat(policies).isSameAs(copy);
+        assertThat(copy.loaded()).isTrue();
+    }
+
+    @Test
+    @DisplayName("저장소에 생긴 정책을 주기 갱신이 올린다")
+    void scheduledRefreshLoadsNewPolicy() {
+        String signature = new FieldSignatures(categories).of(REQUEST).get("company");
+        store.insert(SitePolicy.decide(SiteKey.of(HOST).siteId(), HOST, 1, "2030-01-03", List.of(
+            PolicyField.decided(signature, Decision.APPROVED, "회사명", "경력", "CAREER", "TEXT",
+                ReviewAnswer.of("careers.career.companyName", null, null), 0.9,
+                ReviewAnswer.of("careers.career.companyName", null, null)))));
+
+        await().atMost(Duration.ofSeconds(5))
+            .untilAsserted(() -> assertThat(policies.lookUp(REQUEST).decisionOf("company")).isPresent());
+    }
+
+    @Test
+    @DisplayName("설정에 적은 host는 대소문자와 공백에 상관없이 정책을 쓰지 않는다")
+    void configuredHostsDoNotUsePolicy() {
+        assertThat(copy.usesPolicy("shared.example.test")).isFalse();
+        assertThat(copy.usesPolicy("other-shared.example.test")).isFalse();
+        assertThat(copy.usesPolicy(HOST)).isTrue();
+    }
+}

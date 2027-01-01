@@ -71,8 +71,8 @@ public final class MongoReviewStore implements ReviewStore {
     }
 
     @Override
-    public List<PolicyVersion> activePolicyVersions() {
-        Query query = new Query(Criteria.where(ARCHIVED_AT).is(null));
+    public List<PolicyVersion> policyVersions() {
+        Query query = new Query();
         query.fields().exclude("fields");
         return mongo.find(query, SitePolicy.class).stream().map(PolicyVersion::from).toList();
     }

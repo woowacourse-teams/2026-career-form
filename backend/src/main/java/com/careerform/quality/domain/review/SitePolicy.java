@@ -1,11 +1,16 @@
 package com.careerform.quality.domain.review;
 
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
+
+import com.careerform.formanalysis.generic.field.domain.sitepolicy.FieldDecision;
+import com.careerform.formanalysis.generic.field.domain.sitepolicy.SiteDecisions;
 
 /**
  * 사람이 확인을 눌러 정한 사이트의 칸별 결정 묶음. 자동으로 지우지 않고 사람이 지우면 보관한다.
@@ -45,8 +50,30 @@ public record SitePolicy(
             null, decidedOn, fields);
     }
 
+    /** 결정이 바뀐 정책. 결정 버전을 올려 그 전 버전을 보고 만든 쓰기와 사본이 밀려나게 한다. */
+    public SitePolicy redecided(String decidedOn, List<PolicyField> fields) {
+        return new SitePolicy(id, siteId, host, generation, version + 1, docVersion + 1, archivedAt, decidedOn,
+            fields);
+    }
+
     /** 사람이 지운 정책. 결정이 더는 적용되지 않으므로 결정 버전도 올린다. */
     public SitePolicy archived(Instant now) {
         return new SitePolicy(id, siteId, host, generation, version + 1, docVersion + 1, now, decidedOn, fields);
+    }
+
+    public boolean archived() {
+        return archivedAt != null;
+    }
+
+    /** 칸 매칭이 읽는 형태. 보관한 정책은 결정 없이 버전만 남긴다. */
+    public SiteDecisions toDecisions() {
+        if (archived()) {
+            return SiteDecisions.emptied(generation, version);
+        }
+        Map<String, FieldDecision> bySignature = new HashMap<>();
+        for (PolicyField field : fields) {
+            bySignature.put(field.signature(), field.toDecision());
+        }
+        return SiteDecisions.of(generation, version, bySignature);
     }
 }
