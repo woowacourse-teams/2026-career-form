@@ -21,6 +21,10 @@ const SUITES = {
     site: samsung("car_schl"),
     scenarios: samsungScenarios.education,
   },
+  "samsung-career": {
+    site: samsung("car_carr"),
+    scenarios: samsungScenarios.careers,
+  },
   "lotte-history": { site: lotte, scenarios: lotteHistory },
   "hplace-v1-basic": {
     site: hplaceV1("wonik", 1),
