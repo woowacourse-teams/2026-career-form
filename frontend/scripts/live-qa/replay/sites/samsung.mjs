@@ -13,6 +13,7 @@ const MEMBER = { name: "김가상", name1: "가상", name2: "김" };
 const STEPS = {
   car_schl: ["#grad", "#education-button"],
   car_carr: ["#etscdDeropdown", "#militaryDropdown-button"],
+  car_cert: [undefined, "#addEtcBtn"],
 };
 
 /** `step`은 여는 단계다. 바뀐 내용이 없으면 사이트가 저장하지 않고 다음 단계로 간다. */
@@ -72,10 +73,12 @@ export const samsung =
           await page
             .locator(`#remoteSideBar li.current[data-target="${next}"]`)
             .waitFor();
-          await page.waitForFunction(
-            (selector) => document.querySelector(selector)?.options.length > 1,
-            list,
-          );
+          if (list)
+            await page.waitForFunction(
+              (selector) =>
+                document.querySelector(selector)?.options.length > 1,
+              list,
+            );
           await page.locator(button).waitFor();
           await loading.waitFor({ state: "hidden" });
         }
@@ -86,7 +89,7 @@ export const samsung =
 
 /**
  * 페이지 안에서 실행한다: 지금 단계의 화면 값을 사람이 읽는 이름으로 돌려준다. 숨었거나 잠긴 칸은
- * `{ off: 까닭, value }`다. 표의 줄은 `학력`, `경력` 아래에 머리글 이름으로 두고, 이름을 적어 두지 않은 칸은
+ * `{ off: 까닭, value }`다. 표의 줄은 `학력`, `경력`, `어학`, `자격증` 아래에 머리글 이름으로 두고, 이름을 적어 두지 않은 칸은
  * id나 name 아래에 둔다.
  */
 function readStep() {
@@ -130,6 +133,8 @@ function readStep() {
   for (const [title, table] of [
     ["학력", "#educationForm"],
     ["경력", "#careersForm"],
+    ["어학", "#bl_flpts"],
+    ["자격증", "#etcForm"],
   ]) {
     const found = [...document.querySelectorAll(`${table} tr.formBox`)];
     for (const row of found) rows.set(row, {});
@@ -163,8 +168,9 @@ function readStep() {
       value = value && control.selectedOptions[0].textContent.trim();
       const code = jQuery(control).data("selected") || "";
       value = withCode(value, code, code === control.value);
-    } else if (["schlcd", "majCd", "wpcd"].includes(control.name)) {
-      const code = jQuery(control).data("value") || "";
+    } else if (control.closest(".input.search")) {
+      // 빈 어학종류에는 코드 자리에 목록의 이름이 들어 있다.
+      const code = (jQuery(control).data("value") || "").replace("lang2cd", "");
       value = withCode(value, code, !code === !value);
     }
     const row = rows.get(control.closest("tr.formBox"));
@@ -172,7 +178,9 @@ function readStep() {
       const cell = control.closest("td");
       const head = cell.closest("table").querySelectorAll("th")[cell.cellIndex];
       // 검색해서 고르는 칸은 늘 잠겨 있지만 지원자가 채우는 칸이다.
-      row[head.textContent.trim()] = value;
+      const title = head.textContent.trim();
+      // 점수와 만점은 한 열에 있다.
+      row[title] = title in row ? `${row[title]}/${value}` : value;
       continue;
     }
     const off = !shown.getClientRects().length
