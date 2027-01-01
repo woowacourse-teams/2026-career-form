@@ -3,6 +3,7 @@ import { isDisplayed } from "../../dom/write-target";
 import { waitFor } from "../hplace/v1-basic-write";
 import type { EntryIssue, EntryPlan, EntryReport } from "../workflow";
 import { careerTable } from "./career-rows";
+import { certificateTable, examTable } from "./certificate-rows";
 import { educationTable } from "./education-rows";
 import { isSamsungDocument, samsungStep } from "./fingerprint";
 import type { SamsungRow, SamsungTable } from "./table";
@@ -10,6 +11,7 @@ import type { SamsungRow, SamsungTable } from "./table";
 const tables: Readonly<Record<string, readonly SamsungTable[]>> = {
   car_schl: [educationTable],
   car_carr: [careerTable],
+  car_cert: [examTable, certificateTable],
 };
 
 /** 확장이 더한 줄. 페이지가 열려 있는 동안만 기억한다. */

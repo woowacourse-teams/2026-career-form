@@ -324,6 +324,9 @@ const searchable: Readonly<Record<string, readonly string[]>> = {
   schlcd: schools,
   majCd: ["경영학", "경영학(협상)", "컴퓨터공학", "없는계열학"],
   wpcd: ["(주)합성전자", "합성전자판매", "겹침상사", "겹침상사(주)"],
+  flexamcd: ["OPIc", "OPIc(중국어)", "TOEIC", "TOEFL(IBT)", "TOEFL(PBT)"],
+  qlfcd: ["합성관리사", "합성관리사 1급", "합성개발자(SYND)"],
+  qlfgrdcd: ["2급", "기사2급"],
 };
 
 /** 사이트처럼 엔터를 쳐야 찾고, 결과를 눌러야 코드를 기억한다. 기타는 이름을 묻는 창을 연다. */
@@ -347,6 +350,7 @@ function wireSearches(root: ParentNode): void {
     const choose = (name: string, code: string) => {
       input.value = name;
       input.dataset.value = code;
+      input.dispatchEvent(new Event("change", { bubbles: true }));
       open(false);
     };
     on(".searchHandlerOn", () => open(true));
@@ -615,6 +619,123 @@ export function samsungCareerProfile(): Profile {
         responsibilities: "합성 업무",
       },
     },
+  ];
+  return profile;
+}
+
+const textInput = (name: string, attributes = "") =>
+  `<input type="text" name="${name}" ${attributes} require>`;
+
+function appendRow(form: string, cells: readonly string[]): HTMLElement {
+  const row = document.createElement("tr");
+  row.className = "formBox";
+  row.innerHTML = cells.map((cell) => `<td>${cell}</td>`).join("");
+  document.querySelector(`${form} tbody`)!.append(row);
+  return row;
+}
+
+/** 시험을 고르면 등급 목록이 바뀌고, 등급이 있는 시험은 점수를 받지 않는다. */
+function addExamRow(saved: Record<string, string>, id: number): void {
+  const row = appendRow("#bl_flpts", [
+    `${id}`,
+    searchHtml("flexamcd", "disabled"),
+    selectHtml(`e${id}-grade`, [], "flexgrdcd"),
+    textInput("flexampt1") + textInput("flexampt2"),
+    textInput("flexamdt", 'class="hasDatepicker"'),
+    selectHtml(`e${id}-area`, ["국내", "해외"], "flexareacd"),
+    textInput("flexid"),
+  ]);
+  row.querySelector<HTMLSelectElement>(".flexareacd")!.value = "1";
+  wireSelects(row, saved);
+  wireSearches(row);
+  const exam = row.querySelector<HTMLInputElement>('[name="flexamcd"]')!;
+  const grade = row.querySelector<HTMLSelectElement>(".flexgrdcd")!;
+  exam.addEventListener("change", () => {
+    const labels = exam.value.startsWith("OPIc")
+      ? ["Intermediate High", "Intermediate Mid"]
+      : ["해당없음"];
+    grade.replaceChildren(
+      ...["", ...labels].map((label, i) => new Option(label, i ? `${i}` : "")),
+    );
+  });
+  grade.addEventListener("selectmenuchange", () => {
+    const scored = grade.selectedOptions[0].textContent === "해당없음";
+    for (const score of row.querySelectorAll<HTMLInputElement>(
+      '[name^="flexampt"]',
+    )) {
+      score.disabled = !scored;
+      score.toggleAttribute("require", scored);
+    }
+  });
+}
+
+function addCertificateRow(id: number): void {
+  const row = appendRow("#etcForm", [
+    `${id}`,
+    searchHtml("qlfcd", "disabled"),
+    searchHtml("qlfgrdcd", "disabled"),
+    textInput("flexamdt", 'class="hasDatepicker"'),
+    textInput("qlfid"),
+    textInput("issueorg", 'maxlength="5"'),
+  ]);
+  wireSearches(row);
+}
+
+/** 외국어와 자격사항의 골격. 표 두 개뿐이다. */
+export function mountSamsungCertificate() {
+  setHplacePage(samsungUrl);
+  const table = (id: string, heads: readonly string[]) =>
+    `<div id="${id}"><table><thead><tr>${heads.map((name) => `<th>${name}</th>`).join("")}</tr></thead><tbody></tbody></table></div>`;
+  document.body.innerHTML = `
+    <div id="contents">
+      ${table("bl_flpts", ["NO.", "어학종류", "등급", "점수/만점", "응시일자", "응시장소", "자격번호"])}
+      <button id="addFlptsBtn">자격 추가</button>
+      ${table("etcForm", ["NO.", "자격종류", "등급", "취득일자", "자격번호", "발급기관"])}
+      <button id="addEtcBtn">자격 추가</button>
+      <button id="nextBtn" class="forbidden">Essay</button>
+    </div>
+    <ul id="remoteSideBar"><li class="current" data-target="car_cert">외국어/자격사항</li></ul>`;
+  let forbidden = 0;
+  document
+    .querySelector(".forbidden")!
+    .addEventListener("click", () => forbidden++);
+  const saved: Record<string, string> = {};
+  let rows = 0;
+  byId("addFlptsBtn").addEventListener("click", () =>
+    addExamRow(saved, ++rows),
+  );
+  byId("addEtcBtn").addEventListener("click", () => addCertificateRow(++rows));
+  return { saved, forbiddenClicks: () => forbidden };
+}
+
+export function samsungCertificateProfile(): Profile {
+  const profile = createEmptyProfile();
+  const exam = (id: string, testName: string, grade: string) => ({
+    id,
+    sectionId: "languageTest",
+    values: {
+      language: "영어",
+      testName,
+      grade,
+      acquisitionDate: "2025-05-11",
+      registrationNo: id,
+    },
+  });
+  const certificate = (id: string, name: string, grade: string) => ({
+    id,
+    sectionId: "certificate",
+    values: {
+      name,
+      grade,
+      issuer: "합성협회",
+      acquisitionDate: "2020-08-28",
+      registrationNo: id,
+    },
+  });
+  profile.languages = [exam("E-1", "OPIc", "IH"), exam("E-2", "TOEIC", "850")];
+  profile.certifications = [
+    certificate("C-1", "합성관리사2급", "2급"),
+    certificate("C-2", "SYND(합성개발자)", "개발자"),
   ];
   return profile;
 }

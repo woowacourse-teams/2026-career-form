@@ -381,3 +381,128 @@ export const careers = {
     },
   },
 };
+
+const exam = (values) => ({
+  "점수/만점": "/",
+  응시장소: "국내",
+  ...values,
+});
+const license = (자격종류, 등급, 취득일자, 자격번호, 발급기관) => ({
+  자격종류,
+  등급,
+  취득일자,
+  자격번호,
+  발급기관,
+});
+const licenses = {
+  length: 4,
+  0: license(
+    "정보처리기사",
+    "기사",
+    "2020-08-28",
+    "FAKE-0001",
+    "한국산업인력공단",
+  ),
+  // 프로필의 등급 개발자는 삼성 등급 목록에 없다.
+  1: license(
+    "SQL개발자(SQLD)",
+    "",
+    "2021-06-25",
+    "FAKE-0002",
+    "한국데이터산업진흥원",
+  ),
+  2: license(
+    "빅데이터분석기사",
+    "기사",
+    "2022-07-15",
+    "FAKE-0003",
+    "한국데이터산업진흥원",
+  ),
+  3: license(
+    "네트워크관리사",
+    "2급",
+    "2019-11-20",
+    "FAKE-0004",
+    "한국정보통신자격협회",
+  ),
+};
+const toeic = person.languages.find(
+  ({ values }) => values.testName === "TOEIC",
+);
+
+export const certificates = {
+  "등급 시험과 점수 시험, 자격증 네 개": {
+    profile: person,
+    expected: {
+      어학: {
+        length: 2,
+        0: exam({
+          어학종류: "OPIc",
+          등급: "Intermediate High",
+          응시일자: "2025-05-11",
+          자격번호: "FAKE-OPIC-01",
+        }),
+        // 프로필에는 만점이 없다.
+        1: exam({
+          어학종류: "TOEIC",
+          등급: "해당없음",
+          "점수/만점": "850/",
+          응시일자: "2025-06-15",
+          자격번호: "FAKE-TOEIC-01",
+        }),
+      },
+      자격증: licenses,
+      pending: pending("어학 만점 (2)", "자격증 등급 (2)"),
+    },
+  },
+  "종류를 알 수 없는 시험과 긴 발급기관": {
+    profile: {
+      ...person,
+      languages: [withValues(toeic, { testName: "TOEFL", grade: "100" })],
+      certifications: [
+        withValues(person.certifications[0], {
+          name: "컴퓨터활용능력",
+          grade: "1급",
+          issuer: "가".repeat(21),
+        }),
+      ],
+    },
+    expected: {
+      어학: {
+        length: 1,
+        // 삼성에는 TOEFL(IBT), TOEFL(PBT)처럼 나뉘어 있다.
+        0: exam({
+          어학종류: "",
+          등급: "",
+          응시일자: "2025-06-15",
+          자격번호: "FAKE-TOEIC-01",
+        }),
+      },
+      자격증: {
+        length: 1,
+        0: license("컴퓨터활용능력", "1급", "2020-08-28", "FAKE-0001", ""),
+      },
+      pending: pending(
+        "어학 어학종류 (1)",
+        "어학 등급 (1)",
+        "어학 점수 (1)",
+        "어학 만점 (1)",
+        "자격증 발급기관 (1)",
+      ),
+    },
+  },
+  "사용자가 먼저 만든 어학 줄": {
+    profile: person,
+    before: async (page) => {
+      await page.locator("#addFlptsBtn").click();
+      await page.locator("#bl_flpts .hasDatepicker").waitFor();
+    },
+    expected: {
+      어학: {
+        length: 1,
+        0: exam({ 어학종류: "", 등급: "", 응시일자: "", 자격번호: "" }),
+      },
+      자격증: licenses,
+    },
+  },
+};
