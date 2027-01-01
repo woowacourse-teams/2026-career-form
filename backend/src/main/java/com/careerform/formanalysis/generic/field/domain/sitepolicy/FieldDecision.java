@@ -31,7 +31,7 @@ public record FieldDecision(Decision decision, FieldAnswer aiAnswer, double aiCo
     }
 
     /** 두 답에 든 프로필 항목 이름. 답이 없는 자리는 뺀다. */
-    public List<String> profileFieldKeys() {
+    List<String> profileFieldKeys() {
         return Stream.of(aiAnswer, shownAnswer)
             .map(FieldAnswer::profileFieldKey)
             .filter(Objects::nonNull)

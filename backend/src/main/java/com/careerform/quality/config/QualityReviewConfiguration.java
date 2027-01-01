@@ -90,8 +90,8 @@ public class QualityReviewConfiguration {
     }
 
     @Bean
-    public ExecutionReports executionReports(QualityAsyncService observations, ExecutionLedger ledger) {
-        return new ExecutionReports(observations, ledger);
+    public ExecutionReports executionReports(QualityAsyncService qualityAsyncService, ExecutionLedger ledger) {
+        return new ExecutionReports(qualityAsyncService, ledger);
     }
 
     @Bean

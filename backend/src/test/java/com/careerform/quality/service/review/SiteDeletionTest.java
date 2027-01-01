@@ -154,10 +154,7 @@ class SiteDeletionTest {
     @DisplayName("정책 보관이 저장소에는 적혔는데 사본에 반영되지 못한 뒤 다시 지우면 사본에서도 빠진다")
     void retryAfterHalfAppliedDeletionSyncsTheCopy() {
         confirm();
-        SitePolicy policy = scenario.store().activePolicy(SITE).orElseThrow();
-        // 첫 삭제가 정책을 보관한 직후 예외로 끝난 상태다. 저장소에는 보관됐고 사본은 옛 결정을 들고 있다.
-        scenario.store().replace(policy, policy.archived(scenario.clock().instant()), Durability.JOURNALED);
-        assertThat(scenario.siteDecisions().of(SIGNATURE.get("company"))).isPresent();
+        archivePolicyInStoreOnly();
 
         scenario.deletion().delete(SITE);
 
@@ -169,14 +166,20 @@ class SiteDeletionTest {
     @DisplayName("다시 지울 때 관측 보관이 계속 어긋나 실패로 끝나도 사본에서는 먼저 빠진다")
     void retryDropsTheCopyBeforeArchivingTheObservation() {
         confirm();
-        SitePolicy policy = scenario.store().activePolicy(SITE).orElseThrow();
-        scenario.store().replace(policy, policy.archived(scenario.clock().instant()), Durability.JOURNALED);
+        archivePolicyInStoreOnly();
         scenario.store().conflictObservationWrites(100);
 
         assertThatThrownBy(() -> scenario.deletion().delete(SITE)).isInstanceOfSatisfying(ReviewException.class,
             exception -> assertThat(exception.reason()).isEqualTo(Reason.NOT_ARCHIVED));
 
         assertThat(scenario.siteDecisions().of(SIGNATURE.get("company"))).isEmpty();
+    }
+
+    /** 첫 삭제가 정책을 보관한 직후 예외로 끝난 상태를 만든다. 저장소에는 보관됐고 사본은 옛 결정을 들고 있다. */
+    private void archivePolicyInStoreOnly() {
+        SitePolicy policy = scenario.store().activePolicy(SITE).orElseThrow();
+        scenario.store().replace(policy, policy.archived(scenario.clock().instant()), Durability.JOURNALED);
+        assertThat(scenario.siteDecisions().of(SIGNATURE.get("company"))).isPresent();
     }
 
     private void confirm() {

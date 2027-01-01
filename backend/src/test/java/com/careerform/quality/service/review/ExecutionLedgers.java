@@ -18,7 +18,7 @@ public final class ExecutionLedgers {
     }
 
     /** 보고를 quality에 넘기고 빈 대응표에 알리는 보고 받기. */
-    public static ExecutionReports idleReports(QualityAsyncService observations) {
-        return new ExecutionReports(observations, idle());
+    public static ExecutionReports idleReports(QualityAsyncService qualityAsyncService) {
+        return new ExecutionReports(qualityAsyncService, idle());
     }
 }

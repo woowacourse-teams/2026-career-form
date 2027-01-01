@@ -9,9 +9,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import com.careerform.formanalysis.common.domain.ProfileFields;
 import com.careerform.formanalysis.common.domain.SectionCategories;
@@ -229,22 +233,11 @@ class PolicyCopyTest {
         assertThat(store.policyReads()).isEqualTo(afterFirst);
     }
 
-    @Test
-    @DisplayName("이 버전이 모르는 추론 표시가 든 정책도 그 사이트만 결정 없이 둔다")
-    void unknownInferenceIsNotAnswered() {
-        store.insert(brokenPolicy(ReviewAnswer.of("careers.career.companyName", null, "INFERENCE_REMOVED_LATER")));
-        store.insert(policy(1));
-
-        copy.refresh();
-
-        assertThat(copy.lookUp(REQUEST).decisionOf("company")).isPresent();
-        assertThat(copy.lookUp(OTHER_REQUEST).decisionOf("company")).isEmpty();
-    }
-
-    @Test
-    @DisplayName("이 버전에 없는 프로필 항목이 든 정책도 그 사이트만 결정 없이 둔다")
-    void unknownProfileFieldIsNotAnswered() {
-        store.insert(brokenPolicy(ReviewAnswer.of("careers.career.fieldRemovedLater", null, null)));
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("unknownAnswers")
+    @DisplayName("이 버전이 모르는 추론 표시나 프로필 항목이 든 정책도 그 사이트만 결정 없이 둔다")
+    void unknownAnswerIsNotAnswered(String unknown, ReviewAnswer answer) {
+        store.insert(brokenPolicy(answer));
         store.insert(policy(1));
 
         copy.refresh();
@@ -337,6 +330,12 @@ class PolicyCopyTest {
     }
 
     /** 다른 사이트의 정책. 회사명 칸 하나를 주어진 답으로 통과시켰다. */
+    private static Stream<Arguments> unknownAnswers() {
+        return Stream.of(
+            Arguments.of("추론 표시", ReviewAnswer.of("careers.career.companyName", null, "INFERENCE_REMOVED_LATER")),
+            Arguments.of("프로필 항목", ReviewAnswer.of("careers.career.fieldRemovedLater", null, null)));
+    }
+
     private SitePolicy brokenPolicy(ReviewAnswer answer) {
         return SitePolicy.decide(SiteKey.of(OTHER_HOST).siteId(), OTHER_HOST, 1, "2030-01-03", List.of(
             PolicyField.decided(bySignature.get("company"), Decision.APPROVED, "회사명", "경력", "CAREER", "TEXT",
