@@ -1,4 +1,4 @@
-import { afterEach, expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { createEmptyProfile, type Profile } from "../../../profile/model";
 import type { ReviewPlanItem } from "../../review/review-plan";
 import { buildResultModel } from "../../workflow/result-model";
@@ -94,6 +94,31 @@ it("keeps the school the applicant typed into an added row", async () => {
 
   expect(schoolInput(row).value).toBe("직접적은대학교");
   expect(page.schoolQueries()).toEqual([]);
+});
+
+it("selects the scale of an added row whose button the site left without a handler", async () => {
+  mountLotteHistory();
+  const group = addRow("univ").querySelector(
+    'div[name="univCommon2"] .select-custom-group',
+  )!;
+  // 복사본에는 사이트가 붙인 동작이 없다.
+  for (const part of group.querySelectorAll(
+    '[role="combobox"], [role="listbox"]',
+  ))
+    part.replaceWith(part.cloneNode(true));
+  const native = group.querySelector("select")!;
+  const changed = vi.fn();
+  native.addEventListener("change", changed);
+
+  expect(await write("lotte.university.1.gpaScale", "4.5 만점")).toBe(
+    "written",
+  );
+
+  expect(native.selectedOptions[0].textContent).toBe("4.5 만점");
+  expect(group.querySelector('[role="combobox"]')!.textContent).toBe(
+    "4.5 만점",
+  );
+  expect(changed).toHaveBeenCalledOnce();
 });
 
 /** 결과 화면의 확인 필요에 나오는 항목 이름. */

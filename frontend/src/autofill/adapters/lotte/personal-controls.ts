@@ -7,6 +7,7 @@ export const lottePersonalSectionId = "lotte-personal";
 
 type Spec =
   | { kind: "text"; id: string; label: string; profile?: string }
+  | { kind: "address"; id: string; label: string; profile: string }
   | {
       kind: "date";
       id: string;
@@ -37,6 +38,18 @@ export const lottePersonalSpecs = {
     id: "nationcd",
     label: "국적",
     profile: "personal.personal.nationality",
+  },
+  address: {
+    kind: "address",
+    id: "address",
+    label: "주소",
+    profile: "contact.contact.addressLine1",
+  },
+  addressDetail: {
+    kind: "address",
+    id: "addrdetail",
+    label: "상세주소",
+    profile: "contact.contact.addressLine2",
   },
   veteranRate: {
     kind: "radio",
@@ -107,8 +120,10 @@ const servedTypes = /\(전역\(예정\)\)$/;
 
 export interface LottePersonalControl {
   key: LottePersonalKey;
-  /** text·date: 입력 하나, radio: 같은 name의 입력들, select: 숨은 native select. */
+  /** text·date: 입력 하나, radio: 같은 name의 입력들, select: 숨은 native select, address: 주소찾기 버튼. */
   elements: HTMLElement[];
+  /** address: 잠긴 입력. */
+  valueElement?: HTMLInputElement;
   custom: HTMLButtonElement[];
   /** radio 값 -> 입력, select 값 -> native option. */
   options: Map<string, HTMLElement>;
@@ -126,11 +141,52 @@ type Located =
 const text = (element: Element | null | undefined) =>
   element?.textContent?.replace(/\s+/g, " ").trim() ?? "";
 
+export interface LotteAddressInputs {
+  opener: HTMLButtonElement;
+  postalCode: HTMLInputElement;
+  address: HTMLInputElement;
+  addressDetail: HTMLInputElement;
+}
+
+/** 사이트의 주소 창이 채우는 세 칸과 그 창을 여는 버튼. 세 칸은 모두 잠겨 있다. */
+export function lotteAddressInputs(
+  document: Document,
+): LotteAddressInputs | undefined {
+  const opener = document.getElementById("goPopAddr");
+  const [postalCode, address, addressDetail] = [
+    "zipcd",
+    lottePersonalSpecs.address.id,
+    lottePersonalSpecs.addressDetail.id,
+  ].map((id) => document.getElementById(id));
+  return opener instanceof HTMLButtonElement &&
+    !opener.disabled &&
+    postalCode instanceof HTMLInputElement &&
+    address instanceof HTMLInputElement &&
+    addressDetail instanceof HTMLInputElement
+    ? { opener, postalCode, address, addressDetail }
+    : undefined;
+}
+
 function locate(document: Document, key: LottePersonalKey): Located {
   const spec = lottePersonalSpec(key);
   if (spec.kind === "radio") return locateRadio(document, key, spec);
   const element = document.getElementById(spec.id);
   if (!element) return { status: "absent" };
+  if (key === "address" || key === "addressDetail") {
+    const inputs = lotteAddressInputs(document);
+    return inputs
+      ? {
+          status: "ok",
+          control: {
+            key,
+            elements: [inputs.opener],
+            custom: [],
+            options: new Map(),
+            valueElement: inputs[key],
+          },
+        }
+      : { status: "malformed", reason: "control-shape" };
+  }
   if (spec.kind === "select") {
     const select = customSelect(element);
     if (!select) return { status: "malformed", reason: "control-shape" };
@@ -223,7 +279,15 @@ export function lottePersonalValue(
       ? spec.options[checked[0].value as keyof typeof spec.options]
       : "";
   }
-  return (control.elements[0] as HTMLInputElement).value;
+  return (control.valueElement ?? (control.elements[0] as HTMLInputElement))
+    .value;
+}
+
+/** 주소 칸의 화면 값. 핸들이 주소찾기 버튼이라 검토와 결과 화면은 이 값을 읽는다. */
+export function lotteAddressValue(
+  handle: FieldCandidateHandle,
+): string | undefined {
+  return ownedLottePersonalControl(handle)?.valueElement?.value;
 }
 
 export function lotteServiceSelected(document: Document): boolean {

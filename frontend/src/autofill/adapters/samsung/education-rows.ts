@@ -55,20 +55,19 @@ function rowsOf(profile: Profile): ReturnType<SamsungTable["rows"]> {
     const { values } = entry;
     const degree = degrees[kindOfEntry(entry) ?? "HIGH_SCHOOL"];
     const extra = universityAdditionalMajors(values);
-    if (!degree || !extra) {
+    if (!degree || !extra)
       issues.push({
         section: title,
         entry: values.schoolName?.trim() || "이름 없는 항목",
         reason: degree
-          ? "프로필의 복수전공·부전공 여부와 이름이 맞지 않아 넣지 않았어요."
+          ? "프로필의 복수전공·부전공 여부와 이름이 맞지 않아 주전공만 넣었어요."
           : "학사, 석사, 박사 중 하나로 정할 수 없어 넣지 않았어요.",
       });
-      continue;
-    }
+    if (!degree) continue;
     rows.push(
       ...[
         { name: values.majorName?.trim() ?? "", classification: "주전공" },
-        ...extra,
+        ...(extra ?? []),
       ].map(({ name, classification }): SamsungRow => ({
         name: values.schoolName?.trim() || "이름 없는 항목",
         fill: (row, current) =>
