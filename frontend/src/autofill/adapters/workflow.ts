@@ -92,12 +92,13 @@ import {
   planCareerlinkEntries,
 } from "./careerlink/entries";
 import {
-  prepareSamsungBasic,
+  prepareSamsung,
   samsungEmptyRequired,
   samsungRetained,
   samsungStage,
-  writeSamsungBasic,
-} from "./samsung/basic";
+  writeSamsungField,
+} from "./samsung/fields";
+import { fillSamsungEntries, planSamsungEntries } from "./samsung/entries";
 import { startLocalTiming } from "../debug/local-timing";
 import { hiddenCodeAdapters } from "../policy/hidden-code";
 import { componentWorkflowAdapter } from "../policy/components/workflow";
@@ -573,14 +574,14 @@ const careerlinkWorkflowAdapter: WorkflowAdapter = {
   fillEntries: fillCareerlinkEntries,
 };
 
-// Every Samsung basic field is a state driver: the detail address and the postal
+// Every Samsung field is a state driver: the detail address and the postal
 // code the address search fills come after the address itself.
 const samsungWorkflowAdapter: WorkflowAdapter = {
   ...genericWorkflowAdapter,
-  isStateDriver: (_item, name) => name?.startsWith("samsung.basic.") === true,
+  isStateDriver: (_item, name) => name?.startsWith("samsung.") === true,
   stateDriverStage: (item, handle) => samsungStage(handle, item),
   prepareStateDrivers: (_drivers, { document, profile }) =>
-    prepareSamsungBasic(document, profile),
+    prepareSamsung(document, profile),
   executeStateDriver: (
     _document,
     handle,
@@ -588,11 +589,13 @@ const samsungWorkflowAdapter: WorkflowAdapter = {
     signal,
     report,
     beforeMutation,
-  ) => writeSamsungBasic(handle, item, signal, report, beforeMutation),
+  ) => writeSamsungField(handle, item, signal, report, beforeMutation),
   settleStateDriver: async (_document, handle, _report, context) =>
     !!context && samsungRetained(handle, context.item),
   continueAfterDriverFailure: () => true,
   emptyRequiredFields: samsungEmptyRequired,
+  planEntries: planSamsungEntries,
+  fillEntries: fillSamsungEntries,
 };
 
 function resolveWorkflowAdapter(source: string | Document): WorkflowAdapter {

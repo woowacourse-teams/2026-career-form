@@ -10,7 +10,7 @@ import { v1ExtraValue } from "../adapters/hplace/v1-extra-controls";
 import { lotteSearchValue } from "../adapters/lotte/history-controls";
 import { lotteAddressValue } from "../adapters/lotte/personal-controls";
 import { careerlinkCustomValue } from "../adapters/careerlink/personal";
-import { samsungCustomValue } from "../adapters/samsung/basic";
+import { samsungCustomValue } from "../adapters/samsung/fields";
 
 /** Reads only custom controls already bound by the collector. */
 export function customFieldValue(

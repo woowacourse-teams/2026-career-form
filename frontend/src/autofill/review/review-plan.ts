@@ -35,7 +35,7 @@ import {
 import { lotteHistorySameExistingValue } from "../adapters/lotte/history-write";
 import { lotteProfileAssignment } from "../adapters/lotte/profile-rows";
 import { careerlinkPersonalSameValue } from "../adapters/careerlink/personal";
-import { samsungSameValue, withSamsungStatus } from "../adapters/samsung/basic";
+import { samsungSameValue, withSamsungStatus } from "../adapters/samsung/fields";
 import {
   approveComponentGpaPairs,
   type ComponentGpaApproval,

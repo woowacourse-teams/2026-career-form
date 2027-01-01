@@ -15,9 +15,9 @@ export const searchableAddress = {
 };
 
 /** 숨은 select와 보이는 단추, 열면 생기는 목록. */
-const selectHtml = (id: string, options: readonly string[]) => `
+const selectHtml = (id: string, options: readonly string[], className = "") => `
   <div class="selectBox">
-    <select id="${id}" require style="display: none">
+    <select id="${id}" class="${className}" require style="display: none">
       <option class="default" value=""></option>
       ${options.map((label, i) => `<option value="${i + 1}">${label}</option>`).join("")}
     </select>
@@ -72,9 +72,11 @@ const byId = <T extends HTMLElement>(id: string) =>
   document.getElementById(id) as T;
 
 /** 사이트는 목록의 항목을 마우스로 누를 때만 코드를 기억한다(`saved`). */
-function wireSelects(): Record<string, string> {
-  const saved: Record<string, string> = {};
-  for (const native of document.querySelectorAll("select")) {
+function wireSelects(
+  root: ParentNode = document,
+  saved: Record<string, string> = {},
+): Record<string, string> {
+  for (const native of root.querySelectorAll("select")) {
     const button = byId(`${native.id}-button`);
     const menu = byId(`${native.id}-menu`);
     const expand = (open: boolean) =>
@@ -94,6 +96,7 @@ function wireSelects(): Record<string, string> {
             saved[native.id] = option.value;
             button.textContent = option.textContent!.replace(/^.*(?=\+)/, "");
             expand(false);
+            native.dispatchEvent(new Event("selectmenuchange"));
             const extra = { disabilitycd: "disability", vetcd: "vettgt" }[
               native.id
             ];
@@ -227,6 +230,29 @@ const bindings: Readonly<Record<string, ValueBinding>> = {
   addressDetail: direct("contact.contact.addressLine2"),
   phoneCountry: direct("contact.contact.phoneNumber"),
   phone: direct("contact.contact.phoneNumber"),
+  finalEducation: {
+    type: "LOOKUP",
+    profileFieldKey: "education.university.latestEducationType",
+    optionMap: { "대학(학사)": "학사", "대학원(석사)": "석사" },
+  },
+  highSchool: direct("education.highSchool.schoolName"),
+  highSchoolGraduation: {
+    type: "LOOKUP",
+    profileFieldKey: "education.highSchool.completionStatus",
+    optionMap: { 졸업: "졸업" },
+  },
+  highSchoolStart: {
+    type: "DERIVED",
+    recipe: "YEAR_MONTH",
+    profileFieldKey: "education.highSchool.startDate",
+  },
+  highSchoolEnd: {
+    type: "DERIVED",
+    recipe: "YEAR_MONTH",
+    profileFieldKey: "education.highSchool.endDate",
+  },
+  detailMajor: direct("education.graduateSchool.researchField"),
+  thesisTitle: direct("education.graduateSchool.thesisTitle"),
 };
 
 export function samsungAnalysis(
@@ -241,7 +267,7 @@ export function samsungAnalysis(
       .map(({ candidateId, domName }): FieldAnalysis => ({
         candidateId,
         matchType: "MATCH",
-        valueBinding: bindings[domName!.replace("samsung.basic.", "")],
+        valueBinding: bindings[domName!.replace(/^samsung\.\w+\./, "")],
         // 실제 서버는 주소와 우편번호, 장애와 보훈을 CONDITIONAL로 답한다.
         autofillPolicy: /address$|postalCode|disability|veteran/.test(domName!)
           ? "CONDITIONAL"
@@ -251,4 +277,192 @@ export function samsungAnalysis(
         writePlan: { command: "SET_TEXT" },
       })),
   };
+}
+
+const searchHtml = (name: string, attributes: string) => `
+  <div class="full">
+    <div class="input search"><input type="text" name="${name}" ${attributes} require><button class="searchHandlerOn">검색</button></div>
+    <div class="dropSearchWrap" style="display: none"><button class="searchHandlerOff"></button>
+      <input type="text" class="searchHandlerText"><div class="resultWrap2"></div></div>
+  </div>`;
+
+const schools = [
+  "합성대",
+  "합성대병설전문대",
+  "서울합성고(서울)",
+  "합성고(서울)",
+  "합성고(부산)",
+];
+const majors = ["경영학", "경영학(협상)", "컴퓨터공학", "없는계열학"];
+
+/** 사이트처럼 엔터를 쳐야 찾고, 결과를 눌러야 코드를 기억한다. */
+function wireSearches(root: ParentNode): void {
+  for (const cell of root.querySelectorAll<HTMLElement>(
+    ".full:has(.dropSearchWrap)",
+  )) {
+    const input = cell.querySelector<HTMLInputElement>("input")!;
+    const panel = cell.querySelector<HTMLElement>(".dropSearchWrap")!;
+    const box = cell.querySelector<HTMLInputElement>(".searchHandlerText")!;
+    const results = cell.querySelector<HTMLElement>(".resultWrap2")!;
+    const open = (shown: boolean) =>
+      (panel.style.display = shown ? "" : "none");
+    cell
+      .querySelector(".searchHandlerOn")!
+      .addEventListener("click", () => open(true));
+    cell
+      .querySelector(".searchHandlerOff")!
+      .addEventListener("click", () => open(false));
+    box.addEventListener("keyup", (event) => {
+      if ((event as KeyboardEvent).key !== "Enter") return;
+      const names = input.name === "majCd" ? majors : schools;
+      const found = names.filter((name) => name.includes(box.value));
+      results.innerHTML = found.length
+        ? `<ul>${found.map((name) => `<li><button data-value="c">${name}</button></li>`).join("")}</ul>`
+        : '<p class="noData"></p>';
+    });
+    results.addEventListener("click", (event) => {
+      input.value = (event.target as HTMLElement).textContent!;
+      input.dataset.value = (event.target as HTMLElement).dataset.value;
+      open(false);
+    });
+  }
+}
+
+/** 줄의 목록은 나중에 오고, 졸업구분은 목록이 온 뒤에 학력을 골라야 온다. */
+function addEducationRow(saved: Record<string, string>, id: number): void {
+  const row = document.createElement("tr");
+  row.className = "formBox";
+  const date = (name: string, months: string) =>
+    `<div class="input"><input type="text" name="${name}" data-month="${months}" require></div>`;
+  row.innerHTML = [
+    `${id}`,
+    selectHtml(
+      `r${id}-degree`,
+      ["박사", "석사", "학사", "전문학사"],
+      "schlcarr",
+    ),
+    selectHtml(`r${id}-country`, [], "schllocctry"),
+    searchHtml("schlcd", "disabled"),
+    selectHtml(`r${id}-grad`, [], "grad"),
+    selectHtml(`r${id}-group`, [], "majgrp"),
+    searchHtml("majCd", "disabled"),
+    date("term_start", "3 9"),
+    date("term_end", "2 8"),
+    selectHtml(`r${id}-type`, [], "adtype"),
+  ]
+    .map((cell) => `<td>${cell}</td>`)
+    .join("");
+  document.querySelector("#educationForm tbody")!.append(row);
+  wireSelects(row, saved);
+  wireSearches(row);
+  const load = (name: string, labels: readonly string[]) =>
+    row
+      .querySelector(`.${name}`)!
+      .append(...labels.map((label, i) => new Option(label, `${i + 1}`)));
+  setTimeout(() => {
+    load("schllocctry", ["대한민국(서울)", "대한민국(전남광주)"]);
+    load("majgrp", ["상경", "전산/컴퓨터"]);
+    load("adtype", ["주전공", "부전공", "복수전공"]);
+    row
+      .querySelector(".schlcarr")!
+      .addEventListener("selectmenuchange", () =>
+        load("grad", ["졸업 예정", "졸업", "수료", "중퇴"]),
+      );
+  }, 50);
+}
+
+/** 학력사항의 골격. 최종학력을 골라야 나머지 묶음이 보인다. */
+export function mountSamsungEducation() {
+  setHplacePage(samsungUrl);
+  const graduation = ["졸업 예정", "졸업", "수료", "중퇴", "검정고시"];
+  document.body.innerHTML = `
+    <div id="contents">
+      ${group("학력", selectHtml("education", ["박사", "석사", "학사", "고등학교"]))}
+      <div class="degree" style="display: none">
+        ${group("학교", searchHtml("schlcd", 'id="schl" readonly'))}
+        ${group("졸업구분", selectHtml("grad", graduation))}
+        ${group("재학기간", '<input type="text" id="entym" require><input type="text" id="gradym" require>')}
+        <div id="educationForm"><table><thead><tr>${["NO.", "학력", "학교소재국가", "학교명", "졸업구분", "전공계열", "전공명", "입학년월", "졸업년월", "학위구분"].map((name) => `<th>${name}</th>`).join("")}</tr></thead><tbody></tbody></table></div>
+        <button id="addEducationBtn">학력 추가</button>
+      </div>
+      <div class="master" style="display: none">
+        ${group("세부전공", '<input type="text" name="masconstnm" require>')}
+        ${group("논문제목", '<input type="text" name="masthesis" require>')}
+        ${group("전공 소개서", '<div class="full"><div class="fileWrap"><input type="file" id="attachedFile2" style="display: none" require><input type="text"></div></div>')}
+      </div>
+      <button id="nextBtn" class="forbidden">경력사항</button>
+    </div>
+    <ul id="remoteSideBar"><li class="current" data-target="car_schl">학력사항</li></ul>`;
+  let forbidden = 0;
+  document
+    .querySelector(".forbidden")!
+    .addEventListener("click", () => forbidden++);
+  const saved = wireSelects();
+  wireSearches(document);
+  const final = byId<HTMLSelectElement>("education");
+  final.addEventListener("selectmenuchange", () => {
+    const label = final.selectedOptions[0].textContent!;
+    for (const [name, labels] of [
+      ["degree", ["박사", "석사", "학사"]],
+      ["master", ["박사", "석사"]],
+    ] as const)
+      document.querySelector<HTMLElement>(`.${name}`)!.style.display = (
+        labels as readonly string[]
+      ).includes(label)
+        ? ""
+        : "none";
+  });
+  let rows = 0;
+  byId("addEducationBtn").addEventListener("click", () =>
+    addEducationRow(saved, ++rows),
+  );
+  return { saved, forbiddenClicks: () => forbidden };
+}
+
+export function samsungEducationProfile(): Profile {
+  const profile = createEmptyProfile();
+  const period = { completionStatus: "졸업", schoolRegion: "region:seoul" };
+  profile.education = [
+    {
+      id: "h",
+      sectionId: "highSchool",
+      values: {
+        ...period,
+        schoolName: "합성고등학교",
+        startDate: "2012-03-02",
+        endDate: "2015-02-10",
+      },
+    },
+    {
+      id: "u",
+      sectionId: "university",
+      values: {
+        ...period,
+        latestEducationType: "대학원(석사)",
+        schoolType: "대학교",
+        schoolName: "합성대학교",
+        majorName: "경영학부",
+        doubleMajorStatus: "있음",
+        additionalMajorName: "컴퓨터공학과",
+        minorStatus: "없음",
+        startDate: "2015-03-02",
+        endDate: "2019-02-20",
+      },
+    },
+    {
+      id: "g",
+      sectionId: "graduateSchool",
+      values: {
+        ...period,
+        degreeLevel: "석사",
+        schoolName: "목록에없는대학원",
+        majorName: "없는계열학과",
+        researchField: "합성 연구",
+        thesisTitle: "합성 논문",
+        startDate: "2019-04-01",
+        endDate: "2021-02-20",
+      },
+    },
+  ];
+  return profile;
 }

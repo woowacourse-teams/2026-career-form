@@ -1,5 +1,6 @@
 package com.careerform.formanalysis.policy.infrastructure.mongo.factory;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -19,12 +20,13 @@ import com.careerform.formanalysis.policy.domain.CompanyFormPolicy.FieldsFingerp
 import com.careerform.formanalysis.policy.domain.CompanyFormPolicy.PreparationFingerprint;
 import com.careerform.formanalysis.policy.domain.SamsungFormFingerprint;
 
-/** 삼성 채용 지원서({@code www.samsungcareers.com/resume/modify}) 기본정보의 코드 안 정책. 저장하지 않는다. */
+/** 삼성 채용 지원서({@code www.samsungcareers.com/resume/modify}) 기본정보·학력사항의 코드 안 정책. 저장하지 않는다. */
 public final class SamsungCompanyFormPolicyFactory {
     private static final String COMPANY_KEY = "samsung";
     private static final long VERSION = 1;
     private static final String NAME_PREFIX = "samsung.basic.";
     private static final String FAMILY_NAME = NAME_PREFIX + "familyName";
+    private static final String EDUCATION_PREFIX = "samsung.education.";
 
     private SamsungCompanyFormPolicyFactory() {
     }
@@ -32,8 +34,10 @@ public final class SamsungCompanyFormPolicyFactory {
     public static CompanyFormPolicy create(Predicate<String> isSupportedProfileKey) {
         FieldsFingerprint fields = new FieldsFingerprint(Set.of(SamsungFormFingerprint.BASIC_SECTION),
             List.of(new FieldStructure(FAMILY_NAME, FormElement.INPUT, FormControl.TEXT)));
+        List<FieldRule> rules = new ArrayList<FieldRule>(basicRules());
+        rules.addAll(educationRules());
         return CompanyFormPolicy.create(COMPANY_KEY, VERSION, PreparationFingerprint.noActions(), fields, List.of(),
-            basicRules(), isSupportedProfileKey);
+            rules, isSupportedProfileKey);
     }
 
     private static List<FieldRule> basicRules() {
@@ -58,6 +62,25 @@ public final class SamsungCompanyFormPolicyFactory {
             // 국가는 확장이 한국 휴대폰 번호에서 정한다.
             rule(NAME_PREFIX + "phoneCountry", new DirectBinding("contact.contact.phoneNumber")),
             rule(NAME_PREFIX + "phone", new DirectBinding("contact.contact.phoneNumber")));
+    }
+
+    private static List<FieldRule> educationRules() {
+        String highSchool = "education.highSchool.";
+        return List.of(
+            // 석박사통합은 화면이 석사와 박사로 나눠 받아 어느 쪽인지 정할 수 없으므로 고르지 않는다.
+            rule(EDUCATION_PREFIX + "finalEducation", new LookupBinding("education.university.latestEducationType",
+                Map.of("고등학교", "고등학교", "전문대학(전문학사)", "전문학사", "대학(학사)", "학사",
+                    "대학원(석사)", "석사", "대학원(박사)", "박사"))),
+            rule(EDUCATION_PREFIX + "highSchool", new DirectBinding(highSchool + "schoolName")),
+            // 재학중·휴학은 화면에 같은 뜻의 선택지가 없어 고르지 않는다.
+            rule(EDUCATION_PREFIX + "highSchoolGraduation", new LookupBinding(highSchool + "completionStatus",
+                Map.of("졸업", "졸업", "졸업예정", "졸업 예정", "수료", "수료", "중퇴", "중퇴"))),
+            rule(EDUCATION_PREFIX + "highSchoolStart",
+                new DerivedBinding(DerivedRecipe.YEAR_MONTH, highSchool + "startDate")),
+            rule(EDUCATION_PREFIX + "highSchoolEnd",
+                new DerivedBinding(DerivedRecipe.YEAR_MONTH, highSchool + "endDate")),
+            rule(EDUCATION_PREFIX + "detailMajor", new DirectBinding("education.graduateSchool.researchField")),
+            rule(EDUCATION_PREFIX + "thesisTitle", new DirectBinding("education.graduateSchool.thesisTitle")));
     }
 
     /**

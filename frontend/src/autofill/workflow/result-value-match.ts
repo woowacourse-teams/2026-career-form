@@ -18,7 +18,7 @@ import { ownedDetailControl } from "../adapters/hplace/detail";
 import { lotteHistoryResultMatches } from "../adapters/lotte/history-write";
 import { lotteAddressResultMatches } from "../adapters/lotte/personal-write";
 import { careerlinkPersonalSameValue } from "../adapters/careerlink/personal";
-import { samsungSameValue } from "../adapters/samsung/basic";
+import { samsungSameValue } from "../adapters/samsung/fields";
 import { detailTargetValue } from "../adapters/hplace/detail-write";
 import { componentRules } from "../policy/runtime-rules";
 import { componentSelector } from "../policy/component-dom";
