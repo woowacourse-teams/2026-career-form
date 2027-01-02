@@ -138,7 +138,11 @@ npm run preview:site
 
 개발 서버와 빌드 미리보기는 `http://127.0.0.1:4175`에서 실행됩니다. 두 서버를 동시에 실행하지 않습니다. `/`는 서비스 소개, `/onboarding/`은 설치·프로필 등록·첫 실행 안내, `/try/`는 설치 없이 가상 지원서에서 패널의 자동 기입을 직접 눌러보는 체험, `/tech/`는 자동 기입 칸 연결과 공고 알림의 기술 소개, `/privacy/`와 `/terms/`는 검토용 정책 초안입니다. 기술 소개 문구는 `site/pages/TechMatching.tsx`와 `site/pages/TechNotifications.tsx`에 있고 `site/pages/TechPage.tsx`가 둘을 묶습니다. 체험은 `site/experiment/`의 가상 지원서·예시 프로필·입력 시나리오를 설문 없이 재사용합니다. 히어로의 버튼은 체험 하나이며(설치 버튼은 헤더에 있음), 좁은 화면에서는 체험 대신 설치 버튼과 안내만 보여줍니다. 온보딩은 실제 설치 여부를 판별하거나 프로필을 저장하지 않습니다.
 
-`build:site`는 다섯 HTML 진입점, 로컬 자산 참조와 개인 파일 경로의 미포함을 검사합니다. 웹 산출물은 `dist-site/`이며 확장 프로그램의 `.output/` 및 ZIP과 분리됩니다. 각 경로의 `index.html`을 제공하는 정적 서버에서 확인할 수 있습니다. 배포와 정책 시행은 이 작업에 포함하지 않습니다.
+`build:site`는 Vite 빌드 뒤 `scripts/prerender-site.mjs`로 공개 페이지(`scripts/site-pages.mjs` 목록)의 본문을 HTML에 넣고 `sitemap.xml`을 만듭니다. 검색 로봇과 AI 수집기가 스크립트 없이 본문을 읽게 하려는 것이며, 브라우저는 같은 마크업을 이어받습니다(`site/main.tsx`). 공개 페이지를 더하면 이 목록, `vite.site.config.ts`의 진입점, 페이지 HTML의 canonical을 함께 추가합니다. 사이트 컴포넌트는 렌더링 중에 `window`를 읽지 않습니다. 화면 너비는 `useMediaQuery`로 읽고, 확장 사이드패널을 쓰는 `/try/`의 체험만 브라우저에서 그립니다.
+
+홍보 링크의 `utm_*` 값은 `site/store-link.ts`가 웹스토어 링크와 휴대폰의 공유하기 링크로 넘깁니다. 값이 없으면 출처는 `careerform_site`입니다. Vercel의 옛 주소는 `vercel.json`이 `www.careerform.kr`로 넘깁니다. 사이트는 `develop`에 머지하면 Vercel이 운영에 배포합니다.
+
+마지막으로 `scripts/assert-site-build.mjs`가 페이지별 본문 길이와 canonical, 사이트맵, 로컬 자산 참조와 개인 파일 경로의 미포함을 검사합니다. 웹 산출물은 `dist-site/`이며 확장 프로그램의 `.output/` 및 ZIP과 분리됩니다. 각 경로의 `index.html`을 제공하는 정적 서버에서 확인할 수 있습니다. 배포와 정책 시행은 이 작업에 포함하지 않습니다.
 
 `site/demo/`는 실제 사이드패널과 자동 기입 결과 UI를 재사용합니다. 고정된 가상 프로필과 로컬 분석 응답을 주입하며, `wxt/browser`는 웹 빌드에서 접근 시 오류를 내는 경계로 대체합니다. 외부 분석 요청이나 실제 확장 데이터 접근은 없습니다. `/demo/`는 웹 내부 안내용 화면입니다. 랜딩의 시뮬레이션은 커서를 올리거나 키보드로 포커스하거나 터치하면 한 번 재생됩니다. 데모는 포커스를 옮기거나 입력 위치를 따라 스크롤하지 않으며 실제 확장의 입력 위치 따라가기는 유지합니다. 동작 줄이기 설정에서는 커서 이동을 생략합니다.
 

@@ -1662,3 +1662,11 @@
 - 사용자가 지식 후보의 판단을 에이전트에 맡겨, 에이전트가 정한 후보 6개를 [CF-669 bundle](../raw/issues/CF-669/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
 - [랜딩, 온보딩](topics/landing-onboarding.md), [이용 계측](topics/usage-analytics.md), [이력서 파일 가져오기](topics/resume-file-import.md), [확장 화면](topics/extension-ui.md)의 Current를 CF-669로 바꾸고 색인을 갱신했다.
 - 대화 전문, 지원 정보, 계정, 세션, 시크릿은 저장하지 않았다.
+
+## [2027-01-02] ingest | CF-672 소개 사이트의 검색 노출과 홍보 링크 출처
+
+- Approval-Digest: 45d23b84ba03361ae9d243a4647f9132a58e73989164813eebf8122616654b38
+- Source-Revision: 759c5ed1
+- 사용자가 지식 후보의 판단을 에이전트에 맡겨, 에이전트가 정한 후보 4개를 [CF-672 bundle](../raw/issues/CF-672/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
+- [랜딩·온보딩 웹 페이지](topics/landing-onboarding.md)의 Current를 CF-672로 바꿨다.
+- 대화 전문, 지원 정보, 계정, 시크릿은 저장하지 않았다.

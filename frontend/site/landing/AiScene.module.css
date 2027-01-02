@@ -6,6 +6,10 @@
   height: 600vh;
 }
 .stage {
+  /* Prerendered pages paint before ai-frame.ts places the form: until then it
+     and its sparkle wait outside the stage instead of covering the headline. */
+  --fx: 200%;
+  --fw: 302px;
   position: sticky;
   top: 0;
   height: 100vh;

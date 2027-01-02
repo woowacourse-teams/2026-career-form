@@ -1,7 +1,5 @@
 import type { ReactNode } from "react";
 
-export const STORE_URL =
-  "https://chromewebstore.google.com/detail/career-form/lneeceajpkjfffibjoajdkfelhoojbam?hl=ko&utm_source=ext_sidebar";
 export const faqs = [
   [
     "어떤 채용사이트에서 사용할 수 있나요?",
