@@ -178,12 +178,7 @@ export const samsung = {
       answers: { 중증: "심한 장애", 경증: "심하지 않은 장애" },
     },
   },
-  known: {
-    "#666": [
-      "education.highSchool.academicProcess 대입 검정고시",
-      "disability.disability.disabilityType 장루·요루장애",
-    ],
-  },
+  known: {},
   others: {
     "재직 경력과 재학 여부로 정하는 칸": ["현재 상태"],
     "전공 이름으로 정하는 칸": ["학력 전공계열"],
