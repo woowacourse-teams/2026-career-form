@@ -1641,7 +1641,7 @@
 
 ## [2027-01-02] ingest | CF-665 저장본의 목록표와 빠짐 검사
 
-- Approval-Digest: b04e3f911f5db49c21e9e6ac006119847c35519e0860c534377838f9baaee96c
+- Approval-Digest: 8820c9649379be41e80f47119194cfb9b2c23844f7b0e5d2392d60442d271ebd
 - Source-Revision: daab0393
 - 사용자가 지식 후보의 판단을 에이전트에 맡겨, 에이전트가 정한 후보 6개를 [CF-665 bundle](../raw/issues/CF-665/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
 - [프론트 브라우저 테스트](topics/frontend-browser-testing.md)의 Current를 CF-665로 바꿨다.
