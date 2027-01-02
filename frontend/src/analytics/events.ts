@@ -43,14 +43,17 @@ const analyticsSurfaces = [
 // Server posting identifiers only; never company names, links or profile values.
 const POSTING_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 const visibilityAnswers = ["seen", "not_seen"] as const;
-// The six steps of the extension's first-install onboarding, in order.
+// Every screen of the extension's first-install onboarding. `done` follows a
+// save and `skipped` a skip, so the two endings can be told apart.
 export const ONBOARDING_STEPS = [
-  "privacy",
-  "name",
-  "email",
-  "roles",
-  "alerts",
-  "usage",
+  "intro",
+  "resume",
+  "paste",
+  "unreadable",
+  "review",
+  "manual",
+  "done",
+  "skipped",
 ] as const;
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 const saveTriggers = ["button"] as const;

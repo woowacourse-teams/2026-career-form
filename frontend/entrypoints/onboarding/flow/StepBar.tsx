@@ -2,24 +2,52 @@ import type { ReactNode } from "react";
 import styles from "./Flow.module.css";
 
 /**
- * A step's moves, the last row of the step's card, so they never cover its
- * content. 이전 holds the left end and the other moves line up on the right.
+ * A step's moves, pinned to the bottom of the window so they stay in one place
+ * from screen to screen: 이전 on the left, the way on at the right.
  */
 export function StepBar({
-  label = "단계 이동",
+  disabled = false,
+  onBack,
+  onSkip,
   children,
 }: {
-  label?: string;
-  children: ReactNode;
+  disabled?: boolean;
+  onBack: () => void;
+  /** Steps that can be left without a resume, a text or a typed value. */
+  onSkip?: () => void;
+  children?: ReactNode;
 }) {
+  const quiet = `${styles.btn} ${styles.outline}`;
   return (
     <div
       className={styles.bar}
       role="group"
-      aria-label={label}
+      aria-label="단계 이동"
       data-step-bar=""
     >
-      <div className={styles.barIn}>{children}</div>
+      <div className={styles.barIn}>
+        <button
+          type="button"
+          className={quiet}
+          disabled={disabled}
+          onClick={onBack}
+        >
+          이전
+        </button>
+        <div className={styles.moves}>
+          {onSkip && (
+            <button
+              type="button"
+              className={quiet}
+              disabled={disabled}
+              onClick={onSkip}
+            >
+              건너뛰기
+            </button>
+          )}
+          {children}
+        </div>
+      </div>
     </div>
   );
 }

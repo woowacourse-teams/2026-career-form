@@ -43,7 +43,7 @@ export const registeredState: PushStateView = {
   roles: [],
 };
 
-export const categoriesView: JobCategoriesView = {
+const categoriesView: JobCategoriesView = {
   categories: {
     version: 1,
     categories: [

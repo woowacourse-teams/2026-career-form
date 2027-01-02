@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { App } from "./App";
 import { JobPostings } from "../../src/job-postings/JobPostings";
-import { browserStepStore, type StepStore } from "../onboarding/flow/steps";
+import {
+  browserStepStore,
+  isFinished,
+  type StepStore,
+} from "../onboarding/flow/steps";
 import styles from "./ManagementApp.module.css";
 export function ManagementApp({
   stepStore = browserStepStore,
@@ -12,7 +16,7 @@ export function ManagementApp({
   useEffect(() => {
     let active = true;
     void stepStore.read().then((step) => {
-      if (active) setUnfinished(step !== undefined && step !== "usage");
+      if (active) setUnfinished(step !== undefined && !isFinished(step));
     });
     return () => {
       active = false;

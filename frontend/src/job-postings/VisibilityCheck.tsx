@@ -60,7 +60,7 @@ const WINDOWS_GUIDE =
 const CHROME_GUIDE =
   "Chrome에서 이 확장의 알림을 껐다면 Chrome 설정 › 개인정보 보호 및 보안 › 사이트 설정 › 알림에서 Career Form 확장을 허용으로 바꾸세요.";
 // Text only: the extension never opens or changes system settings itself.
-export function osGuidance(userAgent: string): string[] {
+function osGuidance(userAgent: string): string[] {
   const mac = /Mac OS X|Macintosh/.test(userAgent);
   const windows = /Windows/.test(userAgent);
   const lines = mac

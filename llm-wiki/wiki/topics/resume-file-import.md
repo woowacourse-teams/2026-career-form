@@ -2,11 +2,13 @@
 
 > Topic: resume-file-import
 > Status: Current
-> Current: [CF-547 이력서 가져오기 진입점](../../raw/issues/CF-547/documents/resume-import-entry-points.md)
-> History: [CF-470 이력서 파일로 프로필 가져오기](../../raw/issues/CF-470/documents/resume-file-import.md); [CF-480 PDF 조건 안내, 전송 안내 단계 제거, 실패 화면 통일](../../raw/issues/CF-480/documents/resume-import-screens.md); [CF-547 이력서 가져오기 진입점](../../raw/issues/CF-547/documents/resume-import-entry-points.md)
-> Updated: 2026-12-11
+> Current: [CF-669 온보딩의 이력서와 글 넣기](../../raw/issues/CF-669/documents/onboarding-resume-steps.md)
+> History: [CF-470 이력서 파일로 프로필 가져오기](../../raw/issues/CF-470/documents/resume-file-import.md); [CF-480 PDF 조건 안내, 전송 안내 단계 제거, 실패 화면 통일](../../raw/issues/CF-480/documents/resume-import-screens.md); [CF-547 이력서 가져오기 진입점](../../raw/issues/CF-547/documents/resume-import-entry-points.md); [CF-669 온보딩의 이력서와 글 넣기](../../raw/issues/CF-669/documents/onboarding-resume-steps.md)
+> Updated: 2027-01-02
 
 ## 현재 상태
+
+CF-669부터 온보딩에서는 파일 또는 붙여넣은 글로 시작하고, `다음`이나 `프로필 만들기`를 눌러야 글자를 보낸다. 붙여넣은 글은 txt 파일로 만들어 같은 경로를 쓴다. 읽을 수 없는 파일은 온보딩이 따로 안내하고, 빠진 휴대전화·이메일·생년월일은 확인 화면에서 적어 함께 저장한다. 프로필 관리의 동작은 그대로다. 근거는 [CF-669 온보딩의 이력서와 글 넣기](../../raw/issues/CF-669/documents/onboarding-resume-steps.md)를 따른다. 아래의 온보딩 이름 단계 진입 설명은 더 유효하지 않다.
 
 CF-547부터 진입점은 온보딩 이름 단계와 프로필 관리의 `이력서에서 프로필 가져오기` 두 곳이고(프로필 관리에서는 제목 바로 아래 카드) 패널의 `프로필 가져오기`는 없다. 아래의 패널 진입 설명은 더 유효하지 않다. 근거는 [CF-547 이력서 가져오기 진입점](../../raw/issues/CF-547/documents/resume-import-entry-points.md)를 따른다.
 
@@ -23,6 +25,8 @@ pdf.js는 pdfjs-dist legacy 빌드 두 파일과 packed CMap 전체를 확장에
 서버 쪽 변환 계약과 검증 규칙은 #469에서 정한다.
 
 ## 변경 이유
+
+온보딩의 첫 입력을 이력서로 바꾸면서, 지원하지 않는 파일을 가진 사람도 막히지 않게 글 붙여넣기를 더했다(CF-669).
 
 패널을 자동 기입과 복사에 집중시키고 가져오기는 프로필을 다루는 화면에 두었다(CF-547).
 

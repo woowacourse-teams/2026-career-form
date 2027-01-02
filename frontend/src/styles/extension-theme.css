@@ -1,7 +1,7 @@
 /*
- * Extension-only token overrides: the sky palette of the first-install
- * onboarding (entrypoints/onboarding/flow/Flow.module.css) and the landing
- * (site/landing/brand.module.css), so every extension screen reads as one.
+ * Extension-only token overrides: the palette of the first-install onboarding
+ * (entrypoints/onboarding/flow/Flow.module.css), so every extension screen
+ * reads as one. The public site keeps its own action colour (#669).
  *
  * theme.css is shared with the public site and must stay unchanged, so only
  * extension entrypoints load this file. Every declaration is !important: the
@@ -17,13 +17,13 @@
   /* Selected and hover fills. */
   --color-accent-soft: #eaf6fd !important;
   --color-accent-hover: #d6f0fd !important;
-  --color-accent: #1d6fa5 !important;
-  --color-action: #1d6fa5 !important;
-  --color-action-strong: #13527e !important;
+  --color-accent: #0f62fe !important;
+  --color-action: #0f62fe !important;
+  --color-action-strong: #0a4fd6 !important;
   --color-on-action: #ffffff !important;
   /* Filled primary buttons: action background, white text. */
-  --color-brand: #1d6fa5 !important;
-  --color-brand-hover: #13527e !important;
+  --color-brand: #0f62fe !important;
+  --color-brand-hover: #0a4fd6 !important;
   --color-on-brand: #ffffff !important;
   /* Soft secondary buttons, like the landing's. */
   --color-soft: #d6f0fd !important;
@@ -39,7 +39,7 @@
   --color-border-strong: #a6cde2 !important;
   /* 3:1 or more against --color-page, --color-surface and --color-surface-muted. */
   --color-field-border: #5b8aa6 !important;
-  --color-focus: rgb(29 111 165 / 30%) !important;
+  --color-focus: rgb(15 98 254 / 30%) !important;
   --color-info: #13527e !important;
   --color-info-soft: #eaf6fd !important;
   --color-info-border: #d2e7f2 !important;
@@ -54,8 +54,8 @@
   --color-danger-soft: #fdf0ef !important;
   --color-result-action-surface: #eaf6fd !important;
   /* A confirmed section and the kept result's card: the start button's colour. */
-  --color-review-done: #1d6fa5 !important;
-  --color-result-card-border: #1d6fa5 !important;
+  --color-review-done: #0f62fe !important;
+  --color-result-card-border: #0f62fe !important;
   --result-card-surface: transparent !important;
   /* The count still to check. The one warm colour, asked for by the owner. */
   --color-pending-count: #b45309 !important;
