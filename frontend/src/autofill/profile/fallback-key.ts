@@ -14,16 +14,26 @@ export function withFallbackKey(
 ): FieldAnalysis {
   const binding =
     analysis.matchType === "MATCH" ? analysis.valueBinding : undefined;
-  if (
-    binding?.type !== "LOOKUP" ||
+  return binding?.type === "LOOKUP" &&
     resolveValueBinding(profile, {
       type: "DIRECT",
       profileFieldKey: binding.profileFieldKey,
-    }).status !== "missing"
-  )
-    return analysis;
-  return {
-    ...analysis,
-    valueBinding: { ...binding, profileFieldKey: fallbackKey },
-  } as FieldAnalysis;
+    }).status === "missing"
+    ? withLookupKey(analysis, fallbackKey)
+    : analysis;
+}
+
+/** 같은 규칙 표에서 다른 항목의 값을 찾는다. */
+export function withLookupKey(
+  analysis: FieldAnalysis,
+  profileFieldKey: string,
+): FieldAnalysis {
+  const binding =
+    analysis.matchType === "MATCH" ? analysis.valueBinding : undefined;
+  return binding?.type === "LOOKUP"
+    ? ({
+        ...analysis,
+        valueBinding: { ...binding, profileFieldKey },
+      } as FieldAnalysis)
+    : analysis;
 }

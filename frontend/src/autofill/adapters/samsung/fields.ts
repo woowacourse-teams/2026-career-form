@@ -3,7 +3,8 @@ import type { AddressIdentity } from "../../address/match";
 import type { FieldAnalysis } from "../../api/types";
 import type { FieldCandidateHandle } from "../../dom/types";
 import { isDisplayed } from "../../dom/write-target";
-import { withFallbackKey } from "../../profile/fallback-key";
+import { withFallbackKey, withLookupKey } from "../../profile/fallback-key";
+import { resolveValueBinding } from "../../profile/value-binding";
 import type { ReviewPlanItem } from "../../review/review-plan";
 import type { FailureReporter } from "../../write/failure";
 import { v1Text } from "../hplace/v1-dialog";
@@ -14,6 +15,7 @@ import { careerSpecs } from "./career-specs";
 import { certificateTable, examTable } from "./certificate-rows";
 import { educationSpecs } from "./education-specs";
 import { isSamsungDocument, samsungStep } from "./fingerprint";
+import { answerPassMonth } from "./qualification";
 import { chooseFromSearch } from "./search";
 import { chooseOption, selectedLabel, selectMenu } from "./select";
 import type { SamsungSpec } from "./spec";
@@ -148,7 +150,11 @@ function approved(
         binding.recipe === expected.recipe &&
         binding.profileFieldKey === expected.profile
       : !!binding?.profileFieldKey &&
-        [expected.profile, expected.fallback].includes(binding.profileFieldKey))
+        [
+          expected.profile,
+          expected.fallback,
+          expected.instead?.profile,
+        ].includes(binding.profileFieldKey))
   );
 }
 
@@ -187,16 +193,27 @@ export function samsungSameValue(
   return target !== undefined && shows(control, shown, target);
 }
 
-/** 장애와 보훈은 종류와 해당없음을, 병역구분은 전역구분과 군복무중을 한 칸에서 고른다. */
+/**
+ * 장애와 보훈은 종류와 해당없음을, 병역구분은 전역구분과 군복무중을, 고등학교 졸업구분은 재학
+ * 상태와 검정고시를 한 칸에서 고른다.
+ */
 export function withSamsungStatus(
   analysis: FieldAnalysis,
   handle: FieldCandidateHandle | undefined,
   profile: Profile,
 ): FieldAnalysis {
   const binding = handle && ownedSamsungControl(handle)?.spec.binding;
-  return binding && "fallback" in binding && binding.fallback
-    ? withFallbackKey(analysis, profile, binding.fallback)
-    : analysis;
+  if (!binding || "recipe" in binding) return analysis;
+  const { fallback, instead } = binding;
+  if (instead) {
+    const chosen = resolveValueBinding(profile, {
+      type: "DIRECT",
+      profileFieldKey: instead.profile,
+    });
+    if (chosen.status === "resolved" && chosen.value === instead.value)
+      return withLookupKey(analysis, instead.profile);
+  }
+  return fallback ? withFallbackKey(analysis, profile, fallback) : analysis;
 }
 
 export function samsungStage(
@@ -271,6 +288,9 @@ export async function writeSamsungField(
       current,
     );
     if (result === "option-unmatched") report?.("OPTION_UNMATCHED");
+    const profile = profiles.get(document);
+    if (result === "written" && profile && target === "검정고시")
+      await answerPassMonth(document, profile, current);
     return result === "written" && samsungRetained(handle, item);
   }
   if (spec.kind === "address")
@@ -304,7 +324,9 @@ function requiredLabel(element: Element, tables: Step["tables"] = []): string {
   const label = cell
     ? cell.closest("table")?.querySelectorAll("th")[cell.cellIndex]
     : element.closest(".formGroup")?.querySelector(".label");
-  const name = [...(label?.childNodes ?? [])]
+  // 재학기간은 고른 졸업구분에 따라 이름이 바뀌어 따로 감싼다.
+  const changing = label?.querySelector(".dateTermLabel");
+  const name = [...((changing ?? label)?.childNodes ?? [])]
     .filter((node) => node.nodeType === Node.TEXT_NODE)
     .map((node) => node.textContent!.trim())
     .join("");

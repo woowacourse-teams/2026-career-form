@@ -53,6 +53,50 @@ it("fills the final education, the high school and one row per major", async () 
   expect(page.forbiddenClicks()).toBe(0);
 });
 
+it.each(["졸업", ""])(
+  "answers the pass month of a qualification entry whose status is %j",
+  async (completionStatus) => {
+    const page = mountSamsungEducation();
+    const profile = samsungEducationProfile();
+    profile.education[0].values = {
+      academicProcess: "대입 검정고시",
+      qualificationPassDate: "2014-08-26",
+      completionStatus,
+    };
+    await runSamsung(profile);
+
+    expect(["#grad", "#entym"].map(value)).toEqual(["검정고시", "2014-08"]);
+    expect(document.getElementById("modalConfirmTemplate")).not.toBeVisible();
+    expect(page.forbiddenClicks()).toBe(0);
+  },
+);
+
+it("leaves the pass month to the applicant when the profile has none", async () => {
+  const page = mountSamsungEducation();
+  const profile = samsungEducationProfile();
+  profile.education[0].values = { academicProcess: "대입 검정고시" };
+  await runSamsung(profile);
+
+  expect(["#grad", "#entym"].map(value)).toEqual(["검정고시", ""]);
+  // 취소하면 사이트가 졸업으로 바꾸므로 창을 닫지 않는다.
+  expect(document.getElementById("modalConfirmTemplate")).toBeVisible();
+  expect(
+    within(screen.getByRole("region", { name: "확인 필요한 항목" })).getByText(
+      "자격취득월",
+    ),
+  ).toBeVisible();
+  expect(page.forbiddenClicks()).toBe(0);
+});
+
+it("keeps the graduation status of a high school entry", async () => {
+  mountSamsungEducation();
+  const profile = samsungEducationProfile();
+  profile.education[0].values.academicProcess = "고등학교";
+  await runSamsung(profile);
+
+  expect(value("#grad")).toBe("졸업");
+});
+
 it("adds no row when the applicant already made one", async () => {
   mountSamsungEducation();
   (document.getElementById("education") as HTMLSelectElement).value = "2";

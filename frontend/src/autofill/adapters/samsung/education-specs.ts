@@ -34,7 +34,14 @@ export const educationSpecs: readonly SamsungSpec[] = [
     selector: "#grad",
     kind: "select",
     label: "고등학교 졸업구분",
-    binding: { profile: `${highSchool}completionStatus` },
+    // 검정고시는 재학 상태가 아니라 학업과정에 적는다.
+    binding: {
+      profile: `${highSchool}completionStatus`,
+      instead: {
+        profile: `${highSchool}academicProcess`,
+        value: "대입 검정고시",
+      },
+    },
   },
   {
     key: "highSchoolStart",
