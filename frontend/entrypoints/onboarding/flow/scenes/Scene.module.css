@@ -186,7 +186,7 @@
     background-color 0.25s ease;
 }
 .gInput[data-active="true"] {
-  border-color: #1d6fa5;
+  border-color: #0f62fe;
   background: #f3f8ff;
   box-shadow: 0 0 0 3px rgb(0 113 227 / 18%);
 }
@@ -393,7 +393,7 @@
   display: inline-grid;
   place-items: center;
   border-radius: 999px;
-  background: #1d6fa5;
+  background: #0f62fe;
   font-size: 14px;
   font-weight: 600;
   color: #ffffff;
@@ -402,7 +402,7 @@
     background-color 0.15s ease;
 }
 .pFill[data-pressed="true"] {
-  background: #0062c4;
+  background: #0a4fd6;
   transform: scale(0.93);
 }
 .pLoading {
@@ -443,7 +443,7 @@
   display: block;
   height: 100%;
   border-radius: 3px;
-  background: #1d6fa5;
+  background: #0f62fe;
   transition: width 0.4s ease;
 }
 .pIndeterminate span {
@@ -601,7 +601,7 @@
   border-radius: 999px;
   background: #d6f0fd;
   font-weight: 700;
-  color: #13527e;
+  color: #0a4fd6;
 }
 .pvBox small {
   font-size: 12px;
@@ -611,7 +611,7 @@
 .pvBox p {
   margin: 0;
   font-weight: 700;
-  color: #13527e;
+  color: #0a4fd6;
 }
 .pvBox[data-side="server"] {
   justify-content: center;
@@ -645,7 +645,7 @@
   white-space: nowrap;
 }
 .pvPacket {
-  background: #1d6fa5;
+  background: #0f62fe;
   color: #ffffff;
   animation: pvTravel 2.4s ease-in-out both;
 }
@@ -764,10 +764,10 @@
 .miniDoc {
   width: 30px;
   height: 38px;
-  border: 2px solid #1d6fa5;
+  border: 2px solid #0f62fe;
   border-radius: 5px;
   background:
-    linear-gradient(#1d6fa5, #1d6fa5) 5px 9px / 16px 2px no-repeat,
+    linear-gradient(#0f62fe, #0f62fe) 5px 9px / 16px 2px no-repeat,
     linear-gradient(#a6cde2, #a6cde2) 5px 16px / 16px 2px no-repeat,
     linear-gradient(#a6cde2, #a6cde2) 5px 23px / 11px 2px no-repeat,
     #ffffff;
@@ -874,8 +874,8 @@
     color 0.3s;
 }
 .miniChip[data-on="true"] {
-  border-color: #1d6fa5;
-  background: #1d6fa5;
+  border-color: #0f62fe;
+  background: #0f62fe;
   color: #ffffff;
 }
 .miniPosting {

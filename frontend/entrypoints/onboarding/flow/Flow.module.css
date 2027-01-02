@@ -14,8 +14,8 @@
   --text: #2e4a5d;
   --strong: #13293a;
   --sub: #5a7487;
-  --action: #1d6fa5;
-  --action-strong: #13527e;
+  --action: #0f62fe;
+  --action-strong: #0a4fd6;
   --accent: #3fa9e0;
   --ok: #24724f;
   --ok-soft: #eaf5ee;
@@ -53,7 +53,7 @@
   max-width: 100%;
 }
 .flow :focus-visible {
-  outline: 3px solid rgb(29 111 165 / 55%);
+  outline: 3px solid rgb(15 98 254 / 55%);
   outline-offset: 3px;
 }
 .flow h1:focus-visible {
@@ -194,7 +194,7 @@
 .now .dot {
   border-color: var(--action);
   color: var(--action-strong);
-  box-shadow: 0 0 0 5px rgb(29 111 165 / 18%);
+  box-shadow: 0 0 0 5px rgb(15 98 254 / 18%);
 }
 .done .dot {
   border-color: var(--action);
@@ -737,7 +737,7 @@
   color: #fff;
   font-size: 13px;
   font-weight: 700;
-  box-shadow: 0 0 0 4px rgb(29 111 165 / 22%);
+  box-shadow: 0 0 0 4px rgb(15 98 254 / 22%);
 }
 .mark.ok {
   background: var(--ok);
