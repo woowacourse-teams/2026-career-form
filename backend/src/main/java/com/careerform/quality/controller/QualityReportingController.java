@@ -17,6 +17,7 @@ import com.careerform.quality.exception.QualityAdmissionException;
 import com.careerform.quality.filter.QualityApiFilter;
 import com.careerform.quality.service.QualityAsyncService;
 import com.careerform.quality.service.QualityRegistration.Credentials;
+import com.careerform.quality.service.review.ExecutionReports;
 import com.careerform.quality.dto.request.QualityRegistrationRequest;
 import com.careerform.quality.dto.request.QualityReportRequest;
 
@@ -25,6 +26,7 @@ import com.careerform.quality.dto.request.QualityReportRequest;
 @RequiredArgsConstructor
 public final class QualityReportingController {
     private final QualityAsyncService observations;
+    private final ExecutionReports executionReports;
 
     @PostMapping("/api/v1/quality/executions")
     public ResponseEntity<Credentials> register(@RequestBody QualityRegistrationRequest input) {
@@ -38,7 +40,7 @@ public final class QualityReportingController {
 
     @PostMapping("/api/v1/quality/executions/{runId}/report")
     public ResponseEntity<Void> report(@PathVariable String runId, @RequestBody QualityReportRequest report, HttpServletRequest request) {
-        observations.reportBatch(runId, QualityApiFilter.bearer(request), report.entries());
+        executionReports.report(runId, QualityApiFilter.bearer(request), report.entries());
         return ResponseEntity.accepted().build();
     }
 

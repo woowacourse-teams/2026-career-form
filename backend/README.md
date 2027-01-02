@@ -51,7 +51,7 @@ com.careerform.formanalysis
 │   └── interaction/     버튼·선택지 결정
 ├── policy/              회사 정책 (application/routing = 정책 찾기·경로, infrastructure = Mongo·DNS)
 ├── ai/
-│   ├── analyzer/        무엇을 물을지 (choice · structured · 역할 분할 · 답 캐시)
+│   ├── analyzer/        무엇을 물을지 (choice · structured · 역할 분할)
 │   ├── provider/        공급자 묶음과 조립 (등록부 · jev · openai, 호출 기록 · 추적 구현)
 │   └── config/          설정으로 고르기
 ├── common/              예외, 공용 도메인, 마스킹
@@ -84,6 +84,10 @@ Spring AI 버전은 `backend/build.gradle`에서 정한다. 조립을 켜는 스
 
 준비·필드 분석은 AI 모델을 호출하지 않는다. 회사 정책이 있는 화면만 정책으로 답하고,
 정책이 없는 화면은 범용 분석 API(`/api/v1/generic/...`)가 맡는다.
+
+범용 칸 매칭은 품질 관측이 켜진 환경에서 사이트별로 AI의 답을 모으고, 사람이 검토 페이지에서 확인한 답을
+사이트 정책으로 다시 쓴다. 정책이 정한 칸은 AI에 묻지 않는다. 흐름과 설정은
+[docs/field-review-policy.md](docs/field-review-policy.md)에 있다.
 
 두 HTTP endpoint는 정책이 없는 화면(`GENERIC` 경로)이면 `200 + GENERIC + PARTIAL +
 [LLM_UNAVAILABLE]`와 빈 결과를 반환한다. 유효한 all-`NO_ACTION`과 all-`NO_MATCH`는

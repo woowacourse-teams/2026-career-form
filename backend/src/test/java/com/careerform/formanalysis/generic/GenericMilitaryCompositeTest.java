@@ -12,7 +12,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import com.careerform.formanalysis.generic.field.domain.FieldMapping;
-import com.careerform.formanalysis.generic.field.domain.FieldMappings;
+import com.careerform.formanalysis.generic.field.domain.FieldMappingsFixtures;
 import com.careerform.formanalysis.common.domain.decision.WriteCommand;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
 import com.careerform.formanalysis.generic.field.domain.GenericProfileSemantics;
@@ -61,10 +61,10 @@ class GenericMilitaryCompositeTest {
             List.of(new GenericFieldsRequest.Section("mil", null, "병역", List.of(select("병역구분", COMPOSITE)), null,
                 "SENSITIVE")),
             List.of(WriteCommand.SELECT_OPTION));
-        org.mockito.Mockito.when(resolver.resolve(request)).thenReturn(new FieldMappings(
+        org.mockito.Mockito.when(resolver.resolve(request)).thenReturn(FieldMappingsFixtures.answered(
             java.util.Map.of("m", new FieldMapping("military.military.militaryType", 0.32, true,
                 null)), 1));
-        var response = new GenericFieldsService(java.util.Optional.of(resolver),
+        var response = GenericFieldsService.withoutPolicies(java.util.Optional.of(resolver),
             com.careerform.formanalysis.policy.application.routing.TestRouters.router(
                 (host, path) -> new com.careerform.formanalysis.policy.application.port.CompanyFormPolicyProvider.NotRegistered()),
             new com.careerform.formanalysis.common.domain.FieldInteractionPolicy(),

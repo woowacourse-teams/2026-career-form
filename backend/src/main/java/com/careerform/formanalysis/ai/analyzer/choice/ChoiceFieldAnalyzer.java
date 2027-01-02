@@ -1,12 +1,10 @@
 package com.careerform.formanalysis.ai.analyzer.choice;
 
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -18,9 +16,9 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
-import java.util.regex.Pattern;
 
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
@@ -37,16 +35,12 @@ import com.careerform.ai.policy.TokenLimitSplitter;
 import com.careerform.formanalysis.common.domain.ProfileFields;
 import com.careerform.formanalysis.common.domain.SectionCategories;
 import com.careerform.formanalysis.common.domain.binding.DerivedRecipe;
-import com.careerform.formanalysis.common.masking.RawLabelMask;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FieldCandidate;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormControl;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FormElement;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Item;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Option;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.Section;
-import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.SemanticContext;
-import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.SemanticLabel;
-import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.SemanticSource;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest;
 import com.careerform.formanalysis.generic.field.application.port.FieldAnalyzer;
 import com.careerform.formanalysis.generic.field.domain.FieldMapping;
@@ -57,11 +51,13 @@ import com.careerform.formanalysis.generic.field.domain.binding.DatePart;
 import com.careerform.formanalysis.generic.field.domain.binding.DatePartBinding;
 import com.careerform.formanalysis.generic.field.domain.binding.NameBinding;
 import com.careerform.formanalysis.generic.field.domain.decision.Reason;
+import com.careerform.formanalysis.generic.field.domain.signature.FieldAppearance;
+import com.careerform.formanalysis.generic.field.domain.signature.SectionContext;
 
 /**
  * 섹션 범주 키로 선택지를 좁혀 칸을 선택 모델 포트의 answer()로 매칭한다(공급자 중립).
  * 이 클래스는 질문 구성과 답 해석, 섹션 단위 병렬과 섹션 안 배치를 맡는다.
- * 토큰 초과 반분은 {@link TokenLimitSplitter}가, 답 저장은 {@link ChoiceAnswerCache}가 맡는다.
+ * 토큰 초과 반분은 {@link TokenLimitSplitter}가 맡는다. 답은 저장해 두지 않고 요청마다 공급자에 묻는다.
  */
 @RequiredArgsConstructor
 public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
@@ -97,44 +93,52 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
     private final ProfileFields fields;
     private final int sectionConcurrency;
     private final int fieldBatchSize;
-    private final ChoiceAnswerCache answerCache;
     private final TimeBudget timeBudget;
 
     @Override
     public FieldMappings resolve(GenericFieldsRequest request) {
-        List<SectionWork> works = planSections(request.sections());
-        Map<Integer, Map<String, FieldMapping>> finished = new ConcurrentHashMap<>();
+        return resolveUndecided(request, Set.of());
+    }
+
+    @Override
+    public FieldMappings resolveUndecided(GenericFieldsRequest request, Set<String> decidedCandidateIds) {
+        List<SectionWork> works = planSections(request.sections(), decidedCandidateIds);
+        Map<Integer, SectionAnswer> finished = new ConcurrentHashMap<>();
         AtomicInteger next = new AtomicInteger();
-        AtomicInteger modelCalls = new AtomicInteger();
+        CallLog calls = new CallLog();
         runWorkers(Math.min(sectionConcurrency, works.size()), () -> {
             int index;
             while (!Thread.currentThread().isInterrupted() && (index = next.getAndIncrement()) < works.size()) {
-                finished.put(index, resolveSection(works.get(index), modelCalls));
+                finished.put(index, resolveSection(works.get(index), calls));
             }
         });
         Map<String, FieldMapping> mappings = new HashMap<>();
+        Set<String> completeSections = new HashSet<>();
         int unfinished = 0;
         for (int index = 0; index < works.size(); index++) {
-            Map<String, FieldMapping> section = finished.get(index);
+            SectionAnswer section = finished.get(index);
             if (section == null) {
                 unfinished++;
-                section = unavailable(works.get(index));
+                section = SectionAnswer.unavailable(works.get(index));
             }
-            mappings.putAll(section);
+            mappings.putAll(section.mappings());
+            if (section.complete()) {
+                completeSections.add(works.get(index).sectionId());
+            }
         }
         if (unfinished > 0) {
             log.warn("GENERIC_FIELDS_DEADLINE_EXCEEDED sections={} unfinished={}", works.size(), unfinished);
         }
-        return new FieldMappings(mappings, modelCalls.get());
+        return new FieldMappings(mappings, calls.count(), completeSections, calls.failed() || unfinished > 0);
     }
 
     /** 질문이 하나라도 있는 섹션만 작업으로 만든다. 상위 섹션은 parentSectionId로 찾는다. */
-    private List<SectionWork> planSections(List<Section> sections) {
+    private List<SectionWork> planSections(List<Section> sections, Set<String> decidedCandidateIds) {
         Map<String, Section> sectionsById = new HashMap<>();
         sections.forEach(section -> sectionsById.put(section.sectionId(), section));
         List<SectionWork> pending = new ArrayList<>();
         for (Section section : sections) {
-            SectionWork work = plan(section, sectionsById.get(section.parentSectionId()));
+            SectionWork work = plan(section, sectionsById.get(section.parentSectionId()), decidedCandidateIds);
             if (!work.questions().isEmpty()) {
                 pending.add(work);
             }
@@ -199,51 +203,44 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
     }
 
     /**
-     * 섹션 하나를 공급자에 묻는다. 캐시가 붙어 있으면 공급자에 보낼 내용의 키로 먼저 찾고, 모든 질문에 답을 받았을 때만
-     * 넣는다. 공급자 실패나 토큰 한도로 답이 빠진 섹션을 넣으면 그 빈 결과가 기한까지 굳는다.
-     * 폴백 모델이 묶음 하나라도 답한 섹션도 넣지 않는다. 넣으면 주 모델이 돌아온 뒤에도 폴백 답이 기한까지 나간다.
-     * 시한이 지나 멈추라는 알림을 받으면 남은 묶음을 보내지 않는다. 응답은 이미 나갔다.
+     * 섹션 하나를 공급자에 묻는다. 시한이 지나 멈추라는 알림을 받으면 남은 묶음을 보내지 않는다. 응답은 이미 나갔다.
+     * 이미 답이 정해진 칸의 질문은 묻지 않는다. 물은 질문에 주 공급자가 모두 답했을 때만 완답이다.
      */
-    private Map<String, FieldMapping> resolveSection(SectionWork work, AtomicInteger modelCalls) {
-        String cacheKey = answerCache.enabled()
-            ? answerCache.key(model.model(), state(work, work.questions(), false), work.criteria())
-            : null;
-        Map<String, Judgement> cached = answerCache.find(cacheKey);
-        Map<String, Judgement> answers = cached == null ? new HashMap<>() : cached;
-        if (cached == null) {
-            Set<String> answeredBy = new HashSet<>();
-            try {
-                for (int start = 0; start < work.questions().size(); start += fieldBatchSize) {
-                    if (Thread.currentThread().isInterrupted()) {
-                        return unavailable(work);
-                    }
-                    List<Question> batch = List.copyOf(work.questions()
-                        .subList(start, Math.min(start + fieldBatchSize, work.questions().size())));
-                    SPLITTER.ask(batch,
-                        questions -> {
-                            Answers reply = call(work, questions, state(work, work.questions(), false), modelCalls);
-                            answeredBy.add(reply.provider());
-                            return reply.judgements();
-                        },
-                        question -> {
-                            Answers reply = askReduced(work, question, modelCalls);
-                            answeredBy.add(reply.provider());
-                            return reply.judgements();
-                        },
-                        answers);
+    private SectionAnswer resolveSection(SectionWork work, CallLog calls) {
+        Map<String, Judgement> answers = new HashMap<>();
+        Set<String> answeredBy = new HashSet<>();
+        List<Question> asked = work.asked();
+        try {
+            for (int start = 0; start < asked.size(); start += fieldBatchSize) {
+                if (Thread.currentThread().isInterrupted()) {
+                    return SectionAnswer.unavailable(work);
                 }
-            }
-            catch (AnalysisFailedException exception) {
-                log.warn("GENERIC_FIELDS_SECTION_UNAVAILABLE reason={} fields={}",
-                    exception.getClass().getSimpleName(), work.assignment().size());
-                return unavailable(work);
-            }
-            boolean complete = work.questions().stream().allMatch(question -> answers.containsKey(question.id()));
-            boolean byPrimary = answeredBy.stream().allMatch(model.provider()::equals);
-            if (complete && byPrimary) {
-                answerCache.store(cacheKey, answers);
+                int end = Math.min(start + fieldBatchSize, asked.size());
+                List<Question> batch = List.copyOf(asked.subList(start, end));
+                SPLITTER.ask(batch,
+                    questions -> {
+                        Answers reply = call(work, questions, state(work, work.questions(), false), calls);
+                        answeredBy.add(reply.provider());
+                        return reply.judgements();
+                    },
+                    question -> {
+                        Answers reply = askReduced(work, question, calls);
+                        answeredBy.add(reply.provider());
+                        return reply.judgements();
+                    },
+                    answers);
             }
         }
+        catch (AnalysisFailedException exception) {
+            log.warn("GENERIC_FIELDS_SECTION_UNAVAILABLE reason={} fields={}",
+                exception.getClass().getSimpleName(), work.assignment().size());
+            return SectionAnswer.unavailable(work);
+        }
+        boolean byPrimary = answeredBy.stream().allMatch(model.provider()::equals);
+        if (!byPrimary) {
+            calls.answeredByFallback();
+        }
+        boolean complete = byPrimary && answeredAll(asked, answers);
         Map<String, FieldMapping> mappings = new LinkedHashMap<>();
         work.assignment().forEach((candidateId, questionId) -> {
             Judgement judgement = answers.get(questionId);
@@ -265,23 +262,15 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
             }
             mappings.put(candidateId, new FieldMapping(key, judgement.confidence(), work.confirmed(), null, binding));
         });
-        return mappings;
-    }
-
-    /** 답을 받지 못한 섹션의 모든 칸을 분석 불가로 표시한다. */
-    private static Map<String, FieldMapping> unavailable(SectionWork work) {
-        Map<String, FieldMapping> unavailable = new LinkedHashMap<>();
-        work.assignment().keySet().forEach(candidateId -> unavailable.put(candidateId,
-            new FieldMapping(null, 0.0, work.confirmed(), Reason.LLM_UNAVAILABLE)));
-        return unavailable;
+        return new SectionAnswer(mappings, complete);
     }
 
     /** 질문 하나로도 토큰 한도를 넘으면, 그 칸 하나만 담은 축소 state로 한 번만 다시 묻는다. 또 넘으면 답 없이 둔다. */
-    private Answers askReduced(SectionWork work, Question question, AtomicInteger modelCalls) {
+    private Answers askReduced(SectionWork work, Question question, CallLog calls) {
         log.warn("GENERIC_FIELDS_TOKEN_LIMIT_REDUCED_STATE_RETRY questions=1 stateFields=1");
         List<Question> single = List.of(question);
         try {
-            return call(work, single, state(work, single, true), modelCalls);
+            return call(work, single, state(work, single, true), calls);
         }
         catch (TokenLimitExceededException again) {
             log.warn("GENERIC_FIELDS_TOKEN_LIMIT_NULL_MAPPING questions=1");
@@ -294,18 +283,18 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
         SectionWork work,
         List<Question> batch,
         Map<String, Object> state,
-        AtomicInteger modelCalls
+        CallLog calls
     ) {
         Map<String, ChoiceModel.Question> questions = new LinkedHashMap<>();
         batch.forEach(question -> questions.put(question.id(),
             ChoiceModel.Question.of(instructions(question.id()), work.criteria())));
         try {
             Answers answers = model.answer(state, questions);
-            modelCalls.incrementAndGet();
+            calls.succeeded();
             return answers;
         }
         catch (RuntimeException failed) {
-            modelCalls.incrementAndGet();
+            calls.failedOnce();
             throw failed;
         }
     }
@@ -374,11 +363,10 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
         return state;
     }
 
-    private SectionWork plan(Section section, Section parent) {
+    private SectionWork plan(Section section, Section parent, Set<String> decidedCandidateIds) {
         String category = section.category();
-        boolean confirmed = categories.contains(category)
-            && !SectionCategories.MIXED.equals(category)
-            && !SectionCategories.ABSTAIN.equals(category);
+        SectionContext sectionContext = SectionContext.of(section, parent, categories);
+        boolean confirmed = sectionContext.confirmed();
         List<String> keys = confirmed
             ? recordKeys(categories.keysOf(category), section.recordSectionId())
             : fields.keys().stream()
@@ -414,28 +402,18 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
         });
         criteria.put(ChoiceModel.ABSTAIN, ABSTAIN_CRITERION);
 
-        Map<String, Object> context = new LinkedHashMap<>();
-        text(context, "label", section.displayName());
-        if (confirmed) {
-            context.put("category", category);
-        }
-        if (parent != null) {
-            Map<String, Object> parentContext = new LinkedHashMap<>();
-            text(parentContext, "label", parent.displayName());
-            context.put("parent", parentContext);
-        }
-
-        boolean extended = confirmed && GenericProfileSemantics.extendsVocabulary(category);
+        Map<String, Object> context = sectionContext.provider();
+        boolean extended = sectionContext.extended();
         List<Question> questions = new ArrayList<>();
         Map<String, String> assignment = new LinkedHashMap<>();
         for (FieldCandidate field : section.fields()) {
-            assignment.put(field.candidateId(), add(questions, observation(field, -1, extended)));
+            assignment.put(field.candidateId(), add(questions, FieldAppearance.observation(field, -1, extended)));
         }
         if (section.items() != null) {
             Map<String, List<String>> askedRows = new HashMap<>();
             for (int row = 0; row < section.items().size(); row++) {
                 Item item = section.items().get(row);
-                String fingerprint = fingerprint(item, extended);
+                String fingerprint = FieldAppearance.ofRow(item, extended);
                 List<String> asked = askedRows.get(fingerprint);
                 if (asked != null) {
                     for (int index = 0; index < item.fields().size(); index++) {
@@ -445,7 +423,7 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
                 }
                 List<String> ids = new ArrayList<>();
                 for (FieldCandidate field : item.fields()) {
-                    String id = add(questions, observation(field, row, extended));
+                    String id = add(questions, FieldAppearance.observation(field, row, extended));
                     ids.add(id);
                     assignment.put(field.candidateId(), id);
                 }
@@ -457,8 +435,32 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
         if (section.items() != null) {
             section.items().forEach(item -> item.fields().forEach(field -> candidates.put(field.candidateId(), field)));
         }
-        return new SectionWork(confirmed, Map.copyOf(criteria), context, List.copyOf(questions), assignment,
-            Map.copyOf(bindings), candidates, nameGuidance);
+        List<Question> asked = undecidedQuestions(questions, assignment, decidedCandidateIds);
+        return new SectionWork(section.sectionId(), confirmed, Map.copyOf(criteria), context, List.copyOf(questions),
+            asked, assignment, Map.copyOf(bindings), candidates, nameGuidance);
+    }
+
+    /** 답이 이미 정해진 칸만 가리키는 질문을 뺀 질문. 질문 하나를 여러 칸이 함께 쓰면 한 칸이라도 남아 있을 때 묻는다. */
+    private static List<Question> undecidedQuestions(
+        List<Question> questions,
+        Map<String, String> assignment,
+        Set<String> decidedCandidateIds
+    ) {
+        Set<String> undecided = new HashSet<>();
+        assignment.forEach((candidateId, questionId) -> {
+            if (!decidedCandidateIds.contains(candidateId)) {
+                undecided.add(questionId);
+            }
+        });
+        return questions.stream().filter(question -> undecided.contains(question.id())).toList();
+    }
+
+    /** 물은 질문이 있고 그 질문마다 답을 받았는지. */
+    private static boolean answeredAll(List<Question> asked, Map<String, Judgement> answers) {
+        if (asked.isEmpty()) {
+            return false;
+        }
+        return asked.stream().allMatch(question -> answers.containsKey(question.id()));
     }
 
     /**
@@ -509,136 +511,6 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
         return id;
     }
 
-    /** 행 번호와 후보 id를 뺀 라벨·칸 종류 순서. 같으면 같은 구조의 반복 행으로 본다. */
-    private static String fingerprint(Item item, boolean extended) {
-        List<String> parts = new ArrayList<>();
-        parts.add(String.valueOf(item.itemGroupId()));
-        for (FieldCandidate field : item.fields()) {
-            Map<String, Object> observation = observation(field, -1, extended);
-            observation.remove("repeat");
-            parts.add(observation.toString());
-        }
-        return String.join("\u0001", parts);
-    }
-
-    private static Map<String, Object> observation(FieldCandidate field, int row, boolean extended) {
-        Map<String, Object> result = new LinkedHashMap<>();
-        if (row >= 0) {
-            result.put("rowIndex", row);
-        }
-        put(result, "label", GenericProfileSemantics.project(field.displayName(), extended));
-        put(result, "placeholder", GenericProfileSemantics.project(field.placeholder(), extended));
-        String orderEvidence = englishNameOrderEvidence(field);
-        if (orderEvidence != null) {
-            result.put("englishNameOrderEvidence", orderEvidence);
-        }
-        result.put("element", field.element());
-        result.put("control", field.control());
-        result.put("visibility", field.visibility());
-        SemanticContext context = field.semanticContext();
-        if (context != null) {
-            if (context.labels() != null) {
-                List<String> labels = context.labels().stream()
-                    .map(label -> GenericProfileSemantics.project(label.text(), extended))
-                    .filter(Objects::nonNull).distinct().toList();
-                if (!labels.isEmpty()) {
-                    result.put("labels", labels);
-                    result.put("labelSources", context.labels().stream()
-                        .filter(label -> GenericProfileSemantics.project(label.text(), extended) != null)
-                        .map(SemanticLabel::source).distinct().toList());
-                }
-            }
-            if (context.inputType() != null) {
-                result.put("inputType", context.inputType());
-            }
-            if (context.inputMode() != null) {
-                result.put("inputMode", context.inputMode());
-            }
-            if (context.autocomplete() != null) {
-                result.put("autocomplete", context.autocomplete());
-            }
-            if (context.required() != null) {
-                result.put("required", context.required());
-            }
-            if (context.multiple() != null) {
-                result.put("multiple", context.multiple());
-            }
-            if (context.maxLength() != null) {
-                result.put("maxLength", context.maxLength());
-            }
-            if (context.repeat() != null) {
-                result.put("repeat", Map.of("rowIndex", context.repeat().rowIndex()));
-            }
-        }
-        if (field.options() != null) {
-            result.put("options", field.options().stream()
-                .map(option -> RawLabelMask.mask(option.displayName()))
-                .filter(Objects::nonNull).distinct().toList());
-        }
-        return result;
-    }
-
-    /**
-     * Preserve only explicit, complete fixed ordering statements, never their raw text or arbitrary token order.
-     * Without such a statement, the standard Hong Gildong example shown in one order is that order; mixed orders
-     * conflict and any other example name is no evidence.
-     */
-    private static String englishNameOrderEvidence(FieldCandidate field) {
-        List<String> statements = new ArrayList<>();
-        statements.add(field.displayName());
-        statements.add(field.placeholder());
-        if (field.semanticContext() != null && field.semanticContext().labels() != null) {
-            field.semanticContext().labels().stream()
-                .filter(label -> label.source() != SemanticSource.LEGEND
-                    && label.source() != SemanticSource.SECTION_HEADING)
-                .forEach(label -> statements.add(label.text()));
-        }
-        Set<String> orders = new HashSet<>();
-        Set<String> examples = new HashSet<>();
-        for (String statement : statements) {
-            if (statement == null) {
-                continue;
-            }
-            String normalized = Normalizer.normalize(statement, Normalizer.Form.NFKC)
-                .toLowerCase(Locale.ROOT).replaceAll("\\s+", " ").trim();
-            String wrapper = "(?:(?:english )?full name(?:\\s*:\\s*|\\s*\\(\\s*))?";
-            if (normalized.matches(wrapper
-                + "(?:given name then family name|given name first,? family name last)\\)?")) {
-                orders.add("GIVEN_FIRST");
-            }
-            else if (normalized.matches(wrapper
-                + "(?:family name then given name|family name first,? given name last)\\)?")) {
-                orders.add("FAMILY_FIRST");
-            }
-            if (HONG_FAMILY_FIRST.matcher(normalized).find()) {
-                examples.add("FAMILY_FIRST");
-            }
-            if (HONG_GIVEN_FIRST.matcher(normalized).find()) {
-                examples.add("GIVEN_FIRST");
-            }
-        }
-        Set<String> evidence = orders.isEmpty() ? examples : orders;
-        return evidence.size() > 1 ? "CONFLICT" : evidence.stream().findFirst().orElse(null);
-    }
-
-    private static final Pattern HONG_FAMILY_FIRST =
-        Pattern.compile("(?<![a-z])hong\\s*,?\\s*gil[\\s-]?dong(?![a-z])");
-    private static final Pattern HONG_GIVEN_FIRST =
-        Pattern.compile("(?<![a-z])gil[\\s-]?dong\\s*,?\\s*hong(?![a-z])");
-
-    private static void put(Map<String, Object> target, String key, String safe) {
-        if (safe != null) {
-            target.put(key, safe);
-        }
-    }
-
-    private static void text(Map<String, Object> target, String key, String raw) {
-        String safe = RawLabelMask.mask(raw);
-        if (safe != null) {
-            target.put(key, safe);
-        }
-    }
-
     /** 작업자가 시한 안에 끝났는지 알린다. 시한이 지났으면 기다리지 않는다. */
     private static boolean finishedBy(Future<?> worker, long deadlineNanos) {
         try {
@@ -659,35 +531,80 @@ public final class ChoiceFieldAnalyzer implements FieldAnalyzer, PromptSource {
 
     /**
      * 평가 실행용 배치 설정 사본. 모델과 선택지는 원본과 공유하고
-     * 섹션 병렬 수와 배치 크기만 바꾼다. 섹션 답 캐시는 넘기지 않고 시한도 걸지 않는다.
-     * 평가는 같은 입력을 되풀이해 공급자의 흔들림을 재므로 저장한 답이 나오면 안 된다.
+     * 섹션 병렬 수와 배치 크기만 바꾼다. 시한은 걸지 않는다.
      */
     public ChoiceFieldAnalyzer withBatching(int sectionConcurrency, int fieldBatchSize) {
         return new ChoiceFieldAnalyzer(model, categories, fields, sectionConcurrency, fieldBatchSize,
-            ChoiceAnswerCache.disabled(), TimeBudget.unlimited());
+            TimeBudget.unlimited());
     }
 
     /**
      * 평가 실행용 공급자 사본. 질문 구성과 배치는 원본과 같고 모델 호출만 {@code model}로 보낸다.
-     * 섹션 답 캐시는 넘기지 않는다.
      */
     public ChoiceFieldAnalyzer withModel(ChoiceModel model, int sectionConcurrency, int fieldBatchSize) {
         return new ChoiceFieldAnalyzer(model, categories, fields, sectionConcurrency, fieldBatchSize,
-            ChoiceAnswerCache.disabled(), TimeBudget.unlimited());
+            TimeBudget.unlimited());
     }
 
     private record Question(String id, Map<String, Object> observation) {
     }
 
+    /**
+     * @param questions 섹션의 모든 질문. 공급자에 보내는 칸 관찰값은 여기서 만든다
+     * @param asked 그 가운데 실제로 묻는 질문. 이미 답이 정해진 칸만 가리키는 질문은 빠진다
+     */
     private record SectionWork(
+        String sectionId,
         boolean confirmed,
         Map<String, String> criteria,
         Map<String, Object> context,
         List<Question> questions,
+        List<Question> asked,
         Map<String, String> assignment,
         Map<String, Binding> bindings,
         Map<String, FieldCandidate> candidates,
         String nameGuidance
     ) {
+    }
+
+    /** 섹션 하나의 답과 그 섹션을 주 공급자가 빠짐없이 답했는지. */
+    private record SectionAnswer(Map<String, FieldMapping> mappings, boolean complete) {
+
+        /** 답을 받지 못한 섹션의 모든 칸을 분석 불가로 표시한다. */
+        private static SectionAnswer unavailable(SectionWork work) {
+            Map<String, FieldMapping> unavailable = new LinkedHashMap<>();
+            work.assignment().keySet().forEach(candidateId -> unavailable.put(candidateId,
+                new FieldMapping(null, 0.0, work.confirmed(), Reason.LLM_UNAVAILABLE)));
+            return new SectionAnswer(unavailable, false);
+        }
+    }
+
+    /** 요청 하나가 공급자에 보낸 호출의 수와 실패 여부. 섹션 작업자 여럿이 함께 적는다. */
+    private static final class CallLog {
+
+        private final AtomicInteger count = new AtomicInteger();
+        private final AtomicBoolean failed = new AtomicBoolean();
+
+        private void succeeded() {
+            count.incrementAndGet();
+        }
+
+        private void failedOnce() {
+            count.incrementAndGet();
+            failed.set(true);
+        }
+
+        /** 대체 모델이 답했다면 주 공급자의 호출이 실패한 것이다. */
+        private void answeredByFallback() {
+            failed.set(true);
+        }
+
+        private int count() {
+            return count.get();
+        }
+
+        private boolean failed() {
+            return failed.get();
+        }
     }
 }

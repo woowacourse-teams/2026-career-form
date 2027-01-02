@@ -142,7 +142,8 @@ public final class ServiceProductCallGateway implements ProductCallGateway {
                 new InteractionDecisionService(
                     Optional.of(new ChoiceInteractionAnalyzer(model, TimeBudget.unlimited())), parts.router(),
                     parts.aliasMapper(), AnalysisProviderSelection.alwaysEnabled()),
-                new GenericFieldsService(Optional.of(parts.fieldAnalyzers().create(model, concurrency, batch)),
+                GenericFieldsService.withoutPolicies(
+                    Optional.of(parts.fieldAnalyzers().create(model, concurrency, batch)),
                     parts.router(), parts.interactionPolicy(), parts.fields()));
         });
     }

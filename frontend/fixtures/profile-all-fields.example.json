@@ -1,0 +1,275 @@
+{
+  "schemaVersion": 1,
+  "profile": {
+    "personal": {
+      "koreanFamilyName": "홍",
+      "koreanGivenName": "길동",
+      "hanjaFamilyName": "洪",
+      "hanjaGivenName": "吉童",
+      "englishFamilyName": "Hong",
+      "englishGivenName": "Gildong",
+      "gender": "남성",
+      "birthDate": "1996-03-15",
+      "nationality": "대한민국"
+    },
+    "contact": {
+      "email": "gildong.hong@example.com",
+      "secondaryEmail": "gildong.sub@example.org",
+      "phoneNumber": "01000000000",
+      "emergencyPhoneNumber": "01011112222",
+      "residenceCountry": "대한민국",
+      "postalCode": "63309",
+      "addressLine1": "제주특별자치도 제주시 첨단로 242 (영평동)",
+      "addressLine2": "101호"
+    },
+    "education": [
+      {
+        "id": "example-high-school",
+        "sectionId": "highSchool",
+        "values": {
+          "academicProcess": "고등학교",
+          "schoolName": "서울고등학교",
+          "attendanceType": "attendance:day",
+          "completionStatus": "졸업",
+          "schoolRegion": "region:seoul",
+          "startDate": "2012-03-02",
+          "endDate": "2015-02-10"
+        }
+      },
+      {
+        "id": "example-university",
+        "sectionId": "university",
+        "values": {
+          "schoolType": "대학교",
+          "degreeLevel": "학사",
+          "schoolName": "한양대학교",
+          "attendanceType": "attendance:day",
+          "startDate": "2015-03-02",
+          "endDate": "2021-02-26",
+          "completionStatus": "졸업",
+          "schoolRegion": "region:gyeonggi",
+          "gpaScore": "3.70",
+          "gpaScale": "4.50",
+          "totalCredits": "130",
+          "majorField": "공학계열",
+          "majorName": "컴퓨터소프트웨어학부",
+          "transferStatus": "비해당",
+          "doubleMajorStatus": "있음",
+          "minorStatus": "있음",
+          "additionalMajorField": "사회계열",
+          "additionalMajorName": "경영학부",
+          "minorField": "자연과학계열",
+          "minorName": "수학과",
+          "latestEducationType": "대학원(석사)"
+        }
+      },
+      {
+        "id": "example-graduate-school",
+        "sectionId": "graduateSchool",
+        "values": {
+          "degreeLevel": "석사",
+          "combinedDegreeStatus": "아니오",
+          "country": "대한민국",
+          "schoolName": "한국과학기술원",
+          "attendanceType": "attendance:day",
+          "schoolRegion": "region:daejeon",
+          "startDate": "2021-03-02",
+          "endDate": "2023-02-24",
+          "admissionType": "신입학",
+          "completionStatus": "졸업",
+          "gpaScore": "4.10",
+          "gpaScale": "4.30",
+          "majorField": "공학계열",
+          "majorName": "전산학부",
+          "doubleMajorStatus": "있음",
+          "minorStatus": "있음",
+          "additionalMajorField": "자연과학계열",
+          "additionalMajorName": "수리과학과",
+          "minorField": "사회계열",
+          "minorName": "기술경영학",
+          "researchField": "분산 시스템",
+          "labName": "분산컴퓨팅 연구실",
+          "labProfessorName": "이몽룡",
+          "thesisTitle": "메시지 큐 기반 주문 처리의 지연 시간 분석",
+          "thesisSummary": "주문 처리 경로에 메시지 큐를 두었을 때의 지연 시간을 측정하고 병목 구간을 분석했다."
+        }
+      }
+    ],
+    "languages": [
+      {
+        "id": "example-language-test-1",
+        "sectionId": "languageTest",
+        "values": {
+          "language": "영어",
+          "testName": "TOEIC",
+          "registrationNo": "FAKE-TOEIC-01",
+          "acquisitionDate": "2025-06-15",
+          "grade": "850",
+          "evidenceDocumentPath": "toeic-score.pdf"
+        }
+      },
+      {
+        "id": "example-language-test-2",
+        "sectionId": "languageTest",
+        "values": {
+          "language": "영어",
+          "testName": "OPIc",
+          "registrationNo": "FAKE-OPIC-01",
+          "acquisitionDate": "2025-05-11",
+          "grade": "IH",
+          "evidenceDocumentPath": "opic-score.pdf"
+        }
+      },
+      {
+        "id": "example-language-skill",
+        "sectionId": "languageSkill",
+        "values": {
+          "language": "일본어",
+          "conversationalLevel": "중"
+        }
+      }
+    ],
+    "certifications": [
+      {
+        "id": "example-certificate-1",
+        "sectionId": "certificate",
+        "values": {
+          "name": "정보처리기사",
+          "grade": "기사",
+          "registrationNo": "FAKE-0001",
+          "issuer": "한국산업인력공단",
+          "acquisitionDate": "2020-08-28",
+          "evidenceDocumentPath": "certificate-1.pdf"
+        }
+      },
+      {
+        "id": "example-certificate-2",
+        "sectionId": "certificate",
+        "values": {
+          "name": "SQLD(SQL개발자)",
+          "grade": "개발자",
+          "registrationNo": "FAKE-0002",
+          "issuer": "한국데이터산업진흥원",
+          "acquisitionDate": "2021-06-25",
+          "evidenceDocumentPath": "certificate-2.pdf"
+        }
+      }
+    ],
+    "careers": [
+      {
+        "id": "example-career-1",
+        "sectionId": "career",
+        "values": {
+          "companyName": "테스트상사",
+          "employmentType": "계약",
+          "startDate": "2023-03-02",
+          "endDate": "2024-02-29",
+          "employmentStatus": "퇴직",
+          "department": "정산개발팀",
+          "position": "사원",
+          "responsibilities": "사내 정산 시스템 백엔드 개발",
+          "terminationReason": "계약 만료"
+        }
+      },
+      {
+        "id": "example-career-2",
+        "sectionId": "career",
+        "values": {
+          "companyName": "샘플테크",
+          "employmentType": "정규",
+          "startDate": "2024-04-01",
+          "employmentStatus": "재직중",
+          "department": "플랫폼팀",
+          "position": "주임",
+          "responsibilities": "주문 결제 서버 개발과 운영"
+        }
+      }
+    ],
+    "projects": [
+      {
+        "id": "example-project-1",
+        "sectionId": "project",
+        "values": {
+          "startDate": "2022-03-02",
+          "endDate": "2022-08-31",
+          "projectName": "채용 공고 알림 서비스",
+          "organization": "교내 창업 동아리",
+          "role": "백엔드 개발",
+          "activityDetails": "공고 수집 배치와 알림 API를 구현했다."
+        }
+      },
+      {
+        "id": "example-project-2",
+        "sectionId": "project",
+        "values": {
+          "startDate": "2022-09-01",
+          "endDate": "2023-01-31",
+          "projectName": "도서 대여 관리 시스템",
+          "organization": "지역 도서관 협력 과제",
+          "role": "팀장",
+          "activityDetails": "대여와 반납 흐름을 설계하고 일정 관리를 맡았다."
+        }
+      }
+    ],
+    "publications": [
+      {
+        "id": "example-publication-1",
+        "sectionId": "publicationPatent",
+        "values": {
+          "type": "논문",
+          "title": "대규모 알림 발송에서의 재시도 정책 비교",
+          "details": "학술대회 발표 논문, 2022년"
+        }
+      },
+      {
+        "id": "example-publication-2",
+        "sectionId": "publicationPatent",
+        "values": {
+          "type": "특허",
+          "title": "지원서 항목 자동 분류 방법",
+          "details": "출원 번호 FAKE-10-2023-0000000"
+        }
+      }
+    ],
+    "compensation": {
+      "desiredPosition": "대리",
+      "desiredSalary": "5000",
+      "previousSalary": "4200"
+    },
+    "military": {
+      "militaryStatus": "military-status:served",
+      "militaryType": "현역병",
+      "militaryBranch": "military-branch:army",
+      "militarySpecialty": "보병",
+      "militaryRank": "military-rank:byeongjang",
+      "serviceStartDate": "2016-03-07",
+      "serviceEndDate": "2017-12-06",
+      "dischargeType": "만기전역"
+    },
+    "veteran": {
+      "veteranStatus": "veteran-status:eligible",
+      "veteranType": "국가유공자",
+      "veteranRelation": "veteran-relation:son",
+      "veteranNumber": "1234567890"
+    },
+    "disability": {
+      "disabilityStatus": "disability-status:eligible",
+      "disabilityType": "지체장애",
+      "disabilityGrade": "disability-grade:mild",
+      "disabilityRegistrationNumber": "FAKE-DIS-01",
+      "disabilityRegistrationDate": "2020-05-20"
+    },
+    "health": [
+      {
+        "id": "example-health-1",
+        "sectionId": "health",
+        "values": {
+          "healthItemName": "시력",
+          "healthStatusOrValue": "좌 1.0 / 우 1.0",
+          "healthDate": "2025-01-10",
+          "healthDetails": "교정시력 기준"
+        }
+      }
+    ]
+  }
+}

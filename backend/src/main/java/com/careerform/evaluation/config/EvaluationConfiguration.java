@@ -64,7 +64,6 @@ import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceInteractionAnalyzer;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceSectionAnalyzer;
 import com.careerform.formanalysis.ai.analyzer.choice.TimeBudget;
-import com.careerform.formanalysis.ai.analyzer.choice.ChoiceAnswerCache;
 import com.careerform.ai.policy.RetryingChoiceModel;
 import com.careerform.ai.observation.ModelCallObserver;
 import com.careerform.ai.model.ChoiceModel;
@@ -169,8 +168,7 @@ public class EvaluationConfiguration {
     ) {
         return new EvaluationPromptSources(List.of(
             new ChoiceSectionAnalyzer(PROMPT_ONLY, categories, TimeBudget.unlimited()),
-            new ChoiceFieldAnalyzer(PROMPT_ONLY, categories, fields, 1, 1, ChoiceAnswerCache.disabled(),
-                TimeBudget.unlimited()),
+            new ChoiceFieldAnalyzer(PROMPT_ONLY, categories, fields, 1, 1, TimeBudget.unlimited()),
             new ChoiceInteractionAnalyzer(PROMPT_ONLY, TimeBudget.unlimited())));
     }
 
@@ -345,7 +343,7 @@ public class EvaluationConfiguration {
     ) {
         return ProductParts.of(router, categories, aliasMapper, interactionPolicy, fields,
             (model, concurrency, batch) -> new ChoiceFieldAnalyzer(model, categories, fields, concurrency, batch,
-                ChoiceAnswerCache.disabled(), TimeBudget.unlimited()));
+                TimeBudget.unlimited()));
     }
 
     @Bean

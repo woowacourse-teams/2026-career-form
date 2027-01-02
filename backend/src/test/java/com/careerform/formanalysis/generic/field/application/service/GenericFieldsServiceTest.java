@@ -85,7 +85,7 @@ class GenericFieldsServiceTest {
     @Test
     @DisplayName("JEV analyzer가 없으면 모든 칸을 null 매핑, LLM_UNAVAILABLE, BLOCKED로 응답한다")
     void missingResolverIsUnavailable() {
-        var response = new GenericFieldsService(Optional.empty(), TestRouters.router(notRegistered()),
+        var response = GenericFieldsService.withoutPolicies(Optional.empty(), TestRouters.router(notRegistered()),
             new FieldInteractionPolicy(), new ProfileFields())
             .analyze(sample());
 
@@ -157,7 +157,7 @@ class GenericFieldsServiceTest {
     private GenericFieldsService service(CompanyFormPolicyProvider policies) {
         ChoiceFieldAnalyzer analyzer =
             ChoiceFieldAnalyzers.of(GenericFieldsJevHttp.client(http), FIELDS, CATEGORIES, 3, 5);
-        return new GenericFieldsService(Optional.of(analyzer), TestRouters.router(policies),
+        return GenericFieldsService.withoutPolicies(Optional.of(analyzer), TestRouters.router(policies),
             new FieldInteractionPolicy(), new ProfileFields());
     }
 

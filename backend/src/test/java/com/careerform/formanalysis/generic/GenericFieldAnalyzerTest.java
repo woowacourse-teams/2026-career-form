@@ -29,7 +29,6 @@ import org.junit.jupiter.api.Test;
 
 import com.careerform.formanalysis.generic.field.domain.FieldMapping;
 import com.careerform.formanalysis.generic.field.domain.FieldMappings;
-import com.careerform.formanalysis.ai.analyzer.choice.ChoiceAnswerCache;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
 import com.careerform.formanalysis.common.domain.SectionCategories;
 import com.careerform.formanalysis.generic.field.api.dto.request.GenericFieldsRequest.FieldCandidate;
@@ -223,7 +222,7 @@ class GenericFieldAnalyzerTest {
             return answerAll(call, SCHOOL, 0.9);
         });
         ChoiceFieldAnalyzer analyzer = new ChoiceFieldAnalyzer(GenericFieldsJevHttp.client(http), CATEGORIES, FIELDS,
-            1, 5, ChoiceAnswerCache.disabled(), TimeBudget.of(Duration.ofMillis(300)));
+            1, 5, TimeBudget.of(Duration.ofMillis(300)));
         long started = System.nanoTime();
 
         FieldMappings resolution = analyzer.resolve(request("example.test", List.of(
@@ -255,7 +254,7 @@ class GenericFieldAnalyzerTest {
             return answerAll(call, SCHOOL, 0.9);
         });
         ChoiceFieldAnalyzer analyzer = new ChoiceFieldAnalyzer(GenericFieldsJevHttp.client(http), CATEGORIES, FIELDS,
-            1, 5, ChoiceAnswerCache.disabled(), TimeBudget.of(Duration.ofMillis(300)));
+            1, 5, TimeBudget.of(Duration.ofMillis(300)));
 
         FieldMappings resolution = analyzer.resolve(request("example.test", List.of(
             section("edu", "EDUCATION", fields(12)))));

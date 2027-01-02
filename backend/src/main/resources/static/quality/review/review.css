@@ -1,0 +1,29 @@
+/* 검토 페이지에만 있는 것. 색, 폭, 탭, 패널, 표는 /evaluations/styles.css를 같이 쓴다. */
+#cf-eval-preview .review-link{margin-left:auto;font-size:13px}
+#cf-eval-preview .review-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#cf-eval-preview .review-numbers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:0 0 26px}
+#cf-eval-preview .review-number{display:flex;flex-direction:column;gap:6px;background:var(--panel);border:1px solid #d0d4d1;border-radius:5px;padding:16px 18px}
+#cf-eval-preview .review-number strong{font-size:26px;font-weight:650;line-height:1.2;color:#233447;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+#cf-eval-preview #review-waiting td,#cf-eval-preview #review-policies td{padding:14px 12px}
+#cf-eval-preview #review-waiting table,#cf-eval-preview #review-policies table{margin-top:0}
+#cf-eval-preview .review-action{border:1px solid #c3cdc7;border-radius:4px;background:#f5f4f0;color:#3e5874;padding:7px 12px;font-size:13px}
+#cf-eval-preview .review-primary{border:1px solid #3e5874;border-radius:4px;background:#3e5874;color:#fff;padding:9px 22px;font-size:14px;font-weight:600}
+#cf-eval-preview .review-danger{border:1px solid #e2b9b3;border-radius:4px;background:#fbf1ef;color:#b5483d;padding:7px 12px;font-size:13px}
+#cf-eval-preview .review-danger[data-armed=true]{background:#b5483d;border-color:#b5483d;color:#fff}
+#cf-eval-preview .review-action:disabled,#cf-eval-preview .review-primary:disabled,#cf-eval-preview .review-danger:disabled{opacity:.5;cursor:not-allowed}
+#cf-eval-preview .review-sheet{background:var(--panel);border:1px solid #d0d4d1;border-radius:5px;padding:20px;margin-top:22px}
+#cf-eval-preview .review-sheet>.section-head{margin:-20px -20px 16px;padding:16px 20px;background:#e0e5e4;border-bottom:1px solid #cbd2ce;border-radius:4px 4px 0 0}
+#cf-eval-preview .review-guide{margin:0 0 14px;font-size:13px;color:var(--sub)}
+#cf-eval-preview .review-section{padding:16px 0;border-top:1px solid #d3d7d5}
+#cf-eval-preview .review-section h3{margin-bottom:8px}
+#cf-eval-preview .review-section ul{list-style:none;margin:0;padding:0}
+#cf-eval-preview .review-line label{margin:0;padding:7px 0;font-size:14px;font-weight:400;align-items:flex-start;gap:10px;flex-wrap:wrap}
+#cf-eval-preview .review-line input[type=checkbox]{flex:none;width:16px;height:16px;padding:0;margin-top:3px}
+#cf-eval-preview .review-line .review-answer{overflow-wrap:anywhere}
+#cf-eval-preview .review-flag{font-size:12px;border-radius:10px;padding:2px 9px;background:#f3e4d9;color:#8a4b2f;white-space:nowrap}
+#cf-eval-preview .review-flag[data-flag=inference]{background:#dfe6e9;color:#2f4b66}
+#cf-eval-preview .review-again{margin:0 0 8px 26px;font-size:13px;color:var(--sub);overflow-wrap:anywhere}
+#cf-eval-preview .review-unfilled li{padding:5px 0;font-size:14px;color:var(--sub)}
+#cf-eval-preview .review-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:4px;padding-top:18px;border-top:1px solid #d3d7d5}
+#cf-eval-preview .review-actions .review-danger{margin-left:auto}
+@media(max-width:720px){#cf-eval-preview .review-numbers{grid-template-columns:1fr}}

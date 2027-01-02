@@ -42,9 +42,17 @@ career-form:
       enabled: ${CAREER_FORM_QUALITY_DISCORD_ENABLED:false}
       environment: ${CAREER_FORM_QUALITY_DISCORD_ENVIRONMENT:prod}
       webhook: ${CAREER_FORM_QUALITY_DISCORD_WEBHOOK:}
+      # 09:20 필드 수 확인 요청을 보낼지. 위 스위치를 켜도 이 값이 꺼져 있으면 그 요청은 나가지 않고
+      # 검토 대기 알림만 나간다.
+      daily-request-enabled: false
     selection:
       days: ${CAREER_FORM_QUALITY_SELECTION_DAYS:7}
       minimum-sample: ${CAREER_FORM_QUALITY_SELECTION_MINIMUM_SAMPLE:20}
+    # 범용 칸 매칭 결과를 사이트별로 모아 사람이 확인한 뒤 정책으로 쓰는 흐름. quality가 켜진 환경에서만 돈다.
+    review:
+      # 정책을 쓰지 않는 host(쉼표로 구분). 여러 회사가 host 하나를 같이 쓰는 채용 플랫폼을 적는다.
+      # 적은 host는 관측과 정책을 만들지 않고 계속 AI가 답한다. 이미 쌓인 관측과 정책은 지우지 않는다.
+      no-policy-hosts:
   notification:
     enabled: ${CAREER_FORM_NOTIFICATION_ENABLED:false}
     push:
@@ -119,12 +127,6 @@ career-form:
       data-policy-reviewed: ${CAREER_FORM_JEV_DATA_POLICY_REVIEWED:false}
       section-concurrency: ${CAREER_FORM_JEV_SECTION_CONCURRENCY:3}
       field-batch-size: ${CAREER_FORM_JEV_FIELD_BATCH_SIZE:5}
-      # 범용 칸 분석에서 공급자에 보낼 내용이 같은 섹션의 답을 프로세스 안에 둔다. 배포하면 비워진다.
-      # 배포 구성은 이 변수들을 전달하지 않으므로 서버에서는 아래 기본값으로 돈다.
-      section-cache:
-        enabled: ${CAREER_FORM_JEV_SECTION_CACHE_ENABLED:true}
-        max-sections: ${CAREER_FORM_JEV_SECTION_CACHE_MAX_SECTIONS:5000}
-        ttl: ${CAREER_FORM_JEV_SECTION_CACHE_TTL:7d}
   llm:
     enabled: ${CAREER_FORM_LLM_ENABLED:}
   evaluation:

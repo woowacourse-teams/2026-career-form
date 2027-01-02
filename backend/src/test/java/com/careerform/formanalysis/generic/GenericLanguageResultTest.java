@@ -11,7 +11,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 import com.careerform.formanalysis.generic.field.domain.FieldMapping;
-import com.careerform.formanalysis.generic.field.domain.FieldMappings;
+import com.careerform.formanalysis.generic.field.domain.FieldMappingsFixtures;
 import com.careerform.formanalysis.ai.analyzer.choice.ChoiceFieldAnalyzer;
 import com.careerform.formanalysis.common.domain.FieldInteractionPolicy;
 import com.careerform.formanalysis.generic.field.api.dto.response.GenericFieldsResponse;
@@ -114,8 +114,8 @@ class GenericLanguageResultTest {
             List.of(GenericFieldsJevHttp.section("language", "LANGUAGE", fields)),
             List.of(WriteCommand.SET_TEXT, WriteCommand.SELECT_OPTION));
         var resolver = mock(ChoiceFieldAnalyzer.class);
-        when(resolver.resolve(request)).thenReturn(new FieldMappings(mappings, 1));
-        return new GenericFieldsService(Optional.of(resolver),
+        when(resolver.resolve(request)).thenReturn(FieldMappingsFixtures.answered(mappings, 1));
+        return GenericFieldsService.withoutPolicies(Optional.of(resolver),
             TestRouters.router((host, path) -> new CompanyFormPolicyProvider.NotRegistered()),
             new FieldInteractionPolicy(), new ProfileFields()).analyze(request);
     }

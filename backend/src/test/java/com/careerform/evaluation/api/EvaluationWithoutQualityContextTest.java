@@ -19,7 +19,17 @@ import com.careerform.evaluation.controller.EvaluationPageController;
 import com.careerform.evaluation.controller.EvaluationRunController;
 import com.careerform.evaluation.service.EvaluationWorker;
 import com.careerform.evaluation.service.RunService;
+import com.careerform.formanalysis.generic.field.application.port.FieldObservations;
+import com.careerform.formanalysis.generic.field.application.port.FieldPolicies;
+import com.careerform.formanalysis.generic.field.application.service.GenericFieldsService;
 import com.careerform.formanalysis.policy.infrastructure.mongo.FormAnalysisCompanyMongoRepository;
+import com.careerform.quality.controller.review.QualityReviewController;
+import com.careerform.quality.repository.review.ReviewStore;
+import com.careerform.quality.service.review.ExecutionLedger;
+import com.careerform.quality.service.review.PolicyWatch;
+import com.careerform.quality.service.review.RecorderQueue;
+import com.careerform.quality.service.review.ReviewMetrics;
+import com.careerform.quality.service.review.ReviewNotifier;
 
 @SpringBootTest(properties = {
     "spring.mongodb.uri=mongodb://localhost/career-form-test?serverSelectionTimeoutMS=200",
@@ -48,5 +58,20 @@ class EvaluationWithoutQualityContextTest {
         assertThat(context.getBeansOfType(EvaluationWorker.class)).isEmpty();
         assertThat(context.getBeansOfType(EvaluationRunController.class)).isEmpty();
         assertThat(context.getBeansOfType(EvaluationPageController.class)).isEmpty();
+    }
+
+    @Test
+    @DisplayName("quality를 끈 환경에는 정책 사본도 관측 기록기도 없고 칸 매칭 서비스는 그대로 뜬다")
+    void hasNoPolicyCopyOrRecorderWithoutQuality() {
+        assertThat(context.getBeansOfType(FieldPolicies.class)).isEmpty();
+        assertThat(context.getBeansOfType(FieldObservations.class)).isEmpty();
+        assertThat(context.getBeansOfType(ReviewStore.class)).isEmpty();
+        assertThat(context.getBeansOfType(RecorderQueue.class)).isEmpty();
+        assertThat(context.getBeansOfType(PolicyWatch.class)).isEmpty();
+        assertThat(context.getBeansOfType(ExecutionLedger.class)).isEmpty();
+        assertThat(context.getBeansOfType(ReviewNotifier.class)).isEmpty();
+        assertThat(context.getBeansOfType(ReviewMetrics.class)).isEmpty();
+        assertThat(context.getBeansOfType(QualityReviewController.class)).isEmpty();
+        assertThat(context.getBeansOfType(GenericFieldsService.class)).hasSize(1);
     }
 }
