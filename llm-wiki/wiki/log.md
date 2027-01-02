@@ -1654,3 +1654,11 @@
 - 사용자가 지식 후보의 판단을 에이전트에 맡겨, 에이전트가 정한 후보 3개를 [CF-666 bundle](../raw/issues/CF-666/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
 - [삼성 어댑터](topics/adapter-samsung.md)의 Current를 CF-666으로 바꾸고, 검정고시를 고르지 않는다는 문장을 고쳤다. [어댑터 필드 현황](topics/adapter-field-inventory.md)의 삼성 학력사항에 자격취득월을 더했다.
 - 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
+
+## [2027-01-02] ingest | CF-672 소개 사이트의 검색 노출과 홍보 링크 출처
+
+- Approval-Digest: 45d23b84ba03361ae9d243a4647f9132a58e73989164813eebf8122616654b38
+- Source-Revision: 759c5ed1
+- 사용자가 지식 후보의 판단을 에이전트에 맡겨, 에이전트가 정한 후보 4개를 [CF-672 bundle](../raw/issues/CF-672/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
+- [랜딩·온보딩 웹 페이지](topics/landing-onboarding.md)의 Current를 CF-672로 바꿨다.
+- 대화 전문, 지원 정보, 계정, 시크릿은 저장하지 않았다.
