@@ -2,9 +2,9 @@
 
 > Topic: adapter-samsung
 > Status: Current
-> Current: [CF-661 삼성 경력 지원서의 외국어와 자격사항](../../raw/issues/CF-661/documents/samsung-certificate.md)
-> History: [CF-657 근거](../../raw/issues/CF-657/documents/samsung-adapter.md); [CF-658 근거](../../raw/issues/CF-658/documents/samsung-education.md); [CF-660 근거](../../raw/issues/CF-660/documents/samsung-career.md); [CF-661 근거](../../raw/issues/CF-661/documents/samsung-certificate.md)
-> Updated: 2027-01-01
+> Current: [CF-666 삼성 고등학교 졸업구분의 검정고시](../../raw/issues/CF-666/documents/samsung-qualification.md)
+> History: [CF-657 근거](../../raw/issues/CF-657/documents/samsung-adapter.md); [CF-658 근거](../../raw/issues/CF-658/documents/samsung-education.md); [CF-660 근거](../../raw/issues/CF-660/documents/samsung-career.md); [CF-661 근거](../../raw/issues/CF-661/documents/samsung-certificate.md); [CF-666 근거](../../raw/issues/CF-666/documents/samsung-qualification.md)
+> Updated: 2027-01-02
 
 ## 현재 상태
 
@@ -30,7 +30,7 @@
 
 삼성은 학력을 바꾸면 학교를 지우고 졸업구분 목록을 다시 받는다. 학력, 국가, 학교, 졸업구분, 전공, 전공계열, 기간, 학위구분 순서로 쓴다. 국내 학교의 입학은 3월과 9월, 졸업은 2월과 8월만 저장할 수 있어 다른 달은 넣지 않고 알린다.
 
-삼성 학력 표에 확장이 만들지 않은 줄이 있으면 더하지 않고 알린다. 재학중, 휴학, 석박사통합, 검정고시는 같은 뜻의 선택지가 없거나 본인 확인 창이 떠서 고르지 않는다.
+삼성 학력 표에 확장이 만들지 않은 줄이 있으면 더하지 않고 알린다. 재학중, 휴학, 석박사통합은 같은 뜻의 선택지가 없어 고르지 않는다.
 
 삼성 경력사항은 병역사항을 골라야 병역구분, 군별구분, 제대계급, 병역기간이 나타난다. 군필과 복무중은 같은 선택지다. 복무중인 사람은 프로필에 전역구분이 없으므로 같은 규칙 표에서 병역 상태를 찾아 군복무중을 고른다. 해양경찰은 선택지가 없어 고르지 않고 알린다.
 
@@ -54,7 +54,15 @@
 
 삼성은 새 줄의 선택 칸을 만든 뒤에 검색 창을 연결한다. 그 사이에 누른 단추는 반응하지 않으므로 창이 열릴 때까지 누른다.
 
+삼성 고등학교 졸업구분은 재학 상태와 검정고시를 한 칸에서 고른다. 프로필의 학업과정이 대입 검정고시이면 재학 상태가 무엇이든 학업과정으로 같은 규칙 표에서 찾는다. 학업과정이 고등학교이거나 비어 있으면 재학 상태로 찾는다.
+
+삼성에서 고등학교 졸업구분을 검정고시로 고르면 사이트가 자격취득월을 묻는 창을 연다. 확장은 프로필의 합격일자로 답하고 확인을 누른다. 사이트는 그 달을 입학년월과 졸업년월 두 칸에 넣고 잠근다. 합격일자가 없으면 창을 그대로 두고 알린다. 취소를 누르면 사이트가 졸업구분을 졸업으로 바꾸므로 확장이 취소하지 않는다.
+
+장루·요루장애는 가운뎃점 글자가 두 가지(U+00B7, U+30FB)로 쓰인다. 글자가 달라 규칙 표에는 둘 다 적는다.
+
 ## 변경 이유
+
+CF-666은 검정고시를 고르지 않던 것을 바꿨다. 검정고시인 사람에게 졸업을 골라 프로필과 다른 값이 들어갔기 때문이다. 근거는 [CF-666 근거](../../raw/issues/CF-666/documents/samsung-qualification.md)를 따른다.
 
 CF-661은 외국어와 자격사항을 더했다. 근거는 [CF-661 근거](../../raw/issues/CF-661/documents/samsung-certificate.md)를 따른다.
 

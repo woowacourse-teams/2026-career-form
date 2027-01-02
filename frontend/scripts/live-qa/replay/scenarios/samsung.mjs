@@ -205,6 +205,41 @@ export const education = {
     },
     blank: { ...applicantOnly, "전공 소개서": BLANK.file },
   },
+  "검정고시로 고등학교를 마친 사람": {
+    profile: {
+      ...person,
+      education: [
+        withValues(highSchool, {
+          academicProcess: "대입 검정고시",
+          qualificationPassDate: "2014-08-26",
+          schoolName: "",
+          // 재학 상태가 남아 있어도 졸업으로 고르지 않는다(#666).
+          completionStatus: "졸업",
+          startDate: "",
+          endDate: "",
+        }),
+        withValues(university, {
+          latestEducationType: "대학(학사)",
+          doubleMajorStatus: "없음",
+          additionalMajorName: "",
+        }),
+      ],
+    },
+    expected: {
+      최종학력: "학사",
+      고등학교: "",
+      "고등학교 졸업구분": "검정고시",
+      // 사이트가 합격한 달을 두 칸에 넣고 잠근다.
+      "고등학교 입학년월": "2014-08",
+      "고등학교 졸업년월": "2014-08",
+      학력: {
+        length: 1,
+        0: hanyang({ 전공명: "경영학", 전공계열: "상경" }),
+      },
+      pending: pending("고등학교"),
+    },
+    blank: applicantOnly,
+  },
   // 저장할 때 검색하지 않은 학교와 전공이다. 전체 목록에서 찾아야 답할 수 있다.
   "저장할 때 쓰지 않은 학교와 전공": {
     profile: {

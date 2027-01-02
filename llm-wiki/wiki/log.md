@@ -1646,3 +1646,11 @@
 - 사용자가 지식 후보의 판단을 에이전트에 맡겨, 에이전트가 정한 후보 6개를 [CF-665 bundle](../raw/issues/CF-665/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
 - [프론트 브라우저 테스트](topics/frontend-browser-testing.md)의 Current를 CF-665로 바꿨다.
 - 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.
+
+## [2027-01-02] ingest | CF-666 삼성 고등학교 졸업구분의 검정고시
+
+- Approval-Digest: 8298582aa2cbfd36153c23e90966f1042fe3c3565e1101df70eb246ff150dd8c
+- Source-Revision: 8da7bd38
+- 사용자가 지식 후보의 판단을 에이전트에 맡겨, 에이전트가 정한 후보 3개를 [CF-666 bundle](../raw/issues/CF-666/manifest.md)에 기록했다. 사람이 후보를 검토하지는 않았다.
+- [삼성 어댑터](topics/adapter-samsung.md)의 Current를 CF-666으로 바꾸고, 검정고시를 고르지 않는다는 문장을 고쳤다. [어댑터 필드 현황](topics/adapter-field-inventory.md)의 삼성 학력사항에 자격취득월을 더했다.
+- 대화 전문, 지원 정보, 계정, 사이트 화면 코드, 시크릿은 저장하지 않았다.

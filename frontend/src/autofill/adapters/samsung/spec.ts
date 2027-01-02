@@ -12,7 +12,12 @@ export interface SamsungSpec {
   /** 서버가 이 연결로 답할 때만 쓴다. */
   binding:
     | { recipe: string; profile?: string }
-    | { profile: string; fallback?: string };
+    | {
+        profile: string;
+        fallback?: string;
+        /** 이 칸의 값이 `value`이면 `profile`보다 먼저 쓴다. */
+        instead?: { profile: string; value: string };
+      };
   /** 다른 칸을 먼저 쓴 뒤에만 쓸 수 있는 칸. */
   second?: true;
   /** 프로필 값을 화면에 쓰는 표기로. 없으면 그대로 쓰고, undefined면 쓰지 않는다. */

@@ -239,7 +239,7 @@ const bindings: Readonly<Record<string, ValueBinding>> = {
   highSchoolGraduation: {
     type: "LOOKUP",
     profileFieldKey: "education.highSchool.completionStatus",
-    optionMap: { 졸업: "졸업" },
+    optionMap: { 졸업: "졸업", "대입 검정고시": "검정고시" },
   },
   highSchoolStart: {
     type: "DERIVED",
@@ -422,6 +422,31 @@ function addEducationRow(saved: Record<string, string>, id: number): void {
   }, 50);
 }
 
+/** 검정고시를 고르면 사이트가 재학기간을 잠그고 자격취득월을 묻는 창을 연다. */
+function askPassMonth(): void {
+  const graduation = byId<HTMLSelectElement>("grad");
+  const dialog = byId("modalConfirmTemplate");
+  const [start, end] = ["entym", "gradym"].map((id) =>
+    byId<HTMLInputElement>(id),
+  );
+  graduation.addEventListener("selectmenuchange", () =>
+    setTimeout(() => {
+      if (graduation.selectedOptions[0].textContent !== "검정고시") return;
+      start.disabled = end.disabled = true;
+      end.style.display = "none";
+      document.querySelector(".dateTermLabel")!.textContent = "자격취득월";
+      byId("js-cofirm").innerHTML = '<input type="text" name="bDate">';
+      dialog.style.display = "flex";
+    }, 100),
+  );
+  byId("btnOK").addEventListener("click", () => {
+    start.value = end.value =
+      document.querySelector<HTMLInputElement>('[name="bDate"]')!.value;
+    byId("js-cofirm").innerHTML = "";
+    dialog.style.display = "none";
+  });
+}
+
 /** 학력사항의 골격. 최종학력을 골라야 나머지 묶음이 보인다. */
 export function mountSamsungEducation() {
   setHplacePage(samsungUrl);
@@ -432,7 +457,7 @@ export function mountSamsungEducation() {
       <div class="degree" style="display: none">
         ${group("학교", searchHtml("schlcd", 'id="schl" readonly'))}
         ${group("졸업구분", selectHtml("grad", graduation))}
-        ${group("재학기간", '<input type="text" id="entym" require><input type="text" id="gradym" require>')}
+        ${group('<span class="dateTermLabel">재학기간</span>', '<input type="text" id="entym" require><input type="text" id="gradym" require>')}
         <div id="educationForm"><table><thead><tr>${["NO.", "학력", "학교소재국가", "학교명", "졸업구분", "전공계열", "전공명", "입학년월", "졸업년월", "학위구분"].map((name) => `<th>${name}</th>`).join("")}</tr></thead><tbody></tbody></table></div>
         <button id="addEducationBtn">학력 추가</button>
       </div>
@@ -443,13 +468,14 @@ export function mountSamsungEducation() {
       </div>
       <button id="nextBtn" class="forbidden">경력사항</button>
     </div>
-    <ul id="remoteSideBar"><li class="current" data-target="car_schl">학력사항</li></ul>`;
+    <ul id="remoteSideBar"><li class="current" data-target="car_schl">학력사항</li></ul>
+    <div id="modalConfirmTemplate" style="display: none"><div id="js-cofirm"></div><button id="btnCancel" class="forbidden">취소</button><button id="btnOK">확인</button></div>`;
   let forbidden = 0;
-  document
-    .querySelector(".forbidden")!
-    .addEventListener("click", () => forbidden++);
+  for (const button of document.querySelectorAll(".forbidden"))
+    button.addEventListener("click", () => forbidden++);
   const saved = wireSelects();
   wireSearches(document);
+  askPassMonth();
   const final = byId<HTMLSelectElement>("education");
   final.addEventListener("selectmenuchange", () => {
     const label = final.selectedOptions[0].textContent!;
