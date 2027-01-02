@@ -1,8 +1,9 @@
-// 네 양식의 지원서 화면을 jsdom에 띄운다. 선택지마다 다시 띄우지 않도록 딸린 칸은 열고 값은 비워 둔다.
+// 양식마다 지원서 화면을 jsdom에 띄운다. 선택지마다 다시 띄우지 않도록 딸린 칸은 열고 값은 비워 둔다.
 import { readFileSync } from "node:fs";
 import { mountPersonal } from "../../../../src/autofill/adapters/careerlink/careerlink.test-fixtures";
 import * as v1 from "../../../../src/autofill/adapters/hplace/v1-basic.test-fixtures";
 import * as history from "../../../../src/autofill/adapters/hplace/v1-history.test-fixtures";
+import * as samsung from "../../../../src/autofill/adapters/samsung/samsung.test-fixtures";
 import { setHplacePage } from "../../../../src/autofill/workflow/test-utils/hplace.fixture";
 
 const WRITE_RESUME = "mrs2/release/js/applicant/writeResume";
@@ -185,4 +186,17 @@ export function mountCareerlink(opened) {
   served.setAttribute("aria-pressed", "false");
   for (const card of document.querySelectorAll(".point-hover-target"))
     card.click();
+}
+
+const SAMSUNG_STEPS = {
+  basic: [samsung.mountSamsungBasic, ".disability, .vettgt"],
+  education: [samsung.mountSamsungEducation, ".degree"],
+  career: [samsung.mountSamsungCareer, ".served"],
+};
+
+/** 삼성: 딸린 칸을 펼쳐 둔다. */
+export function mountSamsung(step) {
+  const [mount, hidden] = SAMSUNG_STEPS[step];
+  mount();
+  for (const part of document.querySelectorAll(hidden)) part.style.display = "";
 }

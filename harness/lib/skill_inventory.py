@@ -21,6 +21,7 @@ PROJECT_SKILLS = (
     "cf-llm-wiki-query",
     "cf-post-merge-cleanup",
     "cf-project-issue-planning",
+    "cf-site-snapshot-capture",
 )
 DESCRIPTION_MARKERS = {
     "cf-issue-workflow": ("#123", "Draft PR까지 진행해줘"),

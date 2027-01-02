@@ -8,8 +8,19 @@ import {
   optionsOf,
   unexpected,
 } from "./decisions.mjs";
-import { mountCareerlink, mountLotte, mountMrs2, mountV1 } from "./pages.mjs";
-import { analyzePage, profileWith, reviewDialog } from "./review.mjs";
+import {
+  mountCareerlink,
+  mountLotte,
+  mountMrs2,
+  mountSamsung,
+  mountV1,
+} from "./pages.mjs";
+import {
+  analyzePage,
+  profileWith,
+  reviewDialog,
+  reviewSamsungRow,
+} from "./review.mjs";
 import { careerlinkRequired, siteOptions } from "./site-options.mjs";
 
 const root = process.env.SITE_SNAPSHOTS;
@@ -32,6 +43,11 @@ const screens = {
   hplaceV1: shared("hplaceV1", [["1"], ["1", true], ["2"]], mountV1),
   lotte: eachCompany("lotte", [["1"], ["2"]], mountLotte),
   careerlink: shared("careerlink", [[], [true]], mountCareerlink),
+  samsung: shared(
+    "samsung",
+    [["basic"], ["education"], ["career"]],
+    mountSamsung,
+  ),
 };
 
 const UNIVERSITY = "education.university.";
@@ -60,6 +76,15 @@ const context = Object.fromEntries(
 );
 context["military.military.militaryStatus"] = {
   "military.military.militaryType": "",
+};
+const samsungContext = {
+  ...context,
+  // 학교 구분이 있으면 그것으로 학력을 정한다.
+  [`${UNIVERSITY}degreeLevel`]: { [`${UNIVERSITY}schoolType`]: "" },
+  // 종류가 있으면 해당 여부보다 먼저다.
+  "disability.disability.disabilityStatus": {
+    "disability.disability.disabilityType": "",
+  },
 };
 
 /** 서버가 다른 항목과 이어 둔 칸에서 함께 정해지는 프로필 항목 */
@@ -111,6 +136,25 @@ const decidedBy = new Map([
     ["military.military.militaryType", "military.military.militaryStatus"],
   ],
   ["lotte.finalEducation.0.level", ["education.education.latestEducationType"]],
+  [
+    "samsung.education.finalEducation",
+    ["education.education.latestEducationType"],
+  ],
+  [
+    "samsung.education.highSchoolGraduation",
+    [
+      "education.highSchool.completionStatus",
+      "education.highSchool.academicProcess",
+    ],
+  ],
+  [
+    "samsung.basic.disability",
+    [
+      "disability.disability.disabilityType",
+      "disability.disability.disabilityStatus",
+    ],
+  ],
+  ["samsung.basic.veteran", ["veteran.veteran.veteranStatus"]],
 ]);
 
 /** 정답과 어긋난 선택지. 화면에 있는데 넣어 보지 못한 칸과, 고쳐졌는데 남은 known도 담는다. */
@@ -125,30 +169,33 @@ export async function compare(id) {
   const wrong = [];
   const checked = new Set();
   /** 한 칸에 프로필 선택지를 하나씩 넣어 본다. 화면이 같은 회사는 한 번에 비교한다. */
+  const given = (key, label) => ({
+    ...(id === "samsung" ? samsungContext : context)[key],
+    [key]: label,
+  });
   const check = (key, targets, review) => {
+    for (const label of Object.keys(form.fields[key].answers))
+      judge(key, label, targets, review(given(key, label)));
+  };
+  /** 고른 선택지가 정답과 다르면 적어 둔다. */
+  const judge = (key, label, targets, { choose, reported, why }) => {
     const field = form.fields[key];
-    for (const label of Object.keys(field.answers)) {
-      const { choose, reported, why } = review({
-        ...context[key],
-        [key]: label,
-      });
-      for (const [company, options] of targets) {
-        checked.add(`${company} ${key}`);
-        const chosen = choose(options).join(", ");
-        const answer = answersOf(field, company)[label];
-        const right =
-          typeof answer === "string"
-            ? chosen === answer
-            : answer.none
-              ? !chosen && reported
-              : !Object.values(field.answers).includes(chosen);
-        if (!right)
-          wrong.push({
-            key,
-            label,
-            text: `${company} ${key} ${label}: 정답 ${JSON.stringify(answer)}, 고름 "${chosen}", 알림 ${reported} (${why})`,
-          });
-      }
+    for (const [company, options] of targets) {
+      checked.add(`${company} ${key}`);
+      const chosen = choose(options).join(", ");
+      const answer = answersOf(field, company)[label];
+      const right =
+        typeof answer === "string"
+          ? chosen === answer
+          : answer.none
+            ? !chosen && reported
+            : !Object.values(field.answers).includes(chosen);
+      if (!right)
+        wrong.push({
+          key,
+          label,
+          text: `${company} ${key} ${label}: 정답 ${JSON.stringify(answer)}, 고름 "${chosen}", 알림 ${reported} (${why})`,
+        });
     }
   };
 
@@ -195,6 +242,26 @@ export async function compare(id) {
           );
         }
     }
+
+  if (id === "samsung")
+    for (const [company, site] of sites)
+      for (const [key, field] of Object.entries(form.fields)) {
+        if (!/^(학력|경력) /.test(field.site)) continue;
+        const options = site[field.site];
+        for (const label of Object.keys(field.answers))
+          judge(
+            key,
+            label,
+            [[company, options]],
+            await reviewSamsungRow(
+              field.site,
+              key.split(".")[1],
+              options,
+              mountSamsung,
+              profileWith(given(key, label)),
+            ),
+          );
+      }
 
   for (const [company, site] of sites)
     for (const [key, field] of Object.entries(form.fields))

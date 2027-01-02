@@ -120,6 +120,13 @@ metric별 numerator, denominator와 rate delta로 유지한다. source의 모든
   --compare-to /tmp/generic-autofill-baseline.json
 ```
 
+## 지원서 사이트 저장
+
+사이트 전체를 비공개 저장소에 저장할 때는
+[`cf-site-snapshot-capture`](../.claude/skills/cf-site-snapshot-capture/SKILL.md) 스킬을 쓴다. 예:
+`Aside에 띄운 지원서를 site-snapshots에 저장해줘.` 목록의 모든 값을 저장하고 빠짐 검사를 통과해야
+끝난다.
+
 ## 실패 페이지 DOM 픽스처 수집
 
 전용 [`cf-dom-snapshot-collection`](../.claude/skills/cf-dom-snapshot-collection/SKILL.md)

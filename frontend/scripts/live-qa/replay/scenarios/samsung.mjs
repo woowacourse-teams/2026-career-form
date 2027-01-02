@@ -56,6 +56,24 @@ export const basic = {
     },
     blank: noTelephone,
   },
+  "보훈 종류와 번호가 있는 사람": {
+    profile: {
+      ...person,
+      careers: working,
+      veteran: {
+        ...eligibleProfile().veteran,
+        veteranType: "공상군경",
+        veteranNumber: "12-345678",
+      },
+    },
+    expected: {
+      ...filled,
+      보훈구분: "공상군경",
+      보훈번호: "12-345678",
+      pending: pending(...telephone),
+    },
+    blank: noTelephone,
+  },
   "재직중이면서 재학중인 사람": {
     profile: { ...person, careers: working, education: studying },
     expected: {
@@ -182,6 +200,57 @@ export const education = {
         "전공명 (1)",
         "전공계열 (3)",
         "학교명 (4)",
+        "전공 소개서",
+      ),
+    },
+    blank: { ...applicantOnly, "전공 소개서": BLANK.file },
+  },
+  // 저장할 때 검색하지 않은 학교와 전공이다. 전체 목록에서 찾아야 답할 수 있다.
+  "저장할 때 쓰지 않은 학교와 전공": {
+    profile: {
+      ...person,
+      education: [
+        withValues(highSchool, { schoolName: "경기고등학교" }),
+        withValues(university, {
+          latestEducationType: "대학원(석사)",
+          schoolName: "연세대학교",
+          majorName: "기계공학과",
+          // 여부와 이름이 맞지 않아도 주전공은 넣는다(#658).
+          doubleMajorStatus: "있음",
+          additionalMajorName: "",
+        }),
+        withValues(graduate, {
+          schoolName: "부산대학교",
+          schoolRegion: "부산",
+          majorName: "간호학과",
+        }),
+      ],
+    },
+    expected: {
+      최종학력: "석사",
+      ...highSchoolFilled,
+      고등학교: "경기고",
+      학력: {
+        length: 2,
+        0: hanyang({
+          학교명: "연세대",
+          전공명: "기계공학",
+          전공계열: "기계",
+        }),
+        1: row({
+          학력: "석사",
+          학교소재국가: "대한민국(부산)",
+          학교명: "부산대",
+          전공명: "간호학",
+          전공계열: "의약학",
+          입학년월: "2021-03",
+          졸업년월: "2023-02",
+        }),
+      },
+      세부전공: "가상 연구",
+      논문제목: "가상 논문",
+      pending: pending(
+        "학력: 프로필의 복수전공·부전공 여부와 이름이 맞지 않아 주전공만 넣었어요.",
         "전공 소개서",
       ),
     },

@@ -39,8 +39,14 @@ export const samsung =
         if (url.hostname !== HOST) return undefined;
         if (url.pathname === FORM)
           return { body: definition("shell.html"), contentType: HTML_TYPE };
-        if (url.pathname === "/api/getCodeData")
-          return snapshots.search(SEARCHES, "getCodeData", body);
+        if (url.pathname === "/api/getCodeData") {
+          // 검색어가 있으면 목록표에서, 목록을 통째로 부르면 요청 본문으로 찾는다.
+          const { keyword, ...list } = JSON.parse(body);
+          const name = Object.entries(list).map((pair) => pair.join("="));
+          return keyword
+            ? snapshots.list(["samsung", "shared"], name.join("&"), keyword)
+            : snapshots.search(SEARCHES, "getCodeData", body);
+        }
         // 저장(/api/resume/save), 파일(/api/resumeFile), 제출은 답하지 않아 저장본에 없는 요청으로 실패한다.
         const answer = /^\/api\/(Common|resumeData)\/(\w+)$/.exec(url.pathname);
         if (answer) {

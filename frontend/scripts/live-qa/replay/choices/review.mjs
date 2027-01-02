@@ -5,13 +5,22 @@ import { careerlinkPersonalSameValue } from "../../../../src/autofill/adapters/c
 import { careerlinkSection } from "../../../../src/autofill/adapters/careerlink/sections";
 import { basicTarget } from "../../../../src/autofill/adapters/hplace/basic-write";
 import { hplaceUnverifiedRows } from "../../../../src/autofill/adapters/hplace/unverified-structure";
-import { v1Target } from "../../../../src/autofill/adapters/hplace/v1-basic-write";
+import {
+  v1Target,
+  waitFor,
+} from "../../../../src/autofill/adapters/hplace/v1-basic-write";
 import { v1HistoryProfileCount } from "../../../../src/autofill/adapters/hplace/v1-history-collection";
 import { ownedV1HistoryControl } from "../../../../src/autofill/adapters/hplace/v1-history-controls";
 import { v1HistoryTarget } from "../../../../src/autofill/adapters/hplace/v1-history-write";
 import { ownedLotteHistoryControl } from "../../../../src/autofill/adapters/lotte/history-controls";
 import { lotteHistoryTarget } from "../../../../src/autofill/adapters/lotte/history-write";
 import { lottePersonalTarget } from "../../../../src/autofill/adapters/lotte/personal-write";
+import { careerTable } from "../../../../src/autofill/adapters/samsung/career-rows";
+import { educationTable } from "../../../../src/autofill/adapters/samsung/education-rows";
+import {
+  samsungEmptyRequired,
+  samsungSameValue,
+} from "../../../../src/autofill/adapters/samsung/fields";
 import { getWorkflowAdapter } from "../../../../src/autofill/adapters/workflow";
 import { validateFieldsResponse } from "../../../../src/autofill/api/validate-response";
 import { collectFieldsSnapshot } from "../../../../src/autofill/dom/collect";
@@ -92,6 +101,10 @@ function matching(handle, item, options, profile) {
   if (name.startsWith("careerlink."))
     return options.filter((label) =>
       careerlinkPersonalSameValue(handle, item, label, value),
+    );
+  if (name.startsWith("samsung."))
+    return options.filter((label) =>
+      samsungSameValue(handle, item, label, value),
     );
   const target = () => {
     const card = ownedV1HistoryControl(handle);
@@ -230,6 +243,60 @@ export function reviewDialog(list, options, required, profile) {
   return {
     choose: () => chosen,
     reported: chosen.length === 0 && (required || field !== undefined),
+    why: list,
+  };
+}
+
+const SAMSUNG_TABLES = {
+  학력: [educationTable, "education"],
+  경력: [careerTable, "career"],
+};
+const SAMSUNG_COLUMNS = {
+  학력: "schlcarr",
+  졸업구분: "grad",
+  학교소재국가: "schllocctry",
+  학위구분: "adtype",
+  "현재 근무여부": "inoffice",
+};
+
+/**
+ * 삼성의 학력과 경력은 줄을 더해 채운다. 확장의 쓰기 함수로 마지막 줄을 채우고 화면에 남은 값을
+ * 본다. 못 채운 필수 칸은 결과 화면에 열 이름으로 나온다. 검색하는 학교와 전공은 비워 둔다.
+ */
+export async function reviewSamsungRow(list, section, options, mount, profile) {
+  const [, title, column] = /^(\S+) (.+)$/.exec(list);
+  const [table, step] = SAMSUNG_TABLES[title];
+  mount(step);
+  document.querySelector(table.addButton).click();
+  const row = document.querySelector(`${table.form} tbody tr`);
+  await waitFor(
+    () => table.ready(row),
+    () => true,
+  );
+  const select = row.querySelector(`select.${SAMSUNG_COLUMNS[column]}`);
+  // 졸업구분은 학력을 고른 뒤에 온다. 시험 화면의 네 가지가 저장본과 같다.
+  if (column !== "졸업구분")
+    select.replaceChildren(
+      select.options[0],
+      ...options.map((label, i) => new Option(label, String(i + 1))),
+    );
+  profile.education = profile.education
+    .filter(({ sectionId }) => sectionId === section)
+    .map((entry) => ({
+      ...entry,
+      values: { ...entry.values, schoolName: "", majorName: "" },
+    }));
+  for (const { values } of profile.careers) values.companyName = "";
+  const { rows, issues } = table.rows(profile);
+  await rows.at(-1)?.fill(row, () => true);
+  const label = select.value && select.selectedOptions[0].textContent;
+  return {
+    choose: (labels) => labels.filter((option) => option === label),
+    reported:
+      issues.length > 0 ||
+      samsungEmptyRequired(document).some((empty) =>
+        empty.label.startsWith(column),
+      ),
     why: list,
   };
 }

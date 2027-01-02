@@ -8,7 +8,18 @@
 
 `replay/`는 실제 사이트 대신 저장해 둔 화면에 확장을 실행하고 정답표와 비교한다. 로그인이 필요 없고 공고가 내려가도 결과가 같다. 자동 기입이나 서버 정책을 바꾸는 PR에서는 CI가 돌린다. 저장한 날의 화면이므로 사이트가 바뀌었는지는 알 수 없다. 그 확인은 아래의 실사이트 도구로 한다.
 
-준비물은 비공개 저장소 `career-form/site-snapshots`와 8080 포트의 로컬 서버다. 롯데, 에이치닷, 커리어링크에는 AI 키가 필요 없다.
+준비물은 비공개 저장소 `career-form/site-snapshots`와 8080 포트의 로컬 서버다. 저장본은 `.github/workflows/saved-site-replay.yml`의 `ref`와 같은 커밋으로 받는다. 롯데, 에이치닷, 커리어링크, 삼성에는 AI 키가 필요 없다.
+
+8080 포트가 비어 있으면 서버를 먼저 켠다. 이미 켜진 서버가 있으면 그 서버가 지금 코드로 빌드한 것인지 확인한다.
+
+```bash
+docker run -d --rm --name replay-mongo -p 127.0.0.1:27017:27017 mongo:8.0-noble
+cd backend && ./gradlew bootJar
+SPRING_PROFILES_ACTIVE=local SPRING_MONGODB_URI=mongodb://localhost:27017/career-form java -jar build/libs/*.jar &
+curl --fail --retry 60 --retry-delay 1 --retry-all-errors http://localhost:8080/actuator/health
+```
+
+처음 받은 저장소에서는 `frontend`에서 `npm ci`와 `npx playwright install chromium`도 실행한다.
 
 ```bash
 cd frontend
@@ -16,13 +27,13 @@ VITE_API_BASE_URL=http://localhost:8080 npx wxt build
 node scripts/live-qa/replay/cli.mjs --snapshots <site-snapshots 위치>
 ```
 
-| 인자                    | 뜻                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--suite lotte-history` | 한 묶음만 돌린다. `hplace-mrs2-gsenc-basic`, `hplace-mrs2-gsenc-history`, `hplace-mrs2-gsenc-extra`, `hplace-mrs2-ahnlab-basic`, `hplace-mrs2-ahnlab-history`, `hplace-mrs2-ahnlab-extra`, `hplace-v1-basic`, `hplace-v1-history`, `hplace-v1-extra`, `hplace-v1-glovis-basic`, `hplace-v1-glovis-history`, `hplace-v1-glovis-extra`, `careerlink-hanjucorp`, `careerlink-semes`, `careerlink-kbam`도 있고 여러 번 쓸 수 있다 |
-| `--show`                | 브라우저 창을 보인다                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `--screenshots <폴더>`  | 입력이 끝난 전체 화면을 찍는다. 폴더는 저장소 밖에 둔다                                                                                                                                                                                                                                                                                                                                                                       |
-| `--jobs 1`              | 하나씩 돌린다. 기본은 2이고, 늘리면 결과가 빠질 수 있다                                                                                                                                                                                                                                                                                                                                                                       |
-| `--extension <폴더>`    | 다른 곳에 빌드한 확장을 쓴다                                                                                                                                                                                                                                                                                                                                                                                                  |
+| 인자                    | 뜻                                                                                                                                                                                    |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--suite lotte-history` | 한 묶음만 돌린다. 여러 번 쓸 수 있다. 묶음 이름은 `cli.mjs`의 `SUITES`에 있고 사이트 이름으로 시작한다(`samsung-basic`, `samsung-education`, `samsung-career`, `samsung-certificate`) |
+| `--show`                | 브라우저 창을 보인다                                                                                                                                                                  |
+| `--screenshots <폴더>`  | 입력이 끝난 전체 화면을 찍는다. 폴더는 저장소 밖에 둔다                                                                                                                               |
+| `--jobs 1`              | 하나씩 돌린다. 기본은 2이고, 늘리면 결과가 빠질 수 있다                                                                                                                               |
+| `--extension <폴더>`    | 다른 곳에 빌드한 확장을 쓴다                                                                                                                                                          |
 
 결과는 이렇게 읽는다.
 
@@ -31,7 +42,7 @@ node scripts/live-qa/replay/cli.mjs --snapshots <site-snapshots 위치>
 - `고쳐짐 #584`: 버그가 고쳐졌다. 정답표의 `known`에서 그 줄을 지운다. 지울 때까지 종료 코드가 1이다.
 - `정답 없음 경력사항.0.연봉`: 화면에 보이고 잠기지 않은 칸인데 정답도 비워 두는 이유도 없다. 종료 코드가 1이다.
 - `맞지 않는 이유 특기`: 이유를 적은 칸이 화면에 없거나 정답이 이미 있다. 그 이유를 지울 때까지 종료 코드가 1이다.
-- `저장본에 없는 요청`: 화면이 저장하지 않은 자료를 불렀다. 새 학교나 시험을 정답표에 넣으려면 그 검색 결과를 먼저 `site-snapshots`에 저장한다. 에이치닷의 주소 검색도 같다. 주소 검색 요청에는 사이트의 키가 들어 있어 경로만 적는다.
+- `저장본에 없는 요청`: 화면이 저장하지 않은 자료를 불렀다. 목록표에 전체 목록이 있는 학교, 전공, 자격증은 어떤 값이든 답하므로 나오지 않는다. 전체 목록이 없는 검색은 그 결과를 먼저 `site-snapshots`에 저장한다. 에이치닷의 주소 검색도 같다. 주소 검색 요청에는 사이트의 키가 들어 있어 경로만 적는다.
 
 시나리오는 `replay/scenarios/`에 있고 공용 가짜 프로필(`frontend/fixtures/`)을 바탕으로 한다. 정답은 사람이 적는다. 실행 결과를 정답으로 옮겨 적지 않는다. `pending`에는 결과 패널의 확인 필요 목록을 보이는 순서대로 적는다. 항목 이름이 있으면 그 이름을, 최대 개수를 넘어 칸이 없는 항목은 `구역: 이유`를 쓴다. 사이트를 더할 때는 `replay/sites/`에 응답 규칙과 화면을 읽는 방법을 파일 하나로 둔다. 읽는 함수는 화면에 보이는 칸을 모두 돌려준다. 이름을 적어 둔 칸만 읽으면 새로 생긴 칸을 놓친다. 숨었거나 잠긴 칸은 판정하지 않도록 `{ off: "숨김", value }`, `{ off: "잠김", value }`로 둔다.
 
@@ -45,6 +56,32 @@ node scripts/live-qa/replay/cli.mjs --snapshots <site-snapshots 위치>
 
 `site-snapshots`를 고치면 `.github/workflows/saved-site-replay.yml`의 `ref`를 새 커밋으로 바꾼다. 사이트 화면 코드는 공개 저장소, CI 로그, 산출물에 넣지 않는다.
 
+### 목록표와 빠짐 검사
+
+저장본마다 `<사이트>/shared/lists.json`에 모든 목록을 적는다. 검색 요청에는 저장한 실제 응답, 전체 목록을 검색어로 거른 결과 순서로 답하고, 둘 다 없으면 `저장본에 없는 요청`으로 실패한다.
+
+```bash
+cd frontend
+node scripts/live-qa/replay/coverage.mjs --snapshots <site-snapshots 위치> --site samsung
+```
+
+없는 파일, 달라진 개수, 목록이 없는 부모 값, 목록표에 없는 파일, 실제 응답과 다른 검색 규칙을 알리고 종료 코드 1로 끝난다. `--site`를 빼면 모든 사이트를 본다.
+
+| 칸                                      | 뜻                                                                               |
+| --------------------------------------- | -------------------------------------------------------------------------------- |
+| `name`, `title`                         | `replay/sites/`가 찾는 이름과 사람이 읽는 이름                                   |
+| `scope`                                 | `FULL` 전체, `BY_PARENT` 다른 칸의 값마다, `QUERIES` 저장한 검색어만             |
+| `file`, `count`, `at`                   | 전체 목록 파일, 항목 수, 응답 안에서 항목 배열의 경로. `.gz`로 압축해도 된다     |
+| `match`                                 | 검색어를 찾는 이름 칸. 실제 응답과 같다고 확인한 목록에만 적는다                 |
+| `caseSensitive`, `prefixFirst`, `limit` | 대소문자를 가림, 검색어로 시작하는 이름이 먼저, 한 번에 주는 최대 개수           |
+| `hiddenWords`                           | 이름에 없는 말로도 찾아 준다(`토익`으로 TOEIC). 거른 결과가 없으면 답하지 않는다 |
+| `parents`, `files`                      | 부모 값이 있는 목록과 그 코드 칸(또는 값 목록), 부모 값마다의 파일               |
+| `queries`                               | 저장한 실제 검색 응답. 파일 하나에 여럿을 담으면 `{ file, key }`로 적는다        |
+| `reason`                                | `QUERIES`인 까닭. 꼭 적는다                                                      |
+| `source`                                | 다른 곳의 응답에서 만들었으면 그 출처                                            |
+
+사이트를 새로 저장하거나 다시 저장할 때는 `cf-site-snapshot-capture` 스킬을 쓴다.
+
 ### 모든 선택지 검사
 
 시나리오는 가짜 프로필에 든 선택지만 확인한다. `replay/choices/`는 프로필의 모든 선택지를 저장본의 선택지에 하나씩 넣어 보고 사람이 적은 정답과 비교한다. 화면은 jsdom에 띄우고, 규칙은 8080 포트의 서버에 묻고, 고르는 일은 확장의 수집과 검토 단계를 그대로 거친다. 화면에 실제로 써지는지는 시나리오가 확인한다.
@@ -54,7 +91,7 @@ cd frontend
 SITE_SNAPSHOTS=<site-snapshots 위치> npm run test:unit -- scripts/live-qa/replay/choices
 ```
 
-`SITE_SNAPSHOTS`가 없으면 정답표에 빠진 선택지가 있는지만 본다. 이 검사는 모든 PR에서 돈다. 프로필에 선택지를 더하면 네 양식(에이치닷 옛 방식과 새 방식, 롯데, 커리어링크)의 정답표에도 적는다. 정답은 다음 중 하나다.
+`SITE_SNAPSHOTS`가 없으면 정답표에 빠진 선택지가 있는지만 본다. 이 검사는 모든 PR에서 돈다. 프로필에 선택지를 더하면 다섯 양식(에이치닷 옛 방식과 새 방식, 롯데, 커리어링크, 삼성)의 정답표에도 적는다. 정답은 다음 중 하나다.
 
 - 사이트 선택지의 이름
 - `none(이유)`: 맞는 선택지가 없거나 하나로 정할 수 없다. 고르지 않고 결과 화면에 알려야 통과한다.

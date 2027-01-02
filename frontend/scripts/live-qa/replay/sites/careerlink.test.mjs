@@ -26,6 +26,7 @@ describe("careerlink", () => {
     );
     mkdirSync(join(root, "careerlink/shared/assets"), { recursive: true });
     write("careerlink/shared/lists/_v1_hisc_list_.json", '{"code":"0000"}');
+    write("careerlink/shared/lists.json", "[]");
   });
   afterEach(() => rmSync(root, { recursive: true, force: true }));
 

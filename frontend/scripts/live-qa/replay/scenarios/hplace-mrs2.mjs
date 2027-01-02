@@ -268,6 +268,43 @@ export const gsencHistory = {
   },
 };
 const [firstCareer, lastCareer] = profile.careers;
+const isUniversity = ({ sectionId, values }) =>
+  sectionId === "university" && values.schoolType === "대학교";
+// 저장할 때 검색하지 않은 학교와 전공이다. 전체 목록에서 찾아야 답할 수 있다.
+gsencHistory["저장할 때 쓰지 않은 학교와 전공"] = {
+  profile: {
+    ...profile,
+    education: profile.education.filter(isUniversity).map((entry) =>
+      withValues(entry, {
+        schoolName: "연세대학교",
+        majorName: "기계공학과",
+        doubleMajorStatus: "없음",
+        additionalMajorName: "",
+      }),
+    ),
+    careers: [],
+    projects: [],
+  },
+  expected: {
+    college: {
+      0: {
+        ...schools.college[1],
+        academyName: "연세대학교",
+        collegeMajor: { 0: major("기계공학과") },
+      },
+    },
+    pending: { length: 1, 0: "대학교 / 주전공 계열 (1)" },
+  },
+  // 전공이 하나라 주야간이 채워진다. 복수전공의 주야간을 비우는 이유는 쓰지 않는다.
+  blank: {
+    "college.headOrBranch": BLANK.notInProfile,
+    "college.collegeMajor.majorCategoryCode": BLANK.ambiguous,
+    highschool: BLANK.notGiven,
+    graduateSchool: BLANK.notGiven,
+    career: BLANK.notGiven,
+    project: BLANK.notGiven,
+  },
+};
 const ownProject = {
   projectName: "지원자 프로젝트",
   startDate: "2022.05.01",

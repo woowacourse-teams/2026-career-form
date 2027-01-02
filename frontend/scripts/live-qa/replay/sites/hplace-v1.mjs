@@ -62,10 +62,12 @@ export const hplaceV1 = (company, step) => (snapshots) => {
         return definition(`recruit-notice_${setting[1].replace("/", "_")}`);
       const search = /\/search-filter\/([\w-]+)$/.exec(path);
       if (search)
-        return snapshots.search(
-          ["hplace-v1", "shared", "searches"],
+        return snapshots.list(
+          ["hplace-v1", "shared"],
           search[1],
-          body || url.search,
+          body
+            ? Object.values(JSON.parse(body))[0]
+            : url.searchParams.get("foreignExamCode"),
         );
       // 주소 검색 요청에는 사이트의 키가 들어 있다. 경로와 검색어만 본다.
       if (path === ADDRESS_SEARCH)

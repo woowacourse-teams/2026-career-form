@@ -4,7 +4,22 @@ import { HTML_TYPE } from "../snapshot.mjs";
 const NOTICE = "22028482";
 const WRITE = `/apply/write/${NOTICE}`;
 const DETAIL = `/apply/write/detail/${NOTICE}`;
-const SEARCH = /^\/apply\/(search\w+|getlang\w+)$/;
+const SHARED = ["lotte", "shared"];
+const SEARCH = /^\/apply\/(search\w+|getlang\w+|getOverseaMajor)$/;
+
+/** 목록표의 이름과 검색어(또는 부모 값). 점수까지 보내는 어학 확인은 저장한 요청으로만 답한다. */
+function listQuery(kind, sent) {
+  const value = (...names) =>
+    names.map((name) => sent.get(name)).find((found) => found !== null) ?? "";
+  if (kind === "searchSchool")
+    return [
+      `${kind} schType=${value("schType")}&isLocal=${value("isLocal")}`,
+      value("schKeywd"),
+    ];
+  if (kind === "getlangpointList")
+    return [kind, `${value("langkindcd")}&${value("examcd")}`];
+  return [kind, value("keywd", "schcd", "cddes1", "continentcd")];
+}
 
 export function lotte(snapshots) {
   const assets = snapshots.assets("lotte", "shared", "assets");
@@ -18,12 +33,12 @@ export function lotte(snapshots) {
       if (url.pathname === WRITE) return page("shell.html");
       if (url.pathname === DETAIL) return page("detail.html");
       const search = SEARCH.exec(url.pathname);
-      if (search)
-        return snapshots.search(
-          ["lotte", "shared", "searches"],
-          search[1],
-          body,
-        );
+      if (search) {
+        const sent = new URLSearchParams(body ?? "");
+        return sent.has("point")
+          ? snapshots.search([...SHARED, "searches"], search[1], body)
+          : snapshots.list(SHARED, ...listQuery(search[1], sent));
+      }
       if (url.pathname.endsWith("/jquery.mousewheel.min.js"))
         return {
           body: snapshots.text("lotte", "shared", "assets", "_mousewheel.js"),
