@@ -1,69 +1,79 @@
-import { ONBOARDING_STEPS, STEP_LABELS, type OnboardingStep } from "./steps";
+import {
+  PATH_LABELS,
+  stepIndex,
+  type OnboardingPath,
+  type OnboardingStep,
+} from "./steps";
 import styles from "./Flow.module.css";
 
+const Check = () => (
+  <svg
+    viewBox="0 0 16 16"
+    width="14"
+    height="14"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="2.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+  >
+    <path d="M3.5 8.25 6.75 11.5 12.5 4.5" />
+  </svg>
+);
+
 /**
- * Every step as a button that jumps to it, the current one marked; narrow
- * screens read the caption. Steps not yet visited can be opened too, since
- * every step can be skipped.
+ * Where the reader is on the chosen path. Steps passed by skipping carry a
+ * dash instead of a check. Narrow screens read the caption only.
  */
 export function ProgressRail({
   step,
-  onSelect,
-  disabled = false,
+  path,
 }: {
   step: OnboardingStep;
-  onSelect: (step: OnboardingStep) => void;
-  disabled?: boolean;
+  path: OnboardingPath;
 }) {
-  const index = ONBOARDING_STEPS.indexOf(step);
+  const labels = PATH_LABELS[path];
+  const index = stepIndex(step, path);
   return (
-    <nav className={styles.prog} aria-label="진행 상황">
+    <nav aria-label="진행 상황">
       <p className={styles.cap}>
         <b>
-          {index + 1} / {ONBOARDING_STEPS.length}
+          {index + 1} / {labels.length}
         </b>
-        {STEP_LABELS[step]}
+        {labels[index]}
       </p>
       <ol className={styles.rail}>
-        {ONBOARDING_STEPS.map((item, i) => {
-          const done = i < index;
-          const now = i === index;
+        {labels.map((label, i) => {
+          const state =
+            i === index
+              ? "now"
+              : i > index
+                ? "next"
+                : step === "skipped" && i > 0
+                  ? "missed"
+                  : "done";
           return (
             <li
-              key={item}
-              className={done ? styles.done : now ? styles.now : undefined}
-              aria-current={now ? "step" : undefined}
+              key={label}
+              data-state={state}
+              aria-current={state === "now" ? "step" : undefined}
             >
-              <button
-                type="button"
-                className={styles.railStep}
-                disabled={disabled}
-                aria-label={`${i + 1}단계 ${STEP_LABELS[item]}${
-                  done ? ", 완료" : now ? ", 지금 단계" : ""
-                }`}
-                onClick={() => onSelect(item)}
-              >
-                <span className={styles.dot}>
-                  {done ? (
-                    <svg
-                      viewBox="0 0 16 16"
-                      width="16"
-                      height="16"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M3.5 8.25 6.75 11.5 12.5 4.5" />
-                    </svg>
-                  ) : (
-                    i + 1
-                  )}
-                </span>
-                <span>{STEP_LABELS[item]}</span>
-              </button>
+              <span className={styles.dot} aria-hidden="true">
+                {state === "done" ? (
+                  <Check />
+                ) : state === "missed" ? (
+                  "–"
+                ) : (
+                  i + 1
+                )}
+              </span>
+              {label}
+              {state === "done" && (
+                <span className={styles.hidden}>, 완료</span>
+              )}
+              {state === "missed" && (
+                <span className={styles.hidden}>, 건너뜀</span>
+              )}
             </li>
           );
         })}

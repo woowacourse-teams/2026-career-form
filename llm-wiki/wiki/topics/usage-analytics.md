@@ -2,11 +2,13 @@
 
 > Topic: usage-analytics
 > Status: Current
-> Current: [CF-547 온보딩 privacy 단계 계측](../../raw/issues/CF-547/documents/usage-analytics-privacy-step.md)
-> History: [CF-147 선택적 이용 계측과 개인정보 경계](../../raw/issues/CF-147/documents/usage-analytics.md), [CF-193 첫 자동 기입 클릭률 계측](../../raw/issues/CF-193/documents/usage-analytics.md), [CF-271 Greeting 가져오기 진입과 저장 완료 계측](../../raw/issues/CF-271/documents/usage-analytics.md), [CF-349 공고 알림 구독·표시·공지함 계측](../../raw/issues/CF-349/documents/usage-analytics.md), [CF-361 Greeting 가져오기 노출 계측](../../raw/issues/CF-361/documents/usage-analytics.md), [CF-395 받을 직무 저장 계측](../../raw/issues/CF-395/documents/usage-analytics.md), [CF-431 온보딩 단계 진입과 완료 계측](../../raw/issues/CF-431/documents/usage-analytics.md), [CF-463 공고 저장 계기 계측 정정](../../raw/issues/CF-463/documents/usage-analytics.md), [CF-470 이력서 가져오기 계측과 Greeting 가져오기 진입 시점](../../raw/issues/CF-470/documents/usage-analytics.md); [CF-479 Greeting 가져오기 이벤트 제거](../../raw/issues/CF-479/documents/usage-analytics-greeting-import-events-removed.md); [CF-547 온보딩 privacy 단계 계측](../../raw/issues/CF-547/documents/usage-analytics-privacy-step.md)
-> Updated: 2026-12-11
+> Current: [CF-669 온보딩 단계 이름과 완료의 뜻](../../raw/issues/CF-669/documents/onboarding-step-names.md)
+> History: [CF-147 선택적 이용 계측과 개인정보 경계](../../raw/issues/CF-147/documents/usage-analytics.md), [CF-193 첫 자동 기입 클릭률 계측](../../raw/issues/CF-193/documents/usage-analytics.md), [CF-271 Greeting 가져오기 진입과 저장 완료 계측](../../raw/issues/CF-271/documents/usage-analytics.md), [CF-349 공고 알림 구독·표시·공지함 계측](../../raw/issues/CF-349/documents/usage-analytics.md), [CF-361 Greeting 가져오기 노출 계측](../../raw/issues/CF-361/documents/usage-analytics.md), [CF-395 받을 직무 저장 계측](../../raw/issues/CF-395/documents/usage-analytics.md), [CF-431 온보딩 단계 진입과 완료 계측](../../raw/issues/CF-431/documents/usage-analytics.md), [CF-463 공고 저장 계기 계측 정정](../../raw/issues/CF-463/documents/usage-analytics.md), [CF-470 이력서 가져오기 계측과 Greeting 가져오기 진입 시점](../../raw/issues/CF-470/documents/usage-analytics.md); [CF-479 Greeting 가져오기 이벤트 제거](../../raw/issues/CF-479/documents/usage-analytics-greeting-import-events-removed.md); [CF-547 온보딩 privacy 단계 계측](../../raw/issues/CF-547/documents/usage-analytics-privacy-step.md); [CF-669 온보딩 단계 이름과 완료의 뜻](../../raw/issues/CF-669/documents/onboarding-step-names.md)
+> Updated: 2027-01-02
 
 ## 현재 상태
+
+CF-669부터 온보딩 단계 이름은 `intro`, `resume`, `paste`, `unreadable`, `review`, `manual`, `done`, `skipped`다. `onboarding_completed`는 저장을 마친 때만 기록하고 건너뛰기는 `skipped` 단계로 구분한다. 옛 단계 이름의 그래프는 이 버전부터 끊긴다. 직무 저장과 알림 이벤트는 온보딩에서 나오지 않는다. 근거는 [CF-669 온보딩 단계 이름과 완료의 뜻](../../raw/issues/CF-669/documents/onboarding-step-names.md)를 따른다. 아래의 여섯 단계와 사용법 도달 설명은 더 유효하지 않다.
 
 CF-547부터 온보딩은 `privacy`로 시작하는 여섯 단계이고 `onboarding_step_viewed.step`에 `privacy`가 추가됐다. 결과 화면의 다시 자동 기입도 `autofill_start_clicked`로 기록한다. 근거는 [CF-547 온보딩 privacy 단계 계측](../../raw/issues/CF-547/documents/usage-analytics-privacy-step.md)를 따른다.
 
@@ -25,6 +27,8 @@ CF-479에서 `greeting_import_offered`, `greeting_import_viewed`, `greeting_impo
 확장은 runtime 메시지 경계를 거쳐 백그라운드에서 허용 속성만 전송한다. SDK와 계측용 host permission은 추가하지 않는다. 개인정보 고지는 초안이며 운영 수집 설정과 접속 정보 처리, 보유 기간, 국외 이전은 사람이 검토한 뒤 확정한다.
 
 ## 변경 이유
+
+온보딩이 두 길로 나뉘고 건너뛸 수 있게 되어, 마지막 화면 도달만으로는 프로필이 생겼는지 알 수 없어 완료의 뜻을 저장으로 좁혔다(CF-669).
 
 개인정보 안내를 첫 단계로 더하면서 단계 값이 늘었다(CF-547).
 

@@ -6,8 +6,8 @@ import { SceneCursor, Stage, type Camera } from "./Stage";
 // Milliseconds per phase: open the panel from the page's launcher, press
 // 자동 기입, watch the fields fill, then read the result.
 export const FILL_PHASES = [
-  900, // 0 empty form, launcher on the page
-  850, // 1 pointer moves to the launcher
+  300, // 0 empty form, launcher on the page
+  600, // 1 pointer moves to the launcher
   350, // 2 click
   650, // 3 the panel opens
   800, // 4 pointer moves to 자동 기입
@@ -24,12 +24,6 @@ export const FILL_PHASES = [
 export const FILL_STILL = 11;
 
 const ORDER: FieldId[] = ["name", "english", "gender", "birth"];
-
-/** 0: open the application, 1: run 자동 기입, 2: check and submit. */
-export function fillChapter(phase: number): 0 | 1 | 2 {
-  if (phase === 0) return 0;
-  return phase < FILL_STILL ? 1 : 2;
-}
 
 function view(phase: number): PanelView {
   if (phase <= 5) return { kind: "home" };

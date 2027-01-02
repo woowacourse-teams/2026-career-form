@@ -3,12 +3,14 @@
 > Topic: landing-onboarding
 > Status: Current
 > Current: [CF-672 소개 사이트의 검색 노출과 홍보 링크 출처](../../raw/issues/CF-672/documents/site-search-and-campaigns.md)
-> History: [CF-96 근거](../../raw/issues/CF-96/documents/landing-onboarding.md), [CF-193 단계형 프로필 등록 온보딩](../../raw/issues/CF-193/documents/landing-onboarding.md), [CF-363 설치 없이 체험하기와 기술 소개](../../raw/issues/CF-363/documents/landing-onboarding.md), [CF-384 의사결정 AI(JEV) 스크롤 장면과 직접 체험 중심의 하늘색 랜딩](../../raw/issues/CF-384/documents/landing-onboarding.md), [CF-424 랜딩 화면 고정 장면의 단계별 끝까지 재생](../../raw/issues/CF-424/documents/landing-onboarding.md), [CF-427 랜딩 모바일 뷰와 공유하기 동선](../../raw/issues/CF-427/documents/landing-onboarding.md), [CF-431 확장 첫 설치 온보딩 여섯 단계](../../raw/issues/CF-431/documents/landing-onboarding.md), [CF-479 온보딩 다섯 단계와 제거된 단계의 저장 위치 처리](../../raw/issues/CF-479/documents/onboarding-five-steps.md); [CF-554 정책 문서 확정본과 운영자 연락처, 홈 링크 미리보기](../../raw/issues/CF-554/documents/site-policies-in-force.md); [CF-672 소개 사이트의 검색 노출과 홍보 링크 출처](../../raw/issues/CF-672/documents/site-search-and-campaigns.md)
+> History: [CF-96 근거](../../raw/issues/CF-96/documents/landing-onboarding.md), [CF-193 단계형 프로필 등록 온보딩](../../raw/issues/CF-193/documents/landing-onboarding.md), [CF-363 설치 없이 체험하기와 기술 소개](../../raw/issues/CF-363/documents/landing-onboarding.md), [CF-384 의사결정 AI(JEV) 스크롤 장면과 직접 체험 중심의 하늘색 랜딩](../../raw/issues/CF-384/documents/landing-onboarding.md), [CF-424 랜딩 화면 고정 장면의 단계별 끝까지 재생](../../raw/issues/CF-424/documents/landing-onboarding.md), [CF-427 랜딩 모바일 뷰와 공유하기 동선](../../raw/issues/CF-427/documents/landing-onboarding.md), [CF-431 확장 첫 설치 온보딩 여섯 단계](../../raw/issues/CF-431/documents/landing-onboarding.md), [CF-479 온보딩 다섯 단계와 제거된 단계의 저장 위치 처리](../../raw/issues/CF-479/documents/onboarding-five-steps.md); [CF-554 정책 문서 확정본과 운영자 연락처, 홈 링크 미리보기](../../raw/issues/CF-554/documents/site-policies-in-force.md); [CF-669 이력서부터 시작하는 첫 설치 온보딩](../../raw/issues/CF-669/documents/resume-first-onboarding.md); [CF-672 소개 사이트의 검색 노출과 홍보 링크 출처](../../raw/issues/CF-672/documents/site-search-and-campaigns.md)
 > Updated: 2027-01-02
 
 ## 현재 상태
 
 CF-672부터 공개 페이지 여섯 개의 본문을 빌드할 때 HTML에 넣고 브라우저가 이어받는다. 검색 로봇과 AI 수집기가 스크립트 없이 읽게 하려는 것이다. robots.txt, 사이트맵, 페이지별 canonical을 두고 옛 Vercel 주소는 새 주소로 넘긴다. 홍보 링크의 `utm` 값은 웹스토어 링크와 휴대폰의 공유하기 링크까지 이어진다. 사이트는 `develop`에 머지하면 운영에 배포된다. 근거는 [CF-672 소개 사이트의 검색 노출과 홍보 링크 출처](../../raw/issues/CF-672/documents/site-search-and-campaigns.md)를 따른다.
+
+CF-669부터 확장의 첫 설치 온보딩은 인사 화면에서 이력서가 있는지 묻고 두 길로 나뉜다. 이력서 길은 시작, 이력서 넣기(파일 또는 글), 확인, 완료의 네 단계이고 직접 입력 길은 시작, 직접 입력, 완료의 세 단계다. 개인정보, 직무 선택, 알림 안내, 사용법 단계는 없앴고 저장된 옛 위치는 새 화면으로 읽는다(`steps.ts`의 `REOPENED_AS`). 이전·건너뛰기·다음은 창 아래 고정한 줄에 있다. 근거는 [CF-669 이력서부터 시작하는 첫 설치 온보딩](../../raw/issues/CF-669/documents/resume-first-onboarding.md)를 따른다. 아래의 온보딩 다섯·여섯 단계 설명은 더 유효하지 않다.
 
 CF-554부터 개인정보처리방침과 이용약관은 2026-12-15 시행 확정본이고 정책 페이지 배지는 시행일을 보인다. 문의 이메일 `contact@careerform.kr`과 브랜드 표기(Career Form)는 `frontend/site/operator.ts`에서 읽어 푸터 두 곳과 정책 문서에 쓴다. 방침은 실제 처리 내역을 적으므로 계측, 서버 전송 항목, 저장 기간을 바꾸는 작업은 `policies.ts`를 함께 고친다. 홈 HTML에만 링크 미리보기 태그를 두고 대표 이미지는 `site/public/og.png`로 배포한다. 근거는 [CF-554 정책 문서 확정본과 운영자 연락처, 홈 링크 미리보기](../../raw/issues/CF-554/documents/site-policies-in-force.md)를 따른다. 아래의 "문의 이메일은 개설 후 기재", "정책 문서는 미시행 초안이며 사이트 공개 배포는 아직 없다"는 더 유효하지 않다.
 
@@ -21,6 +23,8 @@ CF-479부터 온보딩은 이름, 이메일, 직무 선택, 알림 안내, 사�
 ## 변경 이유
 
 CF-672는 첫 HTML의 본문이 0자여서 검색과 AI 답변에 사이트 내용이 나오기 어렵고, 설치가 어느 홍보 글에서 왔는지 알 수 없어 바꿨다.
+
+CF-669에서는 첫 입력 화면인 이름 단계에서 가장 많이 나가고 끝내도 프로필에 이름과 이메일만 남아, 이미 가진 이력서로 채우는 길을 앞에 두었다.
 
 CF-554는 사이트를 `www.careerform.kr`로 공개하고 확장 프로그램이 스토어에 올라간 뒤에도 정책 문서가 초안으로 남아 있어 확정본으로 바꿨다.
 

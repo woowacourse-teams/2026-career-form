@@ -57,7 +57,18 @@ describe("extension theme", () => {
   const extension = tokens(theme);
   const flow = tokens(onboarding);
 
-  it("shares the onboarding sky palette", () => {
+  // #669: the muted blue made every primary action look washed out.
+  it("marks the way on with the vivid action colour", () => {
+    expect(extension.get("--color-action")).toBe("#0f62fe");
+    expect(extension.get("--color-action-strong")).toBe("#0a4fd6");
+    for (const path of [
+      "src/styles/extension-theme.css",
+      ...cssFiles("entrypoints/onboarding"),
+    ])
+      expect(readFileSync(path, "utf8"), path).not.toMatch(/#1d6fa5/i);
+  });
+
+  it("shares the onboarding palette", () => {
     expect(extension.get("--color-page")).toBe(flow.get("--page"));
     expect(extension.get("--color-surface")).toBe(flow.get("--surface"));
     expect(extension.get("--color-surface-muted")).toBe(flow.get("--soft"));

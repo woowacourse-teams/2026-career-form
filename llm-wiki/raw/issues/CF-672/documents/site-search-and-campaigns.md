@@ -5,7 +5,7 @@
 > Approval-Digest: 45d23b84ba03361ae9d243a4647f9132a58e73989164813eebf8122616654b38
 > Source-Revision: 759c5ed1
 
-[승인 후보 스냅샷](approved-candidates.md)의 후보 네 개를 적는다. 정책 문서, 링크 미리보기, 랜딩 장면의 나머지는 Supersedes가 가리키는 CF-554 근거를 따른다.
+[승인 후보 스냅샷](approved-candidates.md)의 후보 네 개를 적는다. 첫 설치 온보딩은 Supersedes가 가리키는 CF-669 근거를, 정책 문서와 링크 미리보기는 CF-554 근거를 따른다.
 
 ## 미리 만든 HTML
 

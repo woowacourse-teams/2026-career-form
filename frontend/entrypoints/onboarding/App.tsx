@@ -53,6 +53,12 @@ export function App({
   const openPostings = useCallback(() => {
     window.location.assign("/options.html#postings");
   }, []);
+  const openAlerts = useCallback(() => {
+    window.location.assign("/options.html#postings/settings");
+  }, []);
+  const openTrial = useCallback(() => {
+    window.location.assign(extensionSiteUrl("/try/"));
+  }, []);
   // The first-install flow replaces the site's usage guide at this path; the
   // landing, trial, tech and policy pages still render through the site.
   if (onboarding)
@@ -63,7 +69,9 @@ export function App({
         track={track}
         stepStore={stepStore}
         onOpenProfile={openProfile}
+        onOpenTrial={openTrial}
         onOpenPostings={openPostings}
+        onOpenAlerts={openAlerts}
       />
     );
   return (

@@ -10,4 +10,4 @@
 ## landing-onboarding
 
 > Payload: [소개 사이트의 검색 노출과 홍보 링크 출처](documents/site-search-and-campaigns.md)
-> Supersedes: [CF-554 정책 문서 확정본과 운영자 연락처, 홈 링크 미리보기](../CF-554/documents/site-policies-in-force.md)
+> Supersedes: [CF-669 이력서부터 시작하는 첫 설치 온보딩](../CF-669/documents/resume-first-onboarding.md)

@@ -531,9 +531,10 @@ describe("role count property", () => {
 
 describe("onboarding step property", () => {
   it.each([
-    [{ step: "privacy" }, { step: "privacy" }],
-    [{ step: "name" }, { step: "name" }],
-    [{ step: "usage" }, { step: "usage" }],
+    [{ step: "intro" }, { step: "intro" }],
+    [{ step: "skipped" }, { step: "skipped" }],
+    // A name from an earlier version is no longer sent.
+    [{ step: "usage" }, {}],
     [{ step: "phone" }, {}],
     [{ step: 3 }, {}],
   ])("keeps only a known onboarding step name: %j", async (input, expected) => {

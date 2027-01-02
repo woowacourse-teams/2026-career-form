@@ -23,6 +23,7 @@ import {
   ImportConflictError,
   ImportSelectionError,
   saveImportSelection,
+  type ImportSelection,
 } from "../page-import/merge";
 import type { ImportCandidate } from "../page-import/import-candidate";
 import {
@@ -34,6 +35,7 @@ import {
   toggleRows,
   toImportSelection,
   type ReviewDecisions,
+  type ReviewRow,
 } from "../page-import/review-model";
 import pageStyles from "../page-import/PageImport.module.css";
 import pageCss from "../page-import/PageImport.module.css?inline";
@@ -57,6 +59,17 @@ import { logResumeImport } from "./resume-log";
 import styles from "./ResumeImport.module.css";
 import css from "./ResumeImport.module.css?inline";
 
+/** What a caller drawing its own save row gets while the draft is reviewed. */
+export interface ReviewFooterState {
+  rows: readonly ReviewRow[];
+  /** The stored profile the draft is compared with. */
+  profile: Profile;
+  chosenCount: number;
+  saving: boolean;
+  /** Saves the chosen rows together with values typed beside them. */
+  save(extra?: NonNullable<ImportSelection["single"]>): void;
+}
+
 interface Props {
   file: File;
   repository: ProfileRepository;
@@ -67,6 +80,12 @@ interface Props {
   unsupportedImageUrl?: string;
   /** Opens the OS file dialog again ("바꾸기", "다른 파일"). */
   onPickFile(): void;
+  /** Takes over an unreadable file instead of the failure screen. */
+  onRejected?(reason: ResumeRejection, fileType?: ResumeFileType): void;
+  /** Called with the number of rows once the draft is ready to review. */
+  onReview?(count: number): void;
+  /** Replaces the save row and the close button of the review. */
+  reviewFooter?(state: ReviewFooterState): ReactNode;
   onSaved(profile: Profile, savedCount: number): void;
   onClose(): void;
 }
@@ -98,13 +117,26 @@ type Phase =
       skipped: Partial<Record<DraftSkipReason, number>>;
     };
 
+function withExtra(
+  selection: ImportSelection,
+  extra: NonNullable<ImportSelection["single"]>,
+): ImportSelection {
+  const single = { ...selection.single };
+  for (const id of Object.keys(extra) as (keyof typeof extra)[])
+    single[id] = { ...single[id], ...extra[id] };
+  return { ...selection, single };
+}
+
 const NO_DECISIONS: ReviewDecisions = { names: {}, dates: {}, targets: {} };
 const LIMIT = RESUME_MAX_CHARS.toLocaleString("ko-KR");
 const count = (n: number) => n.toLocaleString("ko-KR");
 
 const defaultReadText = (file: File) => readResumeText(file, readPdfText);
 
-function rejectionMessage(reason: ResumeRejection, fileType?: ResumeFileType) {
+export function rejectionMessage(
+  reason: ResumeRejection,
+  fileType?: ResumeFileType,
+) {
   switch (reason) {
     case "unsupported_type":
       return "PDF · MD · TXT만 가져올 수 있어요";
@@ -288,6 +320,9 @@ export function ResumeImport({
   requestDraft = requestResumeDraft,
   unsupportedImageUrl = "/unsupported-capybara.jpg",
   onPickFile,
+  onRejected,
+  onReview,
+  reviewFooter,
   onSaved,
   onClose,
 }: Props) {
@@ -317,8 +352,8 @@ export function ResumeImport({
   );
 
   // Callers may pass new functions each render; only a new file restarts the read.
-  const latest = useRef({ readText, track });
-  latest.current = { readText, track };
+  const latest = useRef({ readText, track, onRejected, onReview });
+  latest.current = { readText, track, onRejected, onReview };
   // Same StrictMode guarantee as the read: one file starts one conversion.
   const converted = useRef<File>(undefined);
   const startConversion = useRef<(extracted: Extracted) => void>(() => {});
@@ -340,6 +375,10 @@ export function ResumeImport({
         if (converted.current === file) return;
         converted.current = file;
         startConversion.current(read);
+        return;
+      }
+      if (latest.current.onRejected) {
+        latest.current.onRejected(read.reason, read.fileType);
         return;
       }
       setPhase({
@@ -444,6 +483,10 @@ export function ResumeImport({
       buildReviewModel(candidates, baseline, decisions),
     [candidates, baseline, decisions],
   );
+  const rowCount = model?.rows.length;
+  useEffect(() => {
+    if (rowCount !== undefined) latest.current.onReview?.(rowCount);
+  }, [rowCount]);
   const chosen =
     model && baseline ? effectiveSelection(model, selected, baseline) : {};
   const chosenCount = Object.keys(chosen).length;
@@ -478,9 +521,9 @@ export function ResumeImport({
     if (model) setSelected(toggleRows(model.rows, selected, keys, checked));
   };
 
-  const save = async () => {
-    if (pending.current || !model || !baseline || !chosenCount || !candidates)
-      return;
+  const save = async (extra: NonNullable<ImportSelection["single"]> = {}) => {
+    if (pending.current || !model || !baseline || !candidates) return;
+    if (!chosenCount && !Object.keys(extra).length) return;
     pending.current = true;
     setSaving(true);
     setError("");
@@ -488,7 +531,7 @@ export function ResumeImport({
       const saved = await saveImportSelection(
         repository,
         baseline,
-        toImportSelection(model, chosen),
+        withExtra(toImportSelection(model, chosen), extra),
       );
       logResumeImport({ stage: "save", outcome: "ok", saved: chosenCount });
       track("resume_import_saved");
@@ -686,34 +729,44 @@ export function ResumeImport({
               </ul>
             </details>
           )}
-          <div className={pageStyles.footer}>
-            {model && model.rows.length > 0 && (
-              <>
-                <button
-                  type="button"
-                  className={pageStyles.saveButton}
-                  disabled={!chosenCount || saving}
-                  aria-busy={saving}
-                  aria-label={`프로필에 저장하기 ${chosenCount}`}
-                  onClick={() => void save()}
-                >
-                  프로필에 저장
-                  <span className={pageStyles.badge}>{chosenCount}</span>
-                </button>
-                <p className={pageStyles.footNote}>고른 정보만 저장해요</p>
-              </>
-            )}
-            <div className={pageStyles.exitActions}>
-              {!model?.rows.length && (
-                <button type="button" disabled={saving} onClick={onPickFile}>
-                  다른 파일
-                </button>
+          {reviewFooter && model && baseline ? (
+            reviewFooter({
+              rows: model.rows,
+              profile: baseline,
+              chosenCount,
+              saving,
+              save: (extra) => void save(extra),
+            })
+          ) : (
+            <div className={pageStyles.footer}>
+              {model && model.rows.length > 0 && (
+                <>
+                  <button
+                    type="button"
+                    className={pageStyles.saveButton}
+                    disabled={!chosenCount || saving}
+                    aria-busy={saving}
+                    aria-label={`프로필에 저장하기 ${chosenCount}`}
+                    onClick={() => void save()}
+                  >
+                    프로필에 저장
+                    <span className={pageStyles.badge}>{chosenCount}</span>
+                  </button>
+                  <p className={pageStyles.footNote}>고른 정보만 저장해요</p>
+                </>
               )}
-              <button type="button" disabled={saving} onClick={onClose}>
-                닫기
-              </button>
+              <div className={pageStyles.exitActions}>
+                {!model?.rows.length && (
+                  <button type="button" disabled={saving} onClick={onPickFile}>
+                    다른 파일
+                  </button>
+                )}
+                <button type="button" disabled={saving} onClick={onClose}>
+                  닫기
+                </button>
+              </div>
             </div>
-          </div>
+          )}
         </>
       )}
     </section>
