@@ -39,9 +39,10 @@ it("설정 해시는 알림 설정을 열라고 넘기고, 열리면 해시를 �
   ).toHaveAttribute("data-props", '{"openSettings":false}');
 });
 it.each([
-  ["roles", true],
-  ["name", true],
-  ["usage", false],
+  ["resume", true],
+  ["manual", true],
+  ["done", false],
+  ["skipped", false],
   [undefined, false],
 ] as const)(
   "끝내지 않은 온보딩(%s)이 있을 때만 시작 안내로 돌아가는 링크를 보인다",

@@ -17,7 +17,7 @@ const FAILURES: Partial<Record<PushApiErrorCode, string>> = {
   NOT_CONFIGURED: "알림 서버 없음",
   ENDPOINT_UNAVAILABLE: "서버 미지원",
 };
-export function categoryFailureText(code: PushApiErrorCode): string {
+function categoryFailureText(code: PushApiErrorCode): string {
   return FAILURES[code] ?? "직무 분류를 불러오지 못했어요";
 }
 // Shown wherever the selection is empty: choosing nothing means everything.

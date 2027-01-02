@@ -4,22 +4,43 @@ import {
   type OnboardingStep,
 } from "../../../src/analytics/events";
 
-export { ONBOARDING_STEPS, type OnboardingStep };
+export type { OnboardingStep };
 
-export const STEP_LABELS: Record<OnboardingStep, string> = {
-  privacy: "개인정보",
-  name: "이름",
-  email: "이메일",
-  roles: "직무 선택",
-  alerts: "알림 안내",
-  usage: "사용법",
+/** The two ways in: bringing a resume, or typing the basics. */
+export type OnboardingPath = "resume" | "manual";
+export const PATH_LABELS: Readonly<Record<OnboardingPath, readonly string[]>> =
+  {
+    resume: ["시작", "이력서 넣기", "확인", "완료"],
+    manual: ["시작", "직접 입력", "완료"],
+  };
+const PATH_INDEX: Partial<Record<OnboardingStep, number>> = {
+  intro: 0,
+  resume: 1,
+  paste: 1,
+  unreadable: 1,
+  manual: 1,
+  review: 2,
 };
+/** Where a step sits on its path; both endings are the last position. */
+export const stepIndex = (step: OnboardingStep, path: OnboardingPath): number =>
+  PATH_INDEX[step] ?? PATH_LABELS[path].length - 1;
+export const isFinished = (step: OnboardingStep): boolean =>
+  step === "done" || step === "skipped";
 
 // Only the step name is kept; what the user typed lives in the profile.
 export const ONBOARDING_STEP_KEY = "careerForm.onboarding.step";
-// Removed steps stored by an earlier version, mapped to the step that followed them.
-const RETIRED_STEPS: Readonly<Record<string, OnboardingStep>> = {
-  greeting: "usage",
+// Stored names that open another step: those of earlier versions, and the two
+// that need a file this tab no longer has.
+const REOPENED_AS: Readonly<Record<string, OnboardingStep>> = {
+  privacy: "intro",
+  name: "intro",
+  email: "manual",
+  roles: "done",
+  alerts: "done",
+  usage: "done",
+  greeting: "done",
+  unreadable: "resume",
+  review: "resume",
 };
 
 export interface StepStore {
@@ -39,8 +60,8 @@ export function createStepStore(storage: StorageArea): StepStore {
         const stored = (await storage.get(ONBOARDING_STEP_KEY))[
           ONBOARDING_STEP_KEY
         ];
-        if (typeof stored === "string" && Object.hasOwn(RETIRED_STEPS, stored))
-          return RETIRED_STEPS[stored];
+        if (typeof stored === "string" && Object.hasOwn(REOPENED_AS, stored))
+          return REOPENED_AS[stored];
         return ONBOARDING_STEPS.find((step) => step === stored);
       } catch {
         return undefined;

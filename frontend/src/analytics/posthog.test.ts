@@ -192,11 +192,11 @@ describe("PostHog onboarding step property", () => {
     });
     await capture("onboarding_step_viewed", {
       surface: "extension_onboarding",
-      step: "roles",
+      step: "resume",
     });
     expect(bodies[0].properties).toEqual({
       surface: "extension_onboarding",
-      step: "roles",
+      step: "resume",
       $process_person_profile: false,
     });
   });

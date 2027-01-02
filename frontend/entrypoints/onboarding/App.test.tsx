@@ -25,16 +25,14 @@ function renderApp(track = vi.fn()) {
   return track;
 }
 
-it("설치 뒤 열린 온보딩은 선택 화면 없이 개인정보 안내로 시작하고 최초 진입을 기록한다", async () => {
+it("설치 뒤 열린 온보딩은 인사 화면으로 시작하고 최초 진입을 기록한다", async () => {
   const track = renderApp();
   expect(
     await screen.findByRole("heading", {
       level: 1,
-      name: "내 정보가 어디에 있는지 먼저 알려드려요",
+      name: "안녕하세요, Career Form이에요",
     }),
   ).toBeVisible();
-  expect(screen.queryByText("설치 완료")).toBeNull();
-  expect(screen.queryByRole("button", { name: /자동 기입 준비/ })).toBeNull();
   expect(track).toHaveBeenCalledWith("onboarding_first_viewed", {
     surface: "extension_onboarding",
   });

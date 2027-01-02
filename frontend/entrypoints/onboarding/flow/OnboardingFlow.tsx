@@ -3,21 +3,32 @@ import type { TrackEvent } from "../../../src/analytics/events";
 import { useProfileSaveTracking } from "../../../src/analytics/use-profile-save-tracking";
 import type { PushClient } from "../../../src/job-postings/push-client";
 import { useProfileEditor } from "../../../src/profile/hooks/use-profile-editor";
-import { ResumeImport } from "../../../src/profile/resume-import/ResumeImport";
 import {
   RESUME_FILE_ACCEPT,
+  resumeFileType,
   type ResumeText,
 } from "../../../src/profile/resume-import/resume-file";
 import type { ResumeDraftResult } from "../../../src/profile/resume-import/resume-import-client";
-import type { ProfileRepository } from "../../../src/profile/profile-repository";
+import {
+  countCompletedCategories,
+  type ProfileRepository,
+} from "../../../src/profile/profile-repository";
 import logo from "../../../site/landing/assets/logo.webp";
-import { AlertsGuideStep } from "./AlertsGuideStep";
-import { BasicStep } from "./BasicStep";
-import { PrivacyStep } from "./PrivacyStep";
+import { FinalStep } from "./FinalStep";
+import { IntroStep } from "./IntroStep";
+import { ManualStep } from "./ManualStep";
+import { PasteStep } from "./PasteStep";
 import { ProgressRail } from "./ProgressRail";
-import { RolesStep } from "./RolesStep";
-import { UsageStep } from "./UsageStep";
-import { ONBOARDING_STEPS, type OnboardingStep, type StepStore } from "./steps";
+import { ResumeStep } from "./ResumeStep";
+import { ReviewStep } from "./ReviewStep";
+import { lastSchool, withSchool, type School } from "./school";
+import {
+  isFinished,
+  type OnboardingPath,
+  type OnboardingStep,
+  type StepStore,
+} from "./steps";
+import { UnreadableStep, type Rejection } from "./UnreadableStep";
 import styles from "./Flow.module.css";
 
 const surface = "extension_onboarding";
@@ -28,20 +39,27 @@ export interface OnboardingFlowProps {
   track: TrackEvent;
   stepStore: StepStore;
   onOpenProfile(): void;
+  onOpenTrial(): void;
   onOpenPostings(): void;
+  onOpenAlerts(): void;
   /** Resume import seams for tests; production uses the bundled reader and API relay. */
   readResumeText?: (file: File) => Promise<ResumeText>;
   requestResumeDraft?: (text: string) => Promise<ResumeDraftResult>;
 }
 
-/** The six first-install steps in one line, resumed from the stored step. */
+/**
+ * The first-install flow: a resume (file or pasted text) or five typed basics,
+ * then where to use them. It resumes from the stored step.
+ */
 export function OnboardingFlow({
   repository,
   pushClient,
   track: injectedTrack,
   stepStore,
   onOpenProfile,
+  onOpenTrial,
   onOpenPostings,
+  onOpenAlerts,
   readResumeText,
   requestResumeDraft,
 }: OnboardingFlowProps) {
@@ -52,20 +70,28 @@ export function OnboardingFlow({
   );
   const editor = useProfileEditor(trackedRepository);
   const [step, setStep] = useState<OnboardingStep>();
+  const [path, setPath] = useState<OnboardingPath>("resume");
   const [pending, setPending] = useState(false);
   const heading = useRef<HTMLHeadingElement>(null);
-  const content = useRef<HTMLDivElement>(null);
+  const content = useRef<HTMLElement>(null);
   const moved = useRef(false);
   const viewed = useRef<OnboardingStep | undefined>(undefined);
   const transition = useRef(false);
-  const resumeInput = useRef<HTMLInputElement>(null);
-  const [resume, setResume] = useState<{ file: File; id: number }>();
+  const fileInput = useRef<HTMLInputElement>(null);
+  // The chosen resume stays in this tab's memory only.
+  const [file, setFile] = useState<File>();
+  const [text, setText] = useState("");
+  const [pasted, setPasted] = useState<File>();
+  const [rejection, setRejection] = useState<Rejection>();
+  // Typed apart from the editor, which cannot create a school with its name.
+  const [school, setSchool] = useState<School>();
 
   useEffect(() => {
     let active = true;
     void stepStore.read().then((stored) => {
-      // A first install starts at the privacy step; a stored step resumes.
-      if (active) setStep(stored ?? ONBOARDING_STEPS[0]);
+      if (!active) return;
+      if (stored === "manual") setPath("manual");
+      setStep(stored ?? "intro");
     });
     return () => {
       active = false;
@@ -80,19 +106,20 @@ export function OnboardingFlow({
   useEffect(() => {
     if (!ready || !moved.current) return;
     (
-      content.current?.querySelector<HTMLElement>("input:not(:disabled)") ??
+      content.current?.querySelector<HTMLElement>("input, textarea") ??
       heading.current
     )?.focus();
   }, [step, ready]);
 
   function go(next: OnboardingStep) {
     moved.current = true;
-    // An import left open does not come back, and resend its file, on return.
-    setResume(undefined);
+    if (!isFinished(next)) setPath(next === "manual" ? "manual" : "resume");
+    if (next === "done") track("onboarding_completed", { surface });
     setStep(next);
     void stepStore.write(next);
     window.scrollTo?.({ top: 0, behavior: "instant" });
   }
+  const edited = school ? withSchool(editor.profile, school) : editor.profile;
   // A pending edit is saved before leaving the step or the page.
   async function leave(action: () => void) {
     if (transition.current || editor.isReloading) return;
@@ -100,17 +127,19 @@ export function OnboardingFlow({
     setPending(true);
     try {
       if (
-        editor.saveStatus !== "idle" &&
-        editor.saveStatus !== "saved" &&
-        !(await editor.replaceProfile(editor.profile))
+        (edited !== editor.profile ||
+          (editor.saveStatus !== "idle" && editor.saveStatus !== "saved")) &&
+        !(await editor.replaceProfile(edited))
       )
         return;
+      setSchool(undefined);
       action();
     } finally {
       transition.current = false;
       setPending(false);
     }
   }
+  const move = (next: OnboardingStep) => void leave(() => go(next));
 
   if (!ready)
     return (
@@ -125,31 +154,22 @@ export function OnboardingFlow({
         </p>
       </main>
     );
-  const index = ONBOARDING_STEPS.indexOf(step);
-  const previous = index > 0 ? ONBOARDING_STEPS[index - 1] : undefined;
-  const following = ONBOARDING_STEPS[index + 1];
   const busy = pending || editor.isReloading;
-  const back = previous ? () => void leave(() => go(previous)) : undefined;
-  const next = () => {
-    if (!following) return;
-    void leave(() => {
-      if (following === "usage") track("onboarding_completed", { surface });
-      go(following);
-    });
-  };
-  // The rail jumps anywhere; a pending edit is saved first, like 이전 and 다음.
-  const select = (target: OnboardingStep) => {
-    if (target === step) return;
-    void leave(() => {
-      if (target === "usage") track("onboarding_completed", { surface });
-      go(target);
-    });
-  };
-  const pickResume = () => resumeInput.current?.click();
+  const empty = countCompletedCategories(edited) === 0;
+  const resume = pasted ?? file;
+  const pickFile = () => fileInput.current?.click();
+  function choose(next: File) {
+    setFile(next);
+    setPasted(undefined);
+    // A type that can never be read is answered at once by the same import.
+    go(resumeFileType(next) ? "resume" : "review");
+  }
+  const skip = () => move("skipped");
+  const common = { heading, busy, onSkip: skip };
   return (
     <div className={styles.flow}>
       <input
-        ref={resumeInput}
+        ref={fileInput}
         type="file"
         accept={RESUME_FILE_ACCEPT}
         hidden
@@ -157,13 +177,9 @@ export function OnboardingFlow({
         aria-label="이력서 파일 선택"
         onChange={(event) => {
           const input = event.currentTarget;
-          const file = input.files?.[0];
+          const next = input.files?.[0];
           input.value = "";
-          // A name typed just before is saved first, so the import reads the latest profile.
-          if (file)
-            void leave(() =>
-              setResume((current) => ({ file, id: (current?.id ?? 0) + 1 })),
-            );
+          if (next) choose(next);
         }}
       />
       <header className={styles.hd}>
@@ -171,90 +187,121 @@ export function OnboardingFlow({
           <img src={logo} alt="" />
           Career Form
         </span>
+        <ProgressRail step={step} path={path} />
       </header>
-      <main id="main" className={styles.wrap}>
-        <ProgressRail step={step} disabled={busy} onSelect={select} />
-        <div ref={content}>
-          {step === "privacy" ? (
-            <PrivacyStep heading={heading} onNext={next} />
-          ) : step === "name" && resume ? (
-            <div className={`${styles.stage} ${styles.one}`}>
-              <section className={styles.card}>
-                <ResumeImport
-                  key={resume.id}
-                  file={resume.file}
-                  repository={repository}
-                  analytics={{ track, properties: { surface } }}
-                  readText={readResumeText}
-                  requestDraft={requestResumeDraft}
-                  onPickFile={pickResume}
-                  onClose={() => setResume(undefined)}
-                  onSaved={() => {
-                    void editor.reloadLatest().then(() => {
-                      setResume(undefined);
-                      next();
-                    });
-                  }}
-                />
-              </section>
-            </div>
-          ) : step === "name" || step === "email" ? (
-            <BasicStep
-              step={step}
-              profile={editor.profile}
-              updateSingle={editor.updateSingle}
-              heading={heading}
-              busy={busy}
-              onBack={back}
-              onNext={next}
-              onImportResume={pickResume}
-            />
-          ) : step === "roles" ? (
-            <RolesStep
-              client={pushClient}
-              track={track}
-              heading={heading}
-              onBack={() => back?.()}
-              onNext={next}
-            />
-          ) : step === "alerts" ? (
-            <AlertsGuideStep
-              client={pushClient}
-              track={track}
-              heading={heading}
-              onBack={() => back?.()}
-              onNext={next}
-            />
-          ) : (
-            <UsageStep
-              heading={heading}
-              onBack={() => back?.()}
-              onOpenProfile={() => void leave(onOpenProfile)}
-              onOpenPostings={() => void leave(onOpenPostings)}
-            />
-          )}
-          {editor.saveStatus === "error" && (
-            <p role="alert" className={styles.error}>
-              저장하지 못했어요. 입력한 내용은 유지되니 다시 시도해 주세요.
+      <main
+        id="main"
+        ref={content}
+        className={styles.wrap}
+        data-bar={step !== "intro" && !isFinished(step)}
+      >
+        {step === "intro" ? (
+          <IntroStep
+            heading={heading}
+            onResume={() => move("resume")}
+            onManual={() => move("manual")}
+          />
+        ) : step === "paste" ? (
+          <PasteStep
+            {...common}
+            text={text}
+            onText={setText}
+            onBack={() => move("resume")}
+            onNext={() => {
+              setPasted(new File([text], "붙여넣은 글.txt"));
+              move("review");
+            }}
+          />
+        ) : step === "unreadable" && rejection ? (
+          <UnreadableStep
+            {...common}
+            rejection={rejection}
+            onPickFile={pickFile}
+            onPaste={() => move("paste")}
+            onBack={() => move("resume")}
+          />
+        ) : step === "review" && resume ? (
+          <ReviewStep
+            key={`${resume.name}:${resume.lastModified}`}
+            heading={heading}
+            file={resume}
+            repository={repository}
+            track={track}
+            readText={readResumeText}
+            requestDraft={requestResumeDraft}
+            onPickFile={pickFile}
+            onRejected={(reason, fileType) => {
+              setRejection({ name: resume.name, reason, fileType });
+              setFile(undefined);
+              setPasted(undefined);
+              go("unreadable");
+            }}
+            onBack={() => go(pasted ? "paste" : "resume")}
+            onSaved={() => {
+              void editor.reloadLatest().then(() => {
+                setFile(undefined);
+                setPasted(undefined);
+                setText("");
+                go("done");
+              });
+            }}
+          />
+        ) : step === "manual" ? (
+          <ManualStep
+            {...common}
+            profile={editor.profile}
+            school={school ?? lastSchool(editor.profile)}
+            updateSingle={editor.updateSingle}
+            onSchool={setSchool}
+            onBack={() => move("intro")}
+            onNext={() => move(empty ? "skipped" : "done")}
+          />
+        ) : isFinished(step) ? (
+          <FinalStep
+            heading={heading}
+            empty={empty || step === "skipped"}
+            pushClient={pushClient}
+            onManual={() => move("manual")}
+            onOpenProfile={onOpenProfile}
+            onOpenTrial={onOpenTrial}
+            onOpenPostings={onOpenPostings}
+            onOpenAlerts={onOpenAlerts}
+          />
+        ) : (
+          <ResumeStep
+            {...common}
+            file={file}
+            onFile={choose}
+            onPickFile={pickFile}
+            onPaste={() => move("paste")}
+            onBack={() => move("intro")}
+            onNext={() => {
+              setPasted(undefined);
+              move("review");
+            }}
+          />
+        )}
+        {editor.saveStatus === "error" && (
+          <p role="alert" className={styles.error}>
+            저장하지 못했어요. 입력한 내용은 유지되니 다시 시도해 주세요.
+          </p>
+        )}
+        {editor.saveStatus === "conflict" && (
+          <div role="alert" className={styles.error}>
+            <p>
+              다른 화면에서 프로필이 변경되었습니다. 최신 프로필을 다시 불러온
+              뒤 편집해 주세요.
             </p>
-          )}
-          {editor.saveStatus === "conflict" && (
-            <div role="alert" className={styles.error}>
-              <p>
-                다른 화면에서 프로필이 변경되었습니다. 최신 프로필을 다시 불러온
-                뒤 편집해 주세요.
-              </p>
-              <button
-                type="button"
-                className={`${styles.btn} ${styles.soft} ${styles.small}`}
-                disabled={busy}
-                onClick={() => void editor.reloadLatest()}
-              >
-                최신 프로필 다시 불러오기
-              </button>
-            </div>
-          )}
-        </div>
+            <button
+              type="button"
+              className={styles.btn}
+              disabled={busy}
+              onClick={() => void editor.reloadLatest()}
+            >
+              최신 프로필 다시 불러오기
+            </button>
+          </div>
+        )}
       </main>
     </div>
   );

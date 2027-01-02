@@ -1,6 +1,13 @@
-import { render, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { FILL_PHASES, FILL_STILL, FillScene, fillChapter } from "./FillScene";
+import {
+  APPLY_STILL,
+  ApplyScene,
+  EXTRACT_STILL,
+  ExtractScene,
+  FILL_STILL,
+  FillScene,
+} from ".";
 
 const field = (container: HTMLElement, label: string) =>
   container.querySelector<HTMLElement>(`[data-field="${label}"]`)
@@ -41,11 +48,46 @@ describe("FillScene", () => {
     expect(within(panel(container)!).getByText("입력 완료")).toBeTruthy();
     expect(panel(container)!.textContent).toContain("사진");
   });
-  it("단계는 지원서 열기, 자동 기입, 확인 세 묶음으로 나뉜다", () => {
-    expect(fillChapter(0)).toBe(0);
-    expect(fillChapter(1)).toBe(1);
-    expect(fillChapter(10)).toBe(1);
-    expect(fillChapter(FILL_STILL)).toBe(2);
-    expect(fillChapter(FILL_PHASES.length - 1)).toBe(2);
+});
+
+const filled = (container: HTMLElement) =>
+  [...container.querySelectorAll<HTMLElement>("[data-filled='true']")].map(
+    (row) => row.dataset.row,
+  );
+
+describe("ExtractScene", () => {
+  it("글에서 찾은 말이 프로필 칸으로 하나씩 옮겨 간다", () => {
+    const { container, rerender } = render(<ExtractScene phase={0} />);
+    expect(screen.getByRole("img")).toHaveAccessibleName(
+      /글에서 이름과 학교, 경력을 찾아 프로필 칸에 넣는/,
+    );
+    expect(filled(container)).toEqual([]);
+    rerender(<ExtractScene phase={2} />);
+    expect(filled(container)).toEqual(["이름", "학교"]);
+    rerender(<ExtractScene phase={EXTRACT_STILL} />);
+    expect(filled(container)).toEqual([
+      "이름",
+      "학교",
+      "전공",
+      "회사",
+      "직무",
+      "자격증",
+    ]);
+  });
+});
+
+describe("ApplyScene", () => {
+  it("아이콘을 누르면 패널이 열리고 자동 기입을 누르면 칸이 채워진다", () => {
+    const { container, rerender } = render(<ApplyScene phase={2} />);
+    const target = (name: string) =>
+      container.querySelector(`[data-cursor="${name}"]`);
+    expect(target("icon")).toHaveAttribute("data-pressed", "true");
+    expect(target("icon")).toHaveAttribute("data-open", "false");
+    rerender(<ApplyScene phase={5} />);
+    expect(target("icon")).toHaveAttribute("data-open", "true");
+    expect(target("fill")).toHaveAttribute("data-pressed", "true");
+    expect(filled(container)).toEqual([]);
+    rerender(<ApplyScene phase={APPLY_STILL} />);
+    expect(filled(container)).toEqual(["이름", "학교", "경력"]);
   });
 });
