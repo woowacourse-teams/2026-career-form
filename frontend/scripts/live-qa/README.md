@@ -8,7 +8,18 @@
 
 `replay/`는 실제 사이트 대신 저장해 둔 화면에 확장을 실행하고 정답표와 비교한다. 로그인이 필요 없고 공고가 내려가도 결과가 같다. 자동 기입이나 서버 정책을 바꾸는 PR에서는 CI가 돌린다. 저장한 날의 화면이므로 사이트가 바뀌었는지는 알 수 없다. 그 확인은 아래의 실사이트 도구로 한다.
 
-준비물은 비공개 저장소 `career-form/site-snapshots`와 8080 포트의 로컬 서버다. 롯데, 에이치닷, 커리어링크에는 AI 키가 필요 없다.
+준비물은 비공개 저장소 `career-form/site-snapshots`와 8080 포트의 로컬 서버다. 저장본은 `.github/workflows/saved-site-replay.yml`의 `ref`와 같은 커밋으로 받는다. 롯데, 에이치닷, 커리어링크, 삼성에는 AI 키가 필요 없다.
+
+8080 포트가 비어 있으면 서버를 먼저 켠다. 이미 켜진 서버가 있으면 그 서버가 지금 코드로 빌드한 것인지 확인한다.
+
+```bash
+docker run -d --rm --name replay-mongo -p 127.0.0.1:27017:27017 mongo:8.0-noble
+cd backend && ./gradlew bootJar
+SPRING_PROFILES_ACTIVE=local SPRING_MONGODB_URI=mongodb://localhost:27017/career-form java -jar build/libs/*.jar &
+curl --fail --retry 60 --retry-delay 1 --retry-all-errors http://localhost:8080/actuator/health
+```
+
+처음 받은 저장소에서는 `frontend`에서 `npm ci`와 `npx playwright install chromium`도 실행한다.
 
 ```bash
 cd frontend
@@ -16,13 +27,13 @@ VITE_API_BASE_URL=http://localhost:8080 npx wxt build
 node scripts/live-qa/replay/cli.mjs --snapshots <site-snapshots 위치>
 ```
 
-| 인자                    | 뜻                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--suite lotte-history` | 한 묶음만 돌린다. `hplace-mrs2-gsenc-basic`, `hplace-mrs2-gsenc-history`, `hplace-mrs2-gsenc-extra`, `hplace-mrs2-ahnlab-basic`, `hplace-mrs2-ahnlab-history`, `hplace-mrs2-ahnlab-extra`, `hplace-v1-basic`, `hplace-v1-history`, `hplace-v1-extra`, `hplace-v1-glovis-basic`, `hplace-v1-glovis-history`, `hplace-v1-glovis-extra`, `careerlink-hanjucorp`, `careerlink-semes`, `careerlink-kbam`도 있고 여러 번 쓸 수 있다 |
-| `--show`                | 브라우저 창을 보인다                                                                                                                                                                                                                                                                                                                                                                                                          |
-| `--screenshots <폴더>`  | 입력이 끝난 전체 화면을 찍는다. 폴더는 저장소 밖에 둔다                                                                                                                                                                                                                                                                                                                                                                       |
-| `--jobs 1`              | 하나씩 돌린다. 기본은 2이고, 늘리면 결과가 빠질 수 있다                                                                                                                                                                                                                                                                                                                                                                       |
-| `--extension <폴더>`    | 다른 곳에 빌드한 확장을 쓴다                                                                                                                                                                                                                                                                                                                                                                                                  |
+| 인자                    | 뜻                                                                                                                                                                                    |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--suite lotte-history` | 한 묶음만 돌린다. 여러 번 쓸 수 있다. 묶음 이름은 `cli.mjs`의 `SUITES`에 있고 사이트 이름으로 시작한다(`samsung-basic`, `samsung-education`, `samsung-career`, `samsung-certificate`) |
+| `--show`                | 브라우저 창을 보인다                                                                                                                                                                  |
+| `--screenshots <폴더>`  | 입력이 끝난 전체 화면을 찍는다. 폴더는 저장소 밖에 둔다                                                                                                                               |
+| `--jobs 1`              | 하나씩 돌린다. 기본은 2이고, 늘리면 결과가 빠질 수 있다                                                                                                                               |
+| `--extension <폴더>`    | 다른 곳에 빌드한 확장을 쓴다                                                                                                                                                          |
 
 결과는 이렇게 읽는다.
 
