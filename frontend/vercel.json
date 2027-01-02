@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/:path(.*)",
+      "has": [{ "type": "host", "value": "careerform-drab\\.vercel\\.app" }],
+      "destination": "https://www.careerform.kr/:path*",
+      "permanent": true
+    }
+  ]
+}
