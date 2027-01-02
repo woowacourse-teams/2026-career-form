@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { TrackEvent } from "../src/analytics/events";
 import logo from "../public/side-panel-launcher-logo.png";
 import { steps } from "./content";
@@ -10,6 +10,7 @@ import styles from "./Site.module.css";
 import { SiteLink } from "./site-navigation";
 import { useStoreUrl } from "./store-link";
 import { Landing } from "./landing/Landing";
+import { useMediaQuery } from "./landing/scroll";
 import brand from "./landing/brand.module.css";
 import { PolicyPage } from "./pages/PolicyPage";
 import { TechPage } from "./pages/TechPage";
@@ -191,16 +192,13 @@ function TryPage({
   surface: "site" | "extension_onboarding";
   onInstall: () => void;
 }) {
-  const [narrow, setNarrow] = useState(
-    () => window.matchMedia?.("(max-width: 700px)").matches ?? false,
+  const narrow = useMediaQuery("(max-width: 700px)");
+  // The trial is the extension's own side panel, which needs a real window.
+  const inBrowser = useSyncExternalStore(
+    () => () => {},
+    () => true,
+    () => false,
   );
-  useEffect(() => {
-    const media = window.matchMedia?.("(max-width: 700px)");
-    if (!media) return;
-    const update = () => setNarrow(media.matches);
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, []);
   return (
     <div id="main" className={styles.tryPage}>
       <div className={styles.tryHead}>
@@ -229,11 +227,13 @@ function TryPage({
             <li>지원서가 채워지는 걸 보기</li>
             <li>마음에 들면 Chrome에 추가</li>
           </ol>
-          <Trial
-            track={track}
-            surface={surface}
-            install={<InstallLink onInstall={onInstall} />}
-          />
+          {inBrowser && (
+            <Trial
+              track={track}
+              surface={surface}
+              install={<InstallLink onInstall={onInstall} />}
+            />
+          )}
         </>
       )}
     </div>

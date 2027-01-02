@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 
 export const clamp = (value: number, min = 0, max = 1) =>
   Math.min(max, Math.max(min, value));
@@ -26,19 +26,24 @@ export function segment(p: number, start: number, end: number, snap = false) {
   return snap ? (t >= 0.5 ? 1 : 0) : t;
 }
 
-/** Subscribes to a media query; false where `matchMedia` is unavailable. */
+/**
+ * Subscribes to a media query; false where `matchMedia` is unavailable and in
+ * prerendered HTML, which the browser corrects right after taking it over.
+ */
 export function useMediaQuery(query: string) {
-  const [matches, setMatches] = useState(
-    () => window.matchMedia?.(query).matches ?? false,
+  const subscribe = useCallback(
+    (onChange: () => void) => {
+      const media = window.matchMedia?.(query);
+      media?.addEventListener("change", onChange);
+      return () => media?.removeEventListener("change", onChange);
+    },
+    [query],
   );
-  useEffect(() => {
-    const media = window.matchMedia?.(query);
-    if (!media) return;
-    const update = () => setMatches(media.matches);
-    media.addEventListener("change", update);
-    return () => media.removeEventListener("change", update);
-  }, [query]);
-  return matches;
+  return useSyncExternalStore(
+    subscribe,
+    () => window.matchMedia?.(query).matches ?? false,
+    () => false,
+  );
 }
 
 export const usePrefersReducedMotion = () =>

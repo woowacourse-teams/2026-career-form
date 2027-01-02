@@ -1,4 +1,4 @@
-import { createRoot } from "react-dom/client";
+import { createRoot, hydrateRoot } from "react-dom/client";
 import { SiteApp } from "./SiteApp";
 import { createSiteTracker } from "./analytics";
 
@@ -14,4 +14,8 @@ const track = createSiteTracker({
   key: import.meta.env.VITE_POSTHOG_KEY,
   host: import.meta.env.VITE_POSTHOG_HOST,
 });
-createRoot(document.getElementById("root")!).render(<SiteApp track={track} />);
+const root = document.getElementById("root")!;
+const app = <SiteApp track={track} />;
+// The build fills the public pages in; the dev server leaves them empty.
+if (root.hasChildNodes()) hydrateRoot(root, app);
+else createRoot(root).render(app);
