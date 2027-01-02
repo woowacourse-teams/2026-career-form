@@ -52,7 +52,8 @@ class SamsungEducationPolicyTest {
                 "대학원(석사)", "석사", "대학원(박사)", "박사")));
         bindings.put("highSchool", new DirectBinding("education.highSchool.schoolName"));
         bindings.put("highSchoolGraduation", new LookupBinding("education.highSchool.completionStatus",
-            Map.of("졸업", "졸업", "졸업예정", "졸업 예정", "수료", "수료", "중퇴", "중퇴")));
+            Map.of("졸업", "졸업", "졸업예정", "졸업 예정", "수료", "수료", "중퇴", "중퇴",
+                "대입 검정고시", "검정고시")));
         bindings.put("highSchoolStart", new DerivedBinding(DerivedRecipe.YEAR_MONTH, "education.highSchool.startDate"));
         bindings.put("highSchoolEnd", new DerivedBinding(DerivedRecipe.YEAR_MONTH, "education.highSchool.endDate"));
         bindings.put("detailMajor", new DirectBinding("education.graduateSchool.researchField"));

@@ -67,6 +67,7 @@ class SamsungBasicPolicyTest {
             Map.entry("기타장애", "기타장애"), Map.entry("뇌전증장애(간질장애)", "뇌전증장애"),
             Map.entry("지적장애(정신박약/정신지체)", "지적장애"), Map.entry("자폐성장애(발달장애)", "자폐성장애"),
             Map.entry("안면변형장애", "안면장애"), Map.entry("장루・요루장애", "장루/요루장애"),
+            Map.entry("장루·요루장애", "장루/요루장애"),
             Map.entry("장루요루장애", "장루/요루장애"), Map.entry("기타", "기타장애"), Map.entry("비대상", "해당없음"))));
         bindings.put("disabilityGrade", new LookupBinding("disability.disability.disabilityGrade",
             Map.of("중증", "심한 장애", "경증", "심하지 않은 장애")));

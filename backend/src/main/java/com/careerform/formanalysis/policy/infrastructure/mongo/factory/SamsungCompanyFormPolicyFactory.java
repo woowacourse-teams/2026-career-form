@@ -78,9 +78,10 @@ public final class SamsungCompanyFormPolicyFactory {
                 Map.of("고등학교", "고등학교", "전문대학(전문학사)", "전문학사", "대학(학사)", "학사",
                     "대학원(석사)", "석사", "대학원(박사)", "박사"))),
             rule(EDUCATION_PREFIX + "highSchool", new DirectBinding(highSchool + "schoolName")),
-            // 재학중·휴학은 화면에 같은 뜻의 선택지가 없어 고르지 않는다.
+            // 재학중·휴학은 화면에 같은 뜻의 선택지가 없어 고르지 않는다. 검정고시는 확장이 학업과정으로 찾는다.
             rule(EDUCATION_PREFIX + "highSchoolGraduation", new LookupBinding(highSchool + "completionStatus",
-                Map.of("졸업", "졸업", "졸업예정", "졸업 예정", "수료", "수료", "중퇴", "중퇴"))),
+                Map.of("졸업", "졸업", "졸업예정", "졸업 예정", "수료", "수료", "중퇴", "중퇴",
+                    "대입 검정고시", "검정고시"))),
             rule(EDUCATION_PREFIX + "highSchoolStart",
                 new DerivedBinding(DerivedRecipe.YEAR_MONTH, highSchool + "startDate")),
             rule(EDUCATION_PREFIX + "highSchoolEnd",
@@ -135,7 +136,8 @@ public final class SamsungCompanyFormPolicyFactory {
             Map.entry("기타장애", "기타장애"),
             Map.entry("뇌전증장애(간질장애)", "뇌전증장애"), Map.entry("지적장애(정신박약/정신지체)", "지적장애"),
             Map.entry("자폐성장애(발달장애)", "자폐성장애"), Map.entry("안면변형장애", "안면장애"),
-            Map.entry("장루・요루장애", "장루/요루장애"), Map.entry("장루요루장애", "장루/요루장애"),
+            Map.entry("장루・요루장애", "장루/요루장애"), Map.entry("장루·요루장애", "장루/요루장애"),
+            Map.entry("장루요루장애", "장루/요루장애"),
             Map.entry("기타", "기타장애"),
             Map.entry("비대상", "해당없음"));
     }
