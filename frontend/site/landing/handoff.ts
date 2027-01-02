@@ -1,5 +1,6 @@
 // Phones cannot run Chrome extensions, so visitors there are asked to send the
 // landing to their PC instead of opening the Chrome Web Store.
+import { campaignOf } from "../store-link";
 import { useMediaQuery } from "./scroll";
 
 /** Narrow screens and touch-only devices (phones, tablets) get the PC handoff. */
@@ -25,9 +26,16 @@ export const HANDOFF_MESSAGE: Record<HandoffResult, string> = {
   failed: "공유하지 못했어요. 주소창의 링크를 복사해 주세요.",
 };
 
-/** The landing trial, whichever page the visitor shares from. */
-export function handoffUrl(location: { origin: string }) {
-  return `${location.origin}/#try`;
+/**
+ * The landing trial, whichever page the visitor shares from. The campaign goes
+ * along so that an install on the PC still counts for the post seen here.
+ */
+export function handoffUrl({
+  origin,
+  search,
+}: Pick<Location, "origin" | "search">) {
+  const campaign = campaignOf(search).toString();
+  return `${origin}/${campaign && `?${campaign}`}#try`;
 }
 
 export async function copyLink(

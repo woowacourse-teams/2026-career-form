@@ -1,7 +1,6 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SiteApp } from "../SiteApp";
-import { STORE_URL } from "../content";
 import { HANDOFF_QUERY, copyLink, handoffUrl, sendToPc } from "./handoff";
 
 const URL = "https://career.example/#try";
@@ -44,7 +43,18 @@ describe("sendToPc", () => {
 
 describe("handoff links", () => {
   it("points at the landing trial whatever page shares it", () => {
-    expect(handoffUrl({ origin: "https://career.example" })).toBe(URL);
+    expect(handoffUrl({ origin: "https://career.example", search: "" })).toBe(
+      URL,
+    );
+  });
+
+  it("keeps only the campaign the phone arrived with", () => {
+    expect(
+      handoffUrl({
+        origin: "https://career.example",
+        search: "?utm_source=threads&fbclid=x&utm_campaign=a",
+      }),
+    ).toBe("https://career.example/?utm_source=threads&utm_campaign=a#try");
   });
 
   it("treats touch-only screens as phones, not just narrow ones", () => {
@@ -72,7 +82,9 @@ describe("landing on a phone", () => {
 
   it("never sends phones to the Chrome Web Store, which cannot install there", () => {
     const { container } = render(<SiteApp path="/" />);
-    expect(container.querySelector(`a[href="${STORE_URL}"]`)).toBeNull();
+    expect(
+      container.querySelector('a[href^="https://chromewebstore.google.com/"]'),
+    ).toBeNull();
     expect(screen.queryByRole("link", { name: "Chrome에 추가" })).toBeNull();
   });
 

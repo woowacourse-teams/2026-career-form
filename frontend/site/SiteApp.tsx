@@ -1,13 +1,14 @@
 import { useEffect, useRef, useState } from "react";
 import type { TrackEvent } from "../src/analytics/events";
 import logo from "../public/side-panel-launcher-logo.png";
-import { steps, STORE_URL } from "./content";
+import { steps } from "./content";
 import { CONTACT_EMAIL, COPYRIGHT } from "./operator";
 import { Trial } from "./try/Trial";
 import { Icon } from "./Icons";
 import { ChromeGuide, OpeningGuide, ServiceGuide } from "./Guide";
 import styles from "./Site.module.css";
 import { SiteLink } from "./site-navigation";
+import { useStoreUrl } from "./store-link";
 import { Landing } from "./landing/Landing";
 import brand from "./landing/brand.module.css";
 import { PolicyPage } from "./pages/PolicyPage";
@@ -24,10 +25,11 @@ function InstallLink({
   className?: string;
   describedBy?: string;
 }) {
+  const storeUrl = useStoreUrl();
   return (
     <SiteLink
       className={className ? `${styles.primary} ${className}` : styles.primary}
-      href={STORE_URL}
+      href={storeUrl}
       aria-describedby={describedBy}
       onClick={onInstall}
       target="_blank"

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
-import { STORE_URL } from "../content";
 import { CONTACT_EMAIL, COPYRIGHT } from "../operator";
 import { SiteLink } from "../site-navigation";
+import { useStoreUrl } from "../store-link";
 import { useHandoff } from "./handoff";
 import { SendToPc } from "./SendToPc";
 import logo from "./assets/logo.webp";
@@ -19,10 +19,11 @@ export function InstallLink({
   className?: string;
   children?: ReactNode;
 }) {
+  const storeUrl = useStoreUrl();
   return (
     <a
       className={className}
-      href={STORE_URL}
+      href={storeUrl}
       target="_blank"
       rel="noopener noreferrer"
       onClick={onInstall}
